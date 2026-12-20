@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Watchlist from "@/components/Watchlist";
 import ScalpLab from "@/components/ScalpLab";
 import Eur500 from "@/components/Eur500";
+import RiskPanel from "@/components/RiskPanel";
 import MacroStrip from "@/components/MacroStrip";
 import Agent, { type AgentAction } from "@/components/Agent";
 import type { AgentDrawing, LabTrade, Overlays, WinCfg } from "@/components/Chart";
@@ -226,7 +227,7 @@ export default function Page() {
                 <button className={acct === "eur500x" ? "on" : ""} onClick={() => setAcct("eur500x")}>500 € · agresszív</button>
               </div>
               <span className="sub">{acct === "ai" ? "Virtuális 100 000 · az AI és a szabályrendszerek 15 percenként · 2% kockázat/kötés (dec. 20. 18:00-tól, előtte 0,5%)" : acct === "eur500x" ? "Új 500 €: labor-stratégiák 15 perctől napiig + AI/orderflow/szerkezet, 2% kockázat/kötés, 3 célár lépcsőzetesen, max. 10×, díjjal" : "Mint egy valós kis számla: minden rendszer és labor-stratégia, 0,5% kockázat/kötés, díjjal"}</span></div>
-            {acct !== "ai" ? <Eur500 key={acct} px={px} account={acct} onShow={showOnChart} /> : <>
+            {acct !== "ai" ? <><Eur500 key={acct} px={px} account={acct} onShow={showOnChart} /><RiskPanel key={`r-${acct}`} account={acct} /></> : <>
             <div className="paper-top">
               <div className="eq"><span>Tőke most</span><b>{paperEq.toLocaleString("hu-HU", { maximumFractionDigits: 0 })} $</b>
                 <small className={paperRet >= 0 ? "up" : "dn"}>{paperRet >= 0 ? "+" : ""}{paperRet.toFixed(2)}% indulás óta · nyitott: {unreal >= 0 ? "+" : ""}{unreal.toFixed(0)} $</small></div>
