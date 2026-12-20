@@ -9,6 +9,7 @@ import { INSTRUMENTS, type Bar } from "@/lib/market";
 import { detect, sma } from "@/lib/patterns";
 import { history } from "@/lib/backtest";
 import { absorptionSignals, volumeProfile } from "@/lib/orderflow";
+import { telegram } from "@/lib/alerts";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -187,5 +188,21 @@ export async function GET(req: Request) {
   }
 
   const { error } = await sb.rpc("paper_write", { token, payload: { trades: writes, decisions, balance: +balance.toFixed(2) } });
+  if (!error && writes.length) {
+    // Telegram: opens, target hits and closes of the demo account
+    const before = new Map(((open ?? []) as PTrade[]).map((t) => [t.id, t]));
+    const name: Record<string, string> = { GOLD: "Arany", BTC: "Bitcoin", ETH: "Ethereum" };
+    const f = (x: unknown) => Number(x).toLocaleString("hu-HU", { maximumFractionDigits: 2 });
+    for (const w of writes as Record<string, unknown>[]) {
+      const id = String(w.id), who = id.startsWith("OF-") ? "Orderflow-rendszer" : "AI demó";
+      const long = w.side === "buy", sym = name[String(w.symbol)] ?? String(w.symbol);
+      const prev = before.get(id);
+      let msg = "";
+      if (!prev) msg = `🟡 <b>${who}: ${sym} ${long ? "LONG" : "SHORT"}</b> (${w.timeframe})\nBelépő ${f(w.entry)} · stop ${f(w.stop)}\nCélok: ${(w.targets as number[]).map(f).join(" → ")}\n${String(w.reason ?? "").replace(/[<>&]/g, "").slice(0, 300)}`;
+      else if (w.status === "lezárt") { const r = Number(w.r); msg = `${r >= 0 ? "🟢" : "🔴"} <b>${who}: ${sym} lezárva ${r >= 0 ? "+" : ""}${r.toFixed(2)}R</b> (${f(w.pnl)} $)\n${String(w.exit_reason ?? "")} · kilépő ${f(w.exit)}`; }
+      else if (Number(w.tp_hit) > Number(prev.tp_hit || 0)) msg = `🎯 <b>${who}: ${sym} ${w.tp_hit}. cél elérve</b>\nStop a belépőre (${f(w.entry)}) húzva, a maradék fut tovább.`;
+      if (msg) await telegram(`${msg}\n— Quantdesk demó (virtuális pénz)`).catch(() => false);
+    }
+  }
   return Response.json({ trades: writes.length, decisions: decisions.length, balance: Math.round(balance), error: error?.message ?? null, ms: Date.now() - t0 });
 }
