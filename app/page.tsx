@@ -5,6 +5,19 @@ import Watchlist from "@/components/Watchlist";
 import ScalpLab from "@/components/ScalpLab";
 import Eur500 from "@/components/Eur500";
 import RiskPanel from "@/components/RiskPanel";
+import Performance from "@/components/Performance";
+
+const TAPE = ["BTC", "ETH", "GOLD", "NVDA", "V", "SPY", "QQQ", "AAPL", "MSFT", "TSLA"];
+const NAV: [string, string, string][] = [
+  ["#charts", "Grafikon", "M3 17l5-6 4 4 7-9M3 21h18"],
+  ["#perf", "Teljesítmény", "M4 20V10m6 10V4m6 16v-7m4 7H2"],
+  ["#paper", "Számlák", "M3 7h18v12H3zM3 11h18M7 15h3"],
+  ["#scalp", "Stratégia-labor", "M9 3v6L4 19h16L15 9V3M8 3h8"],
+  ["#signals", "Jelzések", "M12 3v3m0 12v3M3 12h3m12 0h3M12 8a4 4 0 110 8 4 4 0 010-8z"],
+  ["#systems", "Rendszerek", "M4 6h16M4 12h16M4 18h10"],
+  ["#research", "Kutatás", "M11 4a7 7 0 105 12l4 4M11 4a7 7 0 015 12"],
+];
+const Ico = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 import MacroStrip from "@/components/MacroStrip";
 import Agent, { type AgentAction } from "@/components/Agent";
 import type { AgentDrawing, LabTrade, Overlays, WinCfg } from "@/components/Chart";
@@ -29,6 +42,13 @@ function ago(iso?: string | null) {
 
 export default function Page() {
   const [layout, setLayout] = useState<1 | 4>(1);
+  const [sec, setSec] = useState("#charts");
+  useEffect(() => {
+    const els = NAV.map(([h]) => document.querySelector(h)).filter(Boolean) as Element[];
+    const io = new IntersectionObserver((es) => { const v = es.filter((e) => e.isIntersecting).sort((x, y) => x.boundingClientRect.top - y.boundingClientRect.top)[0]; if (v) setSec(`#${v.target.id}`); }, { rootMargin: "-20% 0px -60% 0px" });
+    els.forEach((e) => io.observe(e));
+    return () => io.disconnect();
+  }, []);
   const [wins, setWins] = useState<WinCfg[]>(DEFAULT_WINS);
   const [overlays, setOverlays] = useState<Overlays>({ patterns: true, sma: true, ibs: true, ind: true, sig: true, of: true, ema: false, bb: false, vwap: false, vol: true });
   const [drawings, setDrawings] = useState<AgentDrawing[][]>([[], [], [], []]);
@@ -171,14 +191,25 @@ export default function Page() {
 
   return (
     <div className="app">
-      <header className="topbar">
+      <aside className="side-nav" aria-label="Navigáció">
         <div className="brand"><i />Quant<span>desk</span></div>
-        <nav className="toplinks" aria-label="Szakaszok">
-          <a href="#charts">Grafikon</a><a href="#paper">Számlák</a><a href="#scalp">Mikro-labor</a><a href="#signals">Jelzések</a><a href="#systems">Rendszerek</a><a href="#research">Kutatás</a>
+        <small className="side-sub">Demó-kereskedés · mért szabályok</small>
+        <nav>
+          <p>Áttekintés</p>
+          {NAV.slice(0, 3).map(([h, l, ic]) => <a key={h} href={h} className={sec === h ? "on" : ""}><Ico d={ic} />{l}</a>)}
+          <p>Rendszer</p>
+          {NAV.slice(3).map(([h, l, ic]) => <a key={h} href={h} className={sec === h ? "on" : ""}><Ico d={ic} />{l}</a>)}
         </nav>
-        <div className="status">
+        <div className="side-status">
           <span className={`chip ${scanFresh ? "ok" : "bad"}`}><i className={`dot ${scanFresh ? "ok live" : "bad"}`} />Jelfigyelő: {ago(scan?.last_seen)}</span>
           <span className={`chip ${macFresh ? "ok" : "bad"}`}><i className={`dot ${macFresh ? "ok live" : "bad"}`} />Mac: {macFresh ? "online" : "offline"}</span>
+          <button className="cta" onClick={() => setAgentOpen((v) => !v)}>AI elemző</button>
+        </div>
+      </aside>
+      <header className="topbar">
+        <div className="brand"><i />Quant<span>desk</span></div>
+        <div className="tape" aria-label="Élő árak"><div className="tape-in">{[0, 1].map((k) => <span key={k} aria-hidden={k === 1}>{TAPE.filter((t) => px[t]).map((t) => <em key={t}>{t === "GOLD" ? "ARANY" : t}<b>{px[t].toLocaleString("hu-HU", { maximumFractionDigits: px[t] > 1000 ? 0 : 2 })}</b></em>)}</span>)}</div></div>
+        <div className="status">
           <button className="cta" onClick={() => setAgentOpen((v) => !v)}>AI elemző</button>
         </div>
       </header>
@@ -262,6 +293,7 @@ export default function Page() {
             </>}
           </section>
 
+          <Performance initial="eur500" />
           <ScalpLab px={px} />
 
           <section id="signals" className="two">
