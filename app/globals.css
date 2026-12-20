@@ -275,3 +275,15 @@ a{color:inherit}
 .wp small.up{color:var(--ok)} .wp small.dn{color:var(--bad)}
 .spark{width:60px;height:20px}
 .wf{font-family:var(--mono);font-size:10px;color:var(--dim);padding:10px 14px;margin:0}
+.scalp{border-color:rgba(90,176,255,.3);background:linear-gradient(180deg,rgba(90,176,255,.05),transparent 140px),var(--panel)}
+.lab-tabs{margin-bottom:10px}
+.lab-table{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.lr{display:grid;grid-template-columns:minmax(220px,2.4fr) repeat(6,minmax(64px,1fr));gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums}
+.lr:last-child{border-bottom:0}
+.lr>span:not(:first-child){text-align:right}
+.lr>span:first-child{display:flex;flex-direction:column;gap:2px}
+.lr b{font-weight:500} .lr small{color:var(--dim);font-size:10px}
+.lr>span:first-child b{font-family:var(--disp);font-size:13px}
+.lh{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);background:rgba(255,255,255,.015)}
+.lr .up{color:var(--ok)} .lr .dn{color:var(--bad)} .mut{color:var(--dim)}
+@media (max-width:900px){.lab-table{overflow-x:auto}.lr{min-width:720px}}

@@ -1,0 +1,73 @@
+// Micro-trading lab, every minute (pg_cron): manages and opens scalps for 6 strategies on BTC/ETH 1m and 5m,
+// on a separate virtual 100k account. Fees are booked per trade. Also runs the price-alert check.
+import { createClient } from "@supabase/supabase-js";
+import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
+import { loadBars, type Bar, type TF } from "@/lib/market";
+import { FEE, SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
+import { checkAlerts } from "@/lib/alerts";
+
+export const runtime = "nodejs";
+export const preferredRegion = "fra1";
+export const maxDuration = 30;
+
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
+const RISK = 0.0025;   // 0.25 % of the lab account per scalp
+const SYMS = [{ key: "BTC", bin: "BTCUSDT", d: 1 }, { key: "ETH", bin: "ETHUSDT", d: 2 }];
+const SEC: Record<string, number> = { "1m": 60, "5m": 300 };
+
+type Open = { id: string; strategy: ScalpKey; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; target: number; max_bars: number; entry_bar: number };
+
+export async function GET(req: Request) {
+  const token = process.env.SCAN_TOKEN || "";
+  if (!token || req.headers.get("x-scan-token") !== token) return new Response("unauthorized", { status: 401 });
+  const t0 = Date.now();
+  const alerts = await checkAlerts().catch((e) => ({ error: String(e) }));
+  const [{ data: acc }, { data: open }] = await Promise.all([
+    sb.from("paper_account").select("balance").eq("id", "scalp").single(),
+    sb.from("scalp_trades").select("*").eq("status", "nyitott"),
+  ]);
+  const bal = Number(acc?.balance ?? 100000);
+  const opens: Record<string, unknown>[] = [], closes: Record<string, unknown>[] = [];
+  const nowS = Math.floor(Date.now() / 1000);
+
+  for (const s of SYMS) for (const tf of ["1m", "5m"] as const) {
+    const sec = SEC[tf];
+    const raw: Bar[] = await loadBars(s.bin, tf as unknown as TF, 300).catch(() => []);
+    const bars = raw.filter((b) => b.time + sec <= nowS);           // closed bars only
+    if (bars.length < 220) continue;
+    const p = prepare(bars);
+    const idx = new Map(bars.map((b, i) => [b.time, i]));
+    const mine = ((open ?? []) as Open[]).filter((o) => o.symbol === s.key && o.timeframe === tf);
+    // manage
+    for (const o of mine) {
+      const side = o.side === "buy" ? 1 : -1;
+      const start = (idx.get(Number(o.entry_bar)) ?? -1) + 1;
+      if (start <= 0) continue;
+      let exit: number | null = null, why = "";
+      for (let j = start; j < bars.length; j++) {
+        const x = bars[j];
+        if (side > 0 ? x.low <= o.stop : x.high >= o.stop) { exit = Number(o.stop); why = "stop"; break; }
+        if (side > 0 ? x.high >= o.target : x.low <= o.target) { exit = Number(o.target); why = "cél"; break; }
+        if (earlyExit(o.strategy, p, j, side as 1 | -1)) { exit = x.close; why = "szabály-kilépés"; break; }
+        if (j - start + 1 >= o.max_bars) { exit = x.close; why = "időkorlát"; break; }
+      }
+      if (exit === null) continue;
+      const qty = Number(o.qty), entry = Number(o.entry), risk = Math.abs(entry - Number(o.stop));
+      const gross = side * (exit - entry) * qty, fee = FEE * (entry + exit) * qty, pnl = gross - fee;
+      closes.push({ id: o.id, exit: +exit.toFixed(s.d), gross: +gross.toFixed(2), fee: +fee.toFixed(2), pnl: +pnl.toFixed(2), r: +(pnl / (risk * qty)).toFixed(3), exit_reason: why });
+    }
+    // open: signal on the last closed bar, one position per strategy/market/timeframe
+    const i = bars.length - 1;
+    if (nowS - (bars[i].time + sec) > 90) continue;                  // stale run, don't trade old bars
+    for (const st of SCALPS) {
+      if (mine.some((o) => o.strategy === st.key && !closes.some((c) => c.id === o.id))) continue;
+      const sig = signal(st.key, p, i); if (!sig) continue;
+      const entry = bars[i].close, risk = Math.abs(entry - sig.stop); if (!(risk > 0)) continue;
+      const qty = (bal * RISK) / risk;
+      opens.push({ id: `${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sig.side > 0 ? "buy" : "sell",
+        qty: +qty.toFixed(6), entry, stop: +sig.stop.toFixed(s.d), target: +sig.target.toFixed(s.d), max_bars: sig.maxBars, entry_bar: bars[i].time });
+    }
+  }
+  const { error } = await sb.rpc("scalp_write", { token, payload: { opens, closes } });
+  return Response.json({ opens: opens.length, closes: closes.length, alerts, error: error?.message ?? null, ms: Date.now() - t0 });
+}

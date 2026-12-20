@@ -6,7 +6,7 @@ import { absorptionSignals } from "./orderflow";
 export type Rule = "ibs" | "trendline" | "choch" | "bos" | "triangle" | "prevday_breakout" | "absorption" | "choch_breakout";
 
 const REST = "https://data-api.binance.vision/api/v3/klines";
-const MS: Record<TF, number> = { "5m": 3e5, "15m": 9e5, "1h": 36e5, "4h": 144e5, "1d": 864e5, "1w": 6048e5, "1M": 2592e6 };
+const MS: Record<string, number> = { "1m": 6e4, "5m": 3e5, "15m": 9e5, "1h": 36e5, "4h": 144e5, "1d": 864e5, "1w": 6048e5, "1M": 2592e6 };
 
 export async function history(symbol: string, tf: TF, bars: number): Promise<Bar[]> {
   const out: Bar[] = [];

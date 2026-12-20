@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Watchlist from "@/components/Watchlist";
+import ScalpLab from "@/components/ScalpLab";
 import Agent, { type AgentAction } from "@/components/Agent";
 import type { AgentDrawing, Overlays, WinCfg } from "@/components/Chart";
 import { supabase, type Account, type Trade, type PaperTrade, type PaperDecision, type Alert, type Channel, type Heartbeat, type Position, type Signal, type System, type Test } from "@/lib/supabase";
@@ -153,7 +154,7 @@ export default function Page() {
       <header className="topbar">
         <div className="brand"><i />Quant<span>desk</span></div>
         <nav className="toplinks" aria-label="Szakaszok">
-          <a href="#charts">Grafikon</a><a href="#signals">Jelzések</a><a href="#systems">Rendszerek</a><a href="#research">Kutatás</a>
+          <a href="#charts">Grafikon</a><a href="#scalp">Mikro-labor</a><a href="#signals">Jelzések</a><a href="#systems">Rendszerek</a><a href="#research">Kutatás</a>
         </nav>
         <div className="status">
           <span className={`chip ${scanFresh ? "ok" : "bad"}`}><i className={`dot ${scanFresh ? "ok live" : "bad"}`} />Jelfigyelő: {ago(scan?.last_seen)}</span>
@@ -231,6 +232,8 @@ export default function Page() {
               </div>
             </div>
           </section>
+
+          <ScalpLab />
 
           <section id="signals" className="two">
             <div className="panel">
