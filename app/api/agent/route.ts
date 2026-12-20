@@ -5,6 +5,7 @@ import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
 import { history, runBacktest, type Rule } from "@/lib/backtest";
 import { INSTRUMENTS, type TF } from "@/lib/market";
 import { addAlert } from "@/lib/alerts";
+import { upcoming } from "@/lib/macro";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -80,7 +81,7 @@ async function snapshot() {
       sb.from("heartbeat").select("*"),
       sb.from("alerts").select("id,symbol,price,direction,note,status,triggered_at").order("created_at", { ascending: false }).limit(20),
     ]);
-    return JSON.stringify({ systems: sys.data, recent_signals: sig.data, open_positions: pos.data, heartbeat: hb.data, price_alerts: al.data });
+    return JSON.stringify({ systems: sys.data, recent_signals: sig.data, open_positions: pos.data, heartbeat: hb.data, price_alerts: al.data, macro_calendar_utc: upcoming(Date.now(), 8) });
   } catch {
     return "{}";
   }

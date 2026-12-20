@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Watchlist from "@/components/Watchlist";
 import ScalpLab from "@/components/ScalpLab";
 import Eur500 from "@/components/Eur500";
+import MacroStrip from "@/components/MacroStrip";
 import Agent, { type AgentAction } from "@/components/Agent";
 import type { AgentDrawing, Overlays, WinCfg } from "@/components/Chart";
 import { supabase, type Account, type Trade, type PaperTrade, type PaperDecision, type Alert, type Channel, type Heartbeat, type Position, type Signal, type System, type Test } from "@/lib/supabase";
@@ -180,6 +181,7 @@ export default function Page() {
             </dl>
           </section>
 
+          <MacroStrip />
           <section id="charts" className="charts-sec">
             <div className="toolbar">
               <div className="seg" role="group" aria-label="Elrendezés">

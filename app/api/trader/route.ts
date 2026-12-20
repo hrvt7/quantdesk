@@ -11,6 +11,7 @@ import { detect, sma } from "@/lib/patterns";
 import { chochBreakout, history } from "@/lib/backtest";
 import { absorptionSignals, volumeProfile } from "@/lib/orderflow";
 import { telegram } from "@/lib/alerts";
+import { blackout, upcoming } from "@/lib/macro";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -137,6 +138,8 @@ export async function GET(req: Request) {
         ...(done ? { closed_at: new Date().toISOString(), exit: price, pnl: +realized.toFixed(2), r: +(realized / (risk0 * t.qty)).toFixed(3), status: "lezárt", exit_reason: closedWhy } : {}) });
       t.status = done ? "lezárt" : "nyitott";
     }
+    // macro blackout: no new positions 2 h before → 1 h after a high-impact event (open ones are still managed above)
+    if (blackout(inst.key)) continue;
     // 1b) rule system: orderflow absorption at HVN on 15m (BTC, ETH). Own slot, independent of the AI's trade.
     const isOF = (t: PTrade) => t.id.startsWith("OF-");
     if (inst.key !== "GOLD" && !((open ?? []) as PTrade[]).some((t) => isOF(t) && t.symbol === inst.key && t.status === "nyitott")) {
@@ -190,7 +193,7 @@ export async function GET(req: Request) {
     let d: { action?: string; timeframe?: string; setup?: string; stop?: number; targets?: number[]; confidence?: number; reason?: string } = {};
     try {
       const r = await client.messages.create({ model, max_tokens: 900, system: KB, tools: [TOOL], tool_choice: { type: "tool", name: "trade_decision" },
-        messages: [{ role: "user", content: `Demószámlán kereskedsz (virtuális pénz), a cél kideríteni, melyik setup és idősík működik. Nézd meg a 15 perces, 1 órás és 4 órás adatokat, és döntsd el, nyitsz-e most pozíciót. Rövid, akár pár órás kötés is lehet. FONTOS: ez virtuális demószámla, a célja éppen az, hogy a hipotézis (B kategóriás) setupokat élőben mérjük. Itt a tesztelt (A) szabály hiánya NEM ok a várakozásra: ha tiszta, megnevezhető setupot látsz (trendvonal-törés, CHoCH, háromszög-kitörés, szint-visszapattanás, kitörés-visszateszt stb.), lépj be. Csak akkor várj, ha tényleg nincs értelmezhető setup vagy a kockázat/hozam rossz. A stopot valódi szint mögé tedd, a 1–4 célt pedig valódi chartszintekre (a levels listából), lépcsőzetes kivéttel. Adatok: ${JSON.stringify(ctx)}` }] });
+        messages: [{ role: "user", content: `Demószámlán kereskedsz (virtuális pénz), a cél kideríteni, melyik setup és idősík működik. Nézd meg a 15 perces, 1 órás és 4 órás adatokat, és döntsd el, nyitsz-e most pozíciót. Rövid, akár pár órás kötés is lehet. FONTOS: ez virtuális demószámla, a célja éppen az, hogy a hipotézis (B kategóriás) setupokat élőben mérjük. Itt a tesztelt (A) szabály hiánya NEM ok a várakozásra: ha tiszta, megnevezhető setupot látsz (trendvonal-törés, CHoCH, háromszög-kitörés, szint-visszapattanás, kitörés-visszateszt stb.), lépj be. Csak akkor várj, ha tényleg nincs értelmezhető setup vagy a kockázat/hozam rossz. A stopot valódi szint mögé tedd, a 1–4 célt pedig valódi chartszintekre (a levels listából), lépcsőzetes kivéttel. Ha a következő 24 órában magas hatású makró-esemény jön (lásd macro), azt vedd figyelembe: kisebb cél, rövidebb kötés, vagy várj, és írd bele az indoklásba. Makró-naptár (UTC): ${JSON.stringify(upcoming(Date.now(), 4).map((e) => ({ esemény: e.name, időpont: e.at, hatás: e.impact })))}. Adatok: ${JSON.stringify(ctx)}` }] });
       d = ((r.content.find((b) => b.type === "tool_use") as Anthropic.ToolUseBlock | undefined)?.input ?? {}) as typeof d;
     } catch (e) { d = { action: "wait", confidence: 0, reason: `hiba: ${String(e).slice(0, 200)}` }; }
 

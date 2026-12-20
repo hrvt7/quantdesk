@@ -4,7 +4,8 @@ import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
 import { loadBars, type Bar, type TF } from "@/lib/market";
 import { FEE, SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
-import { checkAlerts } from "@/lib/alerts";
+import { checkAlerts, telegram } from "@/lib/alerts";
+import { MACRO, blackout, fmtHu } from "@/lib/macro";
 
 export const runtime = "nodejs";
 export const preferredRegion = "fra1";
@@ -26,6 +27,12 @@ export async function GET(req: Request) {
   if (!token || req.headers.get("x-scan-token") !== token) return new Response("unauthorized", { status: 401 });
   const t0 = Date.now();
   const alerts = await checkAlerts().catch((e) => ({ error: String(e) }));
+  // macro heads-up on Telegram, once, 60 minutes before each event (this route runs every minute)
+  for (const e of MACRO) {
+    const left = Date.parse(e.at) - Date.now();
+    if (left <= 60 * 60e3 && left > 59 * 60e3)
+      await telegram(`📅 <b>1 óra múlva: ${e.name}</b> (${fmtHu(e.at)})\nHatás: ${e.impact}. A 500 €-s számlák és a demó-rendszerek −2 órától +1 óráig nem nyitnak új kötést; a labor fut tovább, hogy mérjük a hatását.`).catch(() => false);
+  }
   const [{ data: acc }, { data: accE }, { data: accX }, { data: open }] = await Promise.all([
     sb.from("paper_account").select("balance").eq("id", "scalp").single(),
     sb.from("paper_account").select("balance").eq("id", "eur500").single(),
@@ -76,6 +83,7 @@ export async function GET(req: Request) {
       const qty = Math.min((bal * RISK) / risk, (bal * MAX_LEV) / entry);
       opens.push({ id: `${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sig.side > 0 ? "buy" : "sell",
         qty: +qty.toFixed(6), entry, stop: +sig.stop.toFixed(s.d), target: +sig.target.toFixed(s.d), max_bars: sig.maxBars, entry_bar: bars[i].time, account: "lab" });
+      if (blackout(s.key)) continue;   // the "as if live" accounts sit out high-impact macro events (the lab above keeps measuring)
       // mirror on the 500 € account (sized from its own balance)
       const qE = Math.min((balE * RISK_E) / risk, (balE * MAX_LEV) / entry);
       opens.push({ id: `E5-${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sig.side > 0 ? "buy" : "sell",
