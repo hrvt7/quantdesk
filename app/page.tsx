@@ -1,0 +1,232 @@
+"use client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import Agent, { type AgentAction } from "@/components/Agent";
+import type { AgentDrawing, Overlays, WinCfg } from "@/components/Chart";
+import { supabase, type Channel, type Heartbeat, type Position, type Signal, type System, type Test } from "@/lib/supabase";
+
+const Chart = dynamic(() => import("@/components/Chart"), { ssr: false });
+
+const DEFAULT_WINS: WinCfg[] = [
+  { instrument: "GOLD", tf: "4h" }, { instrument: "BTC", tf: "1h" }, { instrument: "GOLD", tf: "1d" }, { instrument: "ETH", tf: "4h" },
+];
+const VERDICT: Record<string, [string, string]> = { PASS: ["pass", "Átment"], FAIL: ["fail", "Megbukott"], "NEM BIZONYÍTOTT": ["mid", "Nem bizonyított"], FUT: ["run", "Fut"], TESZTELETLEN: ["mid", "Teszteletlen"] };
+const Pill = ({ v }: { v: string }) => (VERDICT[v] ? <span className={`pill ${VERDICT[v][0]}`}>{VERDICT[v][1]}</span> : null);
+
+function ago(iso?: string | null) {
+  if (!iso) return "még nem jelentkezett";
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (s < 90) return "most";
+  if (s < 3600) return `${Math.round(s / 60)} perce`;
+  if (s < 86400) return `${Math.round(s / 3600)} órája`;
+  return `${Math.round(s / 86400)} napja`;
+}
+
+export default function Page() {
+  const [layout, setLayout] = useState<1 | 4>(1);
+  const [wins, setWins] = useState<WinCfg[]>(DEFAULT_WINS);
+  const [overlays, setOverlays] = useState<Overlays>({ patterns: true, sma: true, ibs: true });
+  const [drawings, setDrawings] = useState<AgentDrawing[][]>([[], [], [], []]);
+  const [agentOpen, setAgentOpen] = useState(false);
+  const ctx = useRef<Record<number, unknown>>({});
+
+  const [systems, setSystems] = useState<System[]>([]);
+  const [tests, setTests] = useState<Test[]>([]);
+  const [channels, setChannels] = useState<Channel[]>([]);
+  const [signals, setSignals] = useState<Signal[]>([]);
+  const [positions, setPositions] = useState<Position[]>([]);
+  const [hb, setHb] = useState<Heartbeat | null>(null);
+  const [vf, setVf] = useState("");
+  const [, tick] = useState(0);
+
+  const load = useCallback(async () => {
+    const [a, b, c, d, e, f] = await Promise.all([
+      supabase.from("systems").select("*").order("sort"),
+      supabase.from("tests").select("*").order("run_date", { ascending: false }),
+      supabase.from("channels").select("*").order("sort"),
+      supabase.from("signals").select("*").order("ts", { ascending: false }).limit(40),
+      supabase.from("positions").select("*").order("opened_at", { ascending: false }),
+      supabase.from("heartbeat").select("*").eq("id", "mac").maybeSingle(),
+    ]);
+    if (a.data) setSystems(a.data as System[]);
+    if (b.data) setTests(b.data as Test[]);
+    if (c.data) setChannels(c.data as Channel[]);
+    if (d.data) setSignals(d.data as Signal[]);
+    if (e.data) setPositions(e.data as Position[]);
+    setHb((f.data as Heartbeat) ?? null);
+  }, []);
+
+  useEffect(() => {
+    load();
+    const ch = supabase.channel("live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "signals" }, load)
+      .on("postgres_changes", { event: "*", schema: "public", table: "positions" }, load)
+      .on("postgres_changes", { event: "*", schema: "public", table: "systems" }, load)
+      .on("postgres_changes", { event: "*", schema: "public", table: "heartbeat" }, load)
+      .subscribe();
+    const t = setInterval(() => tick((x) => x + 1), 30000);
+    return () => { supabase.removeChannel(ch); clearInterval(t); };
+  }, [load]);
+
+  const onContext = useCallback((i: number, c: unknown) => { ctx.current[i] = c; }, []);
+  const getContext = useCallback(() => ({ layout, windows: Object.entries(ctx.current).filter(([k]) => Number(k) < layout).map(([, v]) => v), overlays }), [layout, overlays]);
+
+  const onActions = useCallback((acts: AgentAction[]) => {
+    for (const a of acts) {
+      const x = a.input as Record<string, never>;
+      if (a.name === "set_layout") setLayout(Number(x.windows) === 4 ? 4 : 1);
+      if (a.name === "set_chart") {
+        const w = Number(x.window) || 0;
+        if (w > 0) setLayout(4);
+        setWins((ws) => ws.map((c, i) => (i === w ? { instrument: String(x.instrument), tf: x.timeframe } : c)));
+        setDrawings((d) => d.map((arr, i) => (i === w ? [] : arr)));
+      }
+      if (a.name === "draw_line" || a.name === "draw_level") {
+        const w = Number(x.window) || 0;
+        const item: AgentDrawing = a.name === "draw_line"
+          ? { kind: "line", t1: Number(x.t1), p1: Number(x.p1), t2: Number(x.t2), p2: Number(x.p2), label: String(x.label), color: x.color }
+          : { kind: "level", price: Number(x.price), label: String(x.label), color: x.color };
+        setDrawings((d) => d.map((arr, i) => (i === w ? [...arr, item] : arr)));
+      }
+      if (a.name === "clear_drawings") { const w = Number(x.window) || 0; setDrawings((d) => d.map((arr, i) => (i === w ? [] : arr))); }
+      if (a.name === "post_signal") {
+        const s: Signal = { id: -Date.now(), ts: new Date().toISOString(), origin: "pattern", source_name: `AI elemző · ${x.category}`, symbol: String(x.instrument),
+          side: x.side, entry: Number(x.entry), stop: Number(x.stop), target: Number(x.target), status: "nyitott", tested: x.category === "tesztelt", note: String(x.reason) };
+        setSignals((ss) => [s, ...ss]);
+      }
+    }
+  }, []);
+
+  const running = systems.filter((s) => s.state === "fut").length;
+  const passed = tests.filter((t) => t.verdict === "PASS").length;
+  const failed = tests.filter((t) => t.verdict === "FAIL").length;
+  const macFresh = hb && Date.now() - new Date(hb.last_seen).getTime() < 15 * 60 * 1000;
+  const shownTests = useMemo(() => tests.filter((t) => !vf || t.verdict === vf), [tests, vf]);
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div className="brand"><i />Quant<span>desk</span></div>
+        <nav className="toplinks" aria-label="Szakaszok">
+          <a href="#charts">Grafikon</a><a href="#signals">Jelzések</a><a href="#systems">Rendszerek</a><a href="#research">Kutatás</a>
+        </nav>
+        <div className="status">
+          <span className={`chip ${macFresh ? "ok" : "bad"}`}><i className={`dot ${macFresh ? "ok live" : "bad"}`} />Rendszer: {macFresh ? "online" : "offline"} · {ago(hb?.last_seen)}</span>
+          <button className="cta" onClick={() => setAgentOpen((v) => !v)}>AI elemző</button>
+        </div>
+      </header>
+
+      <main className={`main${agentOpen ? " with-agent" : ""}`}>
+        <div className="col">
+          <section className="hero">
+            <div>
+              <div className="eyebrow">Demó és papír · éles pénz nélkül</div>
+              <h1>Élő piac, <em>tesztelt</em> szabályok.</h1>
+            </div>
+            <dl className="stats">
+              <div><dt>Fut most</dt><dd>{running || "—"}</dd></div>
+              <div className="g"><dt>Átment</dt><dd>{passed || "—"}</dd></div>
+              <div className="r"><dt>Megbukott</dt><dd>{failed || "—"}</dd></div>
+              <div><dt>Nyitott jelzés</dt><dd>{signals.filter((s) => s.status === "nyitott").length}</dd></div>
+            </dl>
+          </section>
+
+          <section id="charts" className="charts-sec">
+            <div className="toolbar">
+              <div className="seg" role="group" aria-label="Elrendezés">
+                <button className={layout === 1 ? "on" : ""} onClick={() => setLayout(1)}>1 ablak</button>
+                <button className={layout === 4 ? "on" : ""} onClick={() => setLayout(4)}>4 ablak</button>
+              </div>
+              <div className="seg" role="group" aria-label="Rétegek">
+                <button className={overlays.patterns ? "on" : ""} onClick={() => setOverlays((o) => ({ ...o, patterns: !o.patterns }))}>Minták</button>
+                <button className={overlays.sma ? "on" : ""} onClick={() => setOverlays((o) => ({ ...o, sma: !o.sma }))}>SMA 200</button>
+                <button className={overlays.ibs ? "on" : ""} onClick={() => setOverlays((o) => ({ ...o, ibs: !o.ibs }))}>IBS (napi)</button>
+              </div>
+            </div>
+            <div className={`grid g${layout}`}>
+              {wins.slice(0, layout).map((w, i) => (
+                <Chart key={i} idx={i} cfg={w} compact={layout === 4}
+                  onCfg={(c) => { setWins((ws) => ws.map((x, k) => (k === i ? c : x))); setDrawings((d) => d.map((arr, k) => (k === i ? [] : arr))); }}
+                  overlays={overlays} drawings={drawings[i]} signals={signals} onContext={onContext} />
+              ))}
+            </div>
+            <p className="legend-note"><i style={{ background: "#b6f23d" }} />Trendvonal, CHoCH, BOS: gépi felismerés <i style={{ background: "#5ab0ff" }} />Háromszög <i style={{ background: "#e9b44c" }} />200-as átlag · Az arany a PAXG tokenből jön (1:1 fizikai arany, 0–24 kereskedik), nem a brókerárból.</p>
+          </section>
+
+          <section id="signals" className="two">
+            <div className="panel">
+              <div className="ph"><h2>Jelzésfolyam</h2><span className="sub">Saját szabályok, AI elemző, Telegram</span></div>
+              {!signals.length && <p className="empty">Még nincs jelzés. A szerver ide írja a saját szabályok és a figyelt Telegram-csatornák jelzéseit, az AI elemző pedig a sajátjait.</p>}
+              <ul className="feed">
+                {signals.map((s) => (
+                  <li key={s.id} className={s.side === "buy" ? "b" : "s"}>
+                    <div className="fh"><b>{s.side === "buy" ? "VÉTEL" : s.side === "sell" ? "ELADÁS" : "—"} · {s.symbol}</b><span className={`pill ${s.tested ? "pass" : "mid"}`}>{s.tested ? "Tesztelt" : "Teszteletlen"}</span></div>
+                    <div className="fl">
+                      <span>Belépő<b>{s.entry ?? "—"}</b></span><span>Stop<b className="dn">{s.stop ?? "—"}</b></span><span>Cél<b className="up">{s.target ?? "—"}</b></span>
+                    </div>
+                    <div className="fm">{s.source_name} · {new Date(s.ts).toLocaleString("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}{s.note ? ` · ${s.note}` : ""}</div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="panel">
+              <div className="ph"><h2>Nyitott pozíciók</h2><span className="sub">Demó és papírszámlák</span></div>
+              {!positions.length && <p className="empty">A számlák adatait a szerver tölti fel, amint fut. Addig itt üres.</p>}
+              {!!positions.length && (
+                <table className="tbl"><thead><tr><th>Szimbólum</th><th>Irány</th><th>Belépő</th><th>Stop</th><th>Cél</th><th>P/L</th></tr></thead>
+                  <tbody>{positions.map((p) => (
+                    <tr key={p.id}><td><b>{p.symbol}</b><small>{p.account}</small></td><td>{p.side}</td><td>{p.entry}</td><td>{p.sl ?? "—"}</td><td>{p.tp ?? "—"}</td><td className={(p.pnl ?? 0) >= 0 ? "up" : "dn"}>{p.pnl ?? "—"}</td></tr>
+                  ))}</tbody></table>
+              )}
+            </div>
+          </section>
+
+          <section id="systems" className="panel">
+            <div className="ph"><h2>Rendszerek</h2><span className="sub">Ami a háttérben dolgozik</span></div>
+            <div className="lanes">
+              {systems.map((s) => (
+                <div className="lane" key={s.id}>
+                  <i className={`dot ${s.state === "fut" ? (macFresh ? "ok live" : "warn") : s.state === "ütemezve" ? "warn" : "idle"}`} />
+                  <div><div className="nm">{s.name}</div><div className="mk">{s.market} · {s.venue}</div></div>
+                  <div className="cad"><small>{s.state} · {s.kind}</small>{s.cadence}</div>
+                  <div className="note">{s.note}</div>
+                  <div className="tags"><Pill v={s.basis} /></div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section id="research" className="two">
+            <div className="panel">
+              <div className="ph"><h2>Telegram-csatornák</h2><span className="sub">A megjelenéskor mérve: első cél vagy stop előbb</span></div>
+              <div className="chans">
+                {channels.map((c) => (
+                  <div key={c.channel} className={`ch${c.tp1_first == null ? " mute" : ""}`}>
+                    <div className="r1"><b>{c.channel}</b><span className="cm">{c.signals ? `${c.signals} jelzés · ` : ""}{c.verdict}</span></div>
+                    {c.tp1_first != null && <div className="bar"><span className="a" style={{ width: `${c.tp1_first}%` }} /><span className="b" style={{ width: `${c.stop_first}%` }} /></div>}
+                    <div className="nt">{c.note}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="panel">
+              <div className="ph"><h2>Kutatási napló</h2>
+                <select value={vf} onChange={(e) => setVf(e.target.value)} aria-label="Ítélet szerint">
+                  <option value="">Minden ítélet</option><option value="PASS">Átment</option><option value="FAIL">Megbukott</option><option value="NEM BIZONYÍTOTT">Nem bizonyított</option><option value="FUT">Fut</option>
+                </select>
+              </div>
+              <ul className="tests">
+                {shownTests.map((t) => (
+                  <li key={t.id}><div><b>{t.test}</b><small>{t.market} · {t.tf}</small></div><div className="tr"><Pill v={t.verdict} /><small>{t.detail}</small></div></li>
+                ))}
+              </ul>
+            </div>
+          </section>
+          <footer className="foot">Minden kötés demó- vagy papírszámlán. Nem befektetési tanács.</footer>
+        </div>
+        <Agent open={agentOpen} setOpen={setAgentOpen} getContext={getContext} onActions={onActions} />
+      </main>
+      {!agentOpen && <button className="fab" onClick={() => setAgentOpen(true)} aria-label="AI elemző megnyitása">AI</button>}
+    </div>
+  );
+}

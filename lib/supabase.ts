@@ -1,0 +1,13 @@
+import { createClient } from "@supabase/supabase-js";
+
+export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://oqozdfzwddkagwmfheww.supabase.co";
+export const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "sb_publishable_M05WpOrOgGyn971AzaMJWw_TXRbMKWt";
+
+export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
+
+export type System = { id: string; name: string; market: string; venue: string; kind: string; basis: string; state: string; cadence: string; rule: string; note: string; sort: number; last_run: string | null };
+export type Test = { id: number; test: string; market: string; tf: string; run_date: string; verdict: string; detail: string };
+export type Channel = { channel: string; signals: number; tp1_first: number | null; stop_first: number | null; r_per_signal: number | null; verdict: string; note: string; sort: number };
+export type Signal = { id: number; ts: string; origin: "rule" | "telegram" | "pattern"; source_name: string; symbol: string; side: "buy" | "sell" | null; entry: number | null; stop: number | null; target: number | null; status: string; tested: boolean; note: string | null };
+export type Position = { id: number; account: string; system_id: string; symbol: string; side: string; volume: number; entry: number; sl: number | null; tp: number | null; pnl: number | null; opened_at: string; updated_at: string };
+export type Heartbeat = { id: string; last_seen: string; info: Record<string, unknown> };
