@@ -6,6 +6,7 @@ import { loadBars, type Bar, type TF } from "@/lib/market";
 import { SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
 import { checkAlerts, telegram } from "@/lib/alerts";
 import { MACRO, blackout, fmtHu } from "@/lib/macro";
+import { regimeSeries } from "@/lib/regime";
 import { freeQty, riskFor, tradeCost, usedMargin } from "@/lib/costs";
 
 export const runtime = "nodejs";
@@ -112,6 +113,7 @@ export async function GET(req: Request) {
     }
     // open: signal on the last closed bar, one position per strategy/market/timeframe
     const i = bars.length - 1;
+    const regime = regimeSeries(bars)[i];   // recorded on every trade, so results can be split by market state later
     if (!OPEN_TF.has(tf) || nowS - (bars[i].time + sec) > 90) continue;
     if (s.key === "GOLD" && goldClosed()) continue;              // no new gold trades while the real gold market is closed   // no new 1m trades; don't trade old bars
     for (const st of SCALPS) {
@@ -122,12 +124,12 @@ export async function GET(req: Request) {
       // the lab measures every signal, so it is only capped per trade; the 500 € accounts below respect total free margin
       const qty = Math.min((bal * RISK) / risk, (bal * MAX_LEV) / entry, freeQty(s.key, bal, entry, 0));
       opens.push({ id: `${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sig.side > 0 ? "buy" : "sell",
-        qty: +qty.toFixed(6), entry, stop: +sig.stop.toFixed(s.d), target: +sig.target.toFixed(s.d), max_bars: sig.maxBars, entry_bar: bars[i].time, account: "lab" });
+        qty: +qty.toFixed(6), entry, stop: +sig.stop.toFixed(s.d), target: +sig.target.toFixed(s.d), max_bars: sig.maxBars, entry_bar: bars[i].time, account: "lab", regime });
       if (blackout(s.key)) continue;   // the "as if live" accounts sit out high-impact macro events (the lab above keeps measuring)
       // mirror on the 500 € account (sized from its own balance)
       const qE = take("eur500", s.key, balE, entry, (balE * RISK_E) / risk);
       if (qE > 0) opens.push({ id: `E5-${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sig.side > 0 ? "buy" : "sell",
-        qty: +qE.toFixed(8), entry, stop: +sig.stop.toFixed(s.d), target: +sig.target.toFixed(s.d), max_bars: sig.maxBars, entry_bar: bars[i].time, account: "eur500" });
+        qty: +qE.toFixed(8), entry, stop: +sig.stop.toFixed(s.d), target: +sig.target.toFixed(s.d), max_bars: sig.maxBars, entry_bar: bars[i].time, account: "eur500", regime });
       // aggressive 500 € account: 15m, 1h, 4h and daily strategies, 2 % risk per trade, broker leverage limits, scaled exits
       if (["15m", "1h", "4h", "1d"].includes(tf) && balX > 20) {
         const qX = take("eur500x", s.key, balX, entry, (balX * riskFor(s.key, 0.02)) / risk);   // 2 % on gold, capped on crypto
@@ -136,7 +138,7 @@ export async function GET(req: Request) {
         const Rs = oR <= 1 ? [oR, 2, 3] : oR <= 2 ? [1, oR, 3] : [1, 2, oR];
         const T = Rs.map((k) => +(entry + sd * k * risk).toFixed(s.d));
         if (qX > 0) opens.push({ id: `E5X-${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sd > 0 ? "buy" : "sell",
-          qty: +qX.toFixed(8), entry, stop: +sig.stop.toFixed(s.d), target: T[2], targets: T, max_bars: Math.max(sig.maxBars, 60), entry_bar: bars[i].time, account: "eur500x" });
+          qty: +qX.toFixed(8), entry, stop: +sig.stop.toFixed(s.d), target: T[2], targets: T, max_bars: Math.max(sig.maxBars, 60), entry_bar: bars[i].time, account: "eur500x", regime });
       }
     }
   }

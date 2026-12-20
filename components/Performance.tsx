@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { SCALPS } from "@/lib/scalp";
 
-type T = { closed_at: string; opened_at: string; pnl: number; r: number; symbol: string; strategy?: string; reason?: string };
+type T = { regime?: string | null; closed_at: string; opened_at: string; pnl: number; r: number; symbol: string; strategy?: string; reason?: string };
 const ACCTS = [
   { id: "ai", label: "AI demó · 100 000 $", cur: "$", start: 100000, fx: false },
   { id: "lab", label: "Stratégia-labor · 100 000 $", cur: "$", start: 100000, fx: false },
@@ -35,7 +35,7 @@ export default function Performance({ initial = "eur500", px = {} }: { initial?:
   useEffect(() => {
     const load = () => (acct === "ai"
       ? supabase.from("paper_trades").select("closed_at,opened_at,pnl,r,symbol,reason").eq("status", "lezárt")
-      : supabase.from("scalp_trades").select("closed_at,opened_at,pnl,r,symbol,strategy").eq("account", acct).eq("status", "lezárt"))
+      : supabase.from("scalp_trades").select("closed_at,opened_at,pnl,r,symbol,strategy,regime").eq("account", acct).eq("status", "lezárt"))
       .order("closed_at", { ascending: true }).limit(5000)
       .then(({ data }) => data && setRows((data as T[]).filter((d) => d.closed_at).map((d) => ({ ...d, pnl: Number(d.pnl), r: Number(d.r) }))));
     const loadOpen = () => (acct === "ai"
@@ -62,7 +62,9 @@ export default function Performance({ initial = "eur500", px = {} }: { initial?:
     const days = new Map<string, { pnl: number; n: number }>();
     rows.forEach((r, i) => { const k = dayKey(r.closed_at); const d = days.get(k) ?? { pnl: 0, n: 0 }; d.pnl += p[i]; d.n++; days.set(k, d); });
     const groupKey = (r: T) => (acct === "ai" ? (r.reason || "").split(":")[0] || "egyéb" : NAMES[r.strategy ?? ""] ?? r.strategy ?? "egyéb");
-    const bySym = new Map<string, number>(), byStrat = new Map<string, number>();
+    const bySym = new Map<string, number>(), byStrat = new Map<string, number>(), byReg = new Map<string, number>();
+    const RG: Record<string, string> = { trend_fel: "Emelkedő trend", trend_le: "Csökkenő trend", "oldalazás": "Oldalazás", "átmeneti": "Átmeneti" };
+    rows.forEach((r, i) => { if (r.regime) byReg.set(RG[r.regime] ?? r.regime, (byReg.get(RG[r.regime] ?? r.regime) ?? 0) + p[i]); });
     rows.forEach((r, i) => { bySym.set(r.symbol, (bySym.get(r.symbol) ?? 0) + p[i]); byStrat.set(groupKey(r), (byStrat.get(groupKey(r)) ?? 0) + p[i]); });
     const hours = Array.from({ length: 24 }, () => ({ pnl: 0, n: 0, w: 0 }));
     rows.forEach((r, i) => { const h = Number(new Date(r.opened_at || r.closed_at).toLocaleString("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", hour12: false })) % 24; hours[h].pnl += p[i]; hours[h].n++; if (p[i] > 0) hours[h].w++; });
@@ -71,7 +73,7 @@ export default function Performance({ initial = "eur500", px = {} }: { initial?:
       n: rows.length, wins: wins.length, losses: losses.length, net, gp, gl, pf: gl ? gp / -gl : wins.length ? Infinity : 0,
       win: rows.length ? wins.length / rows.length : 0, avgW: wins.length ? gp / wins.length : 0, avgL: losses.length ? gl / losses.length : 0,
       best: p.length ? Math.max(...p) : 0, worst: p.length ? Math.min(...p) : 0, avgR: rows.length ? rows.reduce((a, r) => a + r.r, 0) / rows.length : 0,
-      eq, ret: eq / A.start - 1, dd, curve, days, hours, bySym: [...bySym.entries()].sort((a, b) => b[1] - a[1]), byStrat: [...byStrat.entries()].sort((a, b) => b[1] - a[1]),
+      eq, ret: eq / A.start - 1, dd, curve, days, hours, bySym: [...bySym.entries()].sort((a, b) => b[1] - a[1]), byStrat: [...byStrat.entries()].sort((a, b) => b[1] - a[1]), byReg: [...byReg.entries()].sort((a, b) => b[1] - a[1]),
     };
   }, [rows, fx, acct]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -139,6 +141,7 @@ export default function Performance({ initial = "eur500", px = {} }: { initial?:
           <Bars items={s.bySym} fmt={money} />
           <h4>Stratégiánként</h4>
           <Bars items={s.byStrat.slice(0, 8)} fmt={money} />
+          {acct !== "ai" && <><h4>Piaci állapot szerint <span className="mut">(dec. 20-tól mérve)</span></h4>{s.byReg.length ? <Bars items={s.byReg} fmt={money} /> : <p className="empty">Az első, állapottal rögzített kötések zárása után jelenik meg.</p>}</>}
         </div>
       </div>
       <div className="card"><div className="card-h"><h3>Melyik órában nyitott kötések nyernek</h3><span className="mut">belépés ideje, bécsi idő</span></div>
