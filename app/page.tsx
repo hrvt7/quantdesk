@@ -47,7 +47,7 @@ export default function Page() {
       supabase.from("systems").select("*").order("sort"),
       supabase.from("tests").select("*").order("run_date", { ascending: false }),
       supabase.from("channels").select("*").order("sort"),
-      supabase.from("signals").select("*").order("ts", { ascending: false }).limit(40),
+      supabase.from("signals").select("*").neq("status", "archív").order("ts", { ascending: false }).limit(40),
       supabase.from("positions").select("*").order("opened_at", { ascending: false }),
       supabase.from("heartbeat").select("*").eq("id", "mac").maybeSingle(),
       supabase.from("heartbeat").select("*").eq("id", "scanner").maybeSingle(),
