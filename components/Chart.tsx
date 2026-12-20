@@ -129,9 +129,11 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
       if (param.time === undefined || param.logical === undefined) setHover(null);
       else { const v = viewRef.current; const i = Math.round(param.logical as number); setHover(i >= 0 && i < v.length ? i : null); }
       if (!param.time) { rc?.clearCrosshairPosition(); mc?.clearCrosshairPosition(); dc?.clearCrosshairPosition(); return; }
-      if (rc && rsiS.current) rc.setCrosshairPosition(0, param.time, rsiS.current);
-      if (mc && macdS.current) mc.setCrosshairPosition(0, param.time, macdS.current.l);
-      if (dc && dS.current) dc.setCrosshairPosition(0, param.time, dS.current.c);
+      // panes may have no value at this bar (warm-up, hidden pane, data still loading): never let that break the page
+      const safe = (f: () => void) => { try { f(); } catch { /* no point on this pane */ } };
+      if (rc && rsiS.current) safe(() => rc.setCrosshairPosition(0, param.time!, rsiS.current!));
+      if (mc && macdS.current) safe(() => mc.setCrosshairPosition(0, param.time!, macdS.current!.l));
+      if (dc && dS.current) safe(() => dc.setCrosshairPosition(0, param.time!, dS.current!.c));
     });
     volS.current = ch.addHistogramSeries({ priceScaleId: "vol", priceFormat: { type: "volume" }, priceLineVisible: false, lastValueVisible: false });
     ch.priceScale("vol").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 }, visible: false });
