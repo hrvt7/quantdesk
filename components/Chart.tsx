@@ -3,29 +3,50 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createChart, CrosshairMode, LineStyle, type IChartApi, type ISeriesApi, type IPriceLine, type UTCTimestamp, type SeriesMarker, type Time } from "lightweight-charts";
 import { CHART_INSTRUMENTS as INSTRUMENTS, TIMEFRAMES, loadInst, streamInst, type Bar, type TF } from "@/lib/market";
 import { detect, ibsSignals, sma } from "@/lib/patterns";
-import type { PaperTrade, Signal } from "@/lib/supabase";
+import { macd, rsi } from "@/lib/indicators";
+import type { Alert, PaperTrade, Signal } from "@/lib/supabase";
 
 export type WinCfg = { instrument: string; tf: TF };
 export type AgentLine = { kind: "line"; t1: number; p1: number; t2: number; p2: number; label: string; color?: string };
 export type AgentLevel = { kind: "level"; price: number; label: string; color?: string };
 export type AgentDrawing = AgentLine | AgentLevel;
-export type Overlays = { patterns: boolean; sma: boolean; ibs: boolean };
+export type Overlays = { patterns: boolean; sma: boolean; ibs: boolean; ind: boolean };
+type UserDrawing = { id: number; kind: "level"; price: number } | { id: number; kind: "line"; t1: number; p1: number; t2: number; p2: number };
+type Tool = "none" | "level" | "trend" | "alert";
+const SPEEDS = [{ k: "1×", ms: 900 }, { k: "2×", ms: 450 }, { k: "5×", ms: 160 }];
+const loadUser = (key: string): UserDrawing[] => { try { return JSON.parse(localStorage.getItem(`qd:draw:${key}`) || "[]"); } catch { return []; } };
+const saveUser = (key: string, d: UserDrawing[]) => { try { localStorage.setItem(`qd:draw:${key}`, JSON.stringify(d)); } catch { /* storage unavailable */ } };
 
 const COLORS: Record<string, string> = { gold: "#e9b44c", green: "#3ddc97", red: "#ff5e57", blue: "#5ab0ff", white: "#e8eef4" };
 
-export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, paper = [], onContext, compact }: {
+export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, paper = [], alerts = [], onContext, compact }: {
   idx: number; cfg: WinCfg; onCfg: (c: WinCfg) => void; overlays: Overlays; drawings: AgentDrawing[];
-  signals: Signal[]; paper?: PaperTrade[]; onContext: (idx: number, ctx: unknown) => void; compact?: boolean;
+  signals: Signal[]; paper?: PaperTrade[]; alerts?: Alert[]; onContext: (idx: number, ctx: unknown) => void; compact?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const candle = useRef<ISeriesApi<"Candlestick"> | null>(null);
-  const extra = useRef<ISeriesApi<"Line">[]>([]);
+  const extra = useRef<ISeriesApi<"Line" | "Histogram">[]>([]);
   const plines = useRef<IPriceLine[]>([]);
   const [bars, setBars] = useState<Bar[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [live, setLive] = useState(false);
   const inst = INSTRUMENTS.find((i) => i.key === cfg.instrument) ?? INSTRUMENTS[0];
+  // replay: number of visible bars (null = live)
+  const [rp, setRp] = useState<number | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState(0);
+  const rpRef = useRef<number | null>(null); rpRef.current = rp;
+  // user drawing tools
+  const [tool, setTool] = useState<Tool>("none");
+  const toolRef = useRef<Tool>("none"); toolRef.current = tool;
+  const pend = useRef<{ t: number; p: number } | null>(null);
+  const [user, setUser] = useState<UserDrawing[]>([]);
+  const [toast, setToast] = useState<string | null>(null);
+  const instRef = useRef(inst); instRef.current = inst;
+  const barsRef = useRef<Bar[]>([]);
+  useEffect(() => { setUser(loadUser(inst.key)); pend.current = null; }, [inst.key]);
+  const flash = (m: string) => { setToast(m); setTimeout(() => setToast((t) => (t === m ? null : t)), 3500); };
 
   // chart instance
   useEffect(() => {
@@ -39,13 +60,37 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
     });
     candle.current = ch.addCandlestickSeries({ upColor: "#3ddc97", downColor: "#ff5e57", borderVisible: false, wickUpColor: "#3ddc97", wickDownColor: "#ff5e57", priceFormat: { type: "price", precision: inst.digits, minMove: 1 / 10 ** inst.digits } });
     chartRef.current = ch;
+    ch.subscribeClick((param) => {
+      const t = toolRef.current, cs = candle.current;
+      if (t === "none" || !param.point || !cs) return;
+      const price = cs.coordinateToPrice(param.point.y);
+      if (price === null) return;
+      const d = instRef.current.digits;
+      const p = +Number(price).toFixed(d);
+      const b = barsRef.current;
+      const time = (param.time as number | undefined) ?? (ch.timeScale().coordinateToTime(param.point.x) as number | null) ?? b[b.length - 1]?.time ?? 0;
+      if (t === "level") { setUser((u) => { const n = [...u, { id: Date.now(), kind: "level" as const, price: p }]; saveUser(instRef.current.key, n); return n; }); setTool("none"); setToast(null); }
+      if (t === "trend") {
+        if (!pend.current) { pend.current = { t: time, p }; setToast("Trendvonal: kattints a második pontra"); return; }
+        const a = pend.current; pend.current = null; setToast(null);
+        if (a.t === time) return;
+        setUser((u) => { const n = [...u, { id: Date.now(), kind: "line" as const, t1: a.t, p1: a.p, t2: time, p2: p }]; saveUser(instRef.current.key, n); return n; });
+        setTool("none");
+      }
+      if (t === "alert") {
+        setTool("none");
+        fetch("/api/alerts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ symbol: instRef.current.key, price: p }) })
+          .then((r) => r.json()).then((j) => flash(j.error ? `Hiba: ${j.error}` : `Riasztás beállítva: ${p.toLocaleString("hu-HU")} (${j.direction}) · Telegram`))
+          .catch(() => flash("Hiba: nem sikerült menteni"));
+      }
+    });
     return () => { ch.remove(); chartRef.current = null; candle.current = null; extra.current = []; plines.current = []; };
   }, [inst.digits]);
 
   // data + live stream
   useEffect(() => {
     let cancelled = false;
-    setErr(null); setLive(false); setBars([]);
+    setErr(null); setLive(false); setBars([]); setRp(null); setPlaying(false);
     loadInst(inst, cfg.tf).then((b) => {
       if (cancelled) return;
       setBars(b);
@@ -55,7 +100,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
     const stop = streamInst(inst, cfg.tf, (bar, closed) => {
       if (cancelled) return;
       setLive(true);
-      candle.current?.update({ ...bar, time: bar.time as UTCTimestamp });
+      if (rpRef.current === null) candle.current?.update({ ...bar, time: bar.time as UTCTimestamp });
       setBars((prev) => {
         if (!prev.length) return prev;
         const last = prev[prev.length - 1];
@@ -67,14 +112,32 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
     return () => { cancelled = true; stop(); };
   }, [inst.key, cfg.tf]);
 
+  barsRef.current = bars;
+  const view = useMemo(() => (rp === null ? bars : bars.slice(0, rp)), [bars, rp]);
+  // replay: push the visible slice to the chart
+  useEffect(() => {
+    if (!candle.current || !bars.length) return;
+    candle.current.setData(view.map((x) => ({ ...x, time: x.time as UTCTimestamp })));
+    if (rp !== null) chartRef.current?.timeScale().scrollToRealTime();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rp]);
+  useEffect(() => {
+    if (!playing || rp === null) return;
+    if (rp >= bars.length) { setPlaying(false); return; }
+    const t = setTimeout(() => setRp((x) => (x === null ? x : Math.min(x + 1, bars.length))), SPEEDS[speed].ms);
+    return () => clearTimeout(t);
+  }, [playing, rp, speed, bars.length]);
+
   const analysis = useMemo(() => {
-    if (bars.length < 30) return null;
-    const closed = bars.slice(0, -1);
+    if (view.length < 30) return null;
+    const closed = rp === null ? view.slice(0, -1) : view;
     const det = detect(closed);
-    const s200 = sma(bars.map((b) => b.close), 200);
+    const closes = view.map((b) => b.close);
+    const s200 = sma(closes, 200);
     const ibs = ibsSignals(closed);
-    return { det, s200, ibs };
-  }, [bars.length, bars[bars.length - 2]?.close]); // recompute when a bar closes
+    return { det, s200, ibs, rsi: rsi(closes), macd: macd(closes) };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rp, rp === null ? bars.length : 0, rp === null ? bars[bars.length - 1]?.close : 0]);
 
   // overlays + agent drawings
   useEffect(() => {
@@ -82,16 +145,36 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
     if (!ch || !cs || !analysis) return;
     extra.current.forEach((s) => ch.removeSeries(s)); extra.current = [];
     plines.current.forEach((p) => cs.removePriceLine(p)); plines.current = [];
-    const addLine = (pts: { time: number; value: number }[], color: string, width = 1, style = LineStyle.Solid) => {
+    const addLine = (pts: { time: number; value: number }[], color: string, width = 1, style = LineStyle.Solid, scale?: string) => {
       const uniq = pts.filter((p, i, a) => i === 0 || p.time > a[i - 1].time);
-      if (uniq.length < 1) return;
-      const s = ch.addLineSeries({ color, lineWidth: width as 1, lineStyle: style, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+      if (uniq.length < 1) return null;
+      const s = ch.addLineSeries({ color, lineWidth: width as 1, lineStyle: style, priceLineVisible: false, lastValueVisible: !!scale, crosshairMarkerVisible: false, ...(scale ? { priceScaleId: scale } : {}) });
       s.setData(uniq.map((p) => ({ time: p.time as UTCTimestamp, value: p.value })));
       extra.current.push(s);
+      return s;
     };
+    const lastT = view[view.length - 1]?.time ?? 0;
+    // snap any time to an existing bar of this timeframe (drawings made on another timeframe)
+    const snapBar = (t: number) => { let lo = 0, hi = view.length - 1; if (t <= view[0].time) return view[0].time; if (t >= lastT) return t; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (view[m].time <= t) lo = m; else hi = m - 1; } return view[lo].time; };
+    cs.priceScale().applyOptions({ scaleMargins: overlays.ind ? { top: 0.05, bottom: 0.36 } : { top: 0.08, bottom: 0.08 } });
     if (overlays.sma) {
-      const pts = bars.map((b, i) => ({ time: b.time, value: analysis.s200[i] })).filter((p): p is { time: number; value: number } => p.value !== null);
+      const pts = view.map((b, i) => ({ time: b.time, value: analysis.s200[i] })).filter((p): p is { time: number; value: number } => p.value !== null);
       addLine(pts, "rgba(233,180,76,.85)", 2);
+    }
+    if (overlays.ind) {
+      const rs = addLine(view.map((b, i) => ({ time: b.time, value: analysis.rsi[i] })).filter((p): p is { time: number; value: number } => p.value !== null), "#c39bff", 1, LineStyle.Solid, "rsi");
+      if (rs) {
+        ch.priceScale("rsi").applyOptions({ scaleMargins: { top: 0.67, bottom: 0.18 }, borderColor: "#1c252e" });
+        rs.createPriceLine({ price: 70, color: "rgba(255,94,87,.4)", lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: false, title: "" });
+        rs.createPriceLine({ price: 30, color: "rgba(61,220,151,.4)", lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: false, title: "" });
+      }
+      const hist = ch.addHistogramSeries({ priceScaleId: "macd", priceLineVisible: false, lastValueVisible: false, priceFormat: { type: "price", precision: inst.digits, minMove: 1 / 10 ** inst.digits } });
+      hist.setData(view.map((b, i) => ({ time: b.time as UTCTimestamp, v: analysis.macd.hist[i] })).filter((p) => p.v !== null)
+        .map((p) => ({ time: p.time, value: p.v as number, color: (p.v as number) >= 0 ? "rgba(61,220,151,.55)" : "rgba(255,94,87,.55)" })));
+      extra.current.push(hist);
+      ch.priceScale("macd").applyOptions({ scaleMargins: { top: 0.84, bottom: 0.01 }, borderColor: "#1c252e" });
+      addLine(view.map((b, i) => ({ time: b.time, value: analysis.macd.line[i] })).filter((p): p is { time: number; value: number } => p.value !== null), "#5ab0ff", 1, LineStyle.Solid, "macd");
+      addLine(view.map((b, i) => ({ time: b.time, value: analysis.macd.signal[i] })).filter((p): p is { time: number; value: number } => p.value !== null), "#e9b44c", 1, LineStyle.Solid, "macd");
     }
     const markers: SeriesMarker<Time>[] = [];
     if (overlays.patterns) {
@@ -105,25 +188,32 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
     if (overlays.ibs && cfg.tf === "1d") {
       analysis.ibs.out.slice(-20).forEach((s) => markers.push({ time: s.time as UTCTimestamp, position: s.kind === "buy" ? "belowBar" : "aboveBar", color: s.kind === "buy" ? "#3ddc97" : "#d77cff", shape: s.kind === "buy" ? "arrowUp" : "arrowDown", text: s.kind === "buy" ? "IBS" : "ki" }));
     }
+    user.forEach((d) => {
+      if (d.kind === "level") plines.current.push(cs.createPriceLine({ price: d.price, color: "#e8eef4", lineWidth: 1, lineStyle: LineStyle.Solid, axisLabelVisible: true, title: "saját" }));
+      else addLine([{ time: snapBar(d.t1), value: d.p1 }, { time: snapBar(d.t2), value: d.p2 }].sort((a, b) => a.time - b.time), "#e8eef4", 2);
+    });
+    alerts.filter((a) => a.symbol === cfg.instrument && a.status === "aktív").forEach((a) =>
+      plines.current.push(cs.createPriceLine({ price: Number(a.price), color: "#ffb86b", lineWidth: 1, lineStyle: LineStyle.LargeDashed, axisLabelVisible: true, title: "🔔" })));
     drawings.forEach((d) => {
       if (d.kind === "line") addLine([{ time: d.t1, value: d.p1 }, { time: d.t2, value: d.p2 }].sort((a, b) => a.time - b.time), COLORS[d.color || "gold"], 2);
       else plines.current.push(cs.createPriceLine({ price: d.price, color: COLORS[d.color || "gold"], lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: d.label }));
     });
-    signals.filter((s) => s.symbol === cfg.instrument && s.status === "nyitott").slice(0, 2).forEach((s) => {
+    if (rp === null) signals.filter((s) => s.symbol === cfg.instrument && s.status === "nyitott").slice(0, 2).forEach((s) => {
       if (s.entry) plines.current.push(cs.createPriceLine({ price: s.entry, color: "rgba(232,238,244,.55)", lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: "jel belépő" }));
       if (s.stop) plines.current.push(cs.createPriceLine({ price: s.stop, color: "rgba(255,94,87,.55)", lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: "jel stop" }));
       if (s.target) plines.current.push(cs.createPriceLine({ price: s.target, color: "rgba(61,220,151,.55)", lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: "jel cél" }));
     });
     const tfSec = { "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400 }[cfg.tf];
     const snap = (iso: string) => { const t = Math.floor(new Date(iso).getTime() / 1000); return (Math.floor(t / tfSec) * tfSec) as UTCTimestamp; };
-    const first = bars[0]?.time ?? 0;
+    const first = view[0]?.time ?? 0;
+    const vis = (iso: string) => { const t = new Date(iso).getTime() / 1000; return t >= first && t <= (rp === null ? Infinity : lastT); };
     paper.filter((p) => p.symbol === cfg.instrument).forEach((p) => {
       const buy = p.side === "buy";
-      if (new Date(p.opened_at).getTime() / 1000 >= first)
+      if (vis(p.opened_at))
         markers.push({ time: snap(p.opened_at), position: buy ? "belowBar" : "aboveBar", color: "#e9b44c", shape: buy ? "arrowUp" : "arrowDown", text: `AI ${buy ? "vesz" : "elad"}` });
-      if (p.closed_at && new Date(p.closed_at).getTime() / 1000 >= first)
+      if (p.closed_at && vis(p.closed_at))
         markers.push({ time: snap(p.closed_at), position: buy ? "aboveBar" : "belowBar", color: Number(p.pnl) >= 0 ? "#3ddc97" : "#ff5e57", shape: "circle", text: `${Number(p.r) >= 0 ? "+" : ""}${Number(p.r).toFixed(1)}R` });
-      if (p.status === "nyitott") {
+      if (p.status === "nyitott" && rp === null) {
         plines.current.push(cs.createPriceLine({ price: p.entry, color: "#e9b44c", lineWidth: 2, lineStyle: LineStyle.Solid, axisLabelVisible: true, title: `AI ${buy ? "long" : "short"}` }));
         plines.current.push(cs.createPriceLine({ price: p.stop, color: "#ff5e57", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: "AI stop" }));
         const tg = p.targets && p.targets.length ? p.targets : [p.target];
@@ -132,24 +222,37 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
     });
     markers.sort((a, b) => (a.time as number) - (b.time as number));
     cs.setMarkers(markers);
-  }, [analysis, overlays, drawings, signals, paper, cfg.instrument, cfg.tf, compact]);
+  }, [analysis, overlays, drawings, user, alerts, signals, paper, cfg.instrument, cfg.tf, compact, rp]);
 
   // context for the analyst
   useEffect(() => {
-    if (!analysis || !bars.length) return;
-    const last = bars[bars.length - 1];
-    const prevClosed = bars[bars.length - 2];
+    if (!analysis || !view.length) return;
+    const last = view[view.length - 1];
+    const prevClosed = rp === null ? view[view.length - 2] : last;
+    const lastOf = (a: (number | null)[]) => { const v = a[a.length - 1]; return v === null ? null : +v.toFixed(inst.digits + 1); };
     const ibsToday = prevClosed && prevClosed.high !== prevClosed.low ? (prevClosed.close - prevClosed.low) / (prevClosed.high - prevClosed.low) : null;
     onContext(idx, {
       window: idx, instrument: cfg.instrument, feed: inst.sub, timeframe: cfg.tf, last_price: last.close,
       structure: analysis.det.structure, sma200: analysis.s200[analysis.s200.length - 1],
       ibs_last_closed: ibsToday, ibs_in_position: analysis.ibs.inPos,
       swings: analysis.det.swings.slice(-8), recent_pattern_signals: analysis.det.sigs.slice(-6),
-      candles: bars.slice(-120).map((b) => [b.time, +b.open.toFixed(inst.digits), +b.high.toFixed(inst.digits), +b.low.toFixed(inst.digits), +b.close.toFixed(inst.digits)]),
+      rsi14: lastOf(analysis.rsi), macd: { line: lastOf(analysis.macd.line), signal: lastOf(analysis.macd.signal), hist: lastOf(analysis.macd.hist) },
+      user_drawings: user.map((d) => (d.kind === "level" ? { kind: "level", price: d.price } : { kind: "trendline", t1: d.t1, p1: d.p1, t2: d.t2, p2: d.p2 })),
+      price_alerts: alerts.filter((a) => a.symbol === cfg.instrument && a.status === "aktív").map((a) => ({ price: Number(a.price), direction: a.direction, note: a.note })),
+      replay_mode: rp !== null, ...(rp !== null ? { replay_time: new Date(last.time * 1000).toISOString() } : {}),
+      candles: view.slice(-120).map((b) => [b.time, +b.open.toFixed(inst.digits), +b.high.toFixed(inst.digits), +b.low.toFixed(inst.digits), +b.close.toFixed(inst.digits)]),
     });
-  }, [analysis, idx, cfg.instrument, cfg.tf]);
+  }, [analysis, idx, cfg.instrument, cfg.tf, user, alerts]);
 
-  const last = bars[bars.length - 1], first = bars[bars.length - 25];
+  const last = view[view.length - 1], first = view[view.length - 25];
+  const myAlerts = alerts.filter((a) => a.symbol === cfg.instrument && a.status === "aktív");
+  const startReplay = () => { if (bars.length < 80) return; setTool("none"); setRp(Math.max(60, bars.length - 150)); setPlaying(false); };
+  const stopReplay = () => { setRp(null); setPlaying(false); setTimeout(() => chartRef.current?.timeScale().scrollToRealTime(), 0); };
+  const pick = (t: Tool) => { pend.current = null; setToast(t === "trend" ? "Trendvonal: kattints az első pontra" : t === "level" ? "Kattints a szintre" : t === "alert" ? "Kattints az árra, ahol riasszon" : null); setTool((x) => (x === t ? "none" : t)); if (t === tool) setToast(null); };
+  const clearUser = () => { setUser([]); saveUser(inst.key, []); };
+  const undoUser = () => setUser((u) => { const n = u.slice(0, -1); saveUser(inst.key, n); return n; });
+  const cancelAlert = (id: number) => fetch(`/api/alerts?id=${id}`, { method: "DELETE" }).catch(() => {});
+  const fmtT = (t: number) => new Date(t * 1000).toLocaleString("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
   const chg = last && first ? (last.close / first.open - 1) * 100 : null;
 
   return (
@@ -171,8 +274,34 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
         {chg !== null && <span className={chg >= 0 ? "up" : "dn"}>{chg >= 0 ? "+" : ""}{chg.toFixed(2)}%</span>}
         <span className="meta"><i className={`dot ${live ? "ok live" : "idle"}`} />{inst.sub}</span>
         {analysis && <span className="meta">Szerkezet: <b>{analysis.det.structure}</b></span>}
+        {analysis && overlays.ind && (() => { const r = analysis.rsi[analysis.rsi.length - 1]; return r !== null ? <span className="meta">RSI <b className={r >= 70 ? "dn" : r <= 30 ? "up" : ""}>{r.toFixed(0)}</b></span> : null; })()}
       </div>
-      <div className="plot" ref={box}>{err && <div className="err">{err}</div>}</div>
+      <div className="tools" role="toolbar" aria-label="Rajzeszközök">
+        <button className={tool === "level" ? "on" : ""} onClick={() => pick("level")} title="Vízszintes szint">― Szint</button>
+        <button className={tool === "trend" ? "on" : ""} onClick={() => pick("trend")} title="Trendvonal két ponttal">╱ Trend</button>
+        <button className={tool === "alert" ? "on" : ""} onClick={() => pick("alert")} title="Ár-riasztás Telegramra">🔔 Riasztás</button>
+        {user.length > 0 && <><button onClick={undoUser} title="Utolsó rajz visszavonása">↶</button><button onClick={clearUser}>Rajzok törlése</button></>}
+        <span className="sp" />
+        {rp === null
+          ? <button onClick={startReplay} disabled={bars.length < 80} title="Múltbeli gyertyák visszajátszása">▶ Visszajátszás</button>
+          : <button className="on" onClick={stopReplay}>● Vissza élőbe</button>}
+      </div>
+      {rp !== null && (
+        <div className="replay">
+          <button onClick={() => setPlaying((p) => !p)} aria-label={playing ? "Szünet" : "Lejátszás"}>{playing ? "❚❚" : "▶"}</button>
+          <button onClick={() => { setPlaying(false); setRp((x) => Math.max(60, (x ?? 60) - 1)); }} aria-label="Egy gyertya vissza">‹</button>
+          <button onClick={() => { setPlaying(false); setRp((x) => Math.min(bars.length, (x ?? 0) + 1)); }} aria-label="Egy gyertya előre">›</button>
+          <input type="range" min={60} max={bars.length} value={rp} onChange={(e) => { setPlaying(false); setRp(Number(e.target.value)); }} aria-label="Pozíció" />
+          <span className="when">{last ? fmtT(last.time) : ""}</span>
+          <div className="seg">{SPEEDS.map((x, k) => <button key={x.k} className={k === speed ? "on" : ""} onClick={() => setSpeed(k)}>{x.k}</button>)}</div>
+        </div>
+      )}
+      {myAlerts.length > 0 && (
+        <div className="alerts">
+          {myAlerts.map((a) => <span key={a.id} className="al">🔔 {Number(a.price).toLocaleString("hu-HU")} {a.direction}{a.source !== "kézi" ? " · AI" : ""}<button onClick={() => cancelAlert(a.id)} aria-label="Riasztás törlése">×</button></span>)}
+        </div>
+      )}
+      <div className={`plot${tool !== "none" ? " drawing" : ""}`} ref={box}>{err && <div className="err">{err}</div>}{toast && <div className="toast">{toast}</div>}</div>
     </div>
   );
 }

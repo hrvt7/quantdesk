@@ -15,3 +15,5 @@ export type Account = { id: string; name: string; broker: string; kind: string; 
 export type Trade = { id: string; account: string; symbol: string; side: string; volume: number; price: number; profit: number; ts: string; comment: string };
 export type PaperTrade = { id: string; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; target: number; targets?: number[] | null; tp_hit?: number; remaining?: number; realized?: number; init_stop?: number | null; opened_at: string; closed_at: string | null; exit: number | null; pnl: number | null; r: number | null; status: string; exit_reason: string | null; confidence: number | null; reason: string | null };
 export type PaperDecision = { id: number; ts: string; symbol: string; timeframe: string; action: string; confidence: number; reason: string; price: number };
+
+export type Alert = { id: number; created_at: string; symbol: string; price: number; direction: "fölé" | "alá"; note: string | null; source: string; status: "aktív" | "kiváltva" | "törölve"; triggered_at: string | null; triggered_price: number | null };

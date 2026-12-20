@@ -173,3 +173,25 @@ a{color:inherit}
 .paper-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .paper h3{font-size:14px;margin:0 0 10px;font-weight:600}
 @media (max-width:900px){.paper-grid{grid-template-columns:1fr}.paper-top{grid-template-columns:1fr 1fr}.paper-top .eq{grid-column:1/3;border-right:0;border-bottom:1px solid var(--line)}}
+
+/* drawing tools, replay, alerts */
+.tools{display:flex;align-items:center;gap:2px;padding:8px 10px 0;flex-wrap:wrap}
+.tools .sp{flex:1}
+.tools button,.replay button{all:unset;cursor:pointer;font-family:var(--mono);font-size:11px;color:var(--mut);padding:4px 8px;border-radius:7px;transition:color .15s,background .15s}
+.tools button:hover,.replay button:hover{color:var(--fg);background:var(--panel2)}
+.tools button.on,.replay .seg button.on{color:var(--gold);background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line2)}
+.tools button:disabled{opacity:.4;cursor:default}
+.tools button:focus-visible,.replay button:focus-visible,.alerts button:focus-visible{outline:2px solid var(--gold)}
+.replay{display:flex;align-items:center;gap:6px;margin:8px 10px 0;padding:6px 8px;border-radius:10px;background:rgba(233,180,76,.07);box-shadow:inset 0 0 0 1px rgba(233,180,76,.25)}
+.replay input[type=range]{flex:1;min-width:80px;accent-color:var(--gold)}
+.replay .when{font-family:var(--mono);font-size:11px;color:var(--gold);white-space:nowrap}
+.replay .seg{display:flex;gap:2px}
+.alerts{display:flex;gap:6px;flex-wrap:wrap;padding:6px 10px 0}
+.alerts .al{font-family:var(--mono);font-size:11px;color:#ffb86b;background:rgba(255,184,107,.08);border-radius:999px;padding:3px 4px 3px 9px;display:inline-flex;align-items:center;gap:4px}
+.alerts button{all:unset;cursor:pointer;width:16px;text-align:center;border-radius:50%;color:var(--mut)}
+.alerts button:hover{color:var(--fg);background:rgba(255,255,255,.08)}
+.plot{position:relative}
+.plot.drawing{cursor:crosshair}
+.plot .toast{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:5;font-family:var(--mono);font-size:11px;color:var(--fg);background:rgba(20,27,34,.92);box-shadow:inset 0 0 0 1px var(--line2);padding:6px 10px;border-radius:8px;pointer-events:none;white-space:nowrap}
+.win.compact .tools button{padding:3px 6px;font-size:10px}
+.quote b.up{color:var(--green,#3ddc97)} .quote b.dn{color:var(--red,#ff5e57)}

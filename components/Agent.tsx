@@ -35,7 +35,7 @@ export default function Agent({ getContext, onActions, open, setOpen }: {
     } finally { setBusy(false); }
   }
 
-  const label: Record<string, string> = { set_chart: "Ablak váltva", set_layout: "Elrendezés", draw_line: "Vonal berajzolva", draw_level: "Szint berajzolva", clear_drawings: "Rajzok törölve", post_signal: "Jelzés kiküldve", backtest_result: "Teszt lefutott" };
+  const label: Record<string, string> = { set_chart: "Ablak váltva", set_layout: "Elrendezés", draw_line: "Vonal berajzolva", draw_level: "Szint berajzolva", clear_drawings: "Rajzok törölve", post_signal: "Jelzés kiküldve", backtest_result: "Teszt lefutott", alert_added: "Riasztás beállítva" };
 
   return (
     <aside className={`agent${open ? " open" : ""}`} aria-label="AI elemző">

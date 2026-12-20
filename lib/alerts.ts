@@ -1,0 +1,93 @@
+// Server-only: price alerts (create, check, Telegram notify).
+import { createClient } from "@supabase/supabase-js";
+import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
+import { CHART_INSTRUMENTS } from "@/lib/market";
+
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
+const token = () => process.env.SCAN_TOKEN || "";
+
+type Range = { high: number; low: number; last: number };
+
+async function alpaca(path: string) {
+  const key = process.env.ALPACA_API_KEY_ID, secret = process.env.ALPACA_API_SECRET_KEY;
+  if (!key || !secret) throw new Error("no market data key");
+  const r = await fetch(`https://data.alpaca.markets/v2/stocks/${path}`, { headers: { "APCA-API-KEY-ID": key, "APCA-API-SECRET-KEY": secret }, cache: "no-store" });
+  if (!r.ok) throw new Error(`alpaca ${r.status}`);
+  return r.json();
+}
+
+/** High/low/last of the instrument since `sinceMs` (1-minute bars), so touches between checks are not missed. */
+export async function rangeSince(symbol: string, sinceMs: number): Promise<Range> {
+  const inst = CHART_INSTRUMENTS.find((i) => i.key === symbol);
+  if (!inst) throw new Error("unknown symbol");
+  const start = Math.max(sinceMs, Date.now() - 6 * 3600 * 1000);
+  if (inst.stock) {
+    const j = (await alpaca(`${inst.stock}/bars?timeframe=1Min&feed=iex&start=${new Date(start).toISOString()}&limit=1000`)) as { bars: { h: number; l: number; c: number }[] | null };
+    const bars = j.bars ?? [];
+    if (!bars.length) {
+      const t = (await alpaca(`${inst.stock}/trades/latest?feed=iex`)) as { trade: { p: number } };
+      return { high: t.trade.p, low: t.trade.p, last: t.trade.p };
+    }
+    return { high: Math.max(...bars.map((b) => b.h)), low: Math.min(...bars.map((b) => b.l)), last: bars[bars.length - 1].c };
+  }
+  const r = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${inst.binance}&interval=1m&startTime=${start}&limit=1000`, { cache: "no-store" });
+  if (!r.ok) throw new Error(`binance ${r.status}`);
+  const rows = (await r.json()) as string[][];
+  if (!rows.length) throw new Error("no data");
+  return { high: Math.max(...rows.map((k) => +k[2])), low: Math.min(...rows.map((k) => +k[3])), last: +rows[rows.length - 1][4] };
+}
+
+export async function telegram(text: string): Promise<boolean> {
+  const bot = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT_ID;
+  if (!bot || !chat) return false;
+  const r = await fetch(`https://api.telegram.org/bot${bot}/sendMessage`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true }),
+  });
+  return r.ok;
+}
+
+export async function addAlert(symbol: string, price: number, note: string, source = "kézi") {
+  if (!CHART_INSTRUMENTS.some((i) => i.key === symbol)) throw new Error("Ismeretlen instrumentum");
+  if (!(price > 0)) throw new Error("Hibás ár");
+  const now = await rangeSince(symbol, Date.now() - 2 * 60 * 1000);
+  const direction = price >= now.last ? "fölé" : "alá";
+  const { data, error } = await sb.rpc("alert_write", { token: token(), op: "add", payload: { symbol, price, direction, note: note || null, source } });
+  if (error) throw new Error(error.message);
+  return { id: (data as { id: number }).id, symbol, price, direction, last: now.last };
+}
+
+export async function cancelAlert(id: number) {
+  const { error } = await sb.rpc("alert_write", { token: token(), op: "cancel", payload: { id } });
+  if (error) throw new Error(error.message);
+}
+
+const fmt = (x: number) => x.toLocaleString("hu-HU", { maximumFractionDigits: 2 });
+
+export async function checkAlerts() {
+  const { data, error } = await sb.from("alerts").select("*").eq("status", "aktív");
+  if (error) throw new Error(error.message);
+  const rows = (data ?? []) as { id: number; created_at: string; last_checked: string | null; symbol: string; price: number; direction: string; note: string | null }[];
+  if (!rows.length) return { active: 0, fired: 0 };
+  let fired = 0;
+  const checked: number[] = [];
+  const bySym = new Map<string, typeof rows>();
+  rows.forEach((r) => bySym.set(r.symbol, [...(bySym.get(r.symbol) ?? []), r]));
+  for (const [sym, list] of bySym) {
+    const since = Math.min(...list.map((a) => (a.last_checked ? new Date(a.last_checked).getTime() - 60_000 : new Date(a.created_at).getTime())));
+    let rg: Range;
+    try { rg = await rangeSince(sym, since); } catch { continue; }
+    for (const a of list) {
+      const p = Number(a.price);
+      const hit = a.direction === "fölé" ? rg.high >= p : rg.low <= p;
+      if (!hit) { checked.push(a.id); continue; }
+      const label = CHART_INSTRUMENTS.find((i) => i.key === sym)?.label ?? sym;
+      const sent = await telegram(`🔔 <b>${label}</b> elérte a ${fmt(p)} szintet (${a.direction === "fölé" ? "felfelé" : "lefelé"}).\nMost: ${fmt(rg.last)}${a.note ? `\n${a.note.replace(/[<>&]/g, "")}` : ""}\n— Quantdesk riasztás`);
+      if (!sent) { checked.push(a.id); continue; }
+      await sb.rpc("alert_write", { token: token(), op: "fire", payload: { id: a.id, price: rg.last } });
+      fired++;
+    }
+  }
+  if (checked.length) await sb.rpc("alert_write", { token: token(), op: "checked", payload: { ids: checked } });
+  return { active: rows.length, fired };
+}

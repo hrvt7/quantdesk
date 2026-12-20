@@ -4,6 +4,7 @@ import { KB } from "@/lib/kb";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
 import { history, runBacktest, type Rule } from "@/lib/backtest";
 import { INSTRUMENTS, type TF } from "@/lib/market";
+import { addAlert } from "@/lib/alerts";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -59,18 +60,27 @@ const TOOLS: Anthropic.Tool[] = [
       category: { type: "string", enum: ["tesztelt", "hipotézis", "vélemény"] }, reason: { type: "string" } },
       required: ["instrument", "side", "entry", "stop", "target", "category", "reason"] },
   },
+  {
+    name: "add_alert",
+    description: "Set a price alert: when the instrument touches this price, the user gets a Telegram message. Use for key levels the user wants to watch (or you suggest and the user agrees). Direction is decided automatically from the current price.",
+    input_schema: { type: "object", properties: {
+      instrument: { type: "string", enum: ["GOLD", "BTC", "ETH", "NVDA", "V", "ANT"] }, price: { type: "number" },
+      note: { type: "string", description: "Short Hungarian note shown in the Telegram message, e.g. why the level matters." } },
+      required: ["instrument", "price"] },
+  },
 ];
 
 async function snapshot() {
   try {
     const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
-    const [sys, sig, pos, hb] = await Promise.all([
+    const [sys, sig, pos, hb, al] = await Promise.all([
       sb.from("systems").select("name,state,basis,cadence,note").order("sort"),
       sb.from("signals").select("ts,origin,source_name,symbol,side,entry,stop,target,status,tested").order("ts", { ascending: false }).limit(15),
       sb.from("positions").select("account,system_id,symbol,side,volume,entry,sl,tp,pnl").limit(30),
       sb.from("heartbeat").select("*"),
+      sb.from("alerts").select("id,symbol,price,direction,note,status,triggered_at").order("created_at", { ascending: false }).limit(20),
     ]);
-    return JSON.stringify({ systems: sys.data, recent_signals: sig.data, open_positions: pos.data, heartbeat: hb.data });
+    return JSON.stringify({ systems: sys.data, recent_signals: sig.data, open_positions: pos.data, heartbeat: hb.data, price_alerts: al.data });
   } catch {
     return "{}";
   }
@@ -103,6 +113,15 @@ export async function POST(req: Request) {
           const bars = await history(inst.binance, a.timeframe, Math.min(a.bars ?? 2000, 3000));
           const res = runBacktest(bars, a.rule, { stopAtr: a.stop_atr, rr: a.rr });
           actions.push({ name: "backtest_result", input: { ...a, ...res } });
+          results.push({ type: "tool_result", tool_use_id: u.id, content: JSON.stringify(res) });
+        } catch (e) {
+          results.push({ type: "tool_result", tool_use_id: u.id, content: `hiba: ${String(e)}`, is_error: true });
+        }
+      } else if (u.name === "add_alert") {
+        const a = u.input as { instrument: string; price: number; note?: string };
+        try {
+          const res = await addAlert(a.instrument, Number(a.price), String(a.note ?? "").slice(0, 200), "AI elemző");
+          actions.push({ name: "alert_added", input: res });
           results.push({ type: "tool_result", tool_use_id: u.id, content: JSON.stringify(res) });
         } catch (e) {
           results.push({ type: "tool_result", tool_use_id: u.id, content: `hiba: ${String(e)}`, is_error: true });

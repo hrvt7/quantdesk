@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Agent, { type AgentAction } from "@/components/Agent";
 import type { AgentDrawing, Overlays, WinCfg } from "@/components/Chart";
-import { supabase, type Account, type Trade, type PaperTrade, type PaperDecision, type Channel, type Heartbeat, type Position, type Signal, type System, type Test } from "@/lib/supabase";
+import { supabase, type Account, type Trade, type PaperTrade, type PaperDecision, type Alert, type Channel, type Heartbeat, type Position, type Signal, type System, type Test } from "@/lib/supabase";
 
 const Chart = dynamic(() => import("@/components/Chart"), { ssr: false });
 
@@ -25,7 +25,7 @@ function ago(iso?: string | null) {
 export default function Page() {
   const [layout, setLayout] = useState<1 | 4>(1);
   const [wins, setWins] = useState<WinCfg[]>(DEFAULT_WINS);
-  const [overlays, setOverlays] = useState<Overlays>({ patterns: true, sma: true, ibs: true });
+  const [overlays, setOverlays] = useState<Overlays>({ patterns: true, sma: true, ibs: true, ind: true });
   const [drawings, setDrawings] = useState<AgentDrawing[][]>([[], [], [], []]);
   const [agentOpen, setAgentOpen] = useState(false);
   const ctx = useRef<Record<number, unknown>>({});
@@ -40,6 +40,7 @@ export default function Page() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [trades, setTrades] = useState<Trade[]>([]);
   const [paper, setPaper] = useState<PaperTrade[]>([]);
+  const [alerts, setAlerts] = useState<Alert[]>([]);
   const [paperBal, setPaperBal] = useState<{ start_balance: number; balance: number } | null>(null);
   const [decisions, setDecisions] = useState<PaperDecision[]>([]);
   const [px, setPx] = useState<Record<string, number>>({});
@@ -47,7 +48,7 @@ export default function Page() {
   const [, tick] = useState(0);
 
   const load = useCallback(async () => {
-    const [a, b, c, d, e, f, g, h, k, pt, pa, pd] = await Promise.all([
+    const [a, b, c, d, e, f, g, h, k, pt, pa, pd, al] = await Promise.all([
       supabase.from("systems").select("*").order("sort"),
       supabase.from("tests").select("*").order("run_date", { ascending: false }),
       supabase.from("channels").select("*").order("sort"),
@@ -60,6 +61,7 @@ export default function Page() {
       supabase.from("paper_trades").select("*").order("opened_at", { ascending: false }).limit(100),
       supabase.from("paper_account").select("*").eq("id", "ai").maybeSingle(),
       supabase.from("paper_decisions").select("*").order("ts", { ascending: false }).limit(12),
+      supabase.from("alerts").select("*").order("created_at", { ascending: false }).limit(60),
     ]);
     if (a.data) setSystems(a.data as System[]);
     if (b.data) setTests(b.data as Test[]);
@@ -73,6 +75,7 @@ export default function Page() {
     if (pt.data) setPaper(pt.data as PaperTrade[]);
     if (pa.data) setPaperBal(pa.data as { start_balance: number; balance: number });
     if (pd.data) setDecisions(pd.data as PaperDecision[]);
+    if (al.data) setAlerts(al.data as Alert[]);
   }, []);
 
   useEffect(() => {
@@ -86,6 +89,7 @@ export default function Page() {
       .on("postgres_changes", { event: "*", schema: "public", table: "trades" }, load)
       .on("postgres_changes", { event: "*", schema: "public", table: "paper_trades" }, load)
       .on("postgres_changes", { event: "*", schema: "public", table: "paper_decisions" }, load)
+      .on("postgres_changes", { event: "*", schema: "public", table: "alerts" }, load)
       .subscribe();
     const t = setInterval(() => tick((x) => x + 1), 30000);
     const getPx = () => fetch("https://data-api.binance.vision/api/v3/ticker/price?symbols=%5B%22PAXGUSDT%22,%22BTCUSDT%22,%22ETHUSDT%22%5D")
@@ -180,13 +184,14 @@ export default function Page() {
                 <button className={overlays.patterns ? "on" : ""} onClick={() => setOverlays((o) => ({ ...o, patterns: !o.patterns }))}>Minták</button>
                 <button className={overlays.sma ? "on" : ""} onClick={() => setOverlays((o) => ({ ...o, sma: !o.sma }))}>SMA 200</button>
                 <button className={overlays.ibs ? "on" : ""} onClick={() => setOverlays((o) => ({ ...o, ibs: !o.ibs }))}>IBS (napi)</button>
+                <button className={overlays.ind ? "on" : ""} onClick={() => setOverlays((o) => ({ ...o, ind: !o.ind }))}>RSI · MACD</button>
               </div>
             </div>
             <div className={`grid g${layout}`}>
               {wins.slice(0, layout).map((w, i) => (
                 <Chart key={i} idx={i} cfg={w} compact={layout === 4}
                   onCfg={(c) => { setWins((ws) => ws.map((x, k) => (k === i ? c : x))); setDrawings((d) => d.map((arr, k) => (k === i ? [] : arr))); }}
-                  overlays={overlays} drawings={drawings[i]} signals={signals} paper={paper} onContext={onContext} />
+                  overlays={overlays} drawings={drawings[i]} signals={signals} paper={paper} alerts={alerts} onContext={onContext} />
               ))}
             </div>
             <p className="legend-note"><i style={{ background: "#b6f23d" }} />Trendvonal, CHoCH, BOS: gépi felismerés <i style={{ background: "#5ab0ff" }} />Háromszög <i style={{ background: "#e9b44c" }} />200-as átlag · Az arany a PAXG tokenből jön (1:1 fizikai arany, 0–24 kereskedik), nem a brókerárból.</p>
