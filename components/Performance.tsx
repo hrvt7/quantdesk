@@ -18,9 +18,12 @@ const DOW = ["H", "K", "Sze", "Cs", "P", "Szo", "V"];
 /** Calendar day in Vienna time, as YYYY-MM-DD. */
 const dayKey = (iso: string) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Europe/Vienna" });
 
-export default function Performance({ initial = "eur500" }: { initial?: string }) {
+type O = { symbol: string; side: string; entry: number; qty: number; remaining?: number | null; realized?: number | null; strategy?: string; reason?: string; timeframe: string };
+
+export default function Performance({ initial = "eur500", px = {} }: { initial?: string; px?: Record<string, number> }) {
   const [acct, setAcct] = useState(initial);
   const [rows, setRows] = useState<T[]>([]);
+  const [open, setOpen] = useState<O[]>([]);
   const [fx, setFx] = useState(1.0673);
   const now = new Date();
   const [ym, setYm] = useState({ y: now.getFullYear(), m: now.getMonth() });
@@ -35,10 +38,15 @@ export default function Performance({ initial = "eur500" }: { initial?: string }
       : supabase.from("scalp_trades").select("closed_at,pnl,r,symbol,strategy").eq("account", acct).eq("status", "lezárt"))
       .order("closed_at", { ascending: true }).limit(5000)
       .then(({ data }) => data && setRows((data as T[]).filter((d) => d.closed_at).map((d) => ({ ...d, pnl: Number(d.pnl), r: Number(d.r) }))));
-    load();
+    const loadOpen = () => (acct === "ai"
+      ? supabase.from("paper_trades").select("symbol,side,entry,qty,remaining,realized,reason,timeframe").eq("status", "nyitott")
+      : supabase.from("scalp_trades").select("symbol,side,entry,qty,remaining,realized,strategy,timeframe").eq("account", acct).eq("status", "nyitott"))
+      .then(({ data }) => data && setOpen(data as O[]));
+    load(); loadOpen();
+    const iv = setInterval(loadOpen, 30000);
     let tm: ReturnType<typeof setTimeout> | null = null;
-    const ch = supabase.channel(`perf-${acct}`).on("postgres_changes", { event: "UPDATE", schema: "public", table: acct === "ai" ? "paper_trades" : "scalp_trades" }, () => { if (tm) clearTimeout(tm); tm = setTimeout(load, 1500); }).subscribe();
-    return () => { supabase.removeChannel(ch); if (tm) clearTimeout(tm); };
+    const ch = supabase.channel(`perf-${acct}`).on("postgres_changes", { event: "UPDATE", schema: "public", table: acct === "ai" ? "paper_trades" : "scalp_trades" }, () => { if (tm) clearTimeout(tm); tm = setTimeout(() => { load(); loadOpen(); }, 1500); }).subscribe();
+    return () => { supabase.removeChannel(ch); clearInterval(iv); if (tm) clearTimeout(tm); };
   }, [acct]);
 
   const conv = (usd: number) => (A.fx ? usd / fx : usd);
@@ -65,6 +73,14 @@ export default function Performance({ initial = "eur500" }: { initial?: string }
     };
   }, [rows, fx, acct]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // live result of the open positions (price now, partial exits counted)
+  const live = open.map((o) => {
+    const p = px[o.symbol], rem = o.remaining == null ? 1 : Number(o.remaining);
+    const u = p ? Number(o.realized ?? 0) + (o.side === "buy" ? 1 : -1) * (p - Number(o.entry)) * Number(o.qty) * rem : 0;
+    return { ...o, u: conv(u), p };
+  });
+  const unreal = live.reduce((a, o) => a + o.u, 0), liveEq = s.eq + unreal;
+
   // running series for the KPI sparklines
   const cum = (f: (i: number) => number) => rows.map((_, i) => f(i));
   const sparkNet = cum((i) => rows.slice(0, i + 1).reduce((a, r) => a + r.pnl, 0));
@@ -74,9 +90,18 @@ export default function Performance({ initial = "eur500" }: { initial?: string }
   return (
     <section id="perf" className="perf panel">
       <div className="perf-h">
-        <div><div className="eyebrow">Teljesítmény · díjak után</div><h2>Hogyan teljesít a rendszer</h2></div>
+        <div><div className="eyebrow">Teljesítmény · élő és lezárt, díjak után</div><h2>Hogyan teljesít a rendszer</h2></div>
         <div className="seg" role="group" aria-label="Számla">{ACCTS.map((a) => <button key={a.id} className={acct === a.id ? "on" : ""} onClick={() => setAcct(a.id)}>{a.label}</button>)}</div>
       </div>
+
+      <div className="livebar">
+        <div><span className="dot ok live" /> <b>Élő tőke {money(liveEq)}</b><small className={liveEq >= A.start ? "up" : "dn"}>{liveEq >= A.start ? "+" : ""}{((liveEq / A.start - 1) * 100).toFixed(2)}% indulás óta</small></div>
+        <div><span>Nyitott pozíciók</span><b>{open.length}</b></div>
+        <div><span>Nyitott eredmény most</span><b className={unreal >= 0 ? "up" : "dn"}>{money(unreal, true)}</b></div>
+        <div><span>Lezárt eredmény</span><b className={s.net >= 0 ? "up" : "dn"}>{money(s.net, true)}</b></div>
+      </div>
+      {live.length > 0 && <ul className="livepos-list">{live.map((o, i) => (
+        <li key={i}><b>{o.side === "buy" ? "Long" : "Short"} {o.symbol === "GOLD" ? "arany" : o.symbol} · {o.timeframe}</b><span>{acct === "ai" ? (o.reason || "").split(":")[0] : NAMES[o.strategy ?? ""] ?? o.strategy}</span><span className="mut">belépő {o.entry} · most {o.p ? o.p.toLocaleString("hu-HU") : "—"}</span><em className={o.u >= 0 ? "up" : "dn"}>{money(o.u, true)}</em></li>))}</ul>}
 
       <div className="kpis">
         <Kpi label="Nettó eredmény" value={money(s.net, true)} sub={`${s.ret >= 0 ? "+" : ""}${(s.ret * 100).toFixed(2)}% · tőke ${money(s.eq)}`} tone={s.net >= 0 ? "up" : "dn"} spark={sparkNet} />
@@ -114,7 +139,7 @@ export default function Performance({ initial = "eur500" }: { initial?: string }
           <Bars items={s.byStrat.slice(0, 8)} fmt={money} />
         </div>
       </div>
-      <p className="legend-note">Csak lezárt kötések, minden díj levonva (IC Markets spread, jutalék, éjszakai díj). Napok bécsi idő szerint. Nem befektetési tanács.</p>
+      <p className="legend-note">A felső sor élő, a nyitott kötésekkel együtt; a mutatók, a görbe és a naptár a lezárt kötésekből, minden díj levonva (IC Markets spread, jutalék, éjszakai díj). Napok bécsi idő szerint. Nem befektetési tanács.</p>
     </section>
   );
 }

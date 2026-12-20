@@ -293,7 +293,7 @@ export default function Page() {
             </>}
           </section>
 
-          <Performance initial="eur500" />
+          <Performance initial="eur500" px={px} />
           <ScalpLab px={px} />
 
           <section id="signals" className="two">
