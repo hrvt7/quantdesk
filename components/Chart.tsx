@@ -468,6 +468,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
     const a = document.createElement("a"); a.href = c.toDataURL("image/png"); a.download = `quantdesk-${inst.key}-${cfg.tf}-${new Date().toISOString().slice(0, 16).replace(":", "")}.png`; a.click();
   };
   const isOn = (k: keyof Overlays) => !!overlays[k];
+  const [more, setMore] = useState(false);
 
   return (
     <div ref={winRef} className={`win pro${compact ? " compact" : ""}`} onKeyDown={(e) => { if (e.key === "Escape") { setMenu(null); setTool("none"); setToast(null); pend.current = null; } }}>
@@ -489,6 +490,8 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
         <div className="tfs">
           {TIMEFRAMES.map((t) => <button key={t.key} title={t.title} className={t.key === cfg.tf ? "on" : ""} onClick={() => { setRange(null); onCfg({ ...cfg, tf: t.key }); }}>{t.label}</button>)}
         </div>
+        <button className={`morebtn${more ? " on" : ""}`} onClick={() => setMore((v) => !v)} aria-expanded={more} aria-label="További eszközök">⋯</button>
+        <div className={`wmore${more ? " open" : ""}`}>
         <span className="vsep" />
         <div className="ctypes" role="group" aria-label="Grafikon típusa">
           <button className={ctype === "candle" ? "on" : ""} onClick={() => setCtype("candle")} title="Gyertya"><svg viewBox="0 0 16 16" aria-hidden><path d="M4 2v12M12 2v12" stroke="currentColor"/><rect x="2.5" y="4" width="3" height="7" fill="currentColor"/><rect x="10.5" y="6" width="3" height="5" fill="none" stroke="currentColor"/></svg></button>
@@ -516,6 +519,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
           : <button className="ib on" onClick={stopReplay} title="Vissza élőbe">●</button>}
         <button className="ib" onClick={snapshot} title="Kép mentése"><svg viewBox="0 0 16 16" aria-hidden><rect x="1.5" y="4" width="13" height="9.5" rx="1.5" fill="none" stroke="currentColor"/><circle cx="8" cy="8.7" r="2.6" fill="none" stroke="currentColor"/><path d="M5.5 4l1-2h3l1 2" fill="none" stroke="currentColor"/></svg></button>
         <button className="ib" onClick={fullscreen} title="Teljes képernyő"><svg viewBox="0 0 16 16" aria-hidden><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" strokeWidth="1.4"/></svg></button>
+        </div>
       </div>
       {rp !== null && (
         <div className="replay">
