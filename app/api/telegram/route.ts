@@ -1,0 +1,83 @@
+// Telegram chat with the AI analyst. Telegram calls this webhook for every message to the bot; only the owner's
+// chat (the one notifications go to) is answered. The reply comes from the same analyst as the site's AI panel.
+import { createHash } from "node:crypto";
+import { after } from "next/server";
+import { createClient } from "@supabase/supabase-js";
+import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
+
+export const runtime = "nodejs";
+export const preferredRegion = "fra1";
+export const maxDuration = 120;
+
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
+const scan = () => process.env.SCAN_TOKEN || "";
+const secret = () => createHash("sha256").update(`tg:${scan()}`).digest("hex").slice(0, 48);
+const SITE = "https://quantdesk-sigma.vercel.app";
+
+async function cfg() {
+  const { data } = await sb.rpc("get_notify_config", { token: scan() });
+  const c = (data ?? {}) as { bot?: string; chat?: string };
+  return { bot: process.env.TELEGRAM_BOT_TOKEN || c.bot, chat: process.env.TELEGRAM_CHAT_ID || c.chat };
+}
+
+async function tg(bot: string, method: string, body: unknown) {
+  return fetch(`https://api.telegram.org/bot${bot}/${method}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+}
+
+async function send(bot: string, chat: string | number, text: string) {
+  for (let i = 0; i < text.length; i += 3800) await tg(bot, "sendMessage", { chat_id: chat, text: text.slice(i, i + 3800), disable_web_page_preview: true });
+}
+
+/** Short history so follow-up questions work (kept in memory while the function instance is warm). */
+const history: { role: "user" | "assistant"; content: string }[] = [];
+
+async function prices() {
+  try {
+    const r = await fetch("https://data-api.binance.vision/api/v3/ticker/price?symbols=%5B%22BTCUSDT%22,%22ETHUSDT%22,%22PAXGUSDT%22,%22EURUSDT%22%5D");
+    const j = (await r.json()) as { symbol: string; price: string }[];
+    return Object.fromEntries(j.map((x) => [x.symbol, +x.price]));
+  } catch { return {}; }
+}
+
+async function answer(bot: string, chat: string, text: string) {
+  await tg(bot, "sendChatAction", { chat_id: chat, action: "typing" });
+  history.push({ role: "user", content: text });
+  while (history.length > 12) history.shift();
+  try {
+    const r = await fetch(`${SITE}/api/agent`, { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ messages: history, context: { source: "telegram", note: "A felhasználó Telegramon kérdez, telefonon olvassa: válaszolj röviden, tagolt sima szöveggel, markdown-táblázat nélkül.", live_prices_usd: await prices(), now: new Date().toISOString() } }) });
+    const j = (await r.json()) as { text?: string };
+    const out = (j.text || "Nem jött válasz az elemzőtől.").replace(/\*\*(.+?)\*\*/g, "$1").replace(/^#+\s*/gm, "");
+    history.push({ role: "assistant", content: out });
+    await send(bot, chat, out);
+  } catch (e) {
+    await send(bot, chat, `Az elemző most nem érhető el (${String(e).slice(0, 120)}).`);
+  }
+}
+
+export async function POST(req: Request) {
+  if (req.headers.get("x-telegram-bot-api-secret-token") !== secret()) return new Response("unauthorized", { status: 401 });
+  const u = (await req.json().catch(() => ({}))) as { message?: { chat?: { id?: number }; text?: string } };
+  const m = u.message;
+  if (!m?.text || !m.chat?.id) return Response.json({ ok: true });
+  const { bot, chat } = await cfg();
+  if (!bot || !chat || String(m.chat.id) !== String(chat)) return Response.json({ ok: true });   // only the owner's chat
+  const text = m.text.trim();
+  if (text === "/start" || text === "/help") {
+    after(() => send(bot, chat, "Kérdezz bármit a rendszerről vagy a piacról, az AI elemző válaszol: számlák, nyitott kötések, stratégiák, jelzések, árak.\nPélda: Hogy állnak a számlák? · Miért nyitott a BTC-kötés? · Melyik stratégia a legjobb eddig?\nDemó, nem befektetési tanács."));
+    return Response.json({ ok: true });
+  }
+  if (text === "/uj") { history.length = 0; after(() => send(bot, chat, "Új beszélgetés.")); return Response.json({ ok: true }); }
+  after(() => answer(bot, chat, text));
+  return Response.json({ ok: true });
+}
+
+// one-off setup, called with the scan token: points the bot's webhook here
+export async function GET(req: Request) {
+  if (!scan() || req.headers.get("x-scan-token") !== scan()) return new Response("unauthorized", { status: 401 });
+  const { bot } = await cfg();
+  if (!bot) return Response.json({ ok: false, error: "nincs bot" });
+  const r = await tg(bot, "setWebhook", { url: `${SITE}/api/telegram`, secret_token: secret(), allowed_updates: ["message"], drop_pending_updates: true });
+  await tg(bot, "setMyCommands", { commands: [{ command: "uj", description: "Új beszélgetés" }, { command: "help", description: "Mit kérdezhetek?" }] });
+  return Response.json(await r.json());
+}

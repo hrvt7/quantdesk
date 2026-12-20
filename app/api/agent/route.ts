@@ -81,7 +81,18 @@ async function snapshot() {
       sb.from("heartbeat").select("*"),
       sb.from("alerts").select("id,symbol,price,direction,note,status,triggered_at").order("created_at", { ascending: false }).limit(20),
     ]);
-    return JSON.stringify({ systems: sys.data, recent_signals: sig.data, open_positions: pos.data, heartbeat: hb.data, price_alerts: al.data, macro_calendar_utc: upcoming(Date.now(), 8) });
+    // the demo accounts: balances, open trades and the closed record per strategy (so the analyst sees what the dashboard shows)
+    const [acc, st, pt] = await Promise.all([
+      sb.from("paper_account").select("id,balance,start_balance").in("id", ["ai", "scalp", "eur500", "eur500x"]),
+      sb.from("scalp_trades").select("account,strategy,symbol,timeframe,side,entry,stop,target,targets,tp_hit,qty,pnl,r,status,exit_reason,opened_at,closed_at").in("account", ["lab", "eur500", "eur500x"]).order("opened_at", { ascending: false }).limit(400),
+      sb.from("paper_trades").select("symbol,timeframe,side,entry,stop,targets,tp_hit,qty,pnl,r,status,exit_reason,opened_at,closed_at,reason").order("opened_at", { ascending: false }).limit(40),
+    ]);
+    const rows = st.data ?? [];
+    const perStrategy: Record<string, { n: number; wins: number; net_usd: number; avg_r: number }> = {};
+    rows.filter((t) => t.status === "lezárt").forEach((t) => { const k = `${t.account}:${t.strategy}:${t.timeframe}`; const o = (perStrategy[k] ??= { n: 0, wins: 0, net_usd: 0, avg_r: 0 }); o.n++; if (Number(t.pnl) > 0) o.wins++; o.net_usd += Number(t.pnl); o.avg_r += (Number(t.r) - o.avg_r) / o.n; });
+    const accounts = { note: "ai = 100 000 $ AI-demó (paper_trades); scalp = stratégia-labor 100 000 $ (account lab); eur500 = 500 € számla 0,5% kockázat; eur500x = 500 € agresszív (arany 2%, kripto max 0,5%, 3 lépcsős cél). Egyenleg USD-ben, csak lezárt kötésekkel; költségek: IC Markets spread/jutalék/éjszakai díj.", balances: acc.data,
+      open_trades: rows.filter((t) => t.status === "nyitott"), last_closed: rows.filter((t) => t.status === "lezárt").slice(0, 25), closed_by_strategy: perStrategy, ai_demo_trades: pt.data };
+    return JSON.stringify({ accounts, systems: sys.data, recent_signals: sig.data, open_positions: pos.data, heartbeat: hb.data, price_alerts: al.data, macro_calendar_utc: upcoming(Date.now(), 8) });
   } catch {
     return "{}";
   }
