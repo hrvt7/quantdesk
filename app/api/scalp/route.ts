@@ -20,7 +20,7 @@ const TFS = ["1m", "5m", "15m", "1h", "4h", "1d"] as const;
 const OPEN_TF = new Set<string>(["5m", "15m", "1h", "4h", "1d"]);   // 1m stopped Dec 20: 114 trades, about −20k on the lab (fees > moves). Open 1m trades still run out.
 const MAX_LEV = 3;                         // notional at most 3× the lab balance
 
-type Open = { id: string; account: string; strategy: ScalpKey; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; target: number; max_bars: number; entry_bar: number };
+type Open = { id: string; account: string; targets?: number[] | null; init_stop?: number | null; tp_hit?: number; strategy: ScalpKey; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; target: number; max_bars: number; entry_bar: number };
 
 export async function GET(req: Request) {
   const token = process.env.SCAN_TOKEN || "";
@@ -40,7 +40,7 @@ export async function GET(req: Request) {
     sb.from("scalp_trades").select("*").eq("status", "nyitott"),
   ]);
   const bal = Number(acc?.balance ?? 100000), balE = Number(accE?.balance ?? 533.25), balX = Number(accX?.balance ?? 533.25);
-  const opens: Record<string, unknown>[] = [], closes: Record<string, unknown>[] = [];
+  const opens: Record<string, unknown>[] = [], closes: Record<string, unknown>[] = [], progress: Record<string, unknown>[] = [];
   const nowS = Math.floor(Date.now() / 1000);
 
   for (const tf of TFS) for (const s of SYMS) {
@@ -59,6 +59,30 @@ export async function GET(req: Request) {
       const side = o.side === "buy" ? 1 : -1;
       const start = (idx.get(Number(o.entry_bar)) ?? -1) + 1;
       if (start <= 0) continue;
+      if (o.targets && o.targets.length) {
+        // scaled exits, replayed from entry every run (deterministic): equal parts at each target, stop to entry after the first
+        const T = o.targets.map(Number), parts = T.length, qty = Number(o.qty), entry = Number(o.entry), init = Number(o.init_stop ?? o.stop);
+        const risk = Math.abs(entry - init);
+        let stop = init, hit = 0, rem = 1, real = 0, exitFees = 0, exit: number | null = null, why = "";
+        for (let j = start; j < bars.length && exit === null; j++) {
+          const x = bars[j];
+          if (side > 0 ? x.low <= stop : x.high >= stop) { exit = stop; why = hit ? `stop belépőn (${hit}/${parts} cél után)` : "stop"; break; }
+          while (hit < parts && (side > 0 ? x.high >= T[hit] : x.low <= T[hit])) {
+            const q = qty / parts; real += side * (T[hit] - entry) * q; exitFees += FEE * T[hit] * q; rem -= 1 / parts; hit++;
+            if (hit === 1) stop = entry;
+          }
+          if (hit >= parts) { exit = T[parts - 1]; why = "mind a 3 cél"; rem = 0; break; }
+          if (j - start + 1 >= o.max_bars) { exit = x.close; why = `időkorlát (${hit}/${parts} cél)`; break; }
+        }
+        if (exit === null) {
+          if (hit !== Number(o.tp_hit ?? 0)) progress.push({ id: o.id, stop: +stop.toFixed(s.d), tp_hit: hit, remaining: +rem.toFixed(4), realized: +(real - exitFees).toFixed(2) });
+          continue;
+        }
+        const qr = qty * Math.max(rem, 0);
+        const gross = real + side * (exit - entry) * qr, fee = FEE * entry * qty + exitFees + FEE * exit * qr, pnl = gross - fee;
+        closes.push({ id: o.id, exit: +exit.toFixed(s.d), gross: +gross.toFixed(2), fee: +fee.toFixed(2), pnl: +pnl.toFixed(2), r: +(pnl / (risk * qty)).toFixed(3), exit_reason: why, tp_hit: hit });
+        continue;
+      }
       let exit: number | null = null, why = "";
       for (let j = start; j < bars.length; j++) {
         const x = bars[j];
@@ -91,11 +115,15 @@ export async function GET(req: Request) {
       // aggressive 500 € account: 15-minute strategies only, 2 % risk per trade, up to 10× leverage
       if (tf === "15m" && balX > 20) {
         const qX = Math.min((balX * 0.02) / risk, (balX * 10) / entry);
-        opens.push({ id: `E5X-${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sig.side > 0 ? "buy" : "sell",
-          qty: +qX.toFixed(8), entry, stop: +sig.stop.toFixed(s.d), target: +sig.target.toFixed(s.d), max_bars: sig.maxBars, entry_bar: bars[i].time, account: "eur500x" });
+        // three targets (1R, 2R, 3R, with the strategy's own target taking the slot it falls in), a third closes at each
+        const sd = sig.side, oR = Math.abs(sig.target - entry) / risk;
+        const Rs = oR <= 1 ? [oR, 2, 3] : oR <= 2 ? [1, oR, 3] : [1, 2, oR];
+        const T = Rs.map((k) => +(entry + sd * k * risk).toFixed(s.d));
+        opens.push({ id: `E5X-${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sd > 0 ? "buy" : "sell",
+          qty: +qX.toFixed(8), entry, stop: +sig.stop.toFixed(s.d), target: T[2], targets: T, max_bars: Math.max(sig.maxBars, 60), entry_bar: bars[i].time, account: "eur500x" });
       }
     }
   }
-  const { error } = await sb.rpc("scalp_write", { token, payload: { opens, closes } });
+  const { error } = await sb.rpc("scalp_write", { token, payload: { opens, closes, progress } });
   return Response.json({ opens: opens.length, closes: closes.length, alerts, error: error?.message ?? null, ms: Date.now() - t0 });
 }
