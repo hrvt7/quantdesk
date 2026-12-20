@@ -6,7 +6,7 @@ import { SCALPS } from "@/lib/scalp";
 type ST = { targets?: number[] | null; tp_hit?: number; remaining?: number; realized?: number; init_stop?: number | null; id: string; strategy: string; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; target: number;
   opened_at: string; entry_bar?: number; max_bars?: number; pnl: number | null; gross: number | null; fee: number | null; r: number | null; status: string; exit_reason: string | null };
 
-const NAMES: Record<string, string> = { ...Object.fromEntries(SCALPS.map((s) => [s.key, s.name])), ai_demo: "AI elemző (demó)", orderflow: "Orderflow-abszorpció", szerkezet: "Szerkezet-kitörés" };
+const NAMES: Record<string, string> = { ...Object.fromEntries(SCALPS.map((s) => [s.key, s.name])), ai_demo: "AI elemző (demó)", orderflow: "Orderflow-abszorpció", szerkezet: "Szerkezet-kitörés", funding: "Finanszírozási ráta" };
 const eur = (x: number, sign = false) => `${sign ? (x >= 0 ? "+" : "−") : ""}${Math.abs(x).toLocaleString("hu-HU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 
 /** The 500 € account: every system and lab strategy runs here too, sized like a real small account, fees included. */

@@ -4,7 +4,7 @@ import { supabase } from "@/lib/supabase";
 import { SCALPS } from "@/lib/scalp";
 import { kelly, MIN_TRADES } from "@/lib/kelly";
 
-const NAMES: Record<string, string> = { ...Object.fromEntries(SCALPS.map((s) => [s.key, s.name])), ai_demo: "AI elemző", orderflow: "Orderflow", szerkezet: "Szerkezet-kitörés" };
+const NAMES: Record<string, string> = { ...Object.fromEntries(SCALPS.map((s) => [s.key, s.name])), ai_demo: "AI elemző", orderflow: "Orderflow", szerkezet: "Szerkezet-kitörés", funding: "Finanszírozási ráta" };
 const RISK: Record<string, number> = { lab: 0.0025, eur500: 0.005, eur500x: 0.02 };
 const pct = (x: number, d = 1) => `${(x * 100).toFixed(d)}%`;
 

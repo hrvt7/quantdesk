@@ -15,7 +15,7 @@ export type Overlays = { patterns: boolean; sma: boolean; ibs: boolean; ind: boo
 type CType = "candle" | "ha" | "line";
 export type LabTrade = { id: string; strategy: string; symbol: string; timeframe: string; side: string; entry: number; stop: number; target: number;
   opened_at: string; closed_at: string | null; exit: number | null; pnl: number | null; r: number | null; status: string };
-const LAB_SHORT: Record<string, string> = { ema_cross: "EMA×", vwap_revert: "VWAP", rsi2: "RSI2", bb_fade: "BB", momentum: "Δ", donchian: "20k", fib_pullback: "Fib", ema_pullback: "EMA20", turtle55: "55k", macd_cross: "MACD", inside_bar: "IB", ai_demo: "AI", orderflow: "OF", szerkezet: "SZK" };
+const LAB_SHORT: Record<string, string> = { ema_cross: "EMA×", vwap_revert: "VWAP", rsi2: "RSI2", bb_fade: "BB", momentum: "Δ", donchian: "20k", fib_pullback: "Fib", ema_pullback: "EMA20", turtle55: "55k", macd_cross: "MACD", inside_bar: "IB", ai_demo: "AI", orderflow: "OF", szerkezet: "SZK", funding: "FR" };
 type UserDrawing = { id: number; kind: "level"; price: number } | { id: number; kind: "line"; t1: number; p1: number; t2: number; p2: number };
 type Tool = "none" | "level" | "trend" | "alert";
 const SPEEDS = [{ k: "1×", ms: 900 }, { k: "2×", ms: 450 }, { k: "5×", ms: 160 }];

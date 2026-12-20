@@ -28,12 +28,30 @@ function goldClosed(now = new Date()) {
   return d === 6 || (d === 0 && h < 22) || (d === 5 && h >= 22);
 }
 
+// funding thresholds = 10th / 90th percentile of Binance USDⓈ-M funding, Jan 2025 – Nov 2026
+const FUNDING = [
+  { key: "BTC", bin: "BTCUSDT", lo: -0.00002, hi: 0.0001, long: true, short: true },
+  { key: "ETH", bin: "ETHUSDT", lo: -0.000031, hi: 0.0001, long: true, short: false },
+];
+async function fundingRate(bin: string): Promise<{ rate: number; time: number } | null> {
+  try {
+    const r = await fetch(`https://fapi.binance.com/fapi/v1/fundingRate?symbol=${bin}&limit=1`, { cache: "no-store" });
+    const j = (await r.json()) as { fundingRate: string; fundingTime: number }[];
+    if (Array.isArray(j) && j.length) return { rate: +j[0].fundingRate, time: Math.floor(j[0].fundingTime / 1000) };
+  } catch { /* fall through to OKX */ }
+  const r = await fetch(`https://www.okx.com/api/v5/public/funding-rate-history?instId=${bin.replace("USDT", "-USDT-SWAP")}&limit=1`, { cache: "no-store" });
+  const j = (await r.json()) as { data?: { fundingRate: string; fundingTime: string }[] };
+  const x = j.data?.[0];
+  return x ? { rate: +x.fundingRate, time: Math.floor(+x.fundingTime / 1000) } : null;
+}
+
 type Open = { id: string; account: string; remaining?: number | null; realized?: number | null; targets?: number[] | null; init_stop?: number | null; tp_hit?: number; strategy: ScalpKey; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; target: number; max_bars: number; entry_bar: number };
 
 export async function GET(req: Request) {
   const token = process.env.SCAN_TOKEN || "";
   if (!token || req.headers.get("x-scan-token") !== token) return new Response("unauthorized", { status: 401 });
   const t0 = Date.now();
+  if (new URL(req.url).searchParams.get("funding")) return Response.json(await Promise.all(FUNDING.map((f) => fundingRate(f.bin).catch((e) => String(e)))));
   const alerts = await checkAlerts().catch((e) => ({ error: String(e) }));
   // macro heads-up on Telegram, once, 60 minutes before each event (this route runs every minute)
   for (const e of MACRO) {
@@ -140,6 +158,29 @@ export async function GET(req: Request) {
         if (qX > 0) opens.push({ id: `E5X-${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sd > 0 ? "buy" : "sell",
           qty: +qX.toFixed(8), entry, stop: +sig.stop.toFixed(s.d), target: T[2], targets: T, max_bars: Math.max(sig.maxBars, 60), entry_bar: bars[i].time, account: "eur500x", regime });
       }
+    }
+  }
+  // funding-rate system (Dec 20 test on 2025–26 Binance data, 3×ATR stop, 2× target, max 72 h, after costs):
+  // BTC long at very low funding +0.20R (210, both halves +), BTC short at very high +0.11R, ETH long at low +0.06R; ETH short failed, so it is off.
+  // Checked in the first two minutes after each funding time (00/08/16 UTC); one trade per funding print.
+  if (nowS % 28800 < 120) {
+    for (const f of FUNDING) {
+      const fr = await fundingRate(f.bin).catch(() => null);
+      if (!fr || nowS - fr.time > 900) continue;
+      const side = fr.rate <= f.lo && f.long ? 1 : fr.rate >= f.hi && f.short ? -1 : 0;
+      if (!side || blackout(f.key)) continue;
+      const h1 = (await loadBars(f.bin, "1h" as TF, 30).catch(() => [] as Bar[])).filter((b) => b.time + 3600 <= nowS);
+      if (h1.length < 25) continue;
+      const atr = (h1.slice(-24).reduce((a, b) => a + (b.high - b.low), 0) / 24) * 3, entry = h1[h1.length - 1].close;
+      const stop = entry - side * atr, target = entry + side * 2 * atr, bar = h1[h1.length - 1].time, d = f.key === "BTC" ? 1 : 2;
+      const base = { strategy: "funding", symbol: f.key, timeframe: "1h", side: side > 0 ? "buy" : "sell", entry, stop: +stop.toFixed(d), target: +target.toFixed(d), max_bars: 72, entry_bar: bar };
+      const qL = Math.min((bal * RISK) / atr, freeQty(f.key, bal, entry, 0));
+      opens.push({ ...base, id: `FR-${f.key}-${fr.time}`, qty: +qL.toFixed(6), account: "lab", regime: `funding ${(fr.rate * 100).toFixed(4)}%` });
+      const qE = take("eur500", f.key, balE, entry, (balE * RISK_E) / atr);
+      if (qE > 0) opens.push({ ...base, id: `E5-FR-${f.key}-${fr.time}`, qty: +qE.toFixed(8), account: "eur500" });
+      const qX = take("eur500x", f.key, balX, entry, (balX * riskFor(f.key, 0.02)) / atr);
+      const T = [1, 1.5, 2].map((k) => +(entry + side * k * atr).toFixed(d));
+      if (qX > 0) opens.push({ ...base, id: `E5X-FR-${f.key}-${fr.time}`, qty: +qX.toFixed(8), account: "eur500x", targets: T, target: T[2] });
     }
   }
   const { error } = await sb.rpc("scalp_write", { token, payload: { opens, closes, progress } });
