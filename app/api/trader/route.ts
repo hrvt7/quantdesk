@@ -18,7 +18,8 @@ export const maxDuration = 60;
 export const preferredRegion = "fra1";
 
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
-const RISK = 0.005;                 // 0.5 % of equity per trade
+const RISK = 0.02;                  // 2 % of equity per trade (aggressive demo, Dec 20; was 0.5 %)
+const MAX_LEV = 10;                 // notional at most 10× equity
 const MAX_HOLD: Record<string, number> = { "15m": 16 * 900, "1h": 48 * 3600, "4h": 30 * 14400 }; // time exit in seconds
 
 type PTrade = { id: string; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; init_stop: number | null; target: number; targets: number[] | null; tp_hit: number; remaining: number; realized: number; opened_at: string; status: string };
@@ -152,7 +153,7 @@ export async function GET(req: Request) {
         const prof = volumeProfile(c15.slice(-200));
         let tg = (prof?.hvns ?? []).map((n) => n.price).filter((x) => side * (x - price) >= 1 * risk).sort((x, y) => side * (x - y)).slice(0, 3);
         if (!tg.length) tg = [price + side * 1.5 * risk, price + side * 2.5 * risk];
-        const qty = (balance * RISK) / risk;
+        const qty = Math.min((balance * RISK) / risk, (balance * MAX_LEV) / price);
         writes.push({ id: `OF-${inst.key}-${Date.now()}`, symbol: inst.key, timeframe: "15m", side: side > 0 ? "buy" : "sell", qty: +qty.toFixed(6),
           entry: price, stop: +stop.toFixed(inst.digits), init_stop: +stop.toFixed(inst.digits), target: +tg[tg.length - 1].toFixed(inst.digits),
           targets: tg.map((x) => +x.toFixed(inst.digits)), tp_hit: 0, remaining: 1, realized: 0, opened_at: new Date().toISOString(), status: "nyitott", confidence: 0,
@@ -173,7 +174,7 @@ export async function GET(req: Request) {
         const lv = levels(price, [c15, c1], inst.digits);
         let tg = (side > 0 ? lv.resistances_above : lv.supports_below).filter((x) => side * (x - price) >= risk).slice(0, 3);
         if (!tg.length) tg = [price + side * 1.5 * risk, price + side * 2 * risk];
-        const qty = (balance * RISK) / risk;
+        const qty = Math.min((balance * RISK) / risk, (balance * MAX_LEV) / price);
         writes.push({ id: `SB-${inst.key}-${Date.now()}`, symbol: inst.key, timeframe: "15m", side: side > 0 ? "buy" : "sell", qty: +qty.toFixed(6),
           entry: price, stop: +stop.toFixed(inst.digits), init_stop: +stop.toFixed(inst.digits), target: +tg[tg.length - 1].toFixed(inst.digits),
           targets: tg.map((x) => +x.toFixed(inst.digits)), tp_hit: 0, remaining: 1, realized: 0, opened_at: new Date().toISOString(), status: "nyitott", confidence: 0,
@@ -210,7 +211,7 @@ export async function GET(req: Request) {
       let tg = (d.targets ?? []).map(Number).filter((x) => Number.isFinite(x) && side * (x - price) >= 0.8 * risk);
       tg = [...new Set(tg)].sort((x, y) => side * (x - y)).slice(0, 4);
       if (!tg.length) tg = [1, 2, 3].map((k) => price + side * k * risk);
-      const qty = (balance * RISK) / risk;
+      const qty = Math.min((balance * RISK) / risk, (balance * MAX_LEV) / price);
       writes.push({ id: `${inst.key}-${Date.now()}`, symbol: inst.key, timeframe: tf, side: side > 0 ? "buy" : "sell", qty: +qty.toFixed(6),
         entry: price, stop: +stop.toFixed(inst.digits), init_stop: +stop.toFixed(inst.digits), target: +tg[tg.length - 1].toFixed(inst.digits),
         targets: tg.map((x) => +x.toFixed(inst.digits)), tp_hit: 0, remaining: 1, realized: 0, opened_at: new Date().toISOString(),
