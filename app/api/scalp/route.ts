@@ -33,6 +33,19 @@ const FUNDING = [
   { key: "BTC", bin: "BTCUSDT", lo: -0.00002, hi: 0.0001, long: true, short: true },
   { key: "ETH", bin: "ETHUSDT", lo: -0.000031, hi: 0.0001, long: true, short: false },
 ];
+/** OKX top-trader long/short account ratio, hourly, newest first, ~30 days (paged 100 at a time). */
+async function topTrader(k: "BTC" | "ETH") {
+  const out: number[] = [];
+  let end = "";
+  for (let n = 0; n < 8; n++) {
+    const r = await fetch(`https://www.okx.com/api/v5/rubik/stat/contracts/long-short-account-ratio-contract-top-trader?instId=${k}-USDT-SWAP&period=1H&limit=100${end ? `&end=${end}` : ""}`, { cache: "no-store" });
+    const j = (await r.json()) as { data?: [string, string][] };
+    if (!j.data?.length) break;
+    out.push(...j.data.map((x) => +x[1]));
+    end = j.data[j.data.length - 1][0];
+  }
+  return out;
+}
 async function fundingRate(bin: string): Promise<{ rate: number; time: number } | null> {
   try {
     const r = await fetch(`https://fapi.binance.com/fapi/v1/fundingRate?symbol=${bin}&limit=1`, { cache: "no-store" });
@@ -51,7 +64,7 @@ export async function GET(req: Request) {
   const token = process.env.SCAN_TOKEN || "";
   if (!token || req.headers.get("x-scan-token") !== token) return new Response("unauthorized", { status: 401 });
   const t0 = Date.now();
-  if (new URL(req.url).searchParams.get("funding")) return Response.json(await Promise.all(FUNDING.map((f) => fundingRate(f.bin).catch((e) => String(e)))));
+  if (new URL(req.url).searchParams.get("funding")) return Response.json({ funding: await Promise.all(FUNDING.map((f) => fundingRate(f.bin).catch((e) => String(e)))), top: await Promise.all((["BTC", "ETH"] as const).map(async (k) => { const x = await topTrader(k).catch(() => [] as number[]); const h = [...x.slice(1, 721)].sort((a, b) => a - b); return { k, n: x.length, now: x[0], p90: h[Math.floor(0.9 * h.length)] }; })) });
   const alerts = await checkAlerts().catch((e) => ({ error: String(e) }));
   // macro heads-up on Telegram, once, 60 minutes before each event (this route runs every minute)
   for (const e of MACRO) {
@@ -181,6 +194,29 @@ export async function GET(req: Request) {
       const qX = take("eur500x", f.key, balX, entry, (balX * riskFor(f.key, 0.02)) / atr);
       const T = [1, 1.5, 2].map((k) => +(entry + side * k * atr).toFixed(d));
       if (qX > 0) opens.push({ ...base, id: `E5X-FR-${f.key}-${fr.time}`, qty: +qX.toFixed(8), account: "eur500x", targets: T, target: T[2] });
+    }
+  }
+  // top-trader positioning (Dec 20 test, Binance metrics Dec 2025 – Nov 2026, rolling 30-day 90th percentile, 3×ATR stop, 2× target, 72 h):
+  // when the biggest accounts are unusually long, short: BTC +0.45R (82 trades), ETH +0.37R (85), both halves positive.
+  // The long mirror (top traders unusually short) lost, so it is off. Live data: OKX top-trader long/short ratio, checked hourly.
+  if (nowS % 3600 < 120) {
+    for (const k of ["BTC", "ETH"] as const) {
+      if (((open ?? []) as Open[]).some((o) => o.account === "lab" && (o.strategy as string) === "toptrader" && o.symbol === k)) continue;
+      const ser = await topTrader(k).catch(() => [] as number[]);
+      if (ser.length < 500) continue;
+      const now = ser[0], hist = [...ser.slice(1, 721)].sort((x, y) => x - y), p90 = hist[Math.floor(0.9 * hist.length)];
+      if (!(now >= p90) || blackout(k)) continue;
+      const bin = k === "BTC" ? "BTCUSDT" : "ETHUSDT";
+      const h1 = (await loadBars(bin, "1h" as TF, 30).catch(() => [] as Bar[])).filter((b) => b.time + 3600 <= nowS);
+      if (h1.length < 25) continue;
+      const atr = (h1.slice(-24).reduce((a, b) => a + (b.high - b.low), 0) / 24) * 3, entry = h1[h1.length - 1].close, d = k === "BTC" ? 1 : 2, bar = h1[h1.length - 1].time;
+      const base = { strategy: "toptrader", symbol: k, timeframe: "1h", side: "sell", entry, stop: +(entry + atr).toFixed(d), target: +(entry - 2 * atr).toFixed(d), max_bars: 72, entry_bar: bar };
+      opens.push({ ...base, id: `TT-${k}-${bar}`, qty: +Math.min((bal * RISK) / atr, freeQty(k, bal, entry, 0)).toFixed(6), account: "lab", regime: `top-trader arány ${now.toFixed(2)} (30 napos 90%: ${p90.toFixed(2)})` });
+      const qE = take("eur500", k, balE, entry, (balE * RISK_E) / atr);
+      if (qE > 0) opens.push({ ...base, id: `E5-TT-${k}-${bar}`, qty: +qE.toFixed(8), account: "eur500" });
+      const qX = take("eur500x", k, balX, entry, (balX * riskFor(k, 0.02)) / atr);
+      const T = [1, 1.5, 2].map((m) => +(entry - m * atr).toFixed(d));
+      if (qX > 0) opens.push({ ...base, id: `E5X-TT-${k}-${bar}`, qty: +qX.toFixed(8), account: "eur500x", targets: T, target: T[2] });
     }
   }
   const { error } = await sb.rpc("scalp_write", { token, payload: { opens, closes, progress } });
