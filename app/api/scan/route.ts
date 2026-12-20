@@ -24,7 +24,7 @@ function atr(b: Bar[], i: number, n = 14) {
 
 type Cand = { symbol: string; tf: TF; pattern: string; side: 1 | -1; t: number; bars: Bar[]; entry: number; stop: number; target: number | null; tested: boolean; rule: Rule };
 
-async function candidates(): Promise<{ list: Cand[]; bars: Record<string, Bar[]> }> {
+async function candidates(lookback: number): Promise<{ list: Cand[]; bars: Record<string, Bar[]> }> {
   const list: Cand[] = [];
   const cache: Record<string, Bar[]> = {};
   for (const inst of INSTRUMENTS) {
@@ -33,7 +33,7 @@ async function candidates(): Promise<{ list: Cand[]; bars: Record<string, Bar[]>
     cache[`${inst.key}:4h`] = b4;
     const det = detect(b4);
     for (const s of det.sigs) {
-      if (!(s.pattern in RULE) || s.t < b4.length - FRESH_BARS) continue;
+      if (!(s.pattern in RULE) || s.t < b4.length - lookback) continue;
       const a = atr(b4, s.t);
       const sw = det.swings.filter((x) => x.i < s.t && x.type === (s.side > 0 ? "L" : "H")).pop();
       let stop = sw ? sw.value : s.price - s.side * a;
@@ -106,18 +106,22 @@ export async function GET(req: Request) {
   const given = req.headers.get("x-scan-token") || new URL(req.url).searchParams.get("token");
   if (!token || given !== token) return new Response("unauthorized", { status: 401 });
   const started = Date.now();
-  const { list, bars } = await candidates();
+  const lookback = Math.min(Math.max(Number(new URL(req.url).searchParams.get("lookback")) || FRESH_BARS, 1), 60);
+  const { list, bars } = await candidates(lookback);
   let added = 0;
+  const btCache: Record<string, unknown> = {};
   for (const c of list) {
+    if (Date.now() - started > 50000) break; // stay inside the function time limit; the rest comes next run
     const dedupe = `${c.symbol}:${c.tf}:${c.pattern}:${c.side}:${c.bars[c.t].time}`;
     const { data: exists } = await sb.from("signals").select("id").eq("dedupe", dedupe).maybeSingle();
     if (exists) continue;
-    let stats: unknown = null;
-    try {
+    let stats: unknown = btCache[`${c.symbol}:${c.tf}:${c.rule}`] ?? null;
+    if (!stats) try {
       const inst = INSTRUMENTS.find((i) => i.key === c.symbol)!;
       const hb = await history(inst.binance, c.tf, 2000);
       const bt = runBacktest(hb, c.rule);
       stats = { trades: bt.trades, mean_r: bt.mean_r, win_rate: bt.win_rate, random_entry_mean_r: bt.random_entry_mean_r, p_vs_random: bt.p_vs_random, first_half: bt.first_half_mean_r, second_half: bt.second_half_mean_r };
+      btCache[`${c.symbol}:${c.tf}:${c.rule}`] = stats;
     } catch { stats = null; }
     const ai = await review(c, stats);
     const { error } = await sb.rpc("ingest_signal", { token, payload: {
