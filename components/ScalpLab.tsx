@@ -4,11 +4,14 @@ import { supabase } from "@/lib/supabase";
 import { SCALPS } from "@/lib/scalp";
 
 type ST = { id: string; strategy: string; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; target: number;
-  opened_at: string; closed_at: string | null; exit: number | null; gross: number | null; fee: number | null; pnl: number | null; r: number | null; status: string; exit_reason: string | null };
+  opened_at: string; entry_bar?: number; max_bars?: number; closed_at: string | null; exit: number | null; gross: number | null; fee: number | null; pnl: number | null; r: number | null; status: string; exit_reason: string | null };
 
 const usd = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toLocaleString("hu-HU", { maximumFractionDigits: 0 })} $`;
 
 /** Micro-trading lab: 6 scalping strategies on BTC/ETH 1m and 5m, a separate virtual 100k account, fees booked per trade. */
+const SECS: Record<string, number> = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400 };
+const until = (r: { entry_bar?: number; max_bars?: number; timeframe: string }) => r.entry_bar && r.max_bars ? new Date((Number(r.entry_bar) + (Number(r.max_bars) + 1) * (SECS[r.timeframe] ?? 60)) * 1000).toLocaleString("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+
 export default function ScalpLab() {
   const [rows, setRows] = useState<ST[]>([]);
   const [acc, setAcc] = useState<{ balance: number; start_balance: number } | null>(null);
@@ -70,7 +73,7 @@ export default function ScalpLab() {
       <ul className="tests lab-feed">{shown.slice(0, 14).map((r) => (
         <li key={r.id}><div><b>{r.side === "buy" ? "Long" : "Short"} {r.symbol} · {r.timeframe} · {SCALPS.find((s) => s.key === r.strategy)?.name}</b>
           <small>{new Date(r.opened_at).toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit" })} · belépő {r.entry} · stop {r.stop} · cél {r.target}{r.exit_reason ? ` · ${r.exit_reason}` : ""}</small></div>
-          <div className="tr">{r.status === "nyitott" ? <b className="mut">fut</b> : <b className={Number(r.pnl) >= 0 ? "up" : "dn"}>{usd(Number(r.pnl))} · {Number(r.r).toFixed(2)} R</b>}</div></li>))}</ul>
+          <div className="tr">{r.status === "nyitott" ? <b className="mut" title="Stopig, célig vagy az időkorlátig fut">fut · max. {until(r)}</b> : <b className={Number(r.pnl) >= 0 ? "up" : "dn"}>{usd(Number(r.pnl))} · {Number(r.r).toFixed(2)} R</b>}</div></li>))}</ul>
     </section>
   );
 }
