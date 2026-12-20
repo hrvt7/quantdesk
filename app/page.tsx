@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import Watchlist from "@/components/Watchlist";
 import Agent, { type AgentAction } from "@/components/Agent";
 import type { AgentDrawing, Overlays, WinCfg } from "@/components/Chart";
 import { supabase, type Account, type Trade, type PaperTrade, type PaperDecision, type Alert, type Channel, type Heartbeat, type Position, type Signal, type System, type Test } from "@/lib/supabase";
@@ -25,7 +26,7 @@ function ago(iso?: string | null) {
 export default function Page() {
   const [layout, setLayout] = useState<1 | 4>(1);
   const [wins, setWins] = useState<WinCfg[]>(DEFAULT_WINS);
-  const [overlays, setOverlays] = useState<Overlays>({ patterns: true, sma: true, ibs: true, ind: true, sig: true, of: true });
+  const [overlays, setOverlays] = useState<Overlays>({ patterns: true, sma: true, ibs: true, ind: true, sig: true, of: true, ema: false, bb: false, vwap: false, vol: true });
   const [drawings, setDrawings] = useState<AgentDrawing[][]>([[], [], [], []]);
   const [agentOpen, setAgentOpen] = useState(false);
   const ctx = useRef<Record<number, unknown>>({});
@@ -182,21 +183,16 @@ export default function Page() {
                 <button className={layout === 1 ? "on" : ""} onClick={() => setLayout(1)}>1 ablak</button>
                 <button className={layout === 4 ? "on" : ""} onClick={() => setLayout(4)}>4 ablak</button>
               </div>
-              <div className="seg" role="group" aria-label="Rétegek">
-                <button className={overlays.patterns ? "on" : ""} onClick={() => setOverlays((o) => ({ ...o, patterns: !o.patterns }))}>Minták</button>
-                <button className={overlays.sma ? "on" : ""} onClick={() => setOverlays((o) => ({ ...o, sma: !o.sma }))}>SMA 200</button>
-                <button className={overlays.ibs ? "on" : ""} onClick={() => setOverlays((o) => ({ ...o, ibs: !o.ibs }))}>IBS (napi)</button>
-                <button className={overlays.ind ? "on" : ""} onClick={() => setOverlays((o) => ({ ...o, ind: !o.ind }))}>RSI · MACD</button>
-                <button className={overlays.sig ? "on" : ""} onClick={() => setOverlays((o) => ({ ...o, sig: !o.sig }))}>Jelzésvonalak</button>
-                <button className={overlays.of ? "on" : ""} onClick={() => setOverlays((o) => ({ ...o, of: !o.of }))}>Orderflow</button>
-              </div>
             </div>
+            <div className={`chartrow${layout === 1 ? " withwatch" : ""}`}>
             <div className={`grid g${layout}`}>
               {wins.slice(0, layout).map((w, i) => (
                 <Chart key={i} idx={i} cfg={w} compact={layout === 4}
                   onCfg={(c) => { setWins((ws) => ws.map((x, k) => (k === i ? c : x))); setDrawings((d) => d.map((arr, k) => (k === i ? [] : arr))); }}
-                  overlays={overlays} drawings={drawings[i]} signals={signals} paper={paper} alerts={alerts} onContext={onContext} />
+                  overlays={overlays} drawings={drawings[i]} signals={signals} paper={paper} alerts={alerts} onContext={onContext} setOverlays={setOverlays} />
               ))}
+            </div>
+            {layout === 1 && <Watchlist active={wins[0].instrument} onPick={(k) => { setWins((ws) => ws.map((x, i) => (i === 0 ? { ...x, instrument: k } : x))); setDrawings((d) => d.map((arr, i) => (i === 0 ? [] : arr))); }} />}
             </div>
             <p className="legend-note"><i style={{ background: "#b6f23d" }} />Trendvonal, CHoCH, BOS: gépi felismerés <i style={{ background: "#5ab0ff" }} />Háromszög <i style={{ background: "#e9b44c" }} />200-as átlag · Az arany a PAXG tokenből jön (1:1 fizikai arany, 0–24 kereskedik), nem a brókerárból.</p>
           </section>

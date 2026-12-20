@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createChart, CrosshairMode, LineStyle, type IChartApi, type ISeriesApi, type IPriceLine, type UTCTimestamp, type SeriesMarker, type Time } from "lightweight-charts";
+import { createChart, CrosshairMode, LineStyle, PriceScaleMode, type IChartApi, type ISeriesApi, type IPriceLine, type UTCTimestamp, type SeriesMarker, type Time } from "lightweight-charts";
 import { CHART_INSTRUMENTS as INSTRUMENTS, RANGES, TF_SEC, TIMEFRAMES, loadInst, streamInst, type Bar, type TF } from "@/lib/market";
 import { detect, ibsSignals, sma } from "@/lib/patterns";
-import { macd, rsi } from "@/lib/indicators";
+import { bollinger, emaLine, heikinAshi, macd, rsi, vwap } from "@/lib/indicators";
 import { absorptionSignals, deltaSeries, volumeProfile } from "@/lib/orderflow";
 import type { Alert, PaperTrade, Signal } from "@/lib/supabase";
 
@@ -11,7 +11,8 @@ export type WinCfg = { instrument: string; tf: TF };
 export type AgentLine = { kind: "line"; t1: number; p1: number; t2: number; p2: number; label: string; color?: string };
 export type AgentLevel = { kind: "level"; price: number; label: string; color?: string };
 export type AgentDrawing = AgentLine | AgentLevel;
-export type Overlays = { patterns: boolean; sma: boolean; ibs: boolean; ind: boolean; sig: boolean; of: boolean };
+export type Overlays = { patterns: boolean; sma: boolean; ibs: boolean; ind: boolean; sig: boolean; of: boolean; ema: boolean; bb: boolean; vwap: boolean; vol: boolean };
+type CType = "candle" | "ha" | "line";
 type UserDrawing = { id: number; kind: "level"; price: number } | { id: number; kind: "line"; t1: number; p1: number; t2: number; p2: number };
 type Tool = "none" | "level" | "trend" | "alert";
 const SPEEDS = [{ k: "1×", ms: 900 }, { k: "2×", ms: 450 }, { k: "5×", ms: 160 }];
@@ -20,8 +21,23 @@ const saveUser = (key: string, d: UserDrawing[]) => { try { localStorage.setItem
 
 const COLORS: Record<string, string> = { gold: "#e9b44c", green: "#3ddc97", red: "#ff5e57", blue: "#5ab0ff", white: "#e8eef4" };
 
-export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, paper = [], alerts = [], onContext, compact }: {
-  idx: number; cfg: WinCfg; onCfg: (c: WinCfg) => void; overlays: Overlays; drawings: AgentDrawing[];
+const fmtN = (x: number, d: number) => x.toLocaleString("hu-HU", { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmtVol = (v: number) => (Math.abs(v) >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : Math.abs(v) >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : Math.abs(v) >= 1e3 ? `${(v / 1e3).toFixed(1)}K` : v.toFixed(v < 10 ? 2 : 0));
+const INDS: { k: keyof Overlays; label: string; note: string }[] = [
+  { k: "vol", label: "Volumen", note: "forgalom a grafikon alján" },
+  { k: "sma", label: "SMA 200", note: "hosszú távú trend" },
+  { k: "ema", label: "EMA 20 · 50", note: "rövid és közép trend" },
+  { k: "bb", label: "Bollinger 20,2", note: "volatilitás-sáv" },
+  { k: "vwap", label: "VWAP (napi)", note: "volumennel súlyozott átlagár" },
+  { k: "ind", label: "RSI · MACD", note: "lendület panelek" },
+  { k: "of", label: "Orderflow", note: "volume profile, delta, abszorpció" },
+  { k: "patterns", label: "Minták", note: "trendvonal, CHoCH, BOS, háromszög" },
+  { k: "ibs", label: "IBS (napi)", note: "csak napi gyertyán" },
+  { k: "sig", label: "Jelzésvonalak", note: "a jelfigyelő nyitott jelei" },
+];
+
+export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings, signals, paper = [], alerts = [], onContext, compact }: {
+  idx: number; cfg: WinCfg; onCfg: (c: WinCfg) => void; overlays: Overlays; setOverlays?: (f: (o: Overlays) => Overlays) => void; drawings: AgentDrawing[];
   signals: Signal[]; paper?: PaperTrade[]; alerts?: Alert[]; onContext: (idx: number, ctx: unknown) => void; compact?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -38,6 +54,16 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
   const rsiS = useRef<ISeriesApi<"Line"> | null>(null);
   const macdS = useRef<{ h: ISeriesApi<"Histogram">; l: ISeriesApi<"Line">; s: ISeriesApi<"Line"> } | null>(null);
   const pendingRange = useRef<number | null>(null);
+  const winRef = useRef<HTMLDivElement>(null);
+  const lineS = useRef<ISeriesApi<"Line"> | null>(null);
+  const volS = useRef<ISeriesApi<"Histogram"> | null>(null);
+  const shownLen = useRef(0);
+  const [ctype, setCtype] = useState<CType>("candle");
+  const [logScale, setLogScale] = useState(false);
+  const [menu, setMenu] = useState<null | "sym" | "ind">(null);
+  const [hover, setHover] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const viewRef = useRef<Bar[]>([]);
   const [range, setRange] = useState<string | null>(null);
   const [bars, setBars] = useState<Bar[]>([]);
   const [err, setErr] = useState<string | null>(null);
@@ -100,12 +126,19 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
     const sync = (r: { from: number; to: number } | null) => { if (!r) return; rc?.timeScale().setVisibleLogicalRange(r); mc?.timeScale().setVisibleLogicalRange(r); dc?.timeScale().setVisibleLogicalRange(r); requestAnimationFrame(() => drawVP.current()); };
     ch.timeScale().subscribeVisibleLogicalRangeChange(sync);
     ch.subscribeCrosshairMove((param) => {
-      if (!param.time) { rc?.clearCrosshairPosition(); mc?.clearCrosshairPosition(); return; }
+      if (param.time === undefined || param.logical === undefined) setHover(null);
+      else { const v = viewRef.current; const i = Math.round(param.logical as number); setHover(i >= 0 && i < v.length ? i : null); }
+      if (!param.time) { rc?.clearCrosshairPosition(); mc?.clearCrosshairPosition(); dc?.clearCrosshairPosition(); return; }
       if (rc && rsiS.current) rc.setCrosshairPosition(0, param.time, rsiS.current);
       if (mc && macdS.current) mc.setCrosshairPosition(0, param.time, macdS.current.l);
       if (dc && dS.current) dc.setCrosshairPosition(0, param.time, dS.current.c);
     });
+    volS.current = ch.addHistogramSeries({ priceScaleId: "vol", priceFormat: { type: "volume" }, priceLineVisible: false, lastValueVisible: false });
+    ch.priceScale("vol").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 }, visible: false });
     candle.current = ch.addCandlestickSeries({ upColor: "#3ddc97", downColor: "#ff5e57", borderVisible: false, wickUpColor: "#3ddc97", wickDownColor: "#ff5e57", priceFormat: { type: "price", precision: inst.digits, minMove: 1 / 10 ** inst.digits } });
+    lineS.current = ch.addLineSeries({ color: "#5ab0ff", lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: true, visible: false });
+    candle.current.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.2 } });
+    shownLen.current = 0;
     chartRef.current = ch;
     ch.subscribeClick((param) => {
       const t = toolRef.current, cs = candle.current;
@@ -133,7 +166,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
     });
     const ro = new ResizeObserver(() => drawVP.current());
     if (box.current) ro.observe(box.current);
-    return () => { ro.disconnect(); dc?.remove(); dChart.current = null; dS.current = null; ch.remove(); rc?.remove(); mc?.remove(); chartRef.current = null; rsiChart.current = null; macdChart.current = null; rsiS.current = null; macdS.current = null; candle.current = null; extra.current = []; plines.current = []; };
+    return () => { ro.disconnect(); dc?.remove(); dChart.current = null; dS.current = null; ch.remove(); rc?.remove(); mc?.remove(); chartRef.current = null; rsiChart.current = null; macdChart.current = null; rsiS.current = null; macdS.current = null; candle.current = null; lineS.current = null; volS.current = null; extra.current = []; plines.current = []; };
   }, [inst.digits]);
 
   // data + live stream
@@ -142,15 +175,12 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
     setErr(null); setLive(false); setBars([]); setRp(null); setPlaying(false);
     loadInst(inst, cfg.tf).then((b) => {
       if (cancelled) return;
+      shownLen.current = 0;
       setBars(b);
-      candle.current?.setData(b.map((x) => ({ ...x, time: x.time as UTCTimestamp })));
-      chartRef.current?.timeScale().scrollToRealTime();
-      if (pendingRange.current) { const d = pendingRange.current; pendingRange.current = null; setTimeout(() => showDays(d), 0); }
     }).catch((e) => !cancelled && setErr(String(e.message || e)));
     const stop = streamInst(inst, cfg.tf, (bar, closed) => {
       if (cancelled) return;
       setLive(true);
-      if (rpRef.current === null) candle.current?.update({ ...bar, time: bar.time as UTCTimestamp });
       setBars((prev) => {
         if (!prev.length) return prev;
         const last = prev[prev.length - 1];
@@ -164,13 +194,44 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
 
   barsRef.current = bars;
   const view = useMemo(() => (rp === null ? bars : bars.slice(0, rp)), [bars, rp]);
-  // replay: push the visible slice to the chart
+  viewRef.current = view;
+  // push bars to the chart in the chosen style; full redraw only when the series changes shape, else update the last bar
+  const disp = useMemo(() => (ctype === "ha" ? heikinAshi(view) : view), [view, ctype]);
+  const lastShape = useRef("");
   useEffect(() => {
-    if (!candle.current || !bars.length) return;
-    candle.current.setData(view.map((x) => ({ ...x, time: x.time as UTCTimestamp })));
-    if (rp !== null) chartRef.current?.timeScale().scrollToRealTime();
+    const cs = candle.current; if (!cs || !disp.length) return;
+    const shape = `${inst.key}|${cfg.tf}|${ctype}|${rp === null ? "live" : "rp"}|${disp[0].time}`;
+    const vcol = (b: Bar) => (b.close >= b.open ? "rgba(61,220,151,.28)" : "rgba(255,94,87,.28)");
+    const toC = (b: Bar) => ({ time: b.time as UTCTimestamp, open: b.open, high: b.high, low: b.low, close: b.close });
+    const full = shape !== lastShape.current || Math.abs(disp.length - shownLen.current) > 1 || rp !== null;
+    if (full) {
+      const first = shownLen.current === 0;
+      cs.setData(disp.map(toC));
+      lineS.current?.setData(disp.map((b) => ({ time: b.time as UTCTimestamp, value: b.close })));
+      volS.current?.setData(view.map((b) => ({ time: b.time as UTCTimestamp, value: b.volume, color: vcol(b) })));
+      if (first || rp !== null) chartRef.current?.timeScale().scrollToRealTime();
+      if (first && pendingRange.current) { const d = pendingRange.current; pendingRange.current = null; setTimeout(() => showDays(d), 0); }
+    } else {
+      const b = disp[disp.length - 1], r = view[view.length - 1];
+      cs.update(toC(b));
+      lineS.current?.update({ time: b.time as UTCTimestamp, value: b.close });
+      volS.current?.update({ time: r.time as UTCTimestamp, value: r.volume, color: vcol(r) });
+    }
+    lastShape.current = shape; shownLen.current = disp.length;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rp]);
+  }, [disp]);
+  // chart style, log scale, volume visibility
+  useEffect(() => {
+    const cs = candle.current; if (!cs) return;
+    const line = ctype === "line";
+    cs.applyOptions(line ? { upColor: "rgba(0,0,0,0)", downColor: "rgba(0,0,0,0)", wickUpColor: "rgba(0,0,0,0)", wickDownColor: "rgba(0,0,0,0)" }
+      : { upColor: "#3ddc97", downColor: "#ff5e57", wickUpColor: "#3ddc97", wickDownColor: "#ff5e57" });
+    lineS.current?.applyOptions({ visible: line });
+    volS.current?.applyOptions({ visible: overlays.vol });
+    cs.priceScale().applyOptions({ mode: logScale ? PriceScaleMode.Logarithmic : PriceScaleMode.Normal, scaleMargins: { top: 0.08, bottom: overlays.vol ? 0.2 : 0.06 } });
+  }, [ctype, logScale, overlays.vol]);
+  // bar-close countdown
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
   useEffect(() => {
     if (!playing || rp === null) return;
     if (rp >= bars.length) { setPlaying(false); return; }
@@ -188,7 +249,8 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
     const hasFlow = view[0]?.buy !== undefined;
     const abs = hasFlow ? absorptionSignals(closed) : [];
     const prof = volumeProfile(closed.slice(-200));
-    return { det, s200, ibs, rsi: rsi(closes), macd: macd(closes), flow: hasFlow ? deltaSeries(view) : null, abs, prof };
+    return { det, s200, ibs, rsi: rsi(closes), macd: macd(closes), flow: hasFlow ? deltaSeries(view) : null, abs, prof,
+      e20: emaLine(closes, 20), e50: emaLine(closes, 50), bb: bollinger(closes), vw: vwap(view) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rp, rp === null ? bars.length : 0, rp === null ? bars[bars.length - 1]?.close : 0]);
 
@@ -213,6 +275,10 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
       const pts = view.map((b, i) => ({ time: b.time, value: analysis.s200[i] })).filter((p): p is { time: number; value: number } => p.value !== null);
       addLine(pts, "rgba(233,180,76,.85)", 2);
     }
+    const series = (arr: (number | null)[]) => view.map((b, i) => ({ time: b.time, value: arr[i] })).filter((p): p is { time: number; value: number } => p.value !== null);
+    if (overlays.ema) { addLine(series(analysis.e20), "#5ab0ff", 1); addLine(series(analysis.e50), "#c39bff", 1); }
+    if (overlays.bb) { addLine(series(analysis.bb.up), "rgba(127,140,152,.6)", 1); addLine(series(analysis.bb.mid), "rgba(127,140,152,.35)", 1, LineStyle.Dashed); addLine(series(analysis.bb.dn), "rgba(127,140,152,.6)", 1); }
+    if (overlays.vwap && TF_SEC[cfg.tf] < 86400) addLine(series(analysis.vw), "#ff8ad8", 1, LineStyle.Solid);
     const markers: SeriesMarker<Time>[] = [];
     if (overlays.patterns) {
       analysis.det.segs.forEach((sg) => {
@@ -243,30 +309,31 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
     if (rp === null && overlays.sig) signals.filter((s) => s.symbol === cfg.instrument && s.status === "nyitott").slice(0, 2).forEach((s) => {
       const tag = `${s.timeframe ? `${tfName[s.timeframe] ?? s.timeframe} ` : ""}${s.pattern ?? s.source_name ?? "jel"} ${s.side === "buy" ? "VESZ" : "ELAD"}`;
       const col = s.side === "buy" ? "rgba(90,176,255," : "rgba(215,124,255,";
-      if (s.entry) plines.current.push(cs.createPriceLine({ price: s.entry, color: `${col}.7)`, lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: `${tag} · belépő` }));
-      if (s.stop) plines.current.push(cs.createPriceLine({ price: s.stop, color: "rgba(255,94,87,.5)", lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: `${tag} · stop` }));
-      if (s.target) plines.current.push(cs.createPriceLine({ price: s.target, color: "rgba(61,220,151,.5)", lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: `${tag} · cél` }));
+      if (s.entry) plines.current.push(cs.createPriceLine({ price: s.entry, color: `${col}.7)`, lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: false, title: `${tag} · belépő` }));
+      if (s.stop) plines.current.push(cs.createPriceLine({ price: s.stop, color: "rgba(255,94,87,.5)", lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: false, title: `${tag} · stop` }));
+      if (s.target) plines.current.push(cs.createPriceLine({ price: s.target, color: "rgba(61,220,151,.5)", lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: false, title: `${tag} · cél` }));
     });
     const tfSec = TF_SEC[cfg.tf];
     const snap = (iso: string) => { const t = Math.floor(new Date(iso).getTime() / 1000); return (Math.floor(t / tfSec) * tfSec) as UTCTimestamp; };
     const first = view[0]?.time ?? 0;
     const vis = (iso: string) => { const t = new Date(iso).getTime() / 1000; return t >= first && t <= (rp === null ? Infinity : lastT); };
+    const who = (id: string) => (id.startsWith("OF-") ? "OF" : id.startsWith("SB-") ? "SZK" : "AI");
     paper.filter((p) => p.symbol === cfg.instrument).forEach((p) => {
       const buy = p.side === "buy";
       if (vis(p.opened_at))
-        markers.push({ time: snap(p.opened_at), position: buy ? "belowBar" : "aboveBar", color: "#e9b44c", shape: buy ? "arrowUp" : "arrowDown", text: `AI ${buy ? "vesz" : "elad"}` });
+        markers.push({ time: snap(p.opened_at), position: buy ? "belowBar" : "aboveBar", color: "#e9b44c", shape: buy ? "arrowUp" : "arrowDown", text: `${who(p.id)} ${buy ? "vesz" : "elad"}` });
       if (p.closed_at && vis(p.closed_at))
         markers.push({ time: snap(p.closed_at), position: buy ? "aboveBar" : "belowBar", color: Number(p.pnl) >= 0 ? "#3ddc97" : "#ff5e57", shape: "circle", text: `${Number(p.r) >= 0 ? "+" : ""}${Number(p.r).toFixed(1)}R` });
       if (p.status === "nyitott" && rp === null) {
-        plines.current.push(cs.createPriceLine({ price: p.entry, color: "#e9b44c", lineWidth: 2, lineStyle: LineStyle.Solid, axisLabelVisible: true, title: `AI demó ${buy ? "long" : "short"} · belépő` }));
-        plines.current.push(cs.createPriceLine({ price: p.stop, color: "#ff5e57", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: "AI demó · stop" }));
+        plines.current.push(cs.createPriceLine({ price: p.entry, color: "#e9b44c", lineWidth: 2, lineStyle: LineStyle.Solid, axisLabelVisible: true, title: `${who(p.id)} ${buy ? "long" : "short"} · belépő` }));
+        plines.current.push(cs.createPriceLine({ price: p.stop, color: "#ff5e57", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: `${who(p.id)} · stop` }));
         const tg = p.targets && p.targets.length ? p.targets : [p.target];
-        tg.forEach((x, k) => plines.current.push(cs.createPriceLine({ price: Number(x), color: k < (p.tp_hit ?? 0) ? "rgba(61,220,151,.35)" : "#3ddc97", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: `AI demó · ${k + 1}. cél${k < (p.tp_hit ?? 0) ? " ✓" : ""}` })));
+        tg.forEach((x, k) => plines.current.push(cs.createPriceLine({ price: Number(x), color: k < (p.tp_hit ?? 0) ? "rgba(61,220,151,.35)" : "#3ddc97", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: `${who(p.id)} · ${k + 1}. cél${k < (p.tp_hit ?? 0) ? " ✓" : ""}` })));
       }
     });
     markers.sort((a, b) => (a.time as number) - (b.time as number));
     cs.setMarkers(markers);
-  }, [analysis, overlays, drawings, user, alerts, signals, paper, cfg.instrument, cfg.tf, compact, rp]);
+  }, [analysis, overlays, drawings, user, alerts, signals, paper, cfg.instrument, cfg.tf, compact, rp, ctype]);
 
   // indicator panes data (whitespace points keep bar indexes aligned with the main chart)
   useEffect(() => {
@@ -368,39 +435,69 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
   const fmtT = (t: number) => new Date(t * 1000).toLocaleString("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
   const chg = last && first ? (last.close / first.open - 1) * 100 : null;
 
+  // legend values: crosshair bar or the last bar
+  const hi = hover ?? view.length - 1;
+  const hb = view[hi], pb = view[hi - 1];
+  const hchg = hb && pb ? (hb.close / pb.close - 1) * 100 : null;
+  const at = (a: (number | null)[] | undefined) => (a && hi >= 0 && a[hi] != null ? fmtN(a[hi] as number, inst.digits) : "—");
+  const left = last ? Math.max(0, last.time + TF_SEC[cfg.tf] - Math.floor(now / 1000)) : 0;
+  const cd = left >= 86400 ? `${Math.floor(left / 86400)}n ${Math.floor((left % 86400) / 3600)}ó` : `${left >= 3600 ? `${Math.floor(left / 3600)}:` : ""}${String(Math.floor((left % 3600) / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`;
+  const tfLabel = TIMEFRAMES.find((t) => t.key === cfg.tf)?.label ?? cfg.tf;
+  const toggle = (k: keyof Overlays) => setOverlays?.((o) => ({ ...o, [k]: !o[k] }));
+  const fullscreen = () => { const el = winRef.current; if (!el) return; if (document.fullscreenElement) document.exitFullscreen(); else el.requestFullscreen?.(); };
+  const snapshot = () => {
+    const c = chartRef.current?.takeScreenshot(); if (!c) return;
+    const a = document.createElement("a"); a.href = c.toDataURL("image/png"); a.download = `quantdesk-${inst.key}-${cfg.tf}-${new Date().toISOString().slice(0, 16).replace(":", "")}.png`; a.click();
+  };
+  const isOn = (k: keyof Overlays) => !!overlays[k];
+
   return (
-    <div className={`win${compact ? " compact" : ""}`}>
-      <div className="winbar">
-        <div className="inst">
-          {INSTRUMENTS.map((i) => (
-            <button key={i.key} className={i.key === cfg.instrument ? "on" : ""} onClick={() => onCfg({ ...cfg, instrument: i.key })}>{i.label}</button>
-          ))}
+    <div ref={winRef} className={`win pro${compact ? " compact" : ""}`} onKeyDown={(e) => { if (e.key === "Escape") { setMenu(null); setTool("none"); setToast(null); pend.current = null; } }}>
+      <div className="wbar" role="toolbar" aria-label="Grafikon eszköztár">
+        <div className="dd">
+          <button className="symbtn" onClick={() => setMenu(menu === "sym" ? null : "sym")} aria-expanded={menu === "sym"}>
+            <b>{inst.label}</b><span>{inst.sub.split(" · ")[0]}</span><i>▾</i>
+          </button>
+          {menu === "sym" && (
+            <div className="ddm sym" role="menu">
+              <div className="ddh">Kripto és arany · Binance, élő</div>
+              {INSTRUMENTS.filter((i) => !i.stock).map((i) => <button key={i.key} role="menuitem" className={i.key === cfg.instrument ? "on" : ""} onClick={() => { setMenu(null); onCfg({ ...cfg, instrument: i.key }); }}><b>{i.label}</b><span>{i.sub}</span></button>)}
+              <div className="ddh">USA részvények · Alpaca IEX</div>
+              {INSTRUMENTS.filter((i) => i.stock).map((i) => <button key={i.key} role="menuitem" className={i.key === cfg.instrument ? "on" : ""} onClick={() => { setMenu(null); onCfg({ ...cfg, instrument: i.key }); }}><b>{i.label}</b><span>{i.sub}</span></button>)}
+            </div>
+          )}
         </div>
+        <span className="vsep" />
         <div className="tfs">
-          {TIMEFRAMES.map((t) => (
-            <button key={t.key} title={t.title} className={t.key === cfg.tf ? "on" : ""} onClick={() => { setRange(null); onCfg({ ...cfg, tf: t.key }); }}>{t.label}</button>
-          ))}
+          {TIMEFRAMES.map((t) => <button key={t.key} title={t.title} className={t.key === cfg.tf ? "on" : ""} onClick={() => { setRange(null); onCfg({ ...cfg, tf: t.key }); }}>{t.label}</button>)}
         </div>
-      </div>
-      <div className="quote">
-        <span className="px">{last ? last.close.toLocaleString("hu-HU", { minimumFractionDigits: inst.digits, maximumFractionDigits: inst.digits }) : "—"}</span>
-        {chg !== null && <span className={chg >= 0 ? "up" : "dn"}>{chg >= 0 ? "+" : ""}{chg.toFixed(2)}%</span>}
-        <span className="meta"><i className={`dot ${live ? "ok live" : "idle"}`} />{inst.sub}</span>
-        {analysis && <span className="meta">Szerkezet: <b>{analysis.det.structure}</b></span>}
-        {analysis && overlays.ind && (() => { const r = analysis.rsi[analysis.rsi.length - 1]; return r !== null ? <span className="meta">RSI <b className={r >= 70 ? "dn" : r <= 30 ? "up" : ""}>{r.toFixed(0)}</b></span> : null; })()}
-      </div>
-      <div className="tools" role="toolbar" aria-label="Rajzeszközök">
-        <button className={tool === "level" ? "on" : ""} onClick={() => pick("level")} title="Vízszintes szint">― Szint</button>
-        <button className={tool === "trend" ? "on" : ""} onClick={() => pick("trend")} title="Trendvonal két ponttal">╱ Trend</button>
-        <button className={tool === "alert" ? "on" : ""} onClick={() => pick("alert")} title="Ár-riasztás Telegramra">🔔 Riasztás</button>
-        {user.length > 0 && <><button onClick={undoUser} title="Utolsó rajz visszavonása">↶</button><button onClick={clearUser}>Rajzok törlése</button></>}
+        <span className="vsep" />
+        <div className="ctypes" role="group" aria-label="Grafikon típusa">
+          <button className={ctype === "candle" ? "on" : ""} onClick={() => setCtype("candle")} title="Gyertya"><svg viewBox="0 0 16 16" aria-hidden><path d="M4 2v12M12 2v12" stroke="currentColor"/><rect x="2.5" y="4" width="3" height="7" fill="currentColor"/><rect x="10.5" y="6" width="3" height="5" fill="none" stroke="currentColor"/></svg></button>
+          <button className={ctype === "ha" ? "on" : ""} onClick={() => setCtype("ha")} title="Heikin-Ashi"><svg viewBox="0 0 16 16" aria-hidden><rect x="2" y="6" width="3" height="6" fill="currentColor"/><rect x="6.5" y="4" width="3" height="6" fill="currentColor"/><rect x="11" y="2" width="3" height="6" fill="currentColor"/></svg></button>
+          <button className={ctype === "line" ? "on" : ""} onClick={() => setCtype("line")} title="Vonal"><svg viewBox="0 0 16 16" aria-hidden><path d="M1 12l4-5 3 3 4-6 3 2" fill="none" stroke="currentColor" strokeWidth="1.5"/></svg></button>
+        </div>
+        <span className="vsep" />
+        <div className="dd">
+          <button className={`indbtn${menu === "ind" ? " on" : ""}`} onClick={() => setMenu(menu === "ind" ? null : "ind")} aria-expanded={menu === "ind"}>ƒx Indikátorok</button>
+          {menu === "ind" && (
+            <div className="ddm ind" role="menu">
+              {INDS.map((x) => (
+                <label key={x.k} className="chk"><input type="checkbox" checked={isOn(x.k)} onChange={() => toggle(x.k)} /><b>{x.label}</b><span>{x.note}</span></label>
+              ))}
+            </div>
+          )}
+        </div>
         <span className="sp" />
         <div className="ranges" role="group" aria-label="Időtáv">
-          {RANGES.map((r) => <button key={r.key} className={range === r.key ? "on" : ""} onClick={() => pickRange(r.key)} title={`Utolsó ${r.label.toLowerCase()} látszik`}>{r.label}</button>)}
+          {RANGES.map((r) => <button key={r.key} className={range === r.key ? "on" : ""} onClick={() => pickRange(r.key)} title={`Utolsó ${r.label.toLowerCase()}`}>{r.label}</button>)}
         </div>
+        <button className={`ib${logScale ? " on" : ""}`} onClick={() => setLogScale((v) => !v)} title="Logaritmikus skála">log</button>
         {rp === null
-          ? <button onClick={startReplay} disabled={bars.length < 80} title="Múltbeli gyertyák visszajátszása">▶ Visszajátszás</button>
-          : <button className="on" onClick={stopReplay}>● Vissza élőbe</button>}
+          ? <button className="ib" onClick={startReplay} disabled={bars.length < 80} title="Visszajátszás">▶</button>
+          : <button className="ib on" onClick={stopReplay} title="Vissza élőbe">●</button>}
+        <button className="ib" onClick={snapshot} title="Kép mentése"><svg viewBox="0 0 16 16" aria-hidden><rect x="1.5" y="4" width="13" height="9.5" rx="1.5" fill="none" stroke="currentColor"/><circle cx="8" cy="8.7" r="2.6" fill="none" stroke="currentColor"/><path d="M5.5 4l1-2h3l1 2" fill="none" stroke="currentColor"/></svg></button>
+        <button className="ib" onClick={fullscreen} title="Teljes képernyő"><svg viewBox="0 0 16 16" aria-hidden><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" strokeWidth="1.4"/></svg></button>
       </div>
       {rp !== null && (
         <div className="replay">
@@ -412,15 +509,56 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
           <div className="seg">{SPEEDS.map((x, k) => <button key={x.k} className={k === speed ? "on" : ""} onClick={() => setSpeed(k)}>{x.k}</button>)}</div>
         </div>
       )}
-      {myAlerts.length > 0 && (
-        <div className="alerts">
-          {myAlerts.map((a) => <span key={a.id} className="al">🔔 {Number(a.price).toLocaleString("hu-HU")} {a.direction}{a.source !== "kézi" ? " · AI" : ""}<button onClick={() => cancelAlert(a.id)} aria-label="Riasztás törlése">×</button></span>)}
+      <div className="body">
+        <div className="side" role="toolbar" aria-label="Rajzeszközök" aria-orientation="vertical">
+          <button className={tool === "none" ? "on" : ""} onClick={() => { setTool("none"); setToast(null); pend.current = null; }} title="Kurzor (Esc)"><svg viewBox="0 0 16 16" aria-hidden><path d="M8 1v14M1 8h14" stroke="currentColor"/></svg></button>
+          <button className={tool === "level" ? "on" : ""} onClick={() => pick("level")} title="Vízszintes szint"><svg viewBox="0 0 16 16" aria-hidden><path d="M1 8h14" stroke="currentColor" strokeWidth="1.5"/><circle cx="8" cy="8" r="1.8" fill="currentColor"/></svg></button>
+          <button className={tool === "trend" ? "on" : ""} onClick={() => pick("trend")} title="Trendvonal (két kattintás)"><svg viewBox="0 0 16 16" aria-hidden><path d="M2 13L14 3" stroke="currentColor" strokeWidth="1.5"/><circle cx="2.5" cy="12.5" r="1.6" fill="currentColor"/><circle cx="13.5" cy="3.5" r="1.6" fill="currentColor"/></svg></button>
+          <button className={tool === "alert" ? "on" : ""} onClick={() => pick("alert")} title="Ár-riasztás Telegramra"><svg viewBox="0 0 16 16" aria-hidden><path d="M4 11V7a4 4 0 018 0v4l1.5 1.5h-11zM6.5 14h3" fill="none" stroke="currentColor" strokeWidth="1.3"/></svg></button>
+          <span className="hsep" />
+          <button onClick={undoUser} disabled={!user.length} title="Utolsó rajz visszavonása"><svg viewBox="0 0 16 16" aria-hidden><path d="M5 4L2 7l3 3M2 7h8a4 4 0 010 8H7" fill="none" stroke="currentColor" strokeWidth="1.3"/></svg></button>
+          <button onClick={clearUser} disabled={!user.length} title="Saját rajzok törlése"><svg viewBox="0 0 16 16" aria-hidden><path d="M3 4h10M6 4V2.5h4V4M4.5 4l.8 10h5.4l.8-10" fill="none" stroke="currentColor" strokeWidth="1.3"/></svg></button>
         </div>
-      )}
-      <div className={`plot${tool !== "none" ? " drawing" : ""}`} ref={box}>{err && <div className="err">{err}</div>}{toast && <div className="toast">{toast}</div>}<canvas className="vp" ref={vpCanvas} /></div>
-      <div className="pane" ref={rsiBox} hidden={!overlays.ind}><span className="pane-l">RSI 14</span></div>
-      <div className="pane" ref={macdBox} hidden={!overlays.ind}><span className="pane-l">MACD 12·26·9</span></div>
-      <div className="pane" ref={dBox} hidden={!overlays.of || !!inst.stock}><span className="pane-l">Delta · CVD (vevő − eladó agresszor)</span></div>
+        <div className="stack">
+          <div className={`plot${tool !== "none" ? " drawing" : ""}`} ref={box} onClick={() => menu && setMenu(null)}>
+            {err && <div className="err">{err}</div>}{toast && <div className="toast">{toast}</div>}<canvas className="vp" ref={vpCanvas} />
+            <div className="legend" aria-live="off">
+              <div className="l1">
+                <b className="sym">{inst.label}</b><span className="mut">· {tfLabel} · {inst.sub.split(" · ")[0]}</span><i className={`dot ${live ? "ok live" : "idle"}`} />
+                {rp !== null && <span className="rpb">VISSZAJÁTSZÁS</span>}
+              </div>
+              {hb && (
+                <div className="l2">
+                  <span>Ny <b className={hb.close >= hb.open ? "up" : "dn"}>{fmtN(hb.open, inst.digits)}</b></span>
+                  <span>Max <b className={hb.close >= hb.open ? "up" : "dn"}>{fmtN(hb.high, inst.digits)}</b></span>
+                  <span>Min <b className={hb.close >= hb.open ? "up" : "dn"}>{fmtN(hb.low, inst.digits)}</b></span>
+                  <span>Zár <b className={hb.close >= hb.open ? "up" : "dn"}>{fmtN(hb.close, inst.digits)}</b></span>
+                  {hchg !== null && <b className={hchg >= 0 ? "up" : "dn"}>{hchg >= 0 ? "+" : ""}{hchg.toFixed(2)}%</b>}
+                  {overlays.vol && <span>Vol <b>{fmtVol(hb.volume)}</b></span>}
+                </div>
+              )}
+              {analysis && (
+                <div className="l3">
+                  {overlays.sma && <span style={{ color: "#e9b44c" }}>SMA200 {at(analysis.s200)}</span>}
+                  {overlays.ema && <><span style={{ color: "#5ab0ff" }}>EMA20 {at(analysis.e20)}</span><span style={{ color: "#c39bff" }}>EMA50 {at(analysis.e50)}</span></>}
+                  {overlays.bb && <span className="mut">BB {at(analysis.bb.up)} / {at(analysis.bb.dn)}</span>}
+                  {overlays.vwap && TF_SEC[cfg.tf] < 86400 && <span style={{ color: "#ff8ad8" }}>VWAP {at(analysis.vw)}</span>}
+                  <span className="mut">Szerkezet <b>{analysis.det.structure}</b></span>
+                  {hover === null && rp === null && <span className="mut">Zárásig <b>{cd}</b></span>}
+                </div>
+              )}
+            </div>
+            {myAlerts.length > 0 && (
+              <div className="alerts">
+                {myAlerts.map((a) => <span key={a.id} className="al">🔔 {Number(a.price).toLocaleString("hu-HU")} {a.direction}{a.source !== "kézi" ? " · AI" : ""}<button onClick={() => cancelAlert(a.id)} aria-label="Riasztás törlése">×</button></span>)}
+              </div>
+            )}
+          </div>
+          <div className="pane" ref={rsiBox} hidden={!overlays.ind}><span className="pane-l">RSI 14 <b style={{ color: "#c39bff" }}>{analysis && hi >= 0 && analysis.rsi[hi] != null ? (analysis.rsi[hi] as number).toFixed(1) : ""}</b></span></div>
+          <div className="pane" ref={macdBox} hidden={!overlays.ind}><span className="pane-l">MACD 12 26 9 {analysis && hi >= 0 && <><b style={{ color: "#5ab0ff" }}>{analysis.macd.line[hi] != null ? (analysis.macd.line[hi] as number).toFixed(inst.digits) : ""}</b> <b style={{ color: "#e9b44c" }}>{analysis.macd.signal[hi] != null ? (analysis.macd.signal[hi] as number).toFixed(inst.digits) : ""}</b></>}</span></div>
+          <div className="pane" ref={dBox} hidden={!overlays.of || !!inst.stock}><span className="pane-l">Delta · CVD {analysis?.flow && hi >= 0 && analysis.flow[hi] && <b className={analysis.flow[hi].d >= 0 ? "up" : "dn"}>{fmtVol(analysis.flow[hi].d)}</b>}</span></div>
+        </div>
+      </div>
     </div>
   );
 }
