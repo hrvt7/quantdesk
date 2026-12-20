@@ -20,6 +20,12 @@ const TFS = ["1m", "5m", "15m", "1h", "4h", "1d"] as const;
 const OPEN_TF = new Set<string>(["15m", "1h", "4h", "1d"]);   // 1m and 5m stopped Dec 20 (fees > moves); their trades are archived
 const MAX_LEV = 3;                         // notional at most 3× the lab balance
 
+// gold trades only while the real (spot/futures) gold market is open: PAXG trades 24/7 but barely moves at weekends
+function goldClosed(now = new Date()) {
+  const d = now.getUTCDay(), h = now.getUTCHours();
+  return d === 6 || (d === 0 && h < 22) || (d === 5 && h >= 22);
+}
+
 type Open = { id: string; account: string; targets?: number[] | null; init_stop?: number | null; tp_hit?: number; strategy: ScalpKey; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; target: number; max_bars: number; entry_bar: number };
 
 export async function GET(req: Request) {
@@ -98,7 +104,8 @@ export async function GET(req: Request) {
     }
     // open: signal on the last closed bar, one position per strategy/market/timeframe
     const i = bars.length - 1;
-    if (!OPEN_TF.has(tf) || nowS - (bars[i].time + sec) > 90) continue;   // no new 1m trades; don't trade old bars
+    if (!OPEN_TF.has(tf) || nowS - (bars[i].time + sec) > 90) continue;
+    if (s.key === "GOLD" && goldClosed()) continue;              // no new gold trades while the real gold market is closed   // no new 1m trades; don't trade old bars
     for (const st of SCALPS) {
       if (mine.some((o) => o.account === "lab" && o.strategy === st.key && !closes.some((c) => c.id === o.id))) continue;
       const sig = signal(st.key, p, i); if (!sig) continue;
