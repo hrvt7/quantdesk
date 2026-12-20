@@ -159,3 +159,8 @@ a{color:inherit}
 .ai b{display:block;font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px;color:var(--ok)}
 .ai.skip b{color:var(--mut)}
 .out{margin-top:6px;font-family:var(--mono);font-size:11px;color:var(--mut)}
+.accts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.acct{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
+.acct span{display:block;font-family:var(--mono);font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.acct b{display:block;font-size:20px;margin-top:4px;font-variant-numeric:tabular-nums}
+.acct small{display:block;font-family:var(--mono);font-size:10.5px;margin-top:3px}

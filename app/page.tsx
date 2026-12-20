@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Agent, { type AgentAction } from "@/components/Agent";
 import type { AgentDrawing, Overlays, WinCfg } from "@/components/Chart";
-import { supabase, type Channel, type Heartbeat, type Position, type Signal, type System, type Test } from "@/lib/supabase";
+import { supabase, type Account, type Trade, type Channel, type Heartbeat, type Position, type Signal, type System, type Test } from "@/lib/supabase";
 
 const Chart = dynamic(() => import("@/components/Chart"), { ssr: false });
 
@@ -37,11 +37,13 @@ export default function Page() {
   const [positions, setPositions] = useState<Position[]>([]);
   const [hb, setHb] = useState<Heartbeat | null>(null);
   const [scan, setScan] = useState<Heartbeat | null>(null);
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [trades, setTrades] = useState<Trade[]>([]);
   const [vf, setVf] = useState("");
   const [, tick] = useState(0);
 
   const load = useCallback(async () => {
-    const [a, b, c, d, e, f, g] = await Promise.all([
+    const [a, b, c, d, e, f, g, h, k] = await Promise.all([
       supabase.from("systems").select("*").order("sort"),
       supabase.from("tests").select("*").order("run_date", { ascending: false }),
       supabase.from("channels").select("*").order("sort"),
@@ -49,6 +51,8 @@ export default function Page() {
       supabase.from("positions").select("*").order("opened_at", { ascending: false }),
       supabase.from("heartbeat").select("*").eq("id", "mac").maybeSingle(),
       supabase.from("heartbeat").select("*").eq("id", "scanner").maybeSingle(),
+      supabase.from("accounts").select("*").order("id"),
+      supabase.from("trades").select("*").order("ts", { ascending: false }).limit(60),
     ]);
     if (a.data) setSystems(a.data as System[]);
     if (b.data) setTests(b.data as Test[]);
@@ -57,6 +61,8 @@ export default function Page() {
     if (e.data) setPositions(e.data as Position[]);
     setHb((f.data as Heartbeat) ?? null);
     setScan((g.data as Heartbeat) ?? null);
+    if (h.data) setAccounts(h.data as Account[]);
+    if (k.data) setTrades(k.data as Trade[]);
   }, []);
 
   useEffect(() => {
@@ -66,6 +72,8 @@ export default function Page() {
       .on("postgres_changes", { event: "*", schema: "public", table: "positions" }, load)
       .on("postgres_changes", { event: "*", schema: "public", table: "systems" }, load)
       .on("postgres_changes", { event: "*", schema: "public", table: "heartbeat" }, load)
+      .on("postgres_changes", { event: "*", schema: "public", table: "accounts" }, load)
+      .on("postgres_changes", { event: "*", schema: "public", table: "trades" }, load)
       .subscribe();
     const t = setInterval(() => tick((x) => x + 1), 30000);
     return () => { supabase.removeChannel(ch); clearInterval(t); };
@@ -187,14 +195,31 @@ export default function Page() {
               </ul>
             </div>
             <div className="panel">
-              <div className="ph"><h2>Nyitott pozíciók</h2><span className="sub">Demó és papírszámlák</span></div>
-              {!positions.length && <p className="empty">A számlák adatait a szerver tölti fel, amint fut. Addig itt üres.</p>}
+              <div className="ph"><h2>Számlák és pozíciók</h2><span className="sub">MT5 demó és Alpaca papír · percenként frissül</span></div>
+              {!!accounts.length && (
+                <div className="accts">{accounts.map((a) => (
+                  <div key={a.id} className="acct">
+                    <span>{a.name}</span>
+                    <b>{Number(a.equity).toLocaleString("hu-HU", { maximumFractionDigits: 0 })} {a.currency}</b>
+                    <small className={Number(a.profit) >= 0 ? "up" : "dn"}>{Number(a.profit) >= 0 ? "+" : ""}{Number(a.profit).toFixed(2)} nyitott/napi · {ago(a.updated_at)}</small>
+                  </div>))}
+                </div>
+              )}
+              {!positions.length && <p className="empty">{accounts.length ? "Most nincs nyitott pozíció." : "A számlák adatait a Mac tölti fel percenként, amint fut a szinkron."}</p>}
               {!!positions.length && (
                 <table className="tbl"><thead><tr><th>Szimbólum</th><th>Irány</th><th>Belépő</th><th>Stop</th><th>Cél</th><th>P/L</th></tr></thead>
                   <tbody>{positions.map((p) => (
                     <tr key={p.id}><td><b>{p.symbol}</b><small>{p.account}</small></td><td>{p.side}</td><td>{p.entry}</td><td>{p.sl ?? "—"}</td><td>{p.tp ?? "—"}</td><td className={(p.pnl ?? 0) >= 0 ? "up" : "dn"}>{p.pnl ?? "—"}</td></tr>
                   ))}</tbody></table>
               )}
+              {!!trades.length && (<>
+                <div className="ph" style={{ marginTop: 18 }}><h2 style={{ fontSize: 16 }}>Lezárt kötések · 30 nap</h2>
+                  <span className={trades.reduce((p, t) => p + Number(t.profit), 0) >= 0 ? "up" : "dn"} style={{ fontFamily: "var(--mono)", fontSize: 13 }}>
+                    Összesen {trades.reduce((p, t) => p + Number(t.profit), 0).toFixed(2)}</span></div>
+                <ul className="tests">{trades.slice(0, 20).map((t) => (
+                  <li key={t.id}><div><b>{t.symbol} · {t.side === "buy" ? "vétel zárva" : "eladás zárva"}</b><small>{t.comment || t.account} · {new Date(t.ts).toLocaleString("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</small></div>
+                    <div className="tr"><b className={Number(t.profit) >= 0 ? "up" : "dn"}>{Number(t.profit) >= 0 ? "+" : ""}{Number(t.profit).toFixed(2)}</b></div></li>))}</ul>
+              </>)}
             </div>
           </section>
 
