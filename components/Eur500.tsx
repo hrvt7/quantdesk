@@ -43,7 +43,7 @@ export default function Eur500({ px, account = "eur500", onShow }: { px: Record<
   }, [load, account]);
 
   const closed = rows.filter((r) => r.status === "lezárt"), open = rows.filter((r) => r.status === "nyitott");
-  const unreal = open.reduce((s, r) => s + (px[r.symbol] ? (r.side === "buy" ? 1 : -1) * (px[r.symbol] - r.entry) * r.qty : 0), 0);
+  const unreal = open.reduce((s, r) => s + (live(r, px[r.symbol])?.pnl ?? 0), 0);
   const startE = acc ? Number(acc.start_balance) / fx : 500;
   const balE = (acc ? Number(acc.balance) : 533.25) / fx, eqE = balE + unreal / fx;
   const ret = (eqE / startE - 1) * 100;

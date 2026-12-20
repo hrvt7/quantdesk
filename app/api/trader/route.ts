@@ -12,7 +12,7 @@ import { chochBreakout, history } from "@/lib/backtest";
 import { absorptionSignals, volumeProfile } from "@/lib/orderflow";
 import { telegram } from "@/lib/alerts";
 import { blackout, upcoming } from "@/lib/macro";
-import { maxQty } from "@/lib/costs";
+import { freeQty, tradeCost, usedMargin } from "@/lib/costs";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -20,7 +20,6 @@ export const preferredRegion = "fra1";
 
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
 const RISK = 0.02;                  // 2 % of equity per trade (aggressive demo, Dec 20; was 0.5 %)
-const MAX_LEV = 10;                 // notional at most 10× equity
 const MAX_HOLD: Record<string, number> = { "15m": 16 * 900, "1h": 48 * 3600, "4h": 30 * 14400 }; // time exit in seconds
 
 type PTrade = { id: string; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; init_stop: number | null; target: number; targets: number[] | null; tp_hit: number; remaining: number; realized: number; opened_at: string; status: string };
@@ -89,6 +88,13 @@ export async function GET(req: Request) {
     sb.from("paper_trades").select("*").eq("status", "nyitott"),
   ]);
   let balance = Number(acc?.balance ?? 100000);
+  // margin in use on the AI account; a broker would refuse a new order beyond the free margin
+  let usedAI = usedMargin(((open ?? []) as PTrade[]).map((t) => ({ symbol: t.symbol, qty: t.qty, entry: t.entry, remaining: t.remaining })));
+  const size = (sym: string, risk: number, price: number) => {
+    const q = Math.min((balance * RISK) / risk, freeQty(sym, balance, price, usedAI));
+    usedAI += usedMargin([{ symbol: sym, qty: q, entry: price }]);
+    return q;
+  };
   const writes: Record<string, unknown>[] = [];
   const decisions: Record<string, unknown>[] = [];
   const key = process.env.ANTHROPIC_API_KEY;
@@ -116,17 +122,18 @@ export async function GET(req: Request) {
       const side = t.side === "buy" ? 1 : -1;
       const tg = (t.targets && t.targets.length ? t.targets : [t.target]).map(Number);
       const risk0 = Math.abs(t.entry - Number(t.init_stop ?? t.stop));
-      let stop = Number(t.stop), hit = Number(t.tp_hit) || 0, rem = Number(t.remaining ?? 1), realized = Number(t.realized) || 0;
+      // deterministic replay from the entry on every run (never re-apply the breakeven stop to bars before the first target)
+      let stop = Number(t.init_stop ?? t.stop), hit = 0, rem = 1, realized = 0, exitPx = price;
       const part = 1 / tg.length;
       let closedWhy = "";
       for (const b of c15.filter((x) => x.time >= since)) {
-        if (side > 0 ? b.low <= stop : b.high >= stop) { realized += side * (stop - t.entry) * t.qty * rem; rem = 0; closedWhy = hit ? `stop belépőn (${hit}/${tg.length} cél után)` : "stop"; break; }
+        if (side > 0 ? b.low <= stop : b.high >= stop) { realized += side * (stop - t.entry) * t.qty * rem; rem = 0; exitPx = stop; closedWhy = hit ? `stop belépőn (${hit}/${tg.length} cél után)` : "stop"; break; }
         while (hit < tg.length && (side > 0 ? b.high >= tg[hit] : b.low <= tg[hit])) {
           const f = hit === tg.length - 1 ? rem : part;
           realized += side * (tg[hit] - t.entry) * t.qty * f; rem -= f; hit++;
           stop = t.entry;                                   // breakeven after the first target
         }
-        if (rem <= 1e-9) { closedWhy = `mind a ${tg.length} cél`; break; }
+        if (rem <= 1e-9) { exitPx = tg[tg.length - 1]; closedWhy = `mind a ${tg.length} cél`; break; }
       }
       if (!closedWhy && rem > 0 && Date.now() / 1000 - since > MAX_HOLD[t.timeframe]) {
         realized += side * (price - t.entry) * t.qty * rem; rem = 0; closedWhy = `időkorlát (${hit}/${tg.length} cél)`;
@@ -134,10 +141,13 @@ export async function GET(req: Request) {
       const changed = closedWhy || hit !== (Number(t.tp_hit) || 0);
       if (!changed) continue;
       const done = rem <= 1e-9;
+      // costs as at the broker (spread, commission, overnight financing), booked when the trade is closed
+      const cost = done ? tradeCost(t.symbol, Number(t.entry), Number(t.qty), since, Math.floor(Date.now() / 1000)).total : 0;
       const prevRealized = Number(t.realized) || 0;
-      balance += realized - prevRealized;
+      balance += realized - prevRealized - cost;
+      if (done) usedAI -= usedMargin([{ symbol: t.symbol, qty: t.qty, entry: t.entry }]);
       writes.push({ ...t, stop, tp_hit: hit, remaining: +Math.max(rem, 0).toFixed(4), realized: +realized.toFixed(2), targets: tg,
-        ...(done ? { closed_at: new Date().toISOString(), exit: price, pnl: +realized.toFixed(2), r: +(realized / (risk0 * t.qty)).toFixed(3), status: "lezárt", exit_reason: closedWhy } : {}) });
+        ...(done ? { closed_at: new Date().toISOString(), exit: +exitPx.toFixed(6), pnl: +(realized - cost).toFixed(2), r: +((realized - cost) / (risk0 * t.qty)).toFixed(3), status: "lezárt", exit_reason: closedWhy } : {}) });
       t.status = done ? "lezárt" : "nyitott";
     }
     // macro blackout: no new positions 2 h before → 1 h after a high-impact event (open ones are still managed above)
@@ -154,8 +164,8 @@ export async function GET(req: Request) {
         const prof = volumeProfile(c15.slice(-200));
         let tg = (prof?.hvns ?? []).map((n) => n.price).filter((x) => side * (x - price) >= 1 * risk).sort((x, y) => side * (x - y)).slice(0, 3);
         if (!tg.length) tg = [price + side * 1.5 * risk, price + side * 2.5 * risk];
-        const qty = Math.min((balance * RISK) / risk, (balance * MAX_LEV) / price);
-        writes.push({ id: `OF-${inst.key}-${Date.now()}`, symbol: inst.key, timeframe: "15m", side: side > 0 ? "buy" : "sell", qty: +qty.toFixed(6),
+        const qty = size(inst.key, risk, price);
+        if (qty > 0) writes.push({ id: `OF-${inst.key}-${Date.now()}`, symbol: inst.key, timeframe: "15m", side: side > 0 ? "buy" : "sell", qty: +qty.toFixed(6),
           entry: price, stop: +stop.toFixed(inst.digits), init_stop: +stop.toFixed(inst.digits), target: +tg[tg.length - 1].toFixed(inst.digits),
           targets: tg.map((x) => +x.toFixed(inst.digits)), tp_hit: 0, remaining: 1, realized: 0, opened_at: new Date().toISOString(), status: "nyitott", confidence: 0,
           reason: `Orderflow abszorpció 15p: ${side > 0 ? "erős eladói" : "erős vevői"} delta (z=${sig.z}) a ${sig.level.toFixed(inst.digits)} HVN-en, az ár nem követte. Hipotézis, nincs tesztelt éle.`, model: "szabály: orderflow" });
@@ -175,8 +185,8 @@ export async function GET(req: Request) {
         const lv = levels(price, [c15, c1], inst.digits);
         let tg = (side > 0 ? lv.resistances_above : lv.supports_below).filter((x) => side * (x - price) >= risk).slice(0, 3);
         if (!tg.length) tg = [price + side * 1.5 * risk, price + side * 2 * risk];
-        const qty = Math.min((balance * RISK) / risk, (balance * MAX_LEV) / price);
-        writes.push({ id: `SB-${inst.key}-${Date.now()}`, symbol: inst.key, timeframe: "15m", side: side > 0 ? "buy" : "sell", qty: +qty.toFixed(6),
+        const qty = size(inst.key, risk, price);
+        if (qty > 0) writes.push({ id: `SB-${inst.key}-${Date.now()}`, symbol: inst.key, timeframe: "15m", side: side > 0 ? "buy" : "sell", qty: +qty.toFixed(6),
           entry: price, stop: +stop.toFixed(inst.digits), init_stop: +stop.toFixed(inst.digits), target: +tg[tg.length - 1].toFixed(inst.digits),
           targets: tg.map((x) => +x.toFixed(inst.digits)), tp_hit: 0, remaining: 1, realized: 0, opened_at: new Date().toISOString(), status: "nyitott", confidence: 0,
           reason: `Szerkezet-kitörés 15p: CHoCH ${side > 0 ? "fel" : "le"}, majd ${sig.pattern.toLowerCase()}-kitörés ugyanarra. Hipotézis, a gyors teszt kriptón negatív volt.`, model: "szabály: szerkezet-kitörés" });
@@ -212,7 +222,8 @@ export async function GET(req: Request) {
       let tg = (d.targets ?? []).map(Number).filter((x) => Number.isFinite(x) && side * (x - price) >= 0.8 * risk);
       tg = [...new Set(tg)].sort((x, y) => side * (x - y)).slice(0, 4);
       if (!tg.length) tg = [1, 2, 3].map((k) => price + side * k * risk);
-      const qty = Math.min((balance * RISK) / risk, (balance * MAX_LEV) / price);
+      const qty = size(inst.key, risk, price);
+        if (!(qty > 0)) continue;
       writes.push({ id: `${inst.key}-${Date.now()}`, symbol: inst.key, timeframe: tf, side: side > 0 ? "buy" : "sell", qty: +qty.toFixed(6),
         entry: price, stop: +stop.toFixed(inst.digits), init_stop: +stop.toFixed(inst.digits), target: +tg[tg.length - 1].toFixed(inst.digits),
         targets: tg.map((x) => +x.toFixed(inst.digits)), tp_hit: 0, remaining: 1, realized: 0, opened_at: new Date().toISOString(),
@@ -228,10 +239,13 @@ export async function GET(req: Request) {
     const before = new Set(((open ?? []) as PTrade[]).map((t) => t.id));
     const { data: e5 } = await sb.from("paper_account").select("balance").eq("id", "eur500").single();
     const balE = Number(e5?.balance ?? 533.25);
+    const { data: openE } = await sb.from("scalp_trades").select("account,symbol,qty,entry,remaining").in("account", ["eur500", "eur500x"]).eq("status", "nyitott");
+    const usedE: Record<string, number> = { eur500: usedMargin((openE ?? []).filter((o) => o.account === "eur500")), eur500x: usedMargin((openE ?? []).filter((o) => o.account === "eur500x")) };
+    const takeE = (acc: string, sym: string, bal: number, price: number, want: number) => { const q = Math.min(want, freeQty(sym, bal, price, usedE[acc])); usedE[acc] += usedMargin([{ symbol: sym, qty: q, entry: price }]); return q; };
     const secs: Record<string, number> = { "15m": 900, "1h": 3600, "4h": 14400 };
     const mirror = (writes as Record<string, unknown>[]).filter((w) => !before.has(String(w.id)) && ["BTC", "ETH", "GOLD"].includes(String(w.symbol)) && secs[String(w.timeframe)]).map((w) => {
       const id = String(w.id), entry = Number(w.entry), stop = Number(w.stop), tf = String(w.timeframe), risk = Math.abs(entry - stop);
-      const qty = Math.min((balE * 0.005) / risk, maxQty(String(w.symbol), balE, entry));
+      const qty = takeE("eur500", String(w.symbol), balE, entry, (balE * 0.005) / risk);
       return { id: `E5-${id}`, strategy: id.startsWith("OF-") ? "orderflow" : id.startsWith("SB-") ? "szerkezet" : "ai_demo", symbol: w.symbol, timeframe: tf, side: w.side,
         qty: +qty.toFixed(8), entry, stop, target: (w.targets as number[])[0], max_bars: Math.round((MAX_HOLD[tf] ?? 4 * 3600) / secs[tf]),
         entry_bar: Math.floor(Date.now() / 1000 / secs[tf]) * secs[tf] - secs[tf], account: "eur500" };
@@ -243,9 +257,10 @@ export async function GET(req: Request) {
       const w = (writes as Record<string, unknown>[]).find((x) => `E5-${String(x.id)}` === m.id)!;
       const risk = Math.abs(Number(m.entry) - Number(m.stop));
       const T = ((w.targets as number[]) ?? []).slice(0, 3);
-      return { ...m, id: `E5X-${String(w.id)}`, account: "eur500x", qty: +Math.min((balX * 0.02) / risk, maxQty(String(m.symbol), balX, Number(m.entry))).toFixed(8), targets: T.length ? T : [m.target], target: T.length ? T[T.length - 1] : m.target, max_bars: Math.max(Number(m.max_bars), 60) };
+      return { ...m, id: `E5X-${String(w.id)}`, account: "eur500x", qty: +takeE("eur500x", String(m.symbol), balX, Number(m.entry), (balX * 0.02) / risk).toFixed(8), targets: T.length ? T : [m.target], target: T.length ? T[T.length - 1] : m.target, max_bars: Math.max(Number(m.max_bars), 60) };
     });
-    if (mirror.length) await sb.rpc("scalp_write", { token, payload: { opens: [...mirror, ...mirrorX] } });
+    const mo = [...mirror, ...mirrorX].filter((m) => Number(m.qty) > 0);
+    if (mo.length) await sb.rpc("scalp_write", { token, payload: { opens: mo } });
   }
   if (!error && writes.length) {
     // Telegram: opens, target hits and closes of the demo account

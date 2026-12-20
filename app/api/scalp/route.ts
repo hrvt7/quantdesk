@@ -6,7 +6,7 @@ import { loadBars, type Bar, type TF } from "@/lib/market";
 import { SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
 import { checkAlerts, telegram } from "@/lib/alerts";
 import { MACRO, blackout, fmtHu } from "@/lib/macro";
-import { maxQty, tradeCost } from "@/lib/costs";
+import { freeQty, tradeCost, usedMargin } from "@/lib/costs";
 
 export const runtime = "nodejs";
 export const preferredRegion = "fra1";
@@ -48,6 +48,15 @@ export async function GET(req: Request) {
   ]);
   const bal = Number(acc?.balance ?? 100000), balE = Number(accE?.balance ?? 533.25), balX = Number(accX?.balance ?? 533.25);
   const opens: Record<string, unknown>[] = [], closes: Record<string, unknown>[] = [], progress: Record<string, unknown>[] = [];
+  // only the live accounts are managed; archived experiments stay frozen as they were
+  const LIVE = new Set(["lab", "eur500", "eur500x"]);
+  // margin in use per account, kept up to date as this run opens trades (a broker refuses orders beyond free margin)
+  const used: Record<string, number> = Object.fromEntries([...LIVE].map((a) => [a, usedMargin(((open ?? []) as Open[]).filter((o) => o.account === a))]));
+  const take = (acc: string, sym: string, bal: number, price: number, want: number) => {
+    const q = Math.min(want, freeQty(sym, bal, price, used[acc] ?? 0));
+    if (q > 0) used[acc] = (used[acc] ?? 0) + usedMargin([{ symbol: sym, qty: q, entry: price }]);
+    return q;
+  };
   const nowS = Math.floor(Date.now() / 1000);
 
   // live management, every minute on 1-minute bars, like a broker would: stop, targets and time limit
@@ -60,7 +69,7 @@ export async function GET(req: Request) {
       const b1 = (await loadBars(bin, "1m" as unknown as TF, 5).catch(() => [] as Bar[])).filter((b) => b.time + 60 <= nowS);
       if (b1.length) last.set(k, b1[b1.length - 1]);
     }
-    for (const o of (open ?? []) as Open[]) {
+    for (const o of ((open ?? []) as Open[]).filter((x) => LIVE.has(x.account))) {
       const b = last.get(o.symbol), sec = SEC[o.timeframe], d = SYMS.find((x) => x.key === o.symbol)?.d ?? 2;
       if (!b || !sec || b.time < Number(o.entry_bar) + sec) continue;            // the trade opened at the signal bar's close
       const side = o.side === "buy" ? 1 : -1, qty = Number(o.qty), entry = Number(o.entry), init = Number(o.init_stop ?? o.stop);
@@ -91,7 +100,7 @@ export async function GET(req: Request) {
     if (bars.length < 220) continue;
     const p = prepare(bars);
     const idx = new Map(bars.map((b, i) => [b.time, i]));
-    const mine = ((open ?? []) as Open[]).filter((o) => o.symbol === s.key && o.timeframe === tf);
+    const mine = ((open ?? []) as Open[]).filter((o) => LIVE.has(o.account) && o.symbol === s.key && o.timeframe === tf);
     // rule-based early exit (e.g. RSI(2) back over 50): only meaningful on the strategy's own closed bar
     for (const o of mine) {
       if (closes.some((c) => c.id === o.id) || (o.targets && o.targets.length)) continue;
@@ -110,22 +119,23 @@ export async function GET(req: Request) {
       const sig = signal(st.key, p, i); if (!sig) continue;
       const entry = bars[i].close, risk = Math.abs(entry - sig.stop);
       if (!(risk > 0.0003 * entry)) continue;   // stop inside the spread/noise (e.g. quiet weekend PAXG): not a tradable setup
-      const qty = Math.min((bal * RISK) / risk, (bal * MAX_LEV) / entry, maxQty(s.key, bal, entry));
+      // the lab measures every signal, so it is only capped per trade; the 500 € accounts below respect total free margin
+      const qty = Math.min((bal * RISK) / risk, (bal * MAX_LEV) / entry, freeQty(s.key, bal, entry, 0));
       opens.push({ id: `${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sig.side > 0 ? "buy" : "sell",
         qty: +qty.toFixed(6), entry, stop: +sig.stop.toFixed(s.d), target: +sig.target.toFixed(s.d), max_bars: sig.maxBars, entry_bar: bars[i].time, account: "lab" });
       if (blackout(s.key)) continue;   // the "as if live" accounts sit out high-impact macro events (the lab above keeps measuring)
       // mirror on the 500 € account (sized from its own balance)
-      const qE = Math.min((balE * RISK_E) / risk, maxQty(s.key, balE, entry));
-      opens.push({ id: `E5-${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sig.side > 0 ? "buy" : "sell",
+      const qE = take("eur500", s.key, balE, entry, (balE * RISK_E) / risk);
+      if (qE > 0) opens.push({ id: `E5-${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sig.side > 0 ? "buy" : "sell",
         qty: +qE.toFixed(8), entry, stop: +sig.stop.toFixed(s.d), target: +sig.target.toFixed(s.d), max_bars: sig.maxBars, entry_bar: bars[i].time, account: "eur500" });
-      // aggressive 500 € account: 15m, 1h, 4h and daily strategies, 2 % risk per trade, up to 10× leverage, scaled exits
+      // aggressive 500 € account: 15m, 1h, 4h and daily strategies, 2 % risk per trade, broker leverage limits, scaled exits
       if (["15m", "1h", "4h", "1d"].includes(tf) && balX > 20) {
-        const qX = Math.min((balX * 0.02) / risk, maxQty(s.key, balX, entry));
+        const qX = take("eur500x", s.key, balX, entry, (balX * 0.02) / risk);
         // three targets (1R, 2R, 3R, with the strategy's own target taking the slot it falls in), a third closes at each
         const sd = sig.side, oR = Math.abs(sig.target - entry) / risk;
         const Rs = oR <= 1 ? [oR, 2, 3] : oR <= 2 ? [1, oR, 3] : [1, 2, oR];
         const T = Rs.map((k) => +(entry + sd * k * risk).toFixed(s.d));
-        opens.push({ id: `E5X-${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sd > 0 ? "buy" : "sell",
+        if (qX > 0) opens.push({ id: `E5X-${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sd > 0 ? "buy" : "sell",
           qty: +qX.toFixed(8), entry, stop: +sig.stop.toFixed(s.d), target: T[2], targets: T, max_bars: Math.max(sig.maxBars, 60), entry_bar: bars[i].time, account: "eur500x" });
       }
     }

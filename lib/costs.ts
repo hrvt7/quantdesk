@@ -29,3 +29,12 @@ export function tradeCost(symbol: string, entry: number, qty: number, openS: num
 
 /** Max position size allowed by the broker's leverage for a given balance. */
 export const maxQty = (symbol: string, balance: number, price: number) => (balance * (SPEC[symbol] ?? DEF).maxLev) / price;
+
+/** Margin already tied up by open positions (notional / allowed leverage), as a broker counts it. */
+export function usedMargin(open: { symbol: string; qty: number | string; entry: number | string; remaining?: number | string | null }[]) {
+  return open.reduce((a, o) => a + (Number(o.qty) * Number(o.entry) * Number(o.remaining ?? 1)) / ((SPEC[o.symbol] ?? DEF).maxLev), 0);
+}
+
+/** Largest size the broker would still accept: the free margin (equity minus margin in use) times the leverage. */
+export const freeQty = (symbol: string, balance: number, price: number, used: number) =>
+  Math.max(0, ((balance - used) * (SPEC[symbol] ?? DEF).maxLev) / price);
