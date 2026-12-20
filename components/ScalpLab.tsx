@@ -43,14 +43,14 @@ export default function ScalpLab() {
 
   return (
     <section id="scalp" className="panel paper scalp">
-      <div className="ph"><h2>Mikro-kereskedés labor</h2><span className="sub">Külön virtuális 100 000 · 6 skalp-stratégia BTC és ETH 5 és 15 percen · percenként fut · díj 0,04%/oldal levonva · max. 3× tőkeáttétel</span></div>
+      <div className="ph"><h2>Mikro-kereskedés labor</h2><span className="sub">Külön virtuális 100 000 · 6 skalp-stratégia BTC és ETH 1, 5 és 15 percen · percenként fut · díj 0,04%/oldal levonva · max. 3× tőkeáttétel</span></div>
       <div className="paper-top">
         <div className="eq"><span>Labor-számla</span><b>{bal.toLocaleString("hu-HU", { maximumFractionDigits: 0 })} $</b><small className={ret >= 0 ? "up" : "dn"}>{ret >= 0 ? "+" : ""}{ret.toFixed(2)}% · {openT.length} nyitott</small></div>
         <div><span>Lezárt kötés</span><b>{tot.n}</b><small>{closed.filter((r) => Number(r.pnl) > 0).length} nyerő díj után</small></div>
         <div><span>Díj nélkül / díj</span><b className={tot.gross >= 0 ? "up" : "dn"}>{usd(tot.gross)}</b><small>díj: −{Math.round(tot.fee).toLocaleString("hu-HU")} $</small></div>
       </div>
       <div className="lab-tabs seg" role="group" aria-label="Idősík">
-        {(["all", "5m", "15m", "1m"] as const).map((k) => <button key={k} className={tf === k ? "on" : ""} onClick={() => setTf(k)}>{k === "all" ? "Mind" : k === "5m" ? "5 perc" : k === "15m" ? "15 perc" : "1 perc (leállítva)"}</button>)}
+        {(["all", "1m", "5m", "15m"] as const).map((k) => <button key={k} className={tf === k ? "on" : ""} onClick={() => setTf(k)}>{k === "all" ? "Mind" : k === "5m" ? "5 perc" : k === "15m" ? "15 perc" : "1 perc"}</button>)}
       </div>
       <div className="lab-table" role="table" aria-label="Stratégiák eredménye">
         <div className="lr lh" role="row"><span>Stratégia</span><span>Kötés</span><span>Nyerő</span><span>Átlag R</span><span>Díj nélkül</span><span>Díj</span><span>Nettó</span></div>

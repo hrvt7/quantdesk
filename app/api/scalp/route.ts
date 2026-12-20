@@ -14,7 +14,7 @@ const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: fa
 const RISK = 0.0025;   // 0.25 % of the lab account per scalp
 const SYMS = [{ key: "BTC", bin: "BTCUSDT", d: 1 }, { key: "ETH", bin: "ETHUSDT", d: 2 }];
 const SEC: Record<string, number> = { "1m": 60, "5m": 300, "15m": 900 };
-const OPEN_TF = new Set(["5m", "15m"]);   // 1m dropped: fees ate the moves (Dec 20); its open trades are still managed
+const OPEN_TF = new Set(["1m", "5m", "15m"]);   // all three run side by side so the live lab can compare them
 const MAX_LEV = 3;                         // notional at most 3× the lab balance
 
 type Open = { id: string; strategy: ScalpKey; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; target: number; max_bars: number; entry_bar: number };
