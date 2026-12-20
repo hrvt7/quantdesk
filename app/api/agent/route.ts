@@ -15,7 +15,7 @@ const TOOLS: Anthropic.Tool[] = [
     description: "Switch one chart window to an instrument and timeframe.",
     input_schema: { type: "object", properties: {
       window: { type: "integer", minimum: 0, maximum: 3, description: "Window index (0 = main)." },
-      instrument: { type: "string", enum: ["GOLD", "BTC", "ETH"] },
+      instrument: { type: "string", enum: ["GOLD", "BTC", "ETH", "NVDA", "V", "ANT"] },
       timeframe: { type: "string", enum: ["15m", "1h", "4h", "1d"] } }, required: ["window", "instrument", "timeframe"] },
   },
   {

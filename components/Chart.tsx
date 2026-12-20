@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createChart, CrosshairMode, LineStyle, type IChartApi, type ISeriesApi, type IPriceLine, type UTCTimestamp, type SeriesMarker, type Time } from "lightweight-charts";
-import { INSTRUMENTS, TIMEFRAMES, loadBars, streamBars, type Bar, type TF } from "@/lib/market";
+import { CHART_INSTRUMENTS as INSTRUMENTS, TIMEFRAMES, loadInst, streamInst, type Bar, type TF } from "@/lib/market";
 import { detect, ibsSignals, sma } from "@/lib/patterns";
 import type { PaperTrade, Signal } from "@/lib/supabase";
 
@@ -46,13 +46,13 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
   useEffect(() => {
     let cancelled = false;
     setErr(null); setLive(false); setBars([]);
-    loadBars(inst.binance, cfg.tf).then((b) => {
+    loadInst(inst, cfg.tf).then((b) => {
       if (cancelled) return;
       setBars(b);
       candle.current?.setData(b.map((x) => ({ ...x, time: x.time as UTCTimestamp })));
       chartRef.current?.timeScale().scrollToRealTime();
     }).catch((e) => !cancelled && setErr(String(e.message || e)));
-    const stop = streamBars(inst.binance, cfg.tf, (bar, closed) => {
+    const stop = streamInst(inst, cfg.tf, (bar, closed) => {
       if (cancelled) return;
       setLive(true);
       candle.current?.update({ ...bar, time: bar.time as UTCTimestamp });
@@ -65,7 +65,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
       });
     });
     return () => { cancelled = true; stop(); };
-  }, [inst.binance, cfg.tf]);
+  }, [inst.key, cfg.tf]);
 
   const analysis = useMemo(() => {
     if (bars.length < 30) return null;
