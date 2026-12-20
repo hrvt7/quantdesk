@@ -6,6 +6,10 @@ export const maxDuration = 30;
 
 export async function GET(req: Request) {
   if (req.headers.get("x-scan-token") !== process.env.SCAN_TOKEN) return new Response("unauthorized", { status: 401 });
+  if (new URL(req.url).searchParams.get("test") === "1") {
+    const { telegram } = await import("@/lib/alerts");
+    return Response.json({ sent: await telegram("✅ Quantdesk összekötve: innentől ide jönnek az ár-riasztások.") });
+  }
   try { return Response.json(await checkAlerts()); }
   catch (e) { return Response.json({ error: String((e as Error).message) }, { status: 500 }); }
 }

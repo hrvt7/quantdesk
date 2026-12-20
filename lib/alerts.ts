@@ -38,7 +38,12 @@ export async function rangeSince(symbol: string, sinceMs: number): Promise<Range
 }
 
 export async function telegram(text: string): Promise<boolean> {
-  const bot = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT_ID;
+  let bot = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT_ID;
+  if (!bot || !chat) {
+    const { data } = await sb.rpc("get_notify_config", { token: token() });
+    const c = (data ?? {}) as { bot?: string; chat?: string };
+    bot = c.bot ?? undefined; chat = c.chat ?? undefined;
+  }
   if (!bot || !chat) return false;
   const r = await fetch(`https://api.telegram.org/bot${bot}/sendMessage`, {
     method: "POST", headers: { "content-type": "application/json" },
