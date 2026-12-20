@@ -25,7 +25,7 @@ function ago(iso?: string | null) {
 export default function Page() {
   const [layout, setLayout] = useState<1 | 4>(1);
   const [wins, setWins] = useState<WinCfg[]>(DEFAULT_WINS);
-  const [overlays, setOverlays] = useState<Overlays>({ patterns: true, sma: true, ibs: true, ind: true });
+  const [overlays, setOverlays] = useState<Overlays>({ patterns: true, sma: true, ibs: true, ind: true, sig: true });
   const [drawings, setDrawings] = useState<AgentDrawing[][]>([[], [], [], []]);
   const [agentOpen, setAgentOpen] = useState(false);
   const ctx = useRef<Record<number, unknown>>({});
@@ -185,6 +185,7 @@ export default function Page() {
                 <button className={overlays.sma ? "on" : ""} onClick={() => setOverlays((o) => ({ ...o, sma: !o.sma }))}>SMA 200</button>
                 <button className={overlays.ibs ? "on" : ""} onClick={() => setOverlays((o) => ({ ...o, ibs: !o.ibs }))}>IBS (napi)</button>
                 <button className={overlays.ind ? "on" : ""} onClick={() => setOverlays((o) => ({ ...o, ind: !o.ind }))}>RSI · MACD</button>
+                <button className={overlays.sig ? "on" : ""} onClick={() => setOverlays((o) => ({ ...o, sig: !o.sig }))}>Jelzésvonalak</button>
               </div>
             </div>
             <div className={`grid g${layout}`}>

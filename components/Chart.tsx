@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createChart, CrosshairMode, LineStyle, type IChartApi, type ISeriesApi, type IPriceLine, type UTCTimestamp, type SeriesMarker, type Time } from "lightweight-charts";
-import { CHART_INSTRUMENTS as INSTRUMENTS, TIMEFRAMES, loadInst, streamInst, type Bar, type TF } from "@/lib/market";
+import { CHART_INSTRUMENTS as INSTRUMENTS, RANGES, TF_SEC, TIMEFRAMES, loadInst, streamInst, type Bar, type TF } from "@/lib/market";
 import { detect, ibsSignals, sma } from "@/lib/patterns";
 import { macd, rsi } from "@/lib/indicators";
 import type { Alert, PaperTrade, Signal } from "@/lib/supabase";
@@ -10,7 +10,7 @@ export type WinCfg = { instrument: string; tf: TF };
 export type AgentLine = { kind: "line"; t1: number; p1: number; t2: number; p2: number; label: string; color?: string };
 export type AgentLevel = { kind: "level"; price: number; label: string; color?: string };
 export type AgentDrawing = AgentLine | AgentLevel;
-export type Overlays = { patterns: boolean; sma: boolean; ibs: boolean; ind: boolean };
+export type Overlays = { patterns: boolean; sma: boolean; ibs: boolean; ind: boolean; sig: boolean };
 type UserDrawing = { id: number; kind: "level"; price: number } | { id: number; kind: "line"; t1: number; p1: number; t2: number; p2: number };
 type Tool = "none" | "level" | "trend" | "alert";
 const SPEEDS = [{ k: "1×", ms: 900 }, { k: "2×", ms: 450 }, { k: "5×", ms: 160 }];
@@ -28,6 +28,12 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
   const candle = useRef<ISeriesApi<"Candlestick"> | null>(null);
   const extra = useRef<ISeriesApi<"Line" | "Histogram">[]>([]);
   const plines = useRef<IPriceLine[]>([]);
+  const rsiBox = useRef<HTMLDivElement>(null), macdBox = useRef<HTMLDivElement>(null);
+  const rsiChart = useRef<IChartApi | null>(null), macdChart = useRef<IChartApi | null>(null);
+  const rsiS = useRef<ISeriesApi<"Line"> | null>(null);
+  const macdS = useRef<{ h: ISeriesApi<"Histogram">; l: ISeriesApi<"Line">; s: ISeriesApi<"Line"> } | null>(null);
+  const pendingRange = useRef<number | null>(null);
+  const [range, setRange] = useState<string | null>(null);
   const [bars, setBars] = useState<Bar[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [live, setLive] = useState(false);
@@ -51,12 +57,39 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
   // chart instance
   useEffect(() => {
     if (!box.current) return;
-    const ch = createChart(box.current, {
+    const base = {
       autoSize: true,
       layout: { background: { color: "transparent" }, textColor: "#7f8c98", fontFamily: "IBM Plex Mono, ui-monospace, monospace", fontSize: 11 },
       grid: { vertLines: { color: "rgba(39,50,61,.35)" }, horzLines: { color: "rgba(39,50,61,.35)" } },
-      rightPriceScale: { borderColor: "#1c252e" }, timeScale: { borderColor: "#1c252e", timeVisible: true, secondsVisible: false },
+      rightPriceScale: { borderColor: "#1c252e", minimumWidth: 78 }, timeScale: { borderColor: "#1c252e", timeVisible: true, secondsVisible: false },
       crosshair: { mode: CrosshairMode.Normal, vertLine: { color: "#4b5763", labelBackgroundColor: "#141b22" }, horzLine: { color: "#4b5763", labelBackgroundColor: "#141b22" } },
+    };
+    const ch = createChart(box.current, base);
+    // indicator panes: own price scale, x-axis follows the main chart
+    const paneOpts = { ...base, layout: { ...base.layout, attributionLogo: false }, timeScale: { ...base.timeScale, visible: false }, handleScroll: false, handleScale: false, rightPriceScale: { ...base.rightPriceScale, scaleMargins: { top: 0.12, bottom: 0.08 } } };
+    const rc = rsiBox.current ? createChart(rsiBox.current, paneOpts) : null;
+    const mc = macdBox.current ? createChart(macdBox.current, paneOpts) : null;
+    if (rc) {
+      rsiS.current = rc.addLineSeries({ color: "#c39bff", lineWidth: 1, priceLineVisible: false, crosshairMarkerVisible: false, priceFormat: { type: "price", precision: 1, minMove: 0.1 }, autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }) });
+      rsiS.current.createPriceLine({ price: 70, color: "rgba(255,94,87,.55)", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: "" });
+      rsiS.current.createPriceLine({ price: 30, color: "rgba(61,220,151,.55)", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: "" });
+      rsiS.current.createPriceLine({ price: 50, color: "rgba(127,140,152,.25)", lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: false, title: "" });
+    }
+    if (mc) {
+      const pf = { type: "price" as const, precision: inst.digits, minMove: 1 / 10 ** inst.digits };
+      macdS.current = {
+        h: mc.addHistogramSeries({ priceLineVisible: false, lastValueVisible: false, priceFormat: pf }),
+        l: mc.addLineSeries({ color: "#5ab0ff", lineWidth: 1, priceLineVisible: false, crosshairMarkerVisible: false, priceFormat: pf }),
+        s: mc.addLineSeries({ color: "#e9b44c", lineWidth: 1, priceLineVisible: false, crosshairMarkerVisible: false, priceFormat: pf }),
+      };
+    }
+    rsiChart.current = rc; macdChart.current = mc;
+    const sync = (r: { from: number; to: number } | null) => { if (!r) return; rc?.timeScale().setVisibleLogicalRange(r); mc?.timeScale().setVisibleLogicalRange(r); };
+    ch.timeScale().subscribeVisibleLogicalRangeChange(sync);
+    ch.subscribeCrosshairMove((param) => {
+      if (!param.time) { rc?.clearCrosshairPosition(); mc?.clearCrosshairPosition(); return; }
+      if (rc && rsiS.current) rc.setCrosshairPosition(0, param.time, rsiS.current);
+      if (mc && macdS.current) mc.setCrosshairPosition(0, param.time, macdS.current.l);
     });
     candle.current = ch.addCandlestickSeries({ upColor: "#3ddc97", downColor: "#ff5e57", borderVisible: false, wickUpColor: "#3ddc97", wickDownColor: "#ff5e57", priceFormat: { type: "price", precision: inst.digits, minMove: 1 / 10 ** inst.digits } });
     chartRef.current = ch;
@@ -84,7 +117,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
           .catch(() => flash("Hiba: nem sikerült menteni"));
       }
     });
-    return () => { ch.remove(); chartRef.current = null; candle.current = null; extra.current = []; plines.current = []; };
+    return () => { ch.remove(); rc?.remove(); mc?.remove(); chartRef.current = null; rsiChart.current = null; macdChart.current = null; rsiS.current = null; macdS.current = null; candle.current = null; extra.current = []; plines.current = []; };
   }, [inst.digits]);
 
   // data + live stream
@@ -96,6 +129,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
       setBars(b);
       candle.current?.setData(b.map((x) => ({ ...x, time: x.time as UTCTimestamp })));
       chartRef.current?.timeScale().scrollToRealTime();
+      if (pendingRange.current) { const d = pendingRange.current; pendingRange.current = null; setTimeout(() => showDays(d), 0); }
     }).catch((e) => !cancelled && setErr(String(e.message || e)));
     const stop = streamInst(inst, cfg.tf, (bar, closed) => {
       if (cancelled) return;
@@ -156,25 +190,9 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
     const lastT = view[view.length - 1]?.time ?? 0;
     // snap any time to an existing bar of this timeframe (drawings made on another timeframe)
     const snapBar = (t: number) => { let lo = 0, hi = view.length - 1; if (t <= view[0].time) return view[0].time; if (t >= lastT) return t; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (view[m].time <= t) lo = m; else hi = m - 1; } return view[lo].time; };
-    cs.priceScale().applyOptions({ scaleMargins: overlays.ind ? { top: 0.05, bottom: 0.36 } : { top: 0.08, bottom: 0.08 } });
     if (overlays.sma) {
       const pts = view.map((b, i) => ({ time: b.time, value: analysis.s200[i] })).filter((p): p is { time: number; value: number } => p.value !== null);
       addLine(pts, "rgba(233,180,76,.85)", 2);
-    }
-    if (overlays.ind) {
-      const rs = addLine(view.map((b, i) => ({ time: b.time, value: analysis.rsi[i] })).filter((p): p is { time: number; value: number } => p.value !== null), "#c39bff", 1, LineStyle.Solid, "rsi");
-      if (rs) {
-        ch.priceScale("rsi").applyOptions({ scaleMargins: { top: 0.67, bottom: 0.18 }, borderColor: "#1c252e" });
-        rs.createPriceLine({ price: 70, color: "rgba(255,94,87,.4)", lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: false, title: "" });
-        rs.createPriceLine({ price: 30, color: "rgba(61,220,151,.4)", lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: false, title: "" });
-      }
-      const hist = ch.addHistogramSeries({ priceScaleId: "macd", priceLineVisible: false, lastValueVisible: false, priceFormat: { type: "price", precision: inst.digits, minMove: 1 / 10 ** inst.digits } });
-      hist.setData(view.map((b, i) => ({ time: b.time as UTCTimestamp, v: analysis.macd.hist[i] })).filter((p) => p.v !== null)
-        .map((p) => ({ time: p.time, value: p.v as number, color: (p.v as number) >= 0 ? "rgba(61,220,151,.55)" : "rgba(255,94,87,.55)" })));
-      extra.current.push(hist);
-      ch.priceScale("macd").applyOptions({ scaleMargins: { top: 0.84, bottom: 0.01 }, borderColor: "#1c252e" });
-      addLine(view.map((b, i) => ({ time: b.time, value: analysis.macd.line[i] })).filter((p): p is { time: number; value: number } => p.value !== null), "#5ab0ff", 1, LineStyle.Solid, "macd");
-      addLine(view.map((b, i) => ({ time: b.time, value: analysis.macd.signal[i] })).filter((p): p is { time: number; value: number } => p.value !== null), "#e9b44c", 1, LineStyle.Solid, "macd");
     }
     const markers: SeriesMarker<Time>[] = [];
     if (overlays.patterns) {
@@ -198,12 +216,15 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
       if (d.kind === "line") addLine([{ time: d.t1, value: d.p1 }, { time: d.t2, value: d.p2 }].sort((a, b) => a.time - b.time), COLORS[d.color || "gold"], 2);
       else plines.current.push(cs.createPriceLine({ price: d.price, color: COLORS[d.color || "gold"], lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: d.label }));
     });
-    if (rp === null) signals.filter((s) => s.symbol === cfg.instrument && s.status === "nyitott").slice(0, 2).forEach((s) => {
-      if (s.entry) plines.current.push(cs.createPriceLine({ price: s.entry, color: "rgba(232,238,244,.55)", lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: "jel belépő" }));
-      if (s.stop) plines.current.push(cs.createPriceLine({ price: s.stop, color: "rgba(255,94,87,.55)", lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: "jel stop" }));
-      if (s.target) plines.current.push(cs.createPriceLine({ price: s.target, color: "rgba(61,220,151,.55)", lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: "jel cél" }));
+    const tfName: Record<string, string> = { "15m": "15p", "1h": "1ó", "4h": "4ó", "1d": "1N" };
+    if (rp === null && overlays.sig) signals.filter((s) => s.symbol === cfg.instrument && s.status === "nyitott").slice(0, 2).forEach((s) => {
+      const tag = `${s.timeframe ? `${tfName[s.timeframe] ?? s.timeframe} ` : ""}${s.pattern ?? s.source_name ?? "jel"} ${s.side === "buy" ? "VESZ" : "ELAD"}`;
+      const col = s.side === "buy" ? "rgba(90,176,255," : "rgba(215,124,255,";
+      if (s.entry) plines.current.push(cs.createPriceLine({ price: s.entry, color: `${col}.7)`, lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: `${tag} · belépő` }));
+      if (s.stop) plines.current.push(cs.createPriceLine({ price: s.stop, color: "rgba(255,94,87,.5)", lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: `${tag} · stop` }));
+      if (s.target) plines.current.push(cs.createPriceLine({ price: s.target, color: "rgba(61,220,151,.5)", lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: `${tag} · cél` }));
     });
-    const tfSec = { "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400 }[cfg.tf];
+    const tfSec = TF_SEC[cfg.tf];
     const snap = (iso: string) => { const t = Math.floor(new Date(iso).getTime() / 1000); return (Math.floor(t / tfSec) * tfSec) as UTCTimestamp; };
     const first = view[0]?.time ?? 0;
     const vis = (iso: string) => { const t = new Date(iso).getTime() / 1000; return t >= first && t <= (rp === null ? Infinity : lastT); };
@@ -214,15 +235,29 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
       if (p.closed_at && vis(p.closed_at))
         markers.push({ time: snap(p.closed_at), position: buy ? "aboveBar" : "belowBar", color: Number(p.pnl) >= 0 ? "#3ddc97" : "#ff5e57", shape: "circle", text: `${Number(p.r) >= 0 ? "+" : ""}${Number(p.r).toFixed(1)}R` });
       if (p.status === "nyitott" && rp === null) {
-        plines.current.push(cs.createPriceLine({ price: p.entry, color: "#e9b44c", lineWidth: 2, lineStyle: LineStyle.Solid, axisLabelVisible: true, title: `AI ${buy ? "long" : "short"}` }));
-        plines.current.push(cs.createPriceLine({ price: p.stop, color: "#ff5e57", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: "AI stop" }));
+        plines.current.push(cs.createPriceLine({ price: p.entry, color: "#e9b44c", lineWidth: 2, lineStyle: LineStyle.Solid, axisLabelVisible: true, title: `AI demó ${buy ? "long" : "short"} · belépő` }));
+        plines.current.push(cs.createPriceLine({ price: p.stop, color: "#ff5e57", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: "AI demó · stop" }));
         const tg = p.targets && p.targets.length ? p.targets : [p.target];
-        tg.forEach((x, k) => plines.current.push(cs.createPriceLine({ price: Number(x), color: k < (p.tp_hit ?? 0) ? "rgba(61,220,151,.35)" : "#3ddc97", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: `C${k + 1}${k < (p.tp_hit ?? 0) ? " ✓" : ""}` })));
+        tg.forEach((x, k) => plines.current.push(cs.createPriceLine({ price: Number(x), color: k < (p.tp_hit ?? 0) ? "rgba(61,220,151,.35)" : "#3ddc97", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: `AI demó · ${k + 1}. cél${k < (p.tp_hit ?? 0) ? " ✓" : ""}` })));
       }
     });
     markers.sort((a, b) => (a.time as number) - (b.time as number));
     cs.setMarkers(markers);
   }, [analysis, overlays, drawings, user, alerts, signals, paper, cfg.instrument, cfg.tf, compact, rp]);
+
+  // indicator panes data (whitespace points keep bar indexes aligned with the main chart)
+  useEffect(() => {
+    if (!analysis || !rsiS.current || !macdS.current) return;
+    const t = (i: number) => view[i].time as UTCTimestamp;
+    rsiS.current.setData(view.map((_, i) => (analysis.rsi[i] === null ? { time: t(i) } : { time: t(i), value: analysis.rsi[i] as number })));
+    const m = analysis.macd;
+    macdS.current.h.setData(view.map((_, i) => (m.hist[i] === null ? { time: t(i) } : { time: t(i), value: m.hist[i] as number, color: (m.hist[i] as number) >= 0 ? "rgba(61,220,151,.6)" : "rgba(255,94,87,.6)" })));
+    macdS.current.l.setData(view.map((_, i) => (m.line[i] === null ? { time: t(i) } : { time: t(i), value: m.line[i] as number })));
+    macdS.current.s.setData(view.map((_, i) => (m.signal[i] === null ? { time: t(i) } : { time: t(i), value: m.signal[i] as number })));
+    const r = chartRef.current?.timeScale().getVisibleLogicalRange();
+    if (r) { rsiChart.current?.timeScale().setVisibleLogicalRange(r); macdChart.current?.timeScale().setVisibleLogicalRange(r); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [analysis, overlays.ind]);
 
   // context for the analyst
   useEffect(() => {
@@ -246,6 +281,20 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
 
   const last = view[view.length - 1], first = view[view.length - 25];
   const myAlerts = alerts.filter((a) => a.symbol === cfg.instrument && a.status === "aktív");
+  const showDays = (days: number) => {
+    const ch = chartRef.current, b = barsRef.current;
+    if (!ch || !b.length) return;
+    const to = b[b.length - 1].time, from = to - days * 86400;
+    const i = Math.max(0, b.findIndex((x) => x.time >= from));
+    ch.timeScale().setVisibleLogicalRange({ from: i, to: b.length - 1 + 3 });
+  };
+  const pickRange = (k: string) => {
+    const r = RANGES.find((x) => x.key === k); if (!r) return;
+    setRange(k);
+    if (rp !== null) { setRp(null); setPlaying(false); }
+    if (r.tf === cfg.tf && bars.length) showDays(r.days);
+    else { pendingRange.current = r.days; onCfg({ ...cfg, tf: r.tf }); }
+  };
   const startReplay = () => { if (bars.length < 80) return; setTool("none"); setRp(Math.max(60, bars.length - 150)); setPlaying(false); };
   const stopReplay = () => { setRp(null); setPlaying(false); setTimeout(() => chartRef.current?.timeScale().scrollToRealTime(), 0); };
   const pick = (t: Tool) => { pend.current = null; setToast(t === "trend" ? "Trendvonal: kattints az első pontra" : t === "level" ? "Kattints a szintre" : t === "alert" ? "Kattints az árra, ahol riasszon" : null); setTool((x) => (x === t ? "none" : t)); if (t === tool) setToast(null); };
@@ -265,7 +314,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
         </div>
         <div className="tfs">
           {TIMEFRAMES.map((t) => (
-            <button key={t.key} className={t.key === cfg.tf ? "on" : ""} onClick={() => onCfg({ ...cfg, tf: t.key })}>{t.label}</button>
+            <button key={t.key} title={t.title} className={t.key === cfg.tf ? "on" : ""} onClick={() => { setRange(null); onCfg({ ...cfg, tf: t.key }); }}>{t.label}</button>
           ))}
         </div>
       </div>
@@ -282,6 +331,9 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
         <button className={tool === "alert" ? "on" : ""} onClick={() => pick("alert")} title="Ár-riasztás Telegramra">🔔 Riasztás</button>
         {user.length > 0 && <><button onClick={undoUser} title="Utolsó rajz visszavonása">↶</button><button onClick={clearUser}>Rajzok törlése</button></>}
         <span className="sp" />
+        <div className="ranges" role="group" aria-label="Időtáv">
+          {RANGES.map((r) => <button key={r.key} className={range === r.key ? "on" : ""} onClick={() => pickRange(r.key)} title={`Utolsó ${r.label.toLowerCase()} látszik`}>{r.label}</button>)}
+        </div>
         {rp === null
           ? <button onClick={startReplay} disabled={bars.length < 80} title="Múltbeli gyertyák visszajátszása">▶ Visszajátszás</button>
           : <button className="on" onClick={stopReplay}>● Vissza élőbe</button>}
@@ -302,6 +354,8 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
         </div>
       )}
       <div className={`plot${tool !== "none" ? " drawing" : ""}`} ref={box}>{err && <div className="err">{err}</div>}{toast && <div className="toast">{toast}</div>}</div>
+      <div className="pane" ref={rsiBox} hidden={!overlays.ind}><span className="pane-l">RSI 14</span></div>
+      <div className="pane" ref={macdBox} hidden={!overlays.ind}><span className="pane-l">MACD 12·26·9</span></div>
     </div>
   );
 }

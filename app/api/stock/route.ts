@@ -3,7 +3,7 @@ export const runtime = "nodejs";
 export const preferredRegion = "fra1";
 
 const ALLOWED = new Set(["NVDA", "V", "ANT"]);
-const TF: Record<string, [string, number]> = { "15m": ["15Min", 900], "1h": ["1Hour", 3600], "4h": ["4Hour", 14400], "1d": ["1Day", 86400] };
+const TF: Record<string, [string, number]> = { "5m": ["5Min", 300], "15m": ["15Min", 900], "1h": ["1Hour", 3600], "4h": ["4Hour", 14400], "1d": ["1Day", 86400], "1w": ["1Week", 604800], "1M": ["1Month", 2592000] };
 
 export async function GET(req: Request) {
   const u = new URL(req.url);
@@ -15,7 +15,7 @@ export async function GET(req: Request) {
   if (!key || !secret) return new Response("no market data key", { status: 503 });
   const [frame, sec] = TF[tf];
   // markets trade ~6.5 h/day, 5 days a week: look back far enough to collect `limit` bars
-  const span = tf === "1d" ? limit * 86400 * 1.6 : limit * sec * (tf === "4h" ? 7 : 5.5);
+  const span = tf === "1w" || tf === "1M" ? limit * sec * 1.1 : tf === "1d" ? limit * 86400 * 1.6 : limit * sec * (tf === "4h" ? 7 : 5.5);
   const start = new Date(Date.now() - Math.max(span, 6 * 86400) * 1000).toISOString();
   type Raw = { t: string; o: number; h: number; l: number; c: number; v: number };
   const bars: Raw[] = [];

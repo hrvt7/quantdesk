@@ -18,12 +18,25 @@ export const STOCKS: Instrument[] = [
 export const CHART_INSTRUMENTS: Instrument[] = [...INSTRUMENTS, ...STOCKS];
 
 export const TIMEFRAMES = [
-  { key: "15m", label: "15p" },
-  { key: "1h", label: "1ó" },
-  { key: "4h", label: "4ó" },
-  { key: "1d", label: "1N" },
+  { key: "5m", label: "5p", title: "5 perces gyertyák" },
+  { key: "15m", label: "15p", title: "15 perces gyertyák" },
+  { key: "1h", label: "1ó", title: "1 órás gyertyák" },
+  { key: "4h", label: "4ó", title: "4 órás gyertyák" },
+  { key: "1d", label: "1N", title: "Napi gyertyák" },
+  { key: "1w", label: "1H", title: "Heti gyertyák" },
+  { key: "1M", label: "1Hó", title: "Havi gyertyák" },
 ] as const;
 export type TF = (typeof TIMEFRAMES)[number]["key"];
+export const TF_SEC: Record<TF, number> = { "5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400, "1w": 604800, "1M": 2592000 };
+// Visible-range presets (like pro terminals): each picks a candle size that fits the span.
+export const RANGES: { key: string; label: string; tf: TF; days: number }[] = [
+  { key: "1d", label: "Nap", tf: "5m", days: 1 },
+  { key: "1w", label: "Hét", tf: "1h", days: 7 },
+  { key: "1m", label: "Hónap", tf: "4h", days: 30 },
+  { key: "3m", label: "3 hó", tf: "1d", days: 91 },
+  { key: "1y", label: "Év", tf: "1d", days: 365 },
+  { key: "5y", label: "5 év", tf: "1w", days: 1826 },
+];
 
 const REST = "https://data-api.binance.vision/api/v3/klines";
 const WS = "wss://data-stream.binance.vision/ws";
