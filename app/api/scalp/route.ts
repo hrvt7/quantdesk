@@ -17,7 +17,7 @@ const RISK_E = 0.005;  // the 500 € account: 0.5 % per trade, same signals as 
 const SYMS = [{ key: "BTC", bin: "BTCUSDT", d: 1 }, { key: "ETH", bin: "ETHUSDT", d: 2 }, { key: "GOLD", bin: "PAXGUSDT", d: 2 }];
 const SEC: Record<string, number> = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400 };
 const TFS = ["1m", "5m", "15m", "1h", "4h", "1d"] as const;
-const OPEN_TF = new Set<string>(["5m", "15m", "1h", "4h", "1d"]);   // 1m stopped Dec 20: 114 trades, about −20k on the lab (fees > moves). Open 1m trades still run out.
+const OPEN_TF = new Set<string>(["15m", "1h", "4h", "1d"]);   // 1m and 5m stopped Dec 20 (fees > moves); their trades are archived
 const MAX_LEV = 3;                         // notional at most 3× the lab balance
 
 type Open = { id: string; account: string; targets?: number[] | null; init_stop?: number | null; tp_hit?: number; strategy: ScalpKey; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; target: number; max_bars: number; entry_bar: number };

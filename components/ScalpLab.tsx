@@ -60,7 +60,7 @@ export default function ScalpLab({ px = {} }: { px?: Record<string, number> }) {
         <div><span>Díj nélkül / díj</span><b className={tot.gross >= 0 ? "up" : "dn"}>{usd(tot.gross)}</b><small>díj: −{Math.round(tot.fee).toLocaleString("hu-HU")} $</small></div>
       </div>
       <div className="lab-tabs seg" role="group" aria-label="Idősík">
-        {([["all", "Mind"], ["5m", "5p"], ["15m", "15p"], ["1h", "1ó"], ["4h", "4ó"], ["1d", "1N"]] as const).map(([k, l]) => <button key={k} className={tf === k ? "on" : ""} onClick={() => setTf(k)}>{l}</button>)}
+        {([["all", "Mind"], ["15m", "15p"], ["1h", "1ó"], ["4h", "4ó"], ["1d", "1N"]] as const).map(([k, l]) => <button key={k} className={tf === k ? "on" : ""} onClick={() => setTf(k)}>{l}</button>)}
       </div>
       <div className="lab-table" role="table" aria-label="Stratégiák eredménye">
         <div className="lr lh" role="row"><span>Stratégia</span><span>Kötés</span><span>Nyerő</span><span>Átlag R</span><span>Díj nélkül</span><span>Díj</span><span>Nettó</span></div>
