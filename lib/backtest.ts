@@ -1,8 +1,9 @@
 // Quick in-app backtester used by the analyst: rule trades vs. random entries on the same bars.
 import type { Bar, TF } from "./market";
 import { detect, ibsSignals } from "./patterns";
+import { absorptionSignals } from "./orderflow";
 
-export type Rule = "ibs" | "trendline" | "choch" | "bos" | "triangle" | "prevday_breakout";
+export type Rule = "ibs" | "trendline" | "choch" | "bos" | "triangle" | "prevday_breakout" | "absorption";
 
 const REST = "https://data-api.binance.vision/api/v3/klines";
 const MS: Record<TF, number> = { "5m": 3e5, "15m": 9e5, "1h": 36e5, "4h": 144e5, "1d": 864e5, "1w": 6048e5, "1M": 2592e6 };
@@ -15,7 +16,7 @@ export async function history(symbol: string, tf: TF, bars: number): Promise<Bar
     if (!r.ok) throw new Error(`adat: ${r.status}`);
     const rows = (await r.json()) as unknown[][];
     if (!rows.length) break;
-    const chunk = rows.map((k) => ({ time: Math.floor(Number(k[0]) / 1000), open: +(k[1] as string), high: +(k[2] as string), low: +(k[3] as string), close: +(k[4] as string), volume: +(k[5] as string) }));
+    const chunk = rows.map((k) => ({ time: Math.floor(Number(k[0]) / 1000), open: +(k[1] as string), high: +(k[2] as string), low: +(k[3] as string), close: +(k[4] as string), volume: +(k[5] as string), buy: +(k[9] as string) }));
     out.unshift(...chunk);
     end = Number(rows[0][0]) - MS[tf];
     if (rows.length < 1000) break;
@@ -46,6 +47,7 @@ function entries(rule: Rule, bars: Bar[]): Entry[] {
     const map: Record<string, string> = { trendline: "Trendvonal", choch: "CHoCH", bos: "BOS", triangle: "Háromszög" };
     return detect(bars).sigs.filter((s) => s.pattern === map[rule]).map((s) => ({ t: s.t, side: s.side }));
   }
+  if (rule === "absorption") return absorptionSignals(bars).map((s) => ({ t: s.i, side: s.side }));
   if (rule === "ibs") {
     const idx = new Map(bars.map((b, i) => [b.time, i]));
     return ibsSignals(bars).out.filter((s) => s.kind === "buy").map((s) => ({ t: idx.get(s.time)!, side: 1 as const }));

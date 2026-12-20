@@ -4,13 +4,14 @@ import { createChart, CrosshairMode, LineStyle, type IChartApi, type ISeriesApi,
 import { CHART_INSTRUMENTS as INSTRUMENTS, RANGES, TF_SEC, TIMEFRAMES, loadInst, streamInst, type Bar, type TF } from "@/lib/market";
 import { detect, ibsSignals, sma } from "@/lib/patterns";
 import { macd, rsi } from "@/lib/indicators";
+import { absorptionSignals, deltaSeries, volumeProfile } from "@/lib/orderflow";
 import type { Alert, PaperTrade, Signal } from "@/lib/supabase";
 
 export type WinCfg = { instrument: string; tf: TF };
 export type AgentLine = { kind: "line"; t1: number; p1: number; t2: number; p2: number; label: string; color?: string };
 export type AgentLevel = { kind: "level"; price: number; label: string; color?: string };
 export type AgentDrawing = AgentLine | AgentLevel;
-export type Overlays = { patterns: boolean; sma: boolean; ibs: boolean; ind: boolean; sig: boolean };
+export type Overlays = { patterns: boolean; sma: boolean; ibs: boolean; ind: boolean; sig: boolean; of: boolean };
 type UserDrawing = { id: number; kind: "level"; price: number } | { id: number; kind: "line"; t1: number; p1: number; t2: number; p2: number };
 type Tool = "none" | "level" | "trend" | "alert";
 const SPEEDS = [{ k: "1×", ms: 900 }, { k: "2×", ms: 450 }, { k: "5×", ms: 160 }];
@@ -28,7 +29,11 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
   const candle = useRef<ISeriesApi<"Candlestick"> | null>(null);
   const extra = useRef<ISeriesApi<"Line" | "Histogram">[]>([]);
   const plines = useRef<IPriceLine[]>([]);
-  const rsiBox = useRef<HTMLDivElement>(null), macdBox = useRef<HTMLDivElement>(null);
+  const rsiBox = useRef<HTMLDivElement>(null), macdBox = useRef<HTMLDivElement>(null), dBox = useRef<HTMLDivElement>(null);
+  const vpCanvas = useRef<HTMLCanvasElement>(null);
+  const dChart = useRef<IChartApi | null>(null);
+  const dS = useRef<{ h: ISeriesApi<"Histogram">; c: ISeriesApi<"Line"> } | null>(null);
+  const drawVP = useRef<() => void>(() => {});
   const rsiChart = useRef<IChartApi | null>(null), macdChart = useRef<IChartApi | null>(null);
   const rsiS = useRef<ISeriesApi<"Line"> | null>(null);
   const macdS = useRef<{ h: ISeriesApi<"Histogram">; l: ISeriesApi<"Line">; s: ISeriesApi<"Line"> } | null>(null);
@@ -83,13 +88,22 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
         s: mc.addLineSeries({ color: "#e9b44c", lineWidth: 1, priceLineVisible: false, crosshairMarkerVisible: false, priceFormat: pf }),
       };
     }
-    rsiChart.current = rc; macdChart.current = mc;
-    const sync = (r: { from: number; to: number } | null) => { if (!r) return; rc?.timeScale().setVisibleLogicalRange(r); mc?.timeScale().setVisibleLogicalRange(r); };
+    const dc = dBox.current ? createChart(dBox.current, paneOpts) : null;
+    if (dc) {
+      dS.current = {
+        h: dc.addHistogramSeries({ priceLineVisible: false, lastValueVisible: true, priceFormat: { type: "volume" } }),
+        c: dc.addLineSeries({ color: "#e8eef4", lineWidth: 1, priceScaleId: "cvd", priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }),
+      };
+      dc.priceScale("cvd").applyOptions({ visible: false, scaleMargins: { top: 0.12, bottom: 0.08 } });
+    }
+    rsiChart.current = rc; macdChart.current = mc; dChart.current = dc;
+    const sync = (r: { from: number; to: number } | null) => { if (!r) return; rc?.timeScale().setVisibleLogicalRange(r); mc?.timeScale().setVisibleLogicalRange(r); dc?.timeScale().setVisibleLogicalRange(r); requestAnimationFrame(() => drawVP.current()); };
     ch.timeScale().subscribeVisibleLogicalRangeChange(sync);
     ch.subscribeCrosshairMove((param) => {
       if (!param.time) { rc?.clearCrosshairPosition(); mc?.clearCrosshairPosition(); return; }
       if (rc && rsiS.current) rc.setCrosshairPosition(0, param.time, rsiS.current);
       if (mc && macdS.current) mc.setCrosshairPosition(0, param.time, macdS.current.l);
+      if (dc && dS.current) dc.setCrosshairPosition(0, param.time, dS.current.c);
     });
     candle.current = ch.addCandlestickSeries({ upColor: "#3ddc97", downColor: "#ff5e57", borderVisible: false, wickUpColor: "#3ddc97", wickDownColor: "#ff5e57", priceFormat: { type: "price", precision: inst.digits, minMove: 1 / 10 ** inst.digits } });
     chartRef.current = ch;
@@ -117,7 +131,9 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
           .catch(() => flash("Hiba: nem sikerült menteni"));
       }
     });
-    return () => { ch.remove(); rc?.remove(); mc?.remove(); chartRef.current = null; rsiChart.current = null; macdChart.current = null; rsiS.current = null; macdS.current = null; candle.current = null; extra.current = []; plines.current = []; };
+    const ro = new ResizeObserver(() => drawVP.current());
+    if (box.current) ro.observe(box.current);
+    return () => { ro.disconnect(); dc?.remove(); dChart.current = null; dS.current = null; ch.remove(); rc?.remove(); mc?.remove(); chartRef.current = null; rsiChart.current = null; macdChart.current = null; rsiS.current = null; macdS.current = null; candle.current = null; extra.current = []; plines.current = []; };
   }, [inst.digits]);
 
   // data + live stream
@@ -169,7 +185,10 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
     const closes = view.map((b) => b.close);
     const s200 = sma(closes, 200);
     const ibs = ibsSignals(closed);
-    return { det, s200, ibs, rsi: rsi(closes), macd: macd(closes) };
+    const hasFlow = view[0]?.buy !== undefined;
+    const abs = hasFlow ? absorptionSignals(closed) : [];
+    const prof = volumeProfile(closed.slice(-200));
+    return { det, s200, ibs, rsi: rsi(closes), macd: macd(closes), flow: hasFlow ? deltaSeries(view) : null, abs, prof };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rp, rp === null ? bars.length : 0, rp === null ? bars[bars.length - 1]?.close : 0]);
 
@@ -202,6 +221,10 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
       });
       analysis.det.swings.forEach((s) => markers.push({ time: s.time as UTCTimestamp, position: s.type === "H" ? "aboveBar" : "belowBar", color: "#4b5763", shape: "circle", size: 0.4 }));
       analysis.det.sigs.slice(-10).forEach((s, k, arr) => markers.push({ time: s.time as UTCTimestamp, position: s.side > 0 ? "belowBar" : "aboveBar", color: s.side > 0 ? "#b6f23d" : "#ff8a5c", shape: s.side > 0 ? "arrowUp" : "arrowDown", text: k >= arr.length - (compact ? 2 : 4) ? s.pattern : "" }));
+    }
+    if (overlays.of) {
+      analysis.abs.slice(-12).forEach((a) => markers.push({ time: a.time as UTCTimestamp, position: a.side > 0 ? "belowBar" : "aboveBar", color: "#ffb86b", shape: a.side > 0 ? "arrowUp" : "arrowDown", text: "ABS" }));
+      analysis.prof?.hvns.forEach((n) => plines.current.push(cs.createPriceLine({ price: n.price, color: "rgba(255,184,107,.45)", lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: false, title: "HVN" })));
     }
     if (overlays.ibs && cfg.tf === "1d") {
       analysis.ibs.out.slice(-20).forEach((s) => markers.push({ time: s.time as UTCTimestamp, position: s.kind === "buy" ? "belowBar" : "aboveBar", color: s.kind === "buy" ? "#3ddc97" : "#d77cff", shape: s.kind === "buy" ? "arrowUp" : "arrowDown", text: s.kind === "buy" ? "IBS" : "ki" }));
@@ -259,6 +282,42 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [analysis, overlays.ind]);
 
+  // orderflow: delta pane + volume profile drawn on a canvas over the price chart (visible bars)
+  useEffect(() => {
+    if (!analysis || !dS.current) return;
+    const f = analysis.flow;
+    if (f) {
+      dS.current.h.setData(view.map((b, i) => ({ time: b.time as UTCTimestamp, value: f[i].d, color: f[i].d >= 0 ? "rgba(61,220,151,.6)" : "rgba(255,94,87,.6)" })));
+      dS.current.c.setData(view.map((b, i) => ({ time: b.time as UTCTimestamp, value: f[i].cvd })));
+      const r = chartRef.current?.timeScale().getVisibleLogicalRange();
+      if (r) dChart.current?.timeScale().setVisibleLogicalRange(r);
+    } else { dS.current.h.setData([]); dS.current.c.setData([]); }
+    drawVP.current = () => {
+      const cv = vpCanvas.current, ch = chartRef.current, cs = candle.current;
+      if (!cv || !ch || !cs) return;
+      const W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+      cv.width = W * dpr; cv.height = H * dpr;
+      const g = cv.getContext("2d"); if (!g) return;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+      if (!overlays.of) return;
+      const r = ch.timeScale().getVisibleLogicalRange(); if (!r) return;
+      const vis = view.slice(Math.max(0, Math.floor(r.from)), Math.min(view.length, Math.ceil(r.to) + 1));
+      const prof = volumeProfile(vis, 60); if (!prof) return;
+      const max = Math.max(...prof.nodes.map((n) => n.vol));
+      const plotW = W - (ch.priceScale("right").width() || 78), maxW = plotW * 0.22;
+      for (const n of prof.nodes) {
+        const y1 = cs.priceToCoordinate(n.hi), y2 = cs.priceToCoordinate(n.lo); if (y1 === null || y2 === null) continue;
+        const w = (n.vol / max) * maxW, h = Math.max(1, y2 - y1 - 1);
+        g.fillStyle = n.hvn ? "rgba(255,184,107,.38)" : Math.abs(n.price - prof.poc) < prof.step / 2 ? "rgba(233,180,76,.5)" : "rgba(127,140,152,.16)";
+        g.fillRect(plotW - w, y1, w, h);
+      }
+      const yp = cs.priceToCoordinate(prof.poc);
+      if (yp !== null) { g.fillStyle = "rgba(233,180,76,.8)"; g.font = "10px IBM Plex Mono, monospace"; g.fillText("POC", plotW - maxW - 2, yp + 3); }
+    };
+    drawVP.current();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [analysis, overlays.of]);
+
   // context for the analyst
   useEffect(() => {
     if (!analysis || !view.length) return;
@@ -274,6 +333,11 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
       rsi14: lastOf(analysis.rsi), macd: { line: lastOf(analysis.macd.line), signal: lastOf(analysis.macd.signal), hist: lastOf(analysis.macd.hist) },
       user_drawings: user.map((d) => (d.kind === "level" ? { kind: "level", price: d.price } : { kind: "trendline", t1: d.t1, p1: d.p1, t2: d.t2, p2: d.p2 })),
       price_alerts: alerts.filter((a) => a.symbol === cfg.instrument && a.status === "aktív").map((a) => ({ price: Number(a.price), direction: a.direction, note: a.note })),
+      orderflow: analysis.flow ? {
+        hvn_levels: analysis.prof?.hvns.map((n) => +n.price.toFixed(inst.digits)), poc: analysis.prof ? +analysis.prof.poc.toFixed(inst.digits) : null,
+        last_delta: Math.round(analysis.flow[analysis.flow.length - 1].d), cvd_change_20: Math.round(analysis.flow[analysis.flow.length - 1].cvd - analysis.flow[Math.max(0, analysis.flow.length - 21)].cvd),
+        absorption_signals: analysis.abs.slice(-4).map((a) => ({ time: a.time, side: a.side > 0 ? "long" : "short", z: a.z, hvn: +a.level.toFixed(inst.digits) })),
+      } : "nincs (részvény: az IEX adatban nincs vevő/eladó agresszor)",
       replay_mode: rp !== null, ...(rp !== null ? { replay_time: new Date(last.time * 1000).toISOString() } : {}),
       candles: view.slice(-120).map((b) => [b.time, +b.open.toFixed(inst.digits), +b.high.toFixed(inst.digits), +b.low.toFixed(inst.digits), +b.close.toFixed(inst.digits)]),
     });
@@ -353,9 +417,10 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
           {myAlerts.map((a) => <span key={a.id} className="al">🔔 {Number(a.price).toLocaleString("hu-HU")} {a.direction}{a.source !== "kézi" ? " · AI" : ""}<button onClick={() => cancelAlert(a.id)} aria-label="Riasztás törlése">×</button></span>)}
         </div>
       )}
-      <div className={`plot${tool !== "none" ? " drawing" : ""}`} ref={box}>{err && <div className="err">{err}</div>}{toast && <div className="toast">{toast}</div>}</div>
+      <div className={`plot${tool !== "none" ? " drawing" : ""}`} ref={box}>{err && <div className="err">{err}</div>}{toast && <div className="toast">{toast}</div>}<canvas className="vp" ref={vpCanvas} /></div>
       <div className="pane" ref={rsiBox} hidden={!overlays.ind}><span className="pane-l">RSI 14</span></div>
       <div className="pane" ref={macdBox} hidden={!overlays.ind}><span className="pane-l">MACD 12·26·9</span></div>
+      <div className="pane" ref={dBox} hidden={!overlays.of || !!inst.stock}><span className="pane-l">Delta · CVD (vevő − eladó agresszor)</span></div>
     </div>
   );
 }

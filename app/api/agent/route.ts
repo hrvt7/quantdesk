@@ -48,7 +48,7 @@ const TOOLS: Anthropic.Tool[] = [
     description: "Run a quick backtest of one rule on up to ~3000 candles of live-feed history (rule trades vs. random entries with the same count/direction, ATR stop, R target, costs). Use it to check an idea before calling a signal. Not preregistered: screening only.",
     input_schema: { type: "object", properties: {
       instrument: { type: "string", enum: ["GOLD", "BTC", "ETH"] }, timeframe: { type: "string", enum: ["15m", "1h", "4h", "1d"] },
-      rule: { type: "string", enum: ["ibs", "trendline", "choch", "bos", "triangle", "prevday_breakout"] },
+      rule: { type: "string", enum: ["ibs", "trendline", "choch", "bos", "triangle", "prevday_breakout", "absorption"] },
       bars: { type: "integer", minimum: 300, maximum: 3000 }, stop_atr: { type: "number" }, rr: { type: "number" } }, required: ["instrument", "timeframe", "rule"] },
   },
   {

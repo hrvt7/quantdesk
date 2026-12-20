@@ -8,6 +8,7 @@ import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
 import { INSTRUMENTS, type Bar } from "@/lib/market";
 import { detect, sma } from "@/lib/patterns";
 import { history } from "@/lib/backtest";
+import { absorptionSignals, volumeProfile } from "@/lib/orderflow";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -127,7 +128,28 @@ export async function GET(req: Request) {
         ...(done ? { closed_at: new Date().toISOString(), exit: price, pnl: +realized.toFixed(2), r: +(realized / (risk0 * t.qty)).toFixed(3), status: "lezárt", exit_reason: closedWhy } : {}) });
       t.status = done ? "lezárt" : "nyitott";
     }
-    if (((open ?? []) as PTrade[]).some((t) => t.symbol === inst.key && t.status === "nyitott")) continue; // one trade per instrument
+    // 1b) rule system: orderflow absorption at HVN on 15m (BTC, ETH). Own slot, independent of the AI's trade.
+    const isOF = (t: PTrade) => t.id.startsWith("OF-");
+    if (inst.key !== "GOLD" && !((open ?? []) as PTrade[]).some((t) => isOF(t) && t.symbol === inst.key && t.status === "nyitott")) {
+      const sig = absorptionSignals(c15).at(-1);
+      if (sig && sig.time === c15.at(-1)!.time) {
+        const side = sig.side, a15 = atr(c15);
+        let stop = sig.stop;
+        if (!(side * (price - stop) > 0) || Math.abs(price - stop) < 0.5 * a15) stop = price - side * Math.max(0.5 * a15, Math.abs(price - stop));
+        const risk = Math.abs(price - stop);
+        const prof = volumeProfile(c15.slice(-200));
+        let tg = (prof?.hvns ?? []).map((n) => n.price).filter((x) => side * (x - price) >= 1 * risk).sort((x, y) => side * (x - y)).slice(0, 3);
+        if (!tg.length) tg = [price + side * 1.5 * risk, price + side * 2.5 * risk];
+        const qty = (balance * RISK) / risk;
+        writes.push({ id: `OF-${inst.key}-${Date.now()}`, symbol: inst.key, timeframe: "15m", side: side > 0 ? "buy" : "sell", qty: +qty.toFixed(6),
+          entry: price, stop: +stop.toFixed(inst.digits), init_stop: +stop.toFixed(inst.digits), target: +tg[tg.length - 1].toFixed(inst.digits),
+          targets: tg.map((x) => +x.toFixed(inst.digits)), tp_hit: 0, remaining: 1, realized: 0, opened_at: new Date().toISOString(), status: "nyitott", confidence: 0,
+          reason: `Orderflow abszorpció 15p: ${side > 0 ? "erős eladói" : "erős vevői"} delta (z=${sig.z}) a ${sig.level.toFixed(inst.digits)} HVN-en, az ár nem követte. Hipotézis, nincs tesztelt éle.`, model: "szabály: orderflow" });
+        decisions.push({ symbol: inst.key, timeframe: "15m", bar_time: new Date(sig.time * 1000).toISOString(), action: `${side > 0 ? "open_long" : "open_short"} · Orderflow abszorpció`,
+          confidence: 0, reason: `Szabály: abszorpció a ${sig.level.toFixed(inst.digits)} HVN-en (delta z=${sig.z}).`, price, model: "szabály: orderflow" });
+      }
+    }
+    if (((open ?? []) as PTrade[]).some((t) => !isOF(t) && t.symbol === inst.key && t.status === "nyitott")) continue; // one AI trade per instrument
     if (!client) continue;
 
     // 2) ask the analyst

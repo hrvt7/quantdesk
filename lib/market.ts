@@ -1,4 +1,4 @@
-export type Bar = { time: number; open: number; high: number; low: number; close: number; volume: number };
+export type Bar = { time: number; open: number; high: number; low: number; close: number; volume: number; buy?: number }; // buy = taker-buy volume (Binance)
 
 export type Instrument = { key: string; label: string; sub: string; binance: string; digits: number; stock?: string };
 
@@ -47,7 +47,7 @@ export async function loadBars(symbol: string, tf: TF, limit = 600): Promise<Bar
   const rows = (await r.json()) as unknown[][];
   return rows.map((k) => ({
     time: Math.floor(Number(k[0]) / 1000),
-    open: +(k[1] as string), high: +(k[2] as string), low: +(k[3] as string), close: +(k[4] as string), volume: +(k[5] as string),
+    open: +(k[1] as string), high: +(k[2] as string), low: +(k[3] as string), close: +(k[4] as string), volume: +(k[5] as string), buy: +(k[9] as string),
   }));
 }
 
@@ -61,7 +61,7 @@ export function streamBars(symbol: string, tf: TF, onBar: (b: Bar, closed: boole
       const m = JSON.parse(ev.data);
       const k = m.k;
       if (!k) return;
-      onBar({ time: Math.floor(k.t / 1000), open: +k.o, high: +k.h, low: +k.l, close: +k.c, volume: +k.v }, !!k.x);
+      onBar({ time: Math.floor(k.t / 1000), open: +k.o, high: +k.h, low: +k.l, close: +k.c, volume: +k.v, buy: +k.V }, !!k.x);
     };
     ws.onclose = () => { if (!stop) retry = setTimeout(open, 3000); };
   };
