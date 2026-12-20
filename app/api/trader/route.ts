@@ -234,7 +234,16 @@ export async function GET(req: Request) {
         qty: +qty.toFixed(8), entry, stop, target: (w.targets as number[])[0], max_bars: Math.round((MAX_HOLD[tf] ?? 4 * 3600) / secs[tf]),
         entry_bar: Math.floor(Date.now() / 1000 / secs[tf]) * secs[tf] - secs[tf], account: "eur500" };
     });
-    if (mirror.length) await sb.rpc("scalp_write", { token, payload: { opens: mirror } });
+    // the aggressive 500 € account takes the same demo-system trades with their own (up to 3) targets, scaled out
+    const { data: ex } = await sb.from("paper_account").select("balance").eq("id", "eur500x").single();
+    const balX = Number(ex?.balance ?? 533.25);
+    const mirrorX = mirror.map((m) => {
+      const w = (writes as Record<string, unknown>[]).find((x) => `E5-${String(x.id)}` === m.id)!;
+      const risk = Math.abs(Number(m.entry) - Number(m.stop));
+      const T = ((w.targets as number[]) ?? []).slice(0, 3);
+      return { ...m, id: `E5X-${String(w.id)}`, account: "eur500x", qty: +Math.min((balX * 0.02) / risk, (balX * 10) / Number(m.entry)).toFixed(8), targets: T.length ? T : [m.target], target: T.length ? T[T.length - 1] : m.target, max_bars: Math.max(Number(m.max_bars), 60) };
+    });
+    if (mirror.length) await sb.rpc("scalp_write", { token, payload: { opens: [...mirror, ...mirrorX] } });
   }
   if (!error && writes.length) {
     // Telegram: opens, target hits and closes of the demo account

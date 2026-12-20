@@ -223,9 +223,9 @@ export default function Page() {
               <div className="seg acct" role="group" aria-label="Számla">
                 <button className={acct === "ai" ? "on" : ""} onClick={() => setAcct("ai")}>100 000 $ demó</button>
                 <button className={acct === "eur500" ? "on" : ""} onClick={() => setAcct("eur500")}>500 € számla</button>
-                <button className={acct === "eur500x" ? "on" : ""} onClick={() => setAcct("eur500x")}>500 € · 15p agresszív</button>
+                <button className={acct === "eur500x" ? "on" : ""} onClick={() => setAcct("eur500x")}>500 € · agresszív</button>
               </div>
-              <span className="sub">{acct === "ai" ? "Virtuális 100 000 · az AI és a szabályrendszerek 15 percenként" : acct === "eur500x" ? "Új 500 €, csak a 15 perces stratégiák, 2% kockázat/kötés, max. 10× tőkeáttétel, díjjal" : "Mint egy valós kis számla: minden rendszer és labor-stratégia, 0,5% kockázat/kötés, díjjal"}</span></div>
+              <span className="sub">{acct === "ai" ? "Virtuális 100 000 · az AI és a szabályrendszerek 15 percenként" : acct === "eur500x" ? "Új 500 €: labor-stratégiák 15 perctől napiig + AI/orderflow/szerkezet, 2% kockázat/kötés, 3 célár lépcsőzetesen, max. 10×, díjjal" : "Mint egy valós kis számla: minden rendszer és labor-stratégia, 0,5% kockázat/kötés, díjjal"}</span></div>
             {acct !== "ai" ? <Eur500 key={acct} px={px} account={acct} onShow={showOnChart} /> : <>
             <div className="paper-top">
               <div className="eq"><span>Tőke most</span><b>{paperEq.toLocaleString("hu-HU", { maximumFractionDigits: 0 })} $</b>

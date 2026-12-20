@@ -60,7 +60,7 @@ export default function Eur500({ px, account = "eur500", onShow }: { px: Record<
   return (
     <>
       <div className="paper-top">
-        <div className="eq"><span>{account === "eur500x" ? "500 € · 15p agresszív · tőke" : "500 € számla · tőke"}</span><b>{eur(eqE)}</b><small className={ret >= 0 ? "up" : "dn"}>{ret >= 0 ? "+" : ""}{ret.toFixed(2)}% · nem realizált {eur(unreal / fx, true)}</small></div>
+        <div className="eq"><span>{account === "eur500x" ? "500 € · agresszív · tőke" : "500 € számla · tőke"}</span><b>{eur(eqE)}</b><small className={ret >= 0 ? "up" : "dn"}>{ret >= 0 ? "+" : ""}{ret.toFixed(2)}% · nem realizált {eur(unreal / fx, true)}</small></div>
         <div><span>Lezárt kötés</span><b>{closed.length}</b><small>{closed.filter((r) => Number(r.pnl) > 0).length} nyerő díj után · {open.length} nyitott</small></div>
         <div><span>Kifizetett díj</span><b className="dn">{eur(fees)}</b><small>0,04% oldalanként{account === "eur500x" ? " · 2% kockázat/kötés, max. 10×" : ""}</small></div>
       </div>

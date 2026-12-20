@@ -112,8 +112,8 @@ export async function GET(req: Request) {
       const qE = Math.min((balE * RISK_E) / risk, (balE * MAX_LEV) / entry);
       opens.push({ id: `E5-${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sig.side > 0 ? "buy" : "sell",
         qty: +qE.toFixed(8), entry, stop: +sig.stop.toFixed(s.d), target: +sig.target.toFixed(s.d), max_bars: sig.maxBars, entry_bar: bars[i].time, account: "eur500" });
-      // aggressive 500 € account: 15-minute strategies only, 2 % risk per trade, up to 10× leverage
-      if (tf === "15m" && balX > 20) {
+      // aggressive 500 € account: 15m, 1h, 4h and daily strategies, 2 % risk per trade, up to 10× leverage, scaled exits
+      if (["15m", "1h", "4h", "1d"].includes(tf) && balX > 20) {
         const qX = Math.min((balX * 0.02) / risk, (balX * 10) / entry);
         // three targets (1R, 2R, 3R, with the strategy's own target taking the slot it falls in), a third closes at each
         const sd = sig.side, oR = Math.abs(sig.target - entry) / risk;
