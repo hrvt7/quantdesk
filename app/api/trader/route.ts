@@ -17,7 +17,7 @@ const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: fa
 const RISK = 0.005;                 // 0.5 % of equity per trade
 const MAX_HOLD: Record<string, number> = { "15m": 16 * 900, "1h": 48 * 3600, "4h": 30 * 14400 }; // time exit in seconds
 
-type PTrade = { id: string; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; target: number; opened_at: string; status: string };
+type PTrade = { id: string; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; init_stop: number | null; target: number; targets: number[] | null; tp_hit: number; remaining: number; realized: number; opened_at: string; status: string };
 
 function goldClosed(now = new Date()) {
   const d = now.getUTCDay(), h = now.getUTCHours();
@@ -41,6 +41,24 @@ function summary(b: Bar[], keep: number, digits: number) {
   };
 }
 
+// Chart levels beyond the price: confirmed swing highs above (resistances) and swing lows below (supports), 1h + 4h.
+function levels(price: number, sets: Bar[][], digits: number) {
+  const up = new Set<number>(), dn = new Set<number>();
+  for (const b of sets) {
+    const d = detect(b);
+    const all = [...d.swings];
+    // add older swings too: scan the whole series with the same 3-bar rule
+    for (let i = 3; i < b.length - 3; i++) {
+      const hi = [1, 2, 3].every((k) => b[i].high > b[i - k].high && b[i].high > b[i + k].high);
+      const lo = [1, 2, 3].every((k) => b[i].low < b[i - k].low && b[i].low < b[i + k].low);
+      if (hi) all.push({ i, time: b[i].time, value: b[i].high, type: "H" });
+      if (lo) all.push({ i, time: b[i].time, value: b[i].low, type: "L" });
+    }
+    for (const s of all) { if (s.value > price) up.add(+s.value.toFixed(digits)); else dn.add(+s.value.toFixed(digits)); }
+  }
+  return { resistances_above: [...up].sort((a, b) => a - b).slice(0, 8), supports_below: [...dn].sort((a, b) => b - a).slice(0, 8) };
+}
+
 const TOOL: Anthropic.Tool = {
   name: "trade_decision",
   description: "Decide for this instrument right now. open_long / open_short only with a concrete, rule-based reason; otherwise wait.",
@@ -49,7 +67,8 @@ const TOOL: Anthropic.Tool = {
     timeframe: { type: "string", enum: ["15m", "1h", "4h"], description: "The timeframe whose setup you trade (sets the time exit)." },
     setup: { type: "string", description: "Short name of the setup, e.g. 'IBS-visszafordulás', 'trendvonal-törés', 'CHoCH', 'előző napi csúcs kitörés', 'tartomány-visszapattanás'. Used to measure which setup works." },
     stop: { type: "number", description: "Stop price. At least 1 ATR of the chosen timeframe from the current price." },
-    target: { type: "number", description: "Target price. At least 1.5 R." },
+    targets: { type: "array", items: { type: "number" }, minItems: 1, maxItems: 4,
+      description: "1-4 scaled take-profit prices in order (nearest first), placed AT real chart levels from the given resistances/supports. Equal parts are closed at each; after the first target the stop moves to entry." },
     confidence: { type: "integer", minimum: 0, maximum: 100 },
     reason: { type: "string", description: "2 mondat magyarul." } },
     required: ["action", "confidence", "reason"] },
@@ -77,35 +96,48 @@ export async function GET(req: Request) {
     const c15 = m15.slice(0, -1), c1 = h1.slice(0, -1), c4 = h4.slice(0, -1);
     const price = m15.at(-1)!.close;
 
-    // 1) manage open paper trades with the 15m bars since entry
+    // 1) manage open paper trades: scaled exits, stop to breakeven after the first target
     for (const t of (open ?? []) as PTrade[]) {
-      if (t.symbol !== inst.key) continue;
+      if (t.symbol !== inst.key || t.status !== "nyitott") continue;
       const since = Math.floor(new Date(t.opened_at).getTime() / 1000);
       const side = t.side === "buy" ? 1 : -1;
-      let exit: number | null = null, why = "";
+      const tg = (t.targets && t.targets.length ? t.targets : [t.target]).map(Number);
+      const risk0 = Math.abs(t.entry - Number(t.init_stop ?? t.stop));
+      let stop = Number(t.stop), hit = Number(t.tp_hit) || 0, rem = Number(t.remaining ?? 1), realized = Number(t.realized) || 0;
+      const part = 1 / tg.length;
+      let closedWhy = "";
       for (const b of c15.filter((x) => x.time >= since)) {
-        if (side > 0 ? b.low <= t.stop : b.high >= t.stop) { exit = t.stop; why = "stop"; break; }
-        if (side > 0 ? b.high >= t.target : b.low <= t.target) { exit = t.target; why = "cél"; break; }
+        if (side > 0 ? b.low <= stop : b.high >= stop) { realized += side * (stop - t.entry) * t.qty * rem; rem = 0; closedWhy = hit ? `stop belépőn (${hit}/${tg.length} cél után)` : "stop"; break; }
+        while (hit < tg.length && (side > 0 ? b.high >= tg[hit] : b.low <= tg[hit])) {
+          const f = hit === tg.length - 1 ? rem : part;
+          realized += side * (tg[hit] - t.entry) * t.qty * f; rem -= f; hit++;
+          stop = t.entry;                                   // breakeven after the first target
+        }
+        if (rem <= 1e-9) { closedWhy = `mind a ${tg.length} cél`; break; }
       }
-      if (exit === null && Date.now() / 1000 - since > MAX_HOLD[t.timeframe]) { exit = price; why = "időkorlát"; }
-      if (exit !== null) {
-        const pnl = side * (exit - t.entry) * t.qty;
-        const r = (side * (exit - t.entry)) / Math.abs(t.entry - t.stop);
-        balance += pnl;
-        writes.push({ ...t, closed_at: new Date().toISOString(), exit, pnl: +pnl.toFixed(2), r: +r.toFixed(3), status: "lezárt", exit_reason: why });
-        t.status = "lezárt";
+      if (!closedWhy && rem > 0 && Date.now() / 1000 - since > MAX_HOLD[t.timeframe]) {
+        realized += side * (price - t.entry) * t.qty * rem; rem = 0; closedWhy = `időkorlát (${hit}/${tg.length} cél)`;
       }
+      const changed = closedWhy || hit !== (Number(t.tp_hit) || 0);
+      if (!changed) continue;
+      const done = rem <= 1e-9;
+      const prevRealized = Number(t.realized) || 0;
+      balance += realized - prevRealized;
+      writes.push({ ...t, stop, tp_hit: hit, remaining: +Math.max(rem, 0).toFixed(4), realized: +realized.toFixed(2), targets: tg,
+        ...(done ? { closed_at: new Date().toISOString(), exit: price, pnl: +realized.toFixed(2), r: +(realized / (risk0 * t.qty)).toFixed(3), status: "lezárt", exit_reason: closedWhy } : {}) });
+      t.status = done ? "lezárt" : "nyitott";
     }
     if (((open ?? []) as PTrade[]).some((t) => t.symbol === inst.key && t.status === "nyitott")) continue; // one trade per instrument
     if (!client) continue;
 
     // 2) ask the analyst
     const ctx = { instrument: inst.key, feed: inst.sub, price, now: new Date().toISOString(), account_equity: Math.round(balance),
+      levels: levels(price, [c1, c4], inst.digits),
       tf15m: summary(c15, 60, inst.digits), tf1h: summary(c1, 48, inst.digits), tf4h: summary(c4, 30, inst.digits) };
-    let d: { action?: string; timeframe?: string; setup?: string; stop?: number; target?: number; confidence?: number; reason?: string } = {};
+    let d: { action?: string; timeframe?: string; setup?: string; stop?: number; targets?: number[]; confidence?: number; reason?: string } = {};
     try {
       const r = await client.messages.create({ model, max_tokens: 900, system: KB, tools: [TOOL], tool_choice: { type: "tool", name: "trade_decision" },
-        messages: [{ role: "user", content: `Demószámlán kereskedsz (virtuális pénz), a cél kideríteni, melyik setup és idősík működik. Nézd meg a 15 perces, 1 órás és 4 órás adatokat, és döntsd el, nyitsz-e most pozíciót. Rövid, akár pár órás kötés is lehet. Legyél szelektív, de ha tiszta, szabály szerinti setupot látsz, lépj be. Adatok: ${JSON.stringify(ctx)}` }] });
+        messages: [{ role: "user", content: `Demószámlán kereskedsz (virtuális pénz), a cél kideríteni, melyik setup és idősík működik. Nézd meg a 15 perces, 1 órás és 4 órás adatokat, és döntsd el, nyitsz-e most pozíciót. Rövid, akár pár órás kötés is lehet. Legyél szelektív, de ha tiszta, szabály szerinti setupot látsz, lépj be. A stopot valódi szint mögé tedd, a 1–4 célt pedig valódi chartszintekre (a levels listából), lépcsőzetes kivéttel. Adatok: ${JSON.stringify(ctx)}` }] });
       d = ((r.content.find((b) => b.type === "tool_use") as Anthropic.ToolUseBlock | undefined)?.input ?? {}) as typeof d;
     } catch (e) { d = { action: "wait", confidence: 0, reason: `hiba: ${String(e).slice(0, 200)}` }; }
 
@@ -113,16 +145,19 @@ export async function GET(req: Request) {
     const a = atr(tf === "15m" ? c15 : tf === "4h" ? c4 : c1);
     let action = d.action ?? "wait";
     const side = action === "open_long" ? 1 : action === "open_short" ? -1 : 0;
-    let stop = Number(d.stop), target = Number(d.target);
+    let stop = Number(d.stop);
     if (side) {
-      // guard rails: stop on the right side and at least 1 ATR away, target at least 1.5 R
+      // guard rails: stop on the right side and at least 1 ATR away; targets on the right side, ordered, first >= 0.8 R
       if (!(side * (price - stop) > 0)) stop = price - side * a;
       if (Math.abs(price - stop) < a) stop = price - side * a;
       const risk = Math.abs(price - stop);
-      if (!(side * (target - price) >= 1.5 * risk)) target = price + side * 2 * risk;
+      let tg = (d.targets ?? []).map(Number).filter((x) => Number.isFinite(x) && side * (x - price) >= 0.8 * risk);
+      tg = [...new Set(tg)].sort((x, y) => side * (x - y)).slice(0, 4);
+      if (!tg.length) tg = [1, 2, 3].map((k) => price + side * k * risk);
       const qty = (balance * RISK) / risk;
       writes.push({ id: `${inst.key}-${Date.now()}`, symbol: inst.key, timeframe: tf, side: side > 0 ? "buy" : "sell", qty: +qty.toFixed(6),
-        entry: price, stop: +stop.toFixed(inst.digits), target: +target.toFixed(inst.digits), opened_at: new Date().toISOString(),
+        entry: price, stop: +stop.toFixed(inst.digits), init_stop: +stop.toFixed(inst.digits), target: +tg[tg.length - 1].toFixed(inst.digits),
+        targets: tg.map((x) => +x.toFixed(inst.digits)), tp_hit: 0, remaining: 1, realized: 0, opened_at: new Date().toISOString(),
         status: "nyitott", confidence: d.confidence ?? 0, reason: `${d.setup ?? ""}: ${d.reason ?? ""}`.trim(), model });
     } else action = "wait";
     decisions.push({ symbol: inst.key, timeframe: tf, bar_time: new Date(c15.at(-1)!.time * 1000).toISOString(), action: side ? `${action} · ${d.setup ?? ""}` : "vár",

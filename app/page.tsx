@@ -207,7 +207,7 @@ export default function Page() {
                 <ul className="feed">{openPaper.map((p) => { const u = px[p.symbol] ? (p.side === "buy" ? 1 : -1) * (px[p.symbol] - p.entry) * p.qty : 0; return (
                   <li key={p.id} className={p.side === "buy" ? "b" : "s"}>
                     <div className="fh"><b>{p.side === "buy" ? "LONG" : "SHORT"} · {p.symbol} · {p.timeframe}</b><b className={u >= 0 ? "up" : "dn"}>{u >= 0 ? "+" : ""}{u.toFixed(0)} $</b></div>
-                    <div className="fl"><span>Belépő<b>{p.entry}</b></span><span>Stop<b className="dn">{p.stop}</b></span><span>Cél<b className="up">{p.target}</b></span><span>Most<b>{px[p.symbol]?.toFixed(2) ?? "—"}</b></span></div>
+                    <div className="fl"><span>Belépő<b>{p.entry}</b></span><span>Stop<b className="dn">{p.stop}</b></span><span>Célok<b className="up">{(p.targets && p.targets.length ? p.targets : [p.target]).map((x, k) => `${k < (p.tp_hit ?? 0) ? "✓" : ""}${x}`).join(" · ")}</b></span><span>Most<b>{px[p.symbol]?.toFixed(2) ?? "—"}</b></span></div>
                     <div className="fm">{p.reason}</div></li>); })}</ul>
                 <h3 style={{ marginTop: 16 }}>Setupok eredménye</h3>
                 {!setupStats.length && <p className="empty">Az első lezárt kötések után itt látod, melyik setup hoz pénzt.</p>}

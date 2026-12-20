@@ -110,9 +110,9 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
       else plines.current.push(cs.createPriceLine({ price: d.price, color: COLORS[d.color || "gold"], lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: d.label }));
     });
     signals.filter((s) => s.symbol === cfg.instrument && s.status === "nyitott").slice(0, 2).forEach((s) => {
-      if (s.entry) plines.current.push(cs.createPriceLine({ price: s.entry, color: "#e8eef4", lineWidth: 1, lineStyle: LineStyle.Solid, axisLabelVisible: true, title: "belépő" }));
-      if (s.stop) plines.current.push(cs.createPriceLine({ price: s.stop, color: "#ff5e57", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: "stop" }));
-      if (s.target) plines.current.push(cs.createPriceLine({ price: s.target, color: "#3ddc97", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: "cél" }));
+      if (s.entry) plines.current.push(cs.createPriceLine({ price: s.entry, color: "rgba(232,238,244,.55)", lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: "jel belépő" }));
+      if (s.stop) plines.current.push(cs.createPriceLine({ price: s.stop, color: "rgba(255,94,87,.55)", lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: "jel stop" }));
+      if (s.target) plines.current.push(cs.createPriceLine({ price: s.target, color: "rgba(61,220,151,.55)", lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: "jel cél" }));
     });
     const tfSec = { "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400 }[cfg.tf];
     const snap = (iso: string) => { const t = Math.floor(new Date(iso).getTime() / 1000); return (Math.floor(t / tfSec) * tfSec) as UTCTimestamp; };
@@ -126,7 +126,8 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, pa
       if (p.status === "nyitott") {
         plines.current.push(cs.createPriceLine({ price: p.entry, color: "#e9b44c", lineWidth: 2, lineStyle: LineStyle.Solid, axisLabelVisible: true, title: `AI ${buy ? "long" : "short"}` }));
         plines.current.push(cs.createPriceLine({ price: p.stop, color: "#ff5e57", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: "AI stop" }));
-        plines.current.push(cs.createPriceLine({ price: p.target, color: "#3ddc97", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: "AI cél" }));
+        const tg = p.targets && p.targets.length ? p.targets : [p.target];
+        tg.forEach((x, k) => plines.current.push(cs.createPriceLine({ price: Number(x), color: k < (p.tp_hit ?? 0) ? "rgba(61,220,151,.35)" : "#3ddc97", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: `C${k + 1}${k < (p.tp_hit ?? 0) ? " ✓" : ""}` })));
       }
     });
     markers.sort((a, b) => (a.time as number) - (b.time as number));
