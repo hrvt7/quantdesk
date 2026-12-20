@@ -12,6 +12,7 @@ import { chochBreakout, history } from "@/lib/backtest";
 import { absorptionSignals, volumeProfile } from "@/lib/orderflow";
 import { telegram } from "@/lib/alerts";
 import { blackout, upcoming } from "@/lib/macro";
+import { maxQty } from "@/lib/costs";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -230,7 +231,7 @@ export async function GET(req: Request) {
     const secs: Record<string, number> = { "15m": 900, "1h": 3600, "4h": 14400 };
     const mirror = (writes as Record<string, unknown>[]).filter((w) => !before.has(String(w.id)) && ["BTC", "ETH", "GOLD"].includes(String(w.symbol)) && secs[String(w.timeframe)]).map((w) => {
       const id = String(w.id), entry = Number(w.entry), stop = Number(w.stop), tf = String(w.timeframe), risk = Math.abs(entry - stop);
-      const qty = Math.min((balE * 0.005) / risk, (balE * 3) / entry);
+      const qty = Math.min((balE * 0.005) / risk, maxQty(String(w.symbol), balE, entry));
       return { id: `E5-${id}`, strategy: id.startsWith("OF-") ? "orderflow" : id.startsWith("SB-") ? "szerkezet" : "ai_demo", symbol: w.symbol, timeframe: tf, side: w.side,
         qty: +qty.toFixed(8), entry, stop, target: (w.targets as number[])[0], max_bars: Math.round((MAX_HOLD[tf] ?? 4 * 3600) / secs[tf]),
         entry_bar: Math.floor(Date.now() / 1000 / secs[tf]) * secs[tf] - secs[tf], account: "eur500" };
@@ -242,7 +243,7 @@ export async function GET(req: Request) {
       const w = (writes as Record<string, unknown>[]).find((x) => `E5-${String(x.id)}` === m.id)!;
       const risk = Math.abs(Number(m.entry) - Number(m.stop));
       const T = ((w.targets as number[]) ?? []).slice(0, 3);
-      return { ...m, id: `E5X-${String(w.id)}`, account: "eur500x", qty: +Math.min((balX * 0.02) / risk, (balX * 10) / Number(m.entry)).toFixed(8), targets: T.length ? T : [m.target], target: T.length ? T[T.length - 1] : m.target, max_bars: Math.max(Number(m.max_bars), 60) };
+      return { ...m, id: `E5X-${String(w.id)}`, account: "eur500x", qty: +Math.min((balX * 0.02) / risk, maxQty(String(m.symbol), balX, Number(m.entry))).toFixed(8), targets: T.length ? T : [m.target], target: T.length ? T[T.length - 1] : m.target, max_bars: Math.max(Number(m.max_bars), 60) };
     });
     if (mirror.length) await sb.rpc("scalp_write", { token, payload: { opens: [...mirror, ...mirrorX] } });
   }

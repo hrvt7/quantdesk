@@ -3,9 +3,10 @@
 import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
 import { loadBars, type Bar, type TF } from "@/lib/market";
-import { FEE, SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
+import { SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
 import { checkAlerts, telegram } from "@/lib/alerts";
 import { MACRO, blackout, fmtHu } from "@/lib/macro";
+import { maxQty, tradeCost } from "@/lib/costs";
 
 export const runtime = "nodejs";
 export const preferredRegion = "fra1";
@@ -69,29 +70,29 @@ export async function GET(req: Request) {
         // scaled exits, replayed from entry every run (deterministic): equal parts at each target, stop to entry after the first
         const T = o.targets.map(Number), parts = T.length, qty = Number(o.qty), entry = Number(o.entry), init = Number(o.init_stop ?? o.stop);
         const risk = Math.abs(entry - init);
-        let stop = init, hit = 0, rem = 1, real = 0, exitFees = 0, exit: number | null = null, why = "";
+        let stop = init, hit = 0, rem = 1, real = 0, exit: number | null = null, why = "", exitT = nowS;
         for (let j = start; j < bars.length && exit === null; j++) {
-          const x = bars[j];
+          const x = bars[j]; exitT = x.time + sec;
           if (side > 0 ? x.low <= stop : x.high >= stop) { exit = stop; why = hit ? `stop belépőn (${hit}/${parts} cél után)` : "stop"; break; }
           while (hit < parts && (side > 0 ? x.high >= T[hit] : x.low <= T[hit])) {
-            const q = qty / parts; real += side * (T[hit] - entry) * q; exitFees += FEE * T[hit] * q; rem -= 1 / parts; hit++;
+            const q = qty / parts; real += side * (T[hit] - entry) * q; rem -= 1 / parts; hit++;
             if (hit === 1) stop = entry;
           }
           if (hit >= parts) { exit = T[parts - 1]; why = "mind a 3 cél"; rem = 0; break; }
           if (j - start + 1 >= o.max_bars) { exit = x.close; why = `időkorlát (${hit}/${parts} cél)`; break; }
         }
         if (exit === null) {
-          if (hit !== Number(o.tp_hit ?? 0)) progress.push({ id: o.id, stop: +stop.toFixed(s.d), tp_hit: hit, remaining: +rem.toFixed(4), realized: +(real - exitFees).toFixed(2) });
+          if (hit !== Number(o.tp_hit ?? 0)) progress.push({ id: o.id, stop: +stop.toFixed(s.d), tp_hit: hit, remaining: +rem.toFixed(4), realized: +(real - tradeCost(s.key, entry, qty * (1 - rem), Number(o.entry_bar), nowS).total).toFixed(2) });
           continue;
         }
         const qr = qty * Math.max(rem, 0);
-        const gross = real + side * (exit - entry) * qr, fee = FEE * entry * qty + exitFees + FEE * exit * qr, pnl = gross - fee;
+        const gross = real + side * (exit - entry) * qr, fee = tradeCost(s.key, entry, qty, Number(o.entry_bar), exitT).total, pnl = gross - fee;
         closes.push({ id: o.id, exit: +exit.toFixed(s.d), gross: +gross.toFixed(2), fee: +fee.toFixed(2), pnl: +pnl.toFixed(2), r: +(pnl / (risk * qty)).toFixed(3), exit_reason: why, tp_hit: hit });
         continue;
       }
-      let exit: number | null = null, why = "";
+      let exit: number | null = null, why = "", exitT = nowS;
       for (let j = start; j < bars.length; j++) {
-        const x = bars[j];
+        const x = bars[j]; exitT = x.time + sec;
         if (side > 0 ? x.low <= o.stop : x.high >= o.stop) { exit = Number(o.stop); why = "stop"; break; }
         if (side > 0 ? x.high >= o.target : x.low <= o.target) { exit = Number(o.target); why = "cél"; break; }
         if (earlyExit(o.strategy, p, j, side as 1 | -1)) { exit = x.close; why = "szabály-kilépés"; break; }
@@ -99,7 +100,7 @@ export async function GET(req: Request) {
       }
       if (exit === null) continue;
       const qty = Number(o.qty), entry = Number(o.entry), risk = Math.abs(entry - Number(o.stop));
-      const gross = side * (exit - entry) * qty, fee = FEE * (entry + exit) * qty, pnl = gross - fee;
+      const gross = side * (exit - entry) * qty, fee = tradeCost(s.key, entry, qty, Number(o.entry_bar), exitT).total, pnl = gross - fee;
       closes.push({ id: o.id, exit: +exit.toFixed(s.d), gross: +gross.toFixed(2), fee: +fee.toFixed(2), pnl: +pnl.toFixed(2), r: +(pnl / (risk * qty)).toFixed(3), exit_reason: why });
     }
     // open: signal on the last closed bar, one position per strategy/market/timeframe
@@ -111,17 +112,17 @@ export async function GET(req: Request) {
       const sig = signal(st.key, p, i); if (!sig) continue;
       const entry = bars[i].close, risk = Math.abs(entry - sig.stop);
       if (!(risk > 0.0003 * entry)) continue;   // stop inside the spread/noise (e.g. quiet weekend PAXG): not a tradable setup
-      const qty = Math.min((bal * RISK) / risk, (bal * MAX_LEV) / entry);
+      const qty = Math.min((bal * RISK) / risk, (bal * MAX_LEV) / entry, maxQty(s.key, bal, entry));
       opens.push({ id: `${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sig.side > 0 ? "buy" : "sell",
         qty: +qty.toFixed(6), entry, stop: +sig.stop.toFixed(s.d), target: +sig.target.toFixed(s.d), max_bars: sig.maxBars, entry_bar: bars[i].time, account: "lab" });
       if (blackout(s.key)) continue;   // the "as if live" accounts sit out high-impact macro events (the lab above keeps measuring)
       // mirror on the 500 € account (sized from its own balance)
-      const qE = Math.min((balE * RISK_E) / risk, (balE * MAX_LEV) / entry);
+      const qE = Math.min((balE * RISK_E) / risk, maxQty(s.key, balE, entry));
       opens.push({ id: `E5-${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sig.side > 0 ? "buy" : "sell",
         qty: +qE.toFixed(8), entry, stop: +sig.stop.toFixed(s.d), target: +sig.target.toFixed(s.d), max_bars: sig.maxBars, entry_bar: bars[i].time, account: "eur500" });
       // aggressive 500 € account: 15m, 1h, 4h and daily strategies, 2 % risk per trade, up to 10× leverage, scaled exits
       if (["15m", "1h", "4h", "1d"].includes(tf) && balX > 20) {
-        const qX = Math.min((balX * 0.02) / risk, (balX * 10) / entry);
+        const qX = Math.min((balX * 0.02) / risk, maxQty(s.key, balX, entry));
         // three targets (1R, 2R, 3R, with the strategy's own target taking the slot it falls in), a third closes at each
         const sd = sig.side, oR = Math.abs(sig.target - entry) / risk;
         const Rs = oR <= 1 ? [oR, 2, 3] : oR <= 2 ? [1, oR, 3] : [1, 2, oR];

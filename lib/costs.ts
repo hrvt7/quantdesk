@@ -1,0 +1,31 @@
+// Trading costs as on the planned live account: IC Markets (EU entity, Raw Spread, MT5), retail client under ESMA rules.
+// Source: IC Markets spreads page (avg Raw spread; commission 3.5 USD per lot per side, forex and metals only).
+// Swap rates are estimates until read from the MT5 symbol specification; update SWAP_YR when known.
+
+export const BROKER = "IC Markets (Raw Spread, EU)";
+
+type Spec = { spread: number; commSide: number; swapYr: number; maxLev: number };
+export const SPEC: Record<string, Spec> = {
+  //            spread in USD per unit · commission USD per unit per side · overnight financing per year (est.) · ESMA retail leverage
+  BTC:  { spread: 12.0, commSide: 0,     swapYr: 0.20, maxLev: 2 },
+  ETH:  { spread: 2.9,  commSide: 0,     swapYr: 0.20, maxLev: 2 },
+  GOLD: { spread: 0.09, commSide: 0.035, swapYr: 0.05, maxLev: 20 },   // 1 lot = 100 oz → 3.5 USD / 100
+};
+const DEF: Spec = { spread: 0, commSide: 0, swapYr: 0.05, maxLev: 5 };
+
+/** Number of daily rollovers (22:00 UTC) between two times. */
+export function rollovers(openS: number, closeS: number) {
+  const roll = (t: number) => Math.floor((t - 22 * 3600) / 86400);
+  return Math.max(0, roll(closeS) - roll(openS));
+}
+
+/** Round-trip cost in USD: spread + commission both sides + overnight financing for each rollover held. */
+export function tradeCost(symbol: string, entry: number, qty: number, openS: number, closeS: number) {
+  const s = SPEC[symbol] ?? DEF;
+  const spread = s.spread * qty, comm = 2 * s.commSide * qty;
+  const swap = (s.swapYr / 365) * entry * qty * rollovers(openS, closeS);
+  return { total: spread + comm + swap, spread, comm, swap };
+}
+
+/** Max position size allowed by the broker's leverage for a given balance. */
+export const maxQty = (symbol: string, balance: number, price: number) => (balance * (SPEC[symbol] ?? DEF).maxLev) / price;
