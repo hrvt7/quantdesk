@@ -38,3 +38,9 @@ export function usedMargin(open: { symbol: string; qty: number | string; entry: 
 /** Largest size the broker would still accept: the free margin (equity minus margin in use) times the leverage. */
 export const freeQty = (symbol: string, balance: number, price: number, used: number) =>
   Math.max(0, ((balance - used) * (SPEC[symbol] ?? DEF).maxLev) / price);
+
+/** Highest per-trade risk that still pays at this broker's leverage. With 2× on crypto, a tight-stop strategy
+ *  above ~0.5 % runs out of margin and skips later signals (lab replay, Dec 20: 0.5 % +2 064 $, 1 % −222 $, 2 % −1 292 $);
+ *  gold at 20× has room for the full risk. */
+export const RISK_CAP: Record<string, number> = { BTC: 0.005, ETH: 0.005, GOLD: 0.02 };
+export const riskFor = (symbol: string, wanted: number) => Math.min(wanted, RISK_CAP[symbol] ?? wanted);

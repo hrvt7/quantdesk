@@ -12,7 +12,7 @@ import { chochBreakout, history } from "@/lib/backtest";
 import { absorptionSignals, volumeProfile } from "@/lib/orderflow";
 import { telegram } from "@/lib/alerts";
 import { blackout, upcoming } from "@/lib/macro";
-import { freeQty, tradeCost, usedMargin } from "@/lib/costs";
+import { freeQty, riskFor, tradeCost, usedMargin } from "@/lib/costs";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -91,7 +91,7 @@ export async function GET(req: Request) {
   // margin in use on the AI account; a broker would refuse a new order beyond the free margin
   let usedAI = usedMargin(((open ?? []) as PTrade[]).map((t) => ({ symbol: t.symbol, qty: t.qty, entry: t.entry, remaining: t.remaining })));
   const size = (sym: string, risk: number, price: number) => {
-    const q = Math.min((balance * RISK) / risk, freeQty(sym, balance, price, usedAI));
+    const q = Math.min((balance * riskFor(sym, RISK)) / risk, freeQty(sym, balance, price, usedAI));
     usedAI += usedMargin([{ symbol: sym, qty: q, entry: price }]);
     return q;
   };
@@ -257,7 +257,7 @@ export async function GET(req: Request) {
       const w = (writes as Record<string, unknown>[]).find((x) => `E5-${String(x.id)}` === m.id)!;
       const risk = Math.abs(Number(m.entry) - Number(m.stop));
       const T = ((w.targets as number[]) ?? []).slice(0, 3);
-      return { ...m, id: `E5X-${String(w.id)}`, account: "eur500x", qty: +takeE("eur500x", String(m.symbol), balX, Number(m.entry), (balX * 0.02) / risk).toFixed(8), targets: T.length ? T : [m.target], target: T.length ? T[T.length - 1] : m.target, max_bars: Math.max(Number(m.max_bars), 60) };
+      return { ...m, id: `E5X-${String(w.id)}`, account: "eur500x", qty: +takeE("eur500x", String(m.symbol), balX, Number(m.entry), (balX * riskFor(String(m.symbol), 0.02)) / risk).toFixed(8), targets: T.length ? T : [m.target], target: T.length ? T[T.length - 1] : m.target, max_bars: Math.max(Number(m.max_bars), 60) };
     });
     const mo = [...mirror, ...mirrorX].filter((m) => Number(m.qty) > 0);
     if (mo.length) await sb.rpc("scalp_write", { token, payload: { opens: mo } });

@@ -6,7 +6,7 @@ import { loadBars, type Bar, type TF } from "@/lib/market";
 import { SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
 import { checkAlerts, telegram } from "@/lib/alerts";
 import { MACRO, blackout, fmtHu } from "@/lib/macro";
-import { freeQty, tradeCost, usedMargin } from "@/lib/costs";
+import { freeQty, riskFor, tradeCost, usedMargin } from "@/lib/costs";
 
 export const runtime = "nodejs";
 export const preferredRegion = "fra1";
@@ -130,7 +130,7 @@ export async function GET(req: Request) {
         qty: +qE.toFixed(8), entry, stop: +sig.stop.toFixed(s.d), target: +sig.target.toFixed(s.d), max_bars: sig.maxBars, entry_bar: bars[i].time, account: "eur500" });
       // aggressive 500 € account: 15m, 1h, 4h and daily strategies, 2 % risk per trade, broker leverage limits, scaled exits
       if (["15m", "1h", "4h", "1d"].includes(tf) && balX > 20) {
-        const qX = take("eur500x", s.key, balX, entry, (balX * 0.02) / risk);
+        const qX = take("eur500x", s.key, balX, entry, (balX * riskFor(s.key, 0.02)) / risk);   // 2 % on gold, capped on crypto
         // three targets (1R, 2R, 3R, with the strategy's own target taking the slot it falls in), a third closes at each
         const sd = sig.side, oR = Math.abs(sig.target - entry) / risk;
         const Rs = oR <= 1 ? [oR, 2, 3] : oR <= 2 ? [1, oR, 3] : [1, 2, oR];
