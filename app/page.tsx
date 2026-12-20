@@ -390,6 +390,9 @@ export default function Page() {
         </div>
         <Agent open={agentOpen} setOpen={setAgentOpen} getContext={getContext} onActions={onActions} />
       </main>
+      <nav className="mnav-bar" aria-label="Navigáció">
+        {NAV.slice(0, 5).map(([h, l, ic]) => <a key={h} href={h} className={sec === h ? "on" : ""}><Ico d={ic} /><span>{l === "Stratégia-labor" ? "Labor" : l}</span></a>)}
+      </nav>
       {!agentOpen && <button className="fab" onClick={() => setAgentOpen(true)} aria-label="AI elemző megnyitása">AI</button>}
     </div>
   );
