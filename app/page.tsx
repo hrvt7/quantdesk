@@ -36,17 +36,19 @@ export default function Page() {
   const [signals, setSignals] = useState<Signal[]>([]);
   const [positions, setPositions] = useState<Position[]>([]);
   const [hb, setHb] = useState<Heartbeat | null>(null);
+  const [scan, setScan] = useState<Heartbeat | null>(null);
   const [vf, setVf] = useState("");
   const [, tick] = useState(0);
 
   const load = useCallback(async () => {
-    const [a, b, c, d, e, f] = await Promise.all([
+    const [a, b, c, d, e, f, g] = await Promise.all([
       supabase.from("systems").select("*").order("sort"),
       supabase.from("tests").select("*").order("run_date", { ascending: false }),
       supabase.from("channels").select("*").order("sort"),
       supabase.from("signals").select("*").order("ts", { ascending: false }).limit(40),
       supabase.from("positions").select("*").order("opened_at", { ascending: false }),
       supabase.from("heartbeat").select("*").eq("id", "mac").maybeSingle(),
+      supabase.from("heartbeat").select("*").eq("id", "scanner").maybeSingle(),
     ]);
     if (a.data) setSystems(a.data as System[]);
     if (b.data) setTests(b.data as Test[]);
@@ -54,6 +56,7 @@ export default function Page() {
     if (d.data) setSignals(d.data as Signal[]);
     if (e.data) setPositions(e.data as Position[]);
     setHb((f.data as Heartbeat) ?? null);
+    setScan((g.data as Heartbeat) ?? null);
   }, []);
 
   useEffect(() => {
@@ -101,6 +104,11 @@ export default function Page() {
   const passed = tests.filter((t) => t.verdict === "PASS").length;
   const failed = tests.filter((t) => t.verdict === "FAIL").length;
   const macFresh = hb && Date.now() - new Date(hb.last_seen).getTime() < 15 * 60 * 1000;
+  const scanFresh = scan && Date.now() - new Date(scan.last_seen).getTime() < 40 * 60 * 1000;
+  const closedSig = signals.filter((s) => s.outcome && s.result_r != null);
+  const avgR = (arr: Signal[]) => (arr.length ? arr.reduce((p, c) => p + Number(c.result_r), 0) / arr.length : null);
+  const aiYes = closedSig.filter((s) => s.ai_decision === "vétel" || s.ai_decision === "eladás");
+  const aiNo = closedSig.filter((s) => s.ai_decision === "kihagy");
   const shownTests = useMemo(() => tests.filter((t) => !vf || t.verdict === vf), [tests, vf]);
 
   return (
@@ -111,7 +119,8 @@ export default function Page() {
           <a href="#charts">Grafikon</a><a href="#signals">Jelzések</a><a href="#systems">Rendszerek</a><a href="#research">Kutatás</a>
         </nav>
         <div className="status">
-          <span className={`chip ${macFresh ? "ok" : "bad"}`}><i className={`dot ${macFresh ? "ok live" : "bad"}`} />Rendszer: {macFresh ? "online" : "offline"} · {ago(hb?.last_seen)}</span>
+          <span className={`chip ${scanFresh ? "ok" : "bad"}`}><i className={`dot ${scanFresh ? "ok live" : "bad"}`} />Jelfigyelő: {ago(scan?.last_seen)}</span>
+          <span className={`chip ${macFresh ? "ok" : "bad"}`}><i className={`dot ${macFresh ? "ok live" : "bad"}`} />Mac: {macFresh ? "online" : "offline"}</span>
           <button className="cta" onClick={() => setAgentOpen((v) => !v)}>AI elemző</button>
         </div>
       </header>
@@ -155,8 +164,13 @@ export default function Page() {
 
           <section id="signals" className="two">
             <div className="panel">
-              <div className="ph"><h2>Jelzésfolyam</h2><span className="sub">Saját szabályok, AI elemző, Telegram</span></div>
-              {!signals.length && <p className="empty">Még nincs jelzés. A szerver ide írja a saját szabályok és a figyelt Telegram-csatornák jelzéseit, az AI elemző pedig a sajátjait.</p>}
+              <div className="ph"><h2>Jelzésfolyam</h2><span className="sub">Gépi jel → AI döntés → mérés</span></div>
+              <div className="scorecard">
+                <div><span>Lezárt jel</span><b>{closedSig.length}</b></div>
+                <div><span>AI szerint köthető</span><b className={(avgR(aiYes) ?? 0) >= 0 ? "up" : "dn"}>{avgR(aiYes) == null ? "—" : `${avgR(aiYes)!.toFixed(2)} R`}</b></div>
+                <div><span>AI szerint kihagyandó</span><b className={(avgR(aiNo) ?? 0) >= 0 ? "up" : "dn"}>{avgR(aiNo) == null ? "—" : `${avgR(aiNo)!.toFixed(2)} R`}</b></div>
+              </div>
+              {!signals.length && <p className="empty">Még nincs jelzés. A jelfigyelő 15 percenként átnézi az aranyat, a bitcoint és az ethereumot (4 órás minták, napi IBS); ha új jelet talál, az AI elbírálja, és ide kerül. Minden jel kimenetelét automatikusan méri.</p>}
               <ul className="feed">
                 {signals.map((s) => (
                   <li key={s.id} className={s.side === "buy" ? "b" : "s"}>
@@ -164,7 +178,10 @@ export default function Page() {
                     <div className="fl">
                       <span>Belépő<b>{s.entry ?? "—"}</b></span><span>Stop<b className="dn">{s.stop ?? "—"}</b></span><span>Cél<b className="up">{s.target ?? "—"}</b></span>
                     </div>
-                    <div className="fm">{s.source_name} · {new Date(s.ts).toLocaleString("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}{s.note ? ` · ${s.note}` : ""}</div>
+                    {s.ai_decision && <div className={`ai ${s.ai_decision === "kihagy" ? "skip" : "go"}`}><b>AI: {s.ai_decision}{s.ai_confidence ? ` · ${s.ai_confidence}%` : ""}</b>{s.ai_reason}</div>}
+                    {s.outcome && <div className="out">Eredmény: <b className={(s.result_r ?? 0) >= 0 ? "up" : "dn"}>{s.outcome} · {Number(s.result_r) >= 0 ? "+" : ""}{Number(s.result_r).toFixed(2)} R</b></div>}
+                    {s.backtest && <div className="fm">Visszateszt: {s.backtest.trades} kötés · {s.backtest.mean_r} R/kötés · véletlenhez p = {s.backtest.p_vs_random}</div>}
+                    <div className="fm">{s.source_name} · {new Date(s.ts).toLocaleString("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}{!s.ai_decision && s.note ? ` · ${s.note}` : ""}</div>
                   </li>
                 ))}
               </ul>

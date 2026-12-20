@@ -149,3 +149,13 @@ a{color:inherit}
 .agent-in button:disabled{opacity:.4;cursor:default}
 .fab{position:fixed;right:18px;bottom:18px;z-index:30;width:54px;height:54px;border-radius:50%;border:0;background:var(--gold);color:#120d02;font-weight:800;box-shadow:0 10px 30px rgba(233,180,76,.25);cursor:pointer}
 @media (min-width:1101px){.fab{display:none}}
+
+.scorecard{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:10px;margin-bottom:12px;overflow:hidden}
+.scorecard>div{padding:10px 12px;border-right:1px solid var(--line)}.scorecard>div:last-child{border-right:0}
+.scorecard span{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.scorecard b{display:block;font-size:18px;margin-top:4px;font-variant-numeric:tabular-nums}
+.ai{margin-top:8px;font-size:12.5px;line-height:1.5;color:#c9d2da;border-radius:8px;padding:8px 10px;background:rgba(61,220,151,.06);border:1px solid rgba(61,220,151,.2)}
+.ai.skip{background:rgba(127,140,152,.06);border-color:var(--line2)}
+.ai b{display:block;font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px;color:var(--ok)}
+.ai.skip b{color:var(--mut)}
+.out{margin-top:6px;font-family:var(--mono);font-size:11px;color:var(--mut)}
