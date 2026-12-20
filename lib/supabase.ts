@@ -13,3 +13,5 @@ export type Position = { id: number; account: string; system_id: string; symbol:
 export type Heartbeat = { id: string; last_seen: string; info: Record<string, unknown> };
 export type Account = { id: string; name: string; broker: string; kind: string; currency: string; balance: number; equity: number; profit: number; margin_level: number | null; updated_at: string };
 export type Trade = { id: string; account: string; symbol: string; side: string; volume: number; price: number; profit: number; ts: string; comment: string };
+export type PaperTrade = { id: string; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; target: number; opened_at: string; closed_at: string | null; exit: number | null; pnl: number | null; r: number | null; status: string; exit_reason: string | null; confidence: number | null; reason: string | null };
+export type PaperDecision = { id: number; ts: string; symbol: string; timeframe: string; action: string; confidence: number; reason: string; price: number };

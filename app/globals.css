@@ -164,3 +164,12 @@ a{color:inherit}
 .acct span{display:block;font-family:var(--mono);font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
 .acct b{display:block;font-size:20px;margin-top:4px;font-variant-numeric:tabular-nums}
 .acct small{display:block;font-family:var(--mono);font-size:10.5px;margin-top:3px}
+.paper{border-color:rgba(233,180,76,.35);background:linear-gradient(180deg,rgba(233,180,76,.05),transparent 140px),var(--panel)}
+.paper-top{display:grid;grid-template-columns:2fr 1fr 1fr;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:16px}
+.paper-top>div{padding:14px 16px;border-right:1px solid var(--line)}.paper-top>div:last-child{border-right:0}
+.paper-top span{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.paper-top b{display:block;font-size:24px;margin-top:4px;font-variant-numeric:tabular-nums}.paper-top .eq b{font-size:34px;letter-spacing:-.02em}
+.paper-top small{display:block;font-family:var(--mono);font-size:11px;color:var(--mut);margin-top:3px}
+.paper-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.paper h3{font-size:14px;margin:0 0 10px;font-weight:600}
+@media (max-width:900px){.paper-grid{grid-template-columns:1fr}.paper-top{grid-template-columns:1fr 1fr}.paper-top .eq{grid-column:1/3;border-right:0;border-bottom:1px solid var(--line)}}

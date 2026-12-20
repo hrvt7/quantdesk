@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Agent, { type AgentAction } from "@/components/Agent";
 import type { AgentDrawing, Overlays, WinCfg } from "@/components/Chart";
-import { supabase, type Account, type Trade, type Channel, type Heartbeat, type Position, type Signal, type System, type Test } from "@/lib/supabase";
+import { supabase, type Account, type Trade, type PaperTrade, type PaperDecision, type Channel, type Heartbeat, type Position, type Signal, type System, type Test } from "@/lib/supabase";
 
 const Chart = dynamic(() => import("@/components/Chart"), { ssr: false });
 
@@ -39,11 +39,15 @@ export default function Page() {
   const [scan, setScan] = useState<Heartbeat | null>(null);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [trades, setTrades] = useState<Trade[]>([]);
+  const [paper, setPaper] = useState<PaperTrade[]>([]);
+  const [paperBal, setPaperBal] = useState<{ start_balance: number; balance: number } | null>(null);
+  const [decisions, setDecisions] = useState<PaperDecision[]>([]);
+  const [px, setPx] = useState<Record<string, number>>({});
   const [vf, setVf] = useState("");
   const [, tick] = useState(0);
 
   const load = useCallback(async () => {
-    const [a, b, c, d, e, f, g, h, k] = await Promise.all([
+    const [a, b, c, d, e, f, g, h, k, pt, pa, pd] = await Promise.all([
       supabase.from("systems").select("*").order("sort"),
       supabase.from("tests").select("*").order("run_date", { ascending: false }),
       supabase.from("channels").select("*").order("sort"),
@@ -53,6 +57,9 @@ export default function Page() {
       supabase.from("heartbeat").select("*").eq("id", "scanner").maybeSingle(),
       supabase.from("accounts").select("*").order("id"),
       supabase.from("trades").select("*").order("ts", { ascending: false }).limit(60),
+      supabase.from("paper_trades").select("*").order("opened_at", { ascending: false }).limit(100),
+      supabase.from("paper_account").select("*").eq("id", "ai").maybeSingle(),
+      supabase.from("paper_decisions").select("*").order("ts", { ascending: false }).limit(12),
     ]);
     if (a.data) setSystems(a.data as System[]);
     if (b.data) setTests(b.data as Test[]);
@@ -63,6 +70,9 @@ export default function Page() {
     setScan((g.data as Heartbeat) ?? null);
     if (h.data) setAccounts(h.data as Account[]);
     if (k.data) setTrades(k.data as Trade[]);
+    if (pt.data) setPaper(pt.data as PaperTrade[]);
+    if (pa.data) setPaperBal(pa.data as { start_balance: number; balance: number });
+    if (pd.data) setDecisions(pd.data as PaperDecision[]);
   }, []);
 
   useEffect(() => {
@@ -74,9 +84,14 @@ export default function Page() {
       .on("postgres_changes", { event: "*", schema: "public", table: "heartbeat" }, load)
       .on("postgres_changes", { event: "*", schema: "public", table: "accounts" }, load)
       .on("postgres_changes", { event: "*", schema: "public", table: "trades" }, load)
+      .on("postgres_changes", { event: "*", schema: "public", table: "paper_trades" }, load)
+      .on("postgres_changes", { event: "*", schema: "public", table: "paper_decisions" }, load)
       .subscribe();
     const t = setInterval(() => tick((x) => x + 1), 30000);
-    return () => { supabase.removeChannel(ch); clearInterval(t); };
+    const getPx = () => fetch("https://data-api.binance.vision/api/v3/ticker/price?symbols=%5B%22PAXGUSDT%22,%22BTCUSDT%22,%22ETHUSDT%22%5D")
+      .then((r) => r.json()).then((rows: { symbol: string; price: string }[]) => setPx(Object.fromEntries(rows.map((r) => [({ PAXGUSDT: "GOLD", BTCUSDT: "BTC", ETHUSDT: "ETH" } as Record<string, string>)[r.symbol], +r.price])))).catch(() => {});
+    getPx(); const tp = setInterval(getPx, 10000);
+    return () => { supabase.removeChannel(ch); clearInterval(t); clearInterval(tp); };
   }, [load]);
 
   const onContext = useCallback((i: number, c: unknown) => { ctx.current[i] = c; }, []);
@@ -112,6 +127,13 @@ export default function Page() {
   const passed = tests.filter((t) => t.verdict === "PASS").length;
   const failed = tests.filter((t) => t.verdict === "FAIL").length;
   const macFresh = hb && Date.now() - new Date(hb.last_seen).getTime() < 15 * 60 * 1000;
+  const openPaper = paper.filter((p) => p.status === "nyitott");
+  const closedPaper = paper.filter((p) => p.status === "lezárt");
+  const unreal = openPaper.reduce((sum, p) => sum + (px[p.symbol] ? (p.side === "buy" ? 1 : -1) * (px[p.symbol] - p.entry) * p.qty : 0), 0);
+  const paperEq = (paperBal ? Number(paperBal.balance) : 100000) + unreal;
+  const paperRet = paperBal ? (paperEq / Number(paperBal.start_balance) - 1) * 100 : 0;
+  const setupStats = Object.entries(closedPaper.reduce((m, p) => { const k = (p.reason || "").split(":")[0] || "egyéb"; (m[k] ||= []).push(Number(p.r)); return m; }, {} as Record<string, number[]>))
+    .map(([k, rs]) => ({ k, n: rs.length, r: rs.reduce((a, b) => a + b, 0) / rs.length })).sort((a, b) => b.n - a.n);
   const scanFresh = scan && Date.now() - new Date(scan.last_seen).getTime() < 40 * 60 * 1000;
   const closedSig = signals.filter((s) => s.outcome && s.result_r != null);
   const avgR = (arr: Signal[]) => (arr.length ? arr.reduce((p, c) => p + Number(c.result_r), 0) / arr.length : null);
@@ -164,10 +186,45 @@ export default function Page() {
               {wins.slice(0, layout).map((w, i) => (
                 <Chart key={i} idx={i} cfg={w} compact={layout === 4}
                   onCfg={(c) => { setWins((ws) => ws.map((x, k) => (k === i ? c : x))); setDrawings((d) => d.map((arr, k) => (k === i ? [] : arr))); }}
-                  overlays={overlays} drawings={drawings[i]} signals={signals} onContext={onContext} />
+                  overlays={overlays} drawings={drawings[i]} signals={signals} paper={paper} onContext={onContext} />
               ))}
             </div>
             <p className="legend-note"><i style={{ background: "#b6f23d" }} />Trendvonal, CHoCH, BOS: gépi felismerés <i style={{ background: "#5ab0ff" }} />Háromszög <i style={{ background: "#e9b44c" }} />200-as átlag · Az arany a PAXG tokenből jön (1:1 fizikai arany, 0–24 kereskedik), nem a brókerárból.</p>
+          </section>
+
+          <section id="paper" className="panel paper">
+            <div className="ph"><h2>AI demószámla</h2><span className="sub">Virtuális 100 000 · az AI maga kereskedik 15 perces, 1 órás és 4 órás setupokkal · 15 percenként dönt</span></div>
+            <div className="paper-top">
+              <div className="eq"><span>Tőke most</span><b>{paperEq.toLocaleString("hu-HU", { maximumFractionDigits: 0 })} $</b>
+                <small className={paperRet >= 0 ? "up" : "dn"}>{paperRet >= 0 ? "+" : ""}{paperRet.toFixed(2)}% indulás óta · nyitott: {unreal >= 0 ? "+" : ""}{unreal.toFixed(0)} $</small></div>
+              <div><span>Lezárt kötés</span><b>{closedPaper.length}</b><small>{closedPaper.filter((p) => Number(p.pnl) > 0).length} nyerő</small></div>
+              <div><span>Átlag R</span><b className={(closedPaper.reduce((a, p) => a + Number(p.r), 0) / (closedPaper.length || 1)) >= 0 ? "up" : "dn"}>{closedPaper.length ? (closedPaper.reduce((a, p) => a + Number(p.r), 0) / closedPaper.length).toFixed(2) : "—"}</b><small>kötésenként</small></div>
+            </div>
+            <div className="paper-grid">
+              <div>
+                <h3>Nyitott AI-pozíciók</h3>
+                {!openPaper.length && <p className="empty">Most nincs nyitott pozíció. Az AI 15 percenként átnézi a piacokat.</p>}
+                <ul className="feed">{openPaper.map((p) => { const u = px[p.symbol] ? (p.side === "buy" ? 1 : -1) * (px[p.symbol] - p.entry) * p.qty : 0; return (
+                  <li key={p.id} className={p.side === "buy" ? "b" : "s"}>
+                    <div className="fh"><b>{p.side === "buy" ? "LONG" : "SHORT"} · {p.symbol} · {p.timeframe}</b><b className={u >= 0 ? "up" : "dn"}>{u >= 0 ? "+" : ""}{u.toFixed(0)} $</b></div>
+                    <div className="fl"><span>Belépő<b>{p.entry}</b></span><span>Stop<b className="dn">{p.stop}</b></span><span>Cél<b className="up">{p.target}</b></span><span>Most<b>{px[p.symbol]?.toFixed(2) ?? "—"}</b></span></div>
+                    <div className="fm">{p.reason}</div></li>); })}</ul>
+                <h3 style={{ marginTop: 16 }}>Setupok eredménye</h3>
+                {!setupStats.length && <p className="empty">Az első lezárt kötések után itt látod, melyik setup hoz pénzt.</p>}
+                <ul className="tests">{setupStats.map((s) => <li key={s.k}><div><b>{s.k}</b><small>{s.n} kötés</small></div><div className="tr"><b className={s.r >= 0 ? "up" : "dn"}>{s.r >= 0 ? "+" : ""}{s.r.toFixed(2)} R</b></div></li>)}</ul>
+              </div>
+              <div>
+                <h3>Az AI legutóbbi döntései</h3>
+                <ul className="tests">{decisions.map((d) => (
+                  <li key={d.id}><div><b>{d.symbol} · {d.action}</b><small>{new Date(d.ts).toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit" })} · {d.confidence}% · {d.reason}</small></div></li>))}</ul>
+                {!!closedPaper.length && (<>
+                  <h3 style={{ marginTop: 16 }}>Lezárt AI-kötések</h3>
+                  <ul className="tests">{closedPaper.slice(0, 15).map((p) => (
+                    <li key={p.id}><div><b>{p.side === "buy" ? "Long" : "Short"} {p.symbol} · {p.timeframe}</b><small>{p.exit_reason} · {(p.reason || "").split(":")[0]}</small></div>
+                      <div className="tr"><b className={Number(p.pnl) >= 0 ? "up" : "dn"}>{Number(p.pnl) >= 0 ? "+" : ""}{Number(p.pnl).toFixed(0)} $ · {Number(p.r).toFixed(2)} R</b></div></li>))}</ul>
+                </>)}
+              </div>
+            </div>
           </section>
 
           <section id="signals" className="two">

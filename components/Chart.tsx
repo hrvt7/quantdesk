@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createChart, CrosshairMode, LineStyle, type IChartApi, type ISeriesApi, type IPriceLine, type UTCTimestamp, type SeriesMarker, type Time } from "lightweight-charts";
 import { INSTRUMENTS, TIMEFRAMES, loadBars, streamBars, type Bar, type TF } from "@/lib/market";
 import { detect, ibsSignals, sma } from "@/lib/patterns";
-import type { Signal } from "@/lib/supabase";
+import type { PaperTrade, Signal } from "@/lib/supabase";
 
 export type WinCfg = { instrument: string; tf: TF };
 export type AgentLine = { kind: "line"; t1: number; p1: number; t2: number; p2: number; label: string; color?: string };
@@ -13,9 +13,9 @@ export type Overlays = { patterns: boolean; sma: boolean; ibs: boolean };
 
 const COLORS: Record<string, string> = { gold: "#e9b44c", green: "#3ddc97", red: "#ff5e57", blue: "#5ab0ff", white: "#e8eef4" };
 
-export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, onContext, compact }: {
+export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, paper = [], onContext, compact }: {
   idx: number; cfg: WinCfg; onCfg: (c: WinCfg) => void; overlays: Overlays; drawings: AgentDrawing[];
-  signals: Signal[]; onContext: (idx: number, ctx: unknown) => void; compact?: boolean;
+  signals: Signal[]; paper?: PaperTrade[]; onContext: (idx: number, ctx: unknown) => void; compact?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -114,9 +114,24 @@ export default function Chart({ idx, cfg, onCfg, overlays, drawings, signals, on
       if (s.stop) plines.current.push(cs.createPriceLine({ price: s.stop, color: "#ff5e57", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: "stop" }));
       if (s.target) plines.current.push(cs.createPriceLine({ price: s.target, color: "#3ddc97", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: "cél" }));
     });
+    const tfSec = { "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400 }[cfg.tf];
+    const snap = (iso: string) => { const t = Math.floor(new Date(iso).getTime() / 1000); return (Math.floor(t / tfSec) * tfSec) as UTCTimestamp; };
+    const first = bars[0]?.time ?? 0;
+    paper.filter((p) => p.symbol === cfg.instrument).forEach((p) => {
+      const buy = p.side === "buy";
+      if (new Date(p.opened_at).getTime() / 1000 >= first)
+        markers.push({ time: snap(p.opened_at), position: buy ? "belowBar" : "aboveBar", color: "#e9b44c", shape: buy ? "arrowUp" : "arrowDown", text: `AI ${buy ? "vesz" : "elad"}` });
+      if (p.closed_at && new Date(p.closed_at).getTime() / 1000 >= first)
+        markers.push({ time: snap(p.closed_at), position: buy ? "aboveBar" : "belowBar", color: Number(p.pnl) >= 0 ? "#3ddc97" : "#ff5e57", shape: "circle", text: `${Number(p.r) >= 0 ? "+" : ""}${Number(p.r).toFixed(1)}R` });
+      if (p.status === "nyitott") {
+        plines.current.push(cs.createPriceLine({ price: p.entry, color: "#e9b44c", lineWidth: 2, lineStyle: LineStyle.Solid, axisLabelVisible: true, title: `AI ${buy ? "long" : "short"}` }));
+        plines.current.push(cs.createPriceLine({ price: p.stop, color: "#ff5e57", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: "AI stop" }));
+        plines.current.push(cs.createPriceLine({ price: p.target, color: "#3ddc97", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: "AI cél" }));
+      }
+    });
     markers.sort((a, b) => (a.time as number) - (b.time as number));
     cs.setMarkers(markers);
-  }, [analysis, overlays, drawings, signals, cfg.instrument, cfg.tf, compact]);
+  }, [analysis, overlays, drawings, signals, paper, cfg.instrument, cfg.tf, compact]);
 
   // context for the analyst
   useEffect(() => {
