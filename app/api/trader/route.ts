@@ -5,9 +5,10 @@ import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@supabase/supabase-js";
 import { KB } from "@/lib/kb";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
-import { INSTRUMENTS, type Bar } from "@/lib/market";
+import { INSTRUMENTS, STOCKS, type Bar } from "@/lib/market";
+import { stockBars } from "@/lib/stocks";
 import { detect, sma } from "@/lib/patterns";
-import { history } from "@/lib/backtest";
+import { chochBreakout, history } from "@/lib/backtest";
 import { absorptionSignals, volumeProfile } from "@/lib/orderflow";
 import { telegram } from "@/lib/alerts";
 
@@ -91,10 +92,17 @@ export async function GET(req: Request) {
   const model = process.env.ANTHROPIC_TRADER_MODEL || process.env.ANTHROPIC_REVIEW_MODEL || "claude-haiku-5-5";
   const client = key ? new Anthropic({ apiKey: key }) : null;
 
-  for (const inst of INSTRUMENTS) {
+  const hasOpen = (sym: string) => ((open ?? []) as PTrade[]).some((t) => t.symbol === sym && t.status === "nyitott");
+  for (const inst of [...INSTRUMENTS, ...STOCKS]) {
     if (inst.key === "GOLD" && goldClosed()) continue;
     if (Date.now() - t0 > 45000) break;
-    const [m15, h1, h4] = await Promise.all([history(inst.binance, "15m", 300), history(inst.binance, "1h", 300), history(inst.binance, "4h", 260)]);
+    let m15: Bar[], h1: Bar[], h4: Bar[];
+    if (inst.stock) {
+      try { m15 = await stockBars(inst.stock, "15m", 300); } catch { continue; }
+      // US market closed (no fresh bar) and nothing open to manage → skip
+      if (!m15.length || (Date.now() / 1000 - m15.at(-1)!.time > 40 * 60 && !hasOpen(inst.key))) continue;
+      h1 = m15; h4 = m15;
+    } else [m15, h1, h4] = await Promise.all([history(inst.binance, "15m", 300), history(inst.binance, "1h", 300), history(inst.binance, "4h", 260)]);
     const c15 = m15.slice(0, -1), c1 = h1.slice(0, -1), c4 = h4.slice(0, -1);
     const price = m15.at(-1)!.close;
 
@@ -150,7 +158,29 @@ export async function GET(req: Request) {
           confidence: 0, reason: `Szabály: abszorpció a ${sig.level.toFixed(inst.digits)} HVN-en (delta z=${sig.z}).`, price, model: "szabály: orderflow" });
       }
     }
-    if (((open ?? []) as PTrade[]).some((t) => !isOF(t) && t.symbol === inst.key && t.status === "nyitott")) continue; // one AI trade per instrument
+    // 1c) rule system: the ETH demo setup as a fixed rule (CHoCH, then trendline/triangle breakout the same way) on 15m, every market
+    const isSB = (t: PTrade) => t.id.startsWith("SB-");
+    const fresh = Date.now() / 1000 - c15.at(-1)!.time < 40 * 60;
+    if (fresh && !((open ?? []) as PTrade[]).some((t) => isSB(t) && t.symbol === inst.key && t.status === "nyitott")) {
+      const sig = chochBreakout(c15).at(-1);
+      if (sig && sig.time === c15.at(-1)!.time) {
+        const side = sig.side, a15 = atr(c15);
+        const stop = price - side * a15;                       // same as the backtest: 1 ATR stop
+        const risk = Math.abs(price - stop);
+        const lv = levels(price, [c15, c1], inst.digits);
+        let tg = (side > 0 ? lv.resistances_above : lv.supports_below).filter((x) => side * (x - price) >= risk).slice(0, 3);
+        if (!tg.length) tg = [price + side * 1.5 * risk, price + side * 2 * risk];
+        const qty = (balance * RISK) / risk;
+        writes.push({ id: `SB-${inst.key}-${Date.now()}`, symbol: inst.key, timeframe: "15m", side: side > 0 ? "buy" : "sell", qty: +qty.toFixed(6),
+          entry: price, stop: +stop.toFixed(inst.digits), init_stop: +stop.toFixed(inst.digits), target: +tg[tg.length - 1].toFixed(inst.digits),
+          targets: tg.map((x) => +x.toFixed(inst.digits)), tp_hit: 0, remaining: 1, realized: 0, opened_at: new Date().toISOString(), status: "nyitott", confidence: 0,
+          reason: `Szerkezet-kitörés 15p: CHoCH ${side > 0 ? "fel" : "le"}, majd ${sig.pattern.toLowerCase()}-kitörés ugyanarra. Hipotézis, a gyors teszt kriptón negatív volt.`, model: "szabály: szerkezet-kitörés" });
+        decisions.push({ symbol: inst.key, timeframe: "15m", bar_time: new Date(sig.time * 1000).toISOString(), action: `${side > 0 ? "open_long" : "open_short"} · Szerkezet-kitörés`,
+          confidence: 0, reason: `Szabály: CHoCH + ${sig.pattern} ugyanabba az irányba.`, price, model: "szabály: szerkezet-kitörés" });
+      }
+    }
+    if (inst.stock) continue;                                   // the AI analyst trades crypto only (API budget)
+    if (((open ?? []) as PTrade[]).some((t) => !isOF(t) && !isSB(t) && t.symbol === inst.key && t.status === "nyitott")) continue; // one AI trade per instrument
     if (!client) continue;
 
     // 2) ask the analyst
@@ -191,10 +221,10 @@ export async function GET(req: Request) {
   if (!error && writes.length) {
     // Telegram: opens, target hits and closes of the demo account
     const before = new Map(((open ?? []) as PTrade[]).map((t) => [t.id, t]));
-    const name: Record<string, string> = { GOLD: "Arany", BTC: "Bitcoin", ETH: "Ethereum" };
+    const name: Record<string, string> = { GOLD: "Arany", BTC: "Bitcoin", ETH: "Ethereum", NVDA: "Nvidia", V: "Visa", ANT: "Anthropic" };
     const f = (x: unknown) => Number(x).toLocaleString("hu-HU", { maximumFractionDigits: 2 });
     for (const w of writes as Record<string, unknown>[]) {
-      const id = String(w.id), who = id.startsWith("OF-") ? "Orderflow-rendszer" : "AI demó";
+      const id = String(w.id), who = id.startsWith("OF-") ? "Orderflow-rendszer" : id.startsWith("SB-") ? "Szerkezet-kitörés rendszer" : "AI demó";
       const long = w.side === "buy", sym = name[String(w.symbol)] ?? String(w.symbol);
       const prev = before.get(id);
       let msg = "";

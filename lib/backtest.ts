@@ -3,7 +3,7 @@ import type { Bar, TF } from "./market";
 import { detect, ibsSignals } from "./patterns";
 import { absorptionSignals } from "./orderflow";
 
-export type Rule = "ibs" | "trendline" | "choch" | "bos" | "triangle" | "prevday_breakout" | "absorption";
+export type Rule = "ibs" | "trendline" | "choch" | "bos" | "triangle" | "prevday_breakout" | "absorption" | "choch_breakout";
 
 const REST = "https://data-api.binance.vision/api/v3/klines";
 const MS: Record<TF, number> = { "5m": 3e5, "15m": 9e5, "1h": 36e5, "4h": 144e5, "1d": 864e5, "1w": 6048e5, "1M": 2592e6 };
@@ -42,11 +42,24 @@ function atr(bars: Bar[], n = 14) {
 
 type Entry = { t: number; side: 1 | -1 };
 
+/** The ETH demo setup as a rule: a trendline or triangle breakout in the direction of a CHoCH that happened within the last `win` bars. */
+export function chochBreakout(bars: Bar[], win = 24) {
+  const sigs = detect(bars).sigs;
+  const out: { t: number; time: number; side: 1 | -1; pattern: string }[] = [];
+  for (const s of sigs) {
+    if (s.pattern !== "Trendvonal" && s.pattern !== "Háromszög") continue;
+    const ch = sigs.find((c) => c.pattern === "CHoCH" && c.side === s.side && c.t <= s.t && s.t - c.t <= win);
+    if (ch && !out.some((o) => o.t === s.t)) out.push({ t: s.t, time: s.time, side: s.side, pattern: s.pattern });
+  }
+  return out;
+}
+
 function entries(rule: Rule, bars: Bar[]): Entry[] {
   if (["trendline", "choch", "bos", "triangle"].includes(rule)) {
     const map: Record<string, string> = { trendline: "Trendvonal", choch: "CHoCH", bos: "BOS", triangle: "Háromszög" };
     return detect(bars).sigs.filter((s) => s.pattern === map[rule]).map((s) => ({ t: s.t, side: s.side }));
   }
+  if (rule === "choch_breakout") return chochBreakout(bars).map((s) => ({ t: s.t, side: s.side }));
   if (rule === "absorption") return absorptionSignals(bars).map((s) => ({ t: s.i, side: s.side }));
   if (rule === "ibs") {
     const idx = new Map(bars.map((b, i) => [b.time, i]));

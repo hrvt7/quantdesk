@@ -93,9 +93,11 @@ export default function Page() {
       .subscribe();
     const t = setInterval(() => tick((x) => x + 1), 30000);
     const getPx = () => fetch("https://data-api.binance.vision/api/v3/ticker/price?symbols=%5B%22PAXGUSDT%22,%22BTCUSDT%22,%22ETHUSDT%22%5D")
-      .then((r) => r.json()).then((rows: { symbol: string; price: string }[]) => setPx(Object.fromEntries(rows.map((r) => [({ PAXGUSDT: "GOLD", BTCUSDT: "BTC", ETHUSDT: "ETH" } as Record<string, string>)[r.symbol], +r.price])))).catch(() => {});
-    getPx(); const tp = setInterval(getPx, 10000);
-    return () => { supabase.removeChannel(ch); clearInterval(t); clearInterval(tp); };
+      .then((r) => r.json()).then((rows: { symbol: string; price: string }[]) => setPx((p) => ({ ...p, ...Object.fromEntries(rows.map((r) => [({ PAXGUSDT: "GOLD", BTCUSDT: "BTC", ETHUSDT: "ETH" } as Record<string, string>)[r.symbol], +r.price]))}))).catch(() => {});
+    const getStockPx = () => Promise.all(["NVDA", "V", "ANT"].map((k) => fetch(`/api/stock?symbol=${k}&tf=15m&limit=1`).then((r) => r.json()).then((b: { close: number }[]) => [k, b.at(-1)?.close] as const).catch(() => [k, undefined] as const)))
+      .then((rows) => setPx((p) => ({ ...p, ...Object.fromEntries(rows.filter((r) => r[1] !== undefined)) as Record<string, number> })));
+    getPx(); getStockPx(); const tp = setInterval(getPx, 10000); const ts = setInterval(getStockPx, 60000);
+    return () => { supabase.removeChannel(ch); clearInterval(t); clearInterval(tp); clearInterval(ts); };
   }, [load]);
 
   const onContext = useCallback((i: number, c: unknown) => { ctx.current[i] = c; }, []);
