@@ -388,3 +388,9 @@ a{color:inherit}
 .livepos-list li em{grid-column:2;grid-row:1/4;align-self:center;font-style:normal;font-weight:600;font-variant-numeric:tabular-nums}
 @media (max-width:860px){.livebar{grid-template-columns:1fr 1fr}}
 .hero.slim{justify-content:flex-start}
+.hours{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:4px;height:150px;align-items:end}
+.hr{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%}
+.hr-col{flex:1;width:100%;display:flex;align-items:flex-end;background:rgba(255,255,255,.02);border-radius:5px;overflow:hidden}
+.hr-col i{display:block;width:100%;border-radius:5px 5px 0 0;min-height:2px}
+.hr-col i.pos{background:linear-gradient(180deg,#3ddc97,rgba(61,220,151,.35))}.hr-col i.neg{background:linear-gradient(180deg,#ff5e57,rgba(255,94,87,.35))}
+.hr span{font-family:var(--mono);font-size:9.5px;color:var(--dim)}

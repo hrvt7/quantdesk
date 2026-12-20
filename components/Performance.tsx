@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { SCALPS } from "@/lib/scalp";
 
-type T = { closed_at: string; pnl: number; r: number; symbol: string; strategy?: string; reason?: string };
+type T = { closed_at: string; opened_at: string; pnl: number; r: number; symbol: string; strategy?: string; reason?: string };
 const ACCTS = [
   { id: "ai", label: "AI demó · 100 000 $", cur: "$", start: 100000, fx: false },
   { id: "lab", label: "Stratégia-labor · 100 000 $", cur: "$", start: 100000, fx: false },
@@ -34,8 +34,8 @@ export default function Performance({ initial = "eur500", px = {} }: { initial?:
   }, []);
   useEffect(() => {
     const load = () => (acct === "ai"
-      ? supabase.from("paper_trades").select("closed_at,pnl,r,symbol,reason").eq("status", "lezárt")
-      : supabase.from("scalp_trades").select("closed_at,pnl,r,symbol,strategy").eq("account", acct).eq("status", "lezárt"))
+      ? supabase.from("paper_trades").select("closed_at,opened_at,pnl,r,symbol,reason").eq("status", "lezárt")
+      : supabase.from("scalp_trades").select("closed_at,opened_at,pnl,r,symbol,strategy").eq("account", acct).eq("status", "lezárt"))
       .order("closed_at", { ascending: true }).limit(5000)
       .then(({ data }) => data && setRows((data as T[]).filter((d) => d.closed_at).map((d) => ({ ...d, pnl: Number(d.pnl), r: Number(d.r) }))));
     const loadOpen = () => (acct === "ai"
@@ -64,12 +64,14 @@ export default function Performance({ initial = "eur500", px = {} }: { initial?:
     const groupKey = (r: T) => (acct === "ai" ? (r.reason || "").split(":")[0] || "egyéb" : NAMES[r.strategy ?? ""] ?? r.strategy ?? "egyéb");
     const bySym = new Map<string, number>(), byStrat = new Map<string, number>();
     rows.forEach((r, i) => { bySym.set(r.symbol, (bySym.get(r.symbol) ?? 0) + p[i]); byStrat.set(groupKey(r), (byStrat.get(groupKey(r)) ?? 0) + p[i]); });
+    const hours = Array.from({ length: 24 }, () => ({ pnl: 0, n: 0, w: 0 }));
+    rows.forEach((r, i) => { const h = Number(new Date(r.opened_at || r.closed_at).toLocaleString("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", hour12: false })) % 24; hours[h].pnl += p[i]; hours[h].n++; if (p[i] > 0) hours[h].w++; });
     const net = gp + gl;
     return {
       n: rows.length, wins: wins.length, losses: losses.length, net, gp, gl, pf: gl ? gp / -gl : wins.length ? Infinity : 0,
       win: rows.length ? wins.length / rows.length : 0, avgW: wins.length ? gp / wins.length : 0, avgL: losses.length ? gl / losses.length : 0,
       best: p.length ? Math.max(...p) : 0, worst: p.length ? Math.min(...p) : 0, avgR: rows.length ? rows.reduce((a, r) => a + r.r, 0) / rows.length : 0,
-      eq, ret: eq / A.start - 1, dd, curve, days, bySym: [...bySym.entries()].sort((a, b) => b[1] - a[1]), byStrat: [...byStrat.entries()].sort((a, b) => b[1] - a[1]),
+      eq, ret: eq / A.start - 1, dd, curve, days, hours, bySym: [...bySym.entries()].sort((a, b) => b[1] - a[1]), byStrat: [...byStrat.entries()].sort((a, b) => b[1] - a[1]),
     };
   }, [rows, fx, acct]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -138,6 +140,9 @@ export default function Performance({ initial = "eur500", px = {} }: { initial?:
           <h4>Stratégiánként</h4>
           <Bars items={s.byStrat.slice(0, 8)} fmt={money} />
         </div>
+      </div>
+      <div className="card"><div className="card-h"><h3>Melyik órában nyitott kötések nyernek</h3><span className="mut">belépés ideje, bécsi idő</span></div>
+        <Hours h={s.hours} fmt={money} />
       </div>
       <p className="legend-note">A felső sor élő; a többi a lezárt kötésekből. Nem befektetési tanács.</p>
     </section>
@@ -228,5 +233,23 @@ function Bars({ items, fmt }: { items: [string, number][]; fmt: (x: number, s?: 
   return (
     <ul className="bars">{items.map(([k, v], i) => (
       <li key={k}><span>{k}</span><div className="bar"><i style={{ width: `${(Math.abs(v) / mx) * 100}%`, background: v >= 0 ? COLORS[i % 3 === 2 ? 0 : 0] : "#ff5e57" }} /></div><b className={v >= 0 ? "up" : "dn"}>{fmt(v, true)}</b></li>))}</ul>
+  );
+}
+
+function Hours({ h, fmt }: { h: { pnl: number; n: number; w: number }[]; fmt: (x: number, s?: boolean) => string }) {
+  const mx = Math.max(...h.map((x) => Math.abs(x.pnl))) || 1;
+  const best = h.map((x, i) => ({ ...x, i })).filter((x) => x.n).sort((a, b) => b.pnl - a.pnl);
+  if (!best.length) return <p className="empty">Még nincs lezárt kötés.</p>;
+  return (
+    <>
+      <div className="hours" role="img" aria-label="Eredmény óránként">
+        {h.map((x, i) => (
+          <div key={i} className="hr" title={`${String(i).padStart(2, "0")}:00 · ${x.n} kötés · ${x.n ? Math.round((x.w / x.n) * 100) : 0}% nyerő · ${fmt(x.pnl, true)}`}>
+            <div className="hr-col"><i className={x.pnl >= 0 ? "pos" : "neg"} style={{ height: `${(Math.abs(x.pnl) / mx) * 100}%` }} /></div>
+            <span>{i}</span>
+          </div>))}
+      </div>
+      <p className="cal-sum">Legjobb óra: <b className="up">{String(best[0].i).padStart(2, "0")}:00 ({fmt(best[0].pnl, true)}, {best[0].n} kötés)</b>{best.length > 1 && best.at(-1)!.pnl < 0 && <> · leggyengébb: <b className="dn">{String(best.at(-1)!.i).padStart(2, "0")}:00 ({fmt(best.at(-1)!.pnl, true)})</b></>}</p>
+    </>
   );
 }
