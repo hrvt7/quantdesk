@@ -13,7 +13,14 @@ const eur = (x: number, sign = false) => `${sign ? (x >= 0 ? "+" : "−") : ""}$
 const SECS: Record<string, number> = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400 };
 const until = (r: { entry_bar?: number; max_bars?: number; timeframe: string }) => r.entry_bar && r.max_bars ? new Date((Number(r.entry_bar) + (Number(r.max_bars) + 1) * (SECS[r.timeframe] ?? 60)) * 1000).toLocaleString("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 
-export default function Eur500({ px, account = "eur500" }: { px: Record<string, number>; account?: string }) {
+/** Live open P&L of a running trade from the current price (fees not yet deducted). */
+function live(r: { side: string; entry: number; stop: number; qty: number }, px?: number) {
+  if (!px) return null;
+  const side = r.side === "buy" ? 1 : -1, risk = Math.abs(Number(r.entry) - Number(r.stop)) || 1;
+  return { px, pnl: side * (px - Number(r.entry)) * Number(r.qty), r: (side * (px - Number(r.entry))) / risk };
+}
+
+export default function Eur500({ px, account = "eur500", onShow }: { px: Record<string, number>; account?: string; onShow?: (symbol: string, tf: string) => void }) {
   const [rows, setRows] = useState<ST[]>([]);
   const [acc, setAcc] = useState<{ balance: number; start_balance: number } | null>(null);
   const [fx, setFx] = useState(1.0665);
@@ -64,11 +71,11 @@ export default function Eur500({ px, account = "eur500" }: { px: Record<string, 
               <div className="tr"><b className={s.net >= 0 ? "up" : "dn"}>{s.n ? eur(s.net, true) : "—"}</b></div></li>))}</ul>
         </div>
         <div>
-          <h3>Legutóbbi kötések</h3>
+          <h3>Legutóbbi kötések <small className="mut">· kattints rá: megnyílik a grafikonon</small></h3>
           <ul className="tests">{rows.slice(0, 16).map((r) => (
-            <li key={r.id}><div><b>{r.side === "buy" ? "Long" : "Short"} {r.symbol} · {r.timeframe} · {NAMES[r.strategy] ?? r.strategy}</b>
+            <li key={r.id} className={onShow ? "click" : ""} onClick={() => onShow?.(r.symbol, r.timeframe)} title="Megnyitás a grafikonon"><div><b>{r.side === "buy" ? "Long" : "Short"} {r.symbol} · {r.timeframe} · {NAMES[r.strategy] ?? r.strategy}</b>
               <small>{new Date(r.opened_at).toLocaleString("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })} · belépő {r.entry}{r.exit_reason ? ` · ${r.exit_reason}` : ""}</small></div>
-              <div className="tr">{r.status === "nyitott" ? <b className="mut" title="Stopig, célig vagy az időkorlátig fut">fut · max. {until(r)}</b> : <b className={Number(r.pnl) >= 0 ? "up" : "dn"}>{eur(Number(r.pnl) / fx, true)}</b>}</div></li>))}</ul>
+              <div className="tr">{r.status === "nyitott" ? (() => { const l = live(r, px[r.symbol]); return <span className="livepos">{l ? <b className={l.pnl >= 0 ? "up" : "dn"}>{eur(l.pnl / fx, true)} · {l.r >= 0 ? "+" : ""}{l.r.toFixed(2)}R</b> : <b className="mut">fut</b>}<small>most {l ? l.px.toLocaleString("hu-HU") : "—"} · belépő {r.entry} · max. {until(r)}</small></span>; })() : <b className={Number(r.pnl) >= 0 ? "up" : "dn"}>{eur(Number(r.pnl) / fx, true)}</b>}</div></li>))}</ul>
         </div>
       </div>
       <p className="legend-note">A piacok dollárban árazódnak; a számla 500 €-ról indult ({(500 * 1.0665).toFixed(2)} $ dec. 20-i árfolyamon), a kijelzés az aktuális EUR/USD-n. A demó-rendszerek kötései itt egy célig futnak (az első célig), nem lépcsőzetesen.</p>

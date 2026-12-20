@@ -12,7 +12,14 @@ const usd = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toLocaleString(
 const SECS: Record<string, number> = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400 };
 const until = (r: { entry_bar?: number; max_bars?: number; timeframe: string }) => r.entry_bar && r.max_bars ? new Date((Number(r.entry_bar) + (Number(r.max_bars) + 1) * (SECS[r.timeframe] ?? 60)) * 1000).toLocaleString("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 
-export default function ScalpLab() {
+/** Live open P&L of a running trade from the current price (fees not yet deducted). */
+function live(r: { side: string; entry: number; stop: number; qty: number }, px?: number) {
+  if (!px) return null;
+  const side = r.side === "buy" ? 1 : -1, risk = Math.abs(Number(r.entry) - Number(r.stop)) || 1;
+  return { px, pnl: side * (px - Number(r.entry)) * Number(r.qty), r: (side * (px - Number(r.entry))) / risk };
+}
+
+export default function ScalpLab({ px = {} }: { px?: Record<string, number> }) {
   const [rows, setRows] = useState<ST[]>([]);
   const [acc, setAcc] = useState<{ balance: number; start_balance: number } | null>(null);
   const [tf, setTf] = useState<string>("all");
@@ -73,7 +80,7 @@ export default function ScalpLab() {
       <ul className="tests lab-feed">{shown.slice(0, 14).map((r) => (
         <li key={r.id}><div><b>{r.side === "buy" ? "Long" : "Short"} {r.symbol} · {r.timeframe} · {SCALPS.find((s) => s.key === r.strategy)?.name}</b>
           <small>{new Date(r.opened_at).toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit" })} · belépő {r.entry} · stop {r.stop} · cél {r.target}{r.exit_reason ? ` · ${r.exit_reason}` : ""}</small></div>
-          <div className="tr">{r.status === "nyitott" ? <b className="mut" title="Stopig, célig vagy az időkorlátig fut">fut · max. {until(r)}</b> : <b className={Number(r.pnl) >= 0 ? "up" : "dn"}>{usd(Number(r.pnl))} · {Number(r.r).toFixed(2)} R</b>}</div></li>))}</ul>
+          <div className="tr">{r.status === "nyitott" ? (() => { const l = live(r, px[r.symbol]); return <span className="livepos">{l ? <b className={l.pnl >= 0 ? "up" : "dn"}>{usd(l.pnl)} · {l.r >= 0 ? "+" : ""}{l.r.toFixed(2)}R</b> : <b className="mut">fut</b>}<small>most {l ? l.px.toLocaleString("hu-HU") : "—"} · max. {until(r)}</small></span>; })() : <b className={Number(r.pnl) >= 0 ? "up" : "dn"}>{usd(Number(r.pnl))} · {Number(r.r).toFixed(2)} R</b>}</div></li>))}</ul>
     </section>
   );
 }

@@ -294,3 +294,7 @@ a{color:inherit}
 .macro .me b{font-weight:500;color:var(--fg)} .macro .me i{font-style:normal}
 .macro .me.hi b{color:var(--gold)}
 .macro .mb{color:#07090c;background:var(--gold);padding:2px 8px;border-radius:6px}
+.tests li.click{cursor:pointer;transition:background .12s;border-radius:8px}
+.tests li.click:hover{background:var(--panel2)}
+.livepos{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.livepos small{font-family:var(--mono);font-size:10px;color:var(--dim)}

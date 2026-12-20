@@ -6,7 +6,7 @@ import ScalpLab from "@/components/ScalpLab";
 import Eur500 from "@/components/Eur500";
 import MacroStrip from "@/components/MacroStrip";
 import Agent, { type AgentAction } from "@/components/Agent";
-import type { AgentDrawing, Overlays, WinCfg } from "@/components/Chart";
+import type { AgentDrawing, LabTrade, Overlays, WinCfg } from "@/components/Chart";
 import { supabase, type Account, type Trade, type PaperTrade, type PaperDecision, type Alert, type Channel, type Heartbeat, type Position, type Signal, type System, type Test } from "@/lib/supabase";
 
 const Chart = dynamic(() => import("@/components/Chart"), { ssr: false });
@@ -46,6 +46,22 @@ export default function Page() {
   const [paper, setPaper] = useState<PaperTrade[]>([]);
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [acct, setAcct] = useState<"ai" | "eur500" | "eur500x">("ai");
+  const [labTrades, setLabTrades] = useState<LabTrade[]>([]);
+  useEffect(() => {
+    if (acct === "ai") { setLabTrades([]); return; }
+    let tm: ReturnType<typeof setTimeout> | null = null;
+    const get = () => supabase.from("scalp_trades").select("id,strategy,symbol,timeframe,side,entry,stop,target,opened_at,closed_at,exit,pnl,r,status")
+      .eq("account", acct).order("opened_at", { ascending: false }).limit(400).then(({ data }) => { if (data) setLabTrades(data as LabTrade[]); });
+    get();
+    const ch = supabase.channel(`lab-chart-${acct}`).on("postgres_changes", { event: "*", schema: "public", table: "scalp_trades" }, () => { if (tm) clearTimeout(tm); tm = setTimeout(get, 900); }).subscribe();
+    return () => { supabase.removeChannel(ch); if (tm) clearTimeout(tm); };
+  }, [acct]);
+  const showOnChart = (symbol: string, tf: string) => {
+    setLayout(1);
+    setWins((ws) => ws.map((x, i) => (i === 0 ? { ...x, instrument: symbol, tf: tf as WinCfg["tf"] } : x)));
+    setDrawings((d) => d.map((arr, i) => (i === 0 ? [] : arr)));
+    document.getElementById("charts")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const [paperBal, setPaperBal] = useState<{ start_balance: number; balance: number } | null>(null);
   const [decisions, setDecisions] = useState<PaperDecision[]>([]);
   const [px, setPx] = useState<Record<string, number>>({});
@@ -194,7 +210,7 @@ export default function Page() {
               {wins.slice(0, layout).map((w, i) => (
                 <Chart key={i} idx={i} cfg={w} compact={layout === 4}
                   onCfg={(c) => { setWins((ws) => ws.map((x, k) => (k === i ? c : x))); setDrawings((d) => d.map((arr, k) => (k === i ? [] : arr))); }}
-                  overlays={overlays} drawings={drawings[i]} signals={signals} paper={paper} alerts={alerts} onContext={onContext} setOverlays={setOverlays} />
+                  overlays={overlays} drawings={drawings[i]} signals={signals} paper={paper} lab={labTrades} labName={acct === "eur500x" ? "500€ agr." : acct === "eur500" ? "500€" : ""} alerts={alerts} onContext={onContext} setOverlays={setOverlays} />
               ))}
             </div>
             {layout === 1 && <Watchlist active={wins[0].instrument} onPick={(k) => { setWins((ws) => ws.map((x, i) => (i === 0 ? { ...x, instrument: k } : x))); setDrawings((d) => d.map((arr, i) => (i === 0 ? [] : arr))); }} />}
@@ -210,7 +226,7 @@ export default function Page() {
                 <button className={acct === "eur500x" ? "on" : ""} onClick={() => setAcct("eur500x")}>500 € · 15p agresszív</button>
               </div>
               <span className="sub">{acct === "ai" ? "Virtuális 100 000 · az AI és a szabályrendszerek 15 percenként" : acct === "eur500x" ? "Új 500 €, csak a 15 perces stratégiák, 2% kockázat/kötés, max. 10× tőkeáttétel, díjjal" : "Mint egy valós kis számla: minden rendszer és labor-stratégia, 0,5% kockázat/kötés, díjjal"}</span></div>
-            {acct !== "ai" ? <Eur500 key={acct} px={px} account={acct} /> : <>
+            {acct !== "ai" ? <Eur500 key={acct} px={px} account={acct} onShow={showOnChart} /> : <>
             <div className="paper-top">
               <div className="eq"><span>Tőke most</span><b>{paperEq.toLocaleString("hu-HU", { maximumFractionDigits: 0 })} $</b>
                 <small className={paperRet >= 0 ? "up" : "dn"}>{paperRet >= 0 ? "+" : ""}{paperRet.toFixed(2)}% indulás óta · nyitott: {unreal >= 0 ? "+" : ""}{unreal.toFixed(0)} $</small></div>
@@ -245,7 +261,7 @@ export default function Page() {
             </>}
           </section>
 
-          <ScalpLab />
+          <ScalpLab px={px} />
 
           <section id="signals" className="two">
             <div className="panel">

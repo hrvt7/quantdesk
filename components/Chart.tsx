@@ -13,6 +13,9 @@ export type AgentLevel = { kind: "level"; price: number; label: string; color?: 
 export type AgentDrawing = AgentLine | AgentLevel;
 export type Overlays = { patterns: boolean; sma: boolean; ibs: boolean; ind: boolean; sig: boolean; of: boolean; ema: boolean; bb: boolean; vwap: boolean; vol: boolean };
 type CType = "candle" | "ha" | "line";
+export type LabTrade = { id: string; strategy: string; symbol: string; timeframe: string; side: string; entry: number; stop: number; target: number;
+  opened_at: string; closed_at: string | null; exit: number | null; pnl: number | null; r: number | null; status: string };
+const LAB_SHORT: Record<string, string> = { ema_cross: "EMA×", vwap_revert: "VWAP", rsi2: "RSI2", bb_fade: "BB", momentum: "Δ", donchian: "20k", fib_pullback: "Fib", ema_pullback: "EMA20", turtle55: "55k", macd_cross: "MACD", inside_bar: "IB", ai_demo: "AI", orderflow: "OF", szerkezet: "SZK" };
 type UserDrawing = { id: number; kind: "level"; price: number } | { id: number; kind: "line"; t1: number; p1: number; t2: number; p2: number };
 type Tool = "none" | "level" | "trend" | "alert";
 const SPEEDS = [{ k: "1×", ms: 900 }, { k: "2×", ms: 450 }, { k: "5×", ms: 160 }];
@@ -36,9 +39,9 @@ const INDS: { k: keyof Overlays; label: string; note: string }[] = [
   { k: "sig", label: "Jelzésvonalak", note: "a jelfigyelő nyitott jelei" },
 ];
 
-export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings, signals, paper = [], alerts = [], onContext, compact }: {
+export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings, signals, paper = [], lab = [], labName = "", alerts = [], onContext, compact }: {
   idx: number; cfg: WinCfg; onCfg: (c: WinCfg) => void; overlays: Overlays; setOverlays?: (f: (o: Overlays) => Overlays) => void; drawings: AgentDrawing[];
-  signals: Signal[]; paper?: PaperTrade[]; alerts?: Alert[]; onContext: (idx: number, ctx: unknown) => void; compact?: boolean;
+  signals: Signal[]; paper?: PaperTrade[]; lab?: LabTrade[]; labName?: string; alerts?: Alert[]; onContext: (idx: number, ctx: unknown) => void; compact?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -319,6 +322,19 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
     const snap = (iso: string) => { const t = Math.floor(new Date(iso).getTime() / 1000); return (Math.floor(t / tfSec) * tfSec) as UTCTimestamp; };
     const first = view[0]?.time ?? 0;
     const vis = (iso: string) => { const t = new Date(iso).getTime() / 1000; return t >= first && t <= (rp === null ? Infinity : lastT); };
+    // trades of the selected 500 € account: this market and this timeframe
+    const mineLab = lab.filter((t) => t.symbol === cfg.instrument && t.timeframe === cfg.tf);
+    mineLab.forEach((t) => {
+      const buy = t.side === "buy", tag = LAB_SHORT[t.strategy] ?? t.strategy;
+      if (vis(t.opened_at)) markers.push({ time: snap(t.opened_at), position: buy ? "belowBar" : "aboveBar", color: "#5ab0ff", shape: buy ? "arrowUp" : "arrowDown", text: `${tag} ${buy ? "vesz" : "elad"}` });
+      if (t.closed_at && vis(t.closed_at)) markers.push({ time: snap(t.closed_at), position: buy ? "aboveBar" : "belowBar", color: Number(t.pnl) >= 0 ? "#3ddc97" : "#ff5e57", shape: "circle", text: `${Number(t.r) >= 0 ? "+" : ""}${Number(t.r).toFixed(1)}R` });
+    });
+    if (rp === null) mineLab.filter((t) => t.status === "nyitott").slice(0, 4).forEach((t) => {
+      const tag = `${labName} ${LAB_SHORT[t.strategy] ?? t.strategy}`;
+      plines.current.push(cs.createPriceLine({ price: Number(t.entry), color: "rgba(90,176,255,.85)", lineWidth: 1, lineStyle: LineStyle.Solid, axisLabelVisible: true, title: `${tag} ${t.side === "buy" ? "long" : "short"}` }));
+      plines.current.push(cs.createPriceLine({ price: Number(t.stop), color: "rgba(255,94,87,.6)", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: false, title: `${tag} stop` }));
+      plines.current.push(cs.createPriceLine({ price: Number(t.target), color: "rgba(61,220,151,.6)", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: false, title: `${tag} cél` }));
+    });
     const who = (id: string) => (id.startsWith("OF-") ? "OF" : id.startsWith("SB-") ? "SZK" : "AI");
     paper.filter((p) => p.symbol === cfg.instrument).forEach((p) => {
       const buy = p.side === "buy";
@@ -335,7 +351,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
     });
     markers.sort((a, b) => (a.time as number) - (b.time as number));
     cs.setMarkers(markers);
-  }, [analysis, overlays, drawings, user, alerts, signals, paper, cfg.instrument, cfg.tf, compact, rp, ctype]);
+  }, [analysis, overlays, drawings, user, alerts, signals, paper, lab, labName, cfg.instrument, cfg.tf, compact, rp, ctype]);
 
   // indicator panes data (whitespace points keep bar indexes aligned with the main chart)
   useEffect(() => {
