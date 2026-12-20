@@ -13,7 +13,9 @@ export const maxDuration = 30;
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
 const RISK = 0.0025;   // 0.25 % of the lab account per scalp
 const SYMS = [{ key: "BTC", bin: "BTCUSDT", d: 1 }, { key: "ETH", bin: "ETHUSDT", d: 2 }];
-const SEC: Record<string, number> = { "1m": 60, "5m": 300 };
+const SEC: Record<string, number> = { "1m": 60, "5m": 300, "15m": 900 };
+const OPEN_TF = new Set(["5m", "15m"]);   // 1m dropped: fees ate the moves (Dec 20); its open trades are still managed
+const MAX_LEV = 3;                         // notional at most 3× the lab balance
 
 type Open = { id: string; strategy: ScalpKey; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; target: number; max_bars: number; entry_bar: number };
 
@@ -30,8 +32,9 @@ export async function GET(req: Request) {
   const opens: Record<string, unknown>[] = [], closes: Record<string, unknown>[] = [];
   const nowS = Math.floor(Date.now() / 1000);
 
-  for (const s of SYMS) for (const tf of ["1m", "5m"] as const) {
+  for (const s of SYMS) for (const tf of ["1m", "5m", "15m"] as const) {
     const sec = SEC[tf];
+    if (!OPEN_TF.has(tf) && !((open ?? []) as Open[]).some((o) => o.symbol === s.key && o.timeframe === tf)) continue;
     const raw: Bar[] = await loadBars(s.bin, tf as unknown as TF, 300).catch(() => []);
     const bars = raw.filter((b) => b.time + sec <= nowS);           // closed bars only
     if (bars.length < 220) continue;
@@ -58,12 +61,12 @@ export async function GET(req: Request) {
     }
     // open: signal on the last closed bar, one position per strategy/market/timeframe
     const i = bars.length - 1;
-    if (nowS - (bars[i].time + sec) > 90) continue;                  // stale run, don't trade old bars
+    if (!OPEN_TF.has(tf) || nowS - (bars[i].time + sec) > 90) continue;   // no new 1m trades; don't trade old bars
     for (const st of SCALPS) {
       if (mine.some((o) => o.strategy === st.key && !closes.some((c) => c.id === o.id))) continue;
       const sig = signal(st.key, p, i); if (!sig) continue;
       const entry = bars[i].close, risk = Math.abs(entry - sig.stop); if (!(risk > 0)) continue;
-      const qty = (bal * RISK) / risk;
+      const qty = Math.min((bal * RISK) / risk, (bal * MAX_LEV) / entry);
       opens.push({ id: `${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sig.side > 0 ? "buy" : "sell",
         qty: +qty.toFixed(6), entry, stop: +sig.stop.toFixed(s.d), target: +sig.target.toFixed(s.d), max_bars: sig.maxBars, entry_bar: bars[i].time });
     }
