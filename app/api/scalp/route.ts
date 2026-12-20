@@ -27,7 +27,7 @@ function goldClosed(now = new Date()) {
   return d === 6 || (d === 0 && h < 22) || (d === 5 && h >= 22);
 }
 
-type Open = { id: string; account: string; targets?: number[] | null; init_stop?: number | null; tp_hit?: number; strategy: ScalpKey; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; target: number; max_bars: number; entry_bar: number };
+type Open = { id: string; account: string; remaining?: number | null; realized?: number | null; targets?: number[] | null; init_stop?: number | null; tp_hit?: number; strategy: ScalpKey; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; target: number; max_bars: number; entry_bar: number };
 
 export async function GET(req: Request) {
   const token = process.env.SCAN_TOKEN || "";
@@ -50,6 +50,37 @@ export async function GET(req: Request) {
   const opens: Record<string, unknown>[] = [], closes: Record<string, unknown>[] = [], progress: Record<string, unknown>[] = [];
   const nowS = Math.floor(Date.now() / 1000);
 
+  // live management, every minute on 1-minute bars, like a broker would: stop, targets and time limit
+  // are checked against the last closed 1m bar, so exits are booked within a minute of happening
+  {
+    const syms = [...new Set(((open ?? []) as Open[]).map((o) => o.symbol))];
+    const last = new Map<string, Bar>();
+    for (const k of syms) {
+      const bin = SYMS.find((x) => x.key === k)?.bin; if (!bin) continue;
+      const b1 = (await loadBars(bin, "1m" as unknown as TF, 5).catch(() => [] as Bar[])).filter((b) => b.time + 60 <= nowS);
+      if (b1.length) last.set(k, b1[b1.length - 1]);
+    }
+    for (const o of (open ?? []) as Open[]) {
+      const b = last.get(o.symbol), sec = SEC[o.timeframe], d = SYMS.find((x) => x.key === o.symbol)?.d ?? 2;
+      if (!b || !sec || b.time < Number(o.entry_bar) + sec) continue;            // the trade opened at the signal bar's close
+      const side = o.side === "buy" ? 1 : -1, qty = Number(o.qty), entry = Number(o.entry), init = Number(o.init_stop ?? o.stop);
+      const risk = Math.abs(entry - init) || 1, T = (o.targets ?? []).map(Number), parts = T.length;
+      let stop = Number(o.stop), hit = Number(o.tp_hit ?? 0), rem = Number(o.remaining ?? 1), real = Number(o.realized ?? 0), exit: number | null = null, why = "";
+      if (side > 0 ? b.low <= stop : b.high >= stop) { exit = stop; why = hit ? `stop belépőn (${hit}/${parts} cél után)` : "stop"; }
+      else if (parts) {
+        while (hit < parts && (side > 0 ? b.high >= T[hit] : b.low <= T[hit])) { real += side * (T[hit] - entry) * (qty / parts); rem -= 1 / parts; hit++; if (hit === 1) stop = entry; }
+        if (hit >= parts) { exit = T[parts - 1]; why = `mind a ${parts} cél`; rem = 0; }
+      } else if (side > 0 ? b.high >= Number(o.target) : b.low <= Number(o.target)) { exit = Number(o.target); why = "cél"; }
+      if (exit === null && b.time + 60 >= Number(o.entry_bar) + (Number(o.max_bars) + 1) * sec) { exit = b.close; why = parts ? `időkorlát (${hit}/${parts} cél)` : "időkorlát"; }
+      if (exit === null) {
+        if (hit !== Number(o.tp_hit ?? 0)) progress.push({ id: o.id, stop: +stop.toFixed(d), tp_hit: hit, remaining: +rem.toFixed(4), realized: +real.toFixed(2) });
+        continue;
+      }
+      const gross = real + side * (exit - entry) * qty * Math.max(rem, 0), fee = tradeCost(o.symbol, entry, qty, Number(o.entry_bar), b.time + 60).total, pnl = gross - fee;
+      closes.push({ id: o.id, exit: +exit.toFixed(d), gross: +gross.toFixed(2), fee: +fee.toFixed(2), pnl: +pnl.toFixed(2), r: +(pnl / (risk * qty)).toFixed(3), exit_reason: why, ...(parts ? { tp_hit: hit } : {}) });
+    }
+  }
+
   for (const tf of TFS) for (const s of SYMS) {
     const sec = SEC[tf];
     if (nowS - Math.floor(nowS / sec) * sec >= 90) continue;          // work on a timeframe only right after its bar closed
@@ -61,47 +92,14 @@ export async function GET(req: Request) {
     const p = prepare(bars);
     const idx = new Map(bars.map((b, i) => [b.time, i]));
     const mine = ((open ?? []) as Open[]).filter((o) => o.symbol === s.key && o.timeframe === tf);
-    // manage
+    // rule-based early exit (e.g. RSI(2) back over 50): only meaningful on the strategy's own closed bar
     for (const o of mine) {
-      const side = o.side === "buy" ? 1 : -1;
-      const start = (idx.get(Number(o.entry_bar)) ?? -1) + 1;
-      if (start <= 0) continue;
-      if (o.targets && o.targets.length) {
-        // scaled exits, replayed from entry every run (deterministic): equal parts at each target, stop to entry after the first
-        const T = o.targets.map(Number), parts = T.length, qty = Number(o.qty), entry = Number(o.entry), init = Number(o.init_stop ?? o.stop);
-        const risk = Math.abs(entry - init);
-        let stop = init, hit = 0, rem = 1, real = 0, exit: number | null = null, why = "", exitT = nowS;
-        for (let j = start; j < bars.length && exit === null; j++) {
-          const x = bars[j]; exitT = x.time + sec;
-          if (side > 0 ? x.low <= stop : x.high >= stop) { exit = stop; why = hit ? `stop belépőn (${hit}/${parts} cél után)` : "stop"; break; }
-          while (hit < parts && (side > 0 ? x.high >= T[hit] : x.low <= T[hit])) {
-            const q = qty / parts; real += side * (T[hit] - entry) * q; rem -= 1 / parts; hit++;
-            if (hit === 1) stop = entry;
-          }
-          if (hit >= parts) { exit = T[parts - 1]; why = "mind a 3 cél"; rem = 0; break; }
-          if (j - start + 1 >= o.max_bars) { exit = x.close; why = `időkorlát (${hit}/${parts} cél)`; break; }
-        }
-        if (exit === null) {
-          if (hit !== Number(o.tp_hit ?? 0)) progress.push({ id: o.id, stop: +stop.toFixed(s.d), tp_hit: hit, remaining: +rem.toFixed(4), realized: +(real - tradeCost(s.key, entry, qty * (1 - rem), Number(o.entry_bar), nowS).total).toFixed(2) });
-          continue;
-        }
-        const qr = qty * Math.max(rem, 0);
-        const gross = real + side * (exit - entry) * qr, fee = tradeCost(s.key, entry, qty, Number(o.entry_bar), exitT).total, pnl = gross - fee;
-        closes.push({ id: o.id, exit: +exit.toFixed(s.d), gross: +gross.toFixed(2), fee: +fee.toFixed(2), pnl: +pnl.toFixed(2), r: +(pnl / (risk * qty)).toFixed(3), exit_reason: why, tp_hit: hit });
-        continue;
-      }
-      let exit: number | null = null, why = "", exitT = nowS;
-      for (let j = start; j < bars.length; j++) {
-        const x = bars[j]; exitT = x.time + sec;
-        if (side > 0 ? x.low <= o.stop : x.high >= o.stop) { exit = Number(o.stop); why = "stop"; break; }
-        if (side > 0 ? x.high >= o.target : x.low <= o.target) { exit = Number(o.target); why = "cél"; break; }
-        if (earlyExit(o.strategy, p, j, side as 1 | -1)) { exit = x.close; why = "szabály-kilépés"; break; }
-        if (j - start + 1 >= o.max_bars) { exit = x.close; why = "időkorlát"; break; }
-      }
-      if (exit === null) continue;
-      const qty = Number(o.qty), entry = Number(o.entry), risk = Math.abs(entry - Number(o.stop));
-      const gross = side * (exit - entry) * qty, fee = tradeCost(s.key, entry, qty, Number(o.entry_bar), exitT).total, pnl = gross - fee;
-      closes.push({ id: o.id, exit: +exit.toFixed(s.d), gross: +gross.toFixed(2), fee: +fee.toFixed(2), pnl: +pnl.toFixed(2), r: +(pnl / (risk * qty)).toFixed(3), exit_reason: why });
+      if (closes.some((c) => c.id === o.id) || (o.targets && o.targets.length)) continue;
+      const side = o.side === "buy" ? 1 : -1, j = bars.length - 1;
+      if (bars[j].time <= Number(o.entry_bar) || !earlyExit(o.strategy, p, j, side as 1 | -1)) continue;
+      const qty = Number(o.qty), entry = Number(o.entry), risk = Math.abs(entry - Number(o.stop)), exit = bars[j].close;
+      const gross = side * (exit - entry) * qty * Number(o.remaining ?? 1) + Number(o.realized ?? 0), fee = tradeCost(s.key, entry, qty, Number(o.entry_bar), nowS).total, pnl = gross - fee;
+      closes.push({ id: o.id, exit: +exit.toFixed(s.d), gross: +gross.toFixed(2), fee: +fee.toFixed(2), pnl: +pnl.toFixed(2), r: +(pnl / (risk * qty)).toFixed(3), exit_reason: "szabály-kilépés" });
     }
     // open: signal on the last closed bar, one position per strategy/market/timeframe
     const i = bars.length - 1;
