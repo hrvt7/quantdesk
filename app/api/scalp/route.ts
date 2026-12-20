@@ -70,7 +70,8 @@ export async function GET(req: Request) {
     for (const st of SCALPS) {
       if (mine.some((o) => o.account === "lab" && o.strategy === st.key && !closes.some((c) => c.id === o.id))) continue;
       const sig = signal(st.key, p, i); if (!sig) continue;
-      const entry = bars[i].close, risk = Math.abs(entry - sig.stop); if (!(risk > 0)) continue;
+      const entry = bars[i].close, risk = Math.abs(entry - sig.stop);
+      if (!(risk > 0.0003 * entry)) continue;   // stop inside the spread/noise (e.g. quiet weekend PAXG): not a tradable setup
       const qty = Math.min((bal * RISK) / risk, (bal * MAX_LEV) / entry);
       opens.push({ id: `${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sig.side > 0 ? "buy" : "sell",
         qty: +qty.toFixed(6), entry, stop: +sig.stop.toFixed(s.d), target: +sig.target.toFixed(s.d), max_bars: sig.maxBars, entry_bar: bars[i].time, account: "lab" });
