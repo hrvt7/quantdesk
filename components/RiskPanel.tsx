@@ -56,7 +56,7 @@ export default function RiskPanel({ account }: { account: string }) {
           <li key={s.k}><div><b>{NAMES[st] ?? st} · {tf}</b><small>{s.n} kötés · {pct(s.win, 0)} nyerő · {s.exp >= 0 ? "+" : ""}{s.exp.toFixed(2)}R/kötés</small></div>
             <div className="tr"><b className={s.proven ? "up" : "mut"}>{!s.enough ? `kevés adat (${s.n}/${MIN_TRADES})` : s.proven ? `fél Kelly ${pct(s.half)}` : "nincs bizonyított él"}</b></div></li>); })}</ul>
       </>}
-      <p className="legend-note">A teljes Kelly a leggyorsabb hosszú távú növekedés elméleti határa, fölötte a számla lassabban nő. A becslés bizonytalan, ezért a fél Kellyt javasoljuk. Nem befektetési tanács.</p>
+      <p className="legend-note">Fél Kellyt javaslunk, mert a becslés bizonytalan. Nem befektetési tanács.</p>
     </div>
   );
 }

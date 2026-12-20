@@ -193,7 +193,7 @@ export default function Page() {
     <div className="app">
       <aside className="side-nav" aria-label="Navigáció">
         <div className="brand"><i />HRVT <span>Trading</span></div>
-        <small className="side-sub">Demó-kereskedés · mért szabályok</small>
+        <small className="side-sub">Demó · éles pénz nélkül</small>
         <nav>
           <p>Áttekintés</p>
           {NAV.slice(0, 3).map(([h, l, ic]) => <a key={h} href={h} className={sec === h ? "on" : ""}><Ico d={ic} />{l}</a>)}
@@ -216,11 +216,7 @@ export default function Page() {
 
       <main className={`main${agentOpen ? " with-agent" : ""}`}>
         <div className="col">
-          <section className="hero">
-            <div>
-              <div className="eyebrow">Demó és papír · éles pénz nélkül</div>
-              <h1>Élő piac, <em>tesztelt</em> szabályok.</h1>
-            </div>
+          <section className="hero slim">
             <dl className="stats">
               <div><dt>Fut most</dt><dd>{running || "—"}</dd></div>
               <div className="g"><dt>Átment</dt><dd>{passed || "—"}</dd></div>
@@ -257,7 +253,7 @@ export default function Page() {
                 <button className={acct === "eur500" ? "on" : ""} onClick={() => setAcct("eur500")}>500 € számla</button>
                 <button className={acct === "eur500x" ? "on" : ""} onClick={() => setAcct("eur500x")}>500 € · agresszív</button>
               </div>
-              <span className="sub">{acct === "ai" ? "Virtuális 100 000 · az AI és a szabályrendszerek 15 percenként · 2% kockázat/kötés (dec. 20. 18:00-tól, előtte 0,5%)" : acct === "eur500x" ? "Új 500 €: labor-stratégiák 15 perctől napiig + AI/orderflow/szerkezet, 2% kockázat/kötés, 3 célár lépcsőzetesen, max. 10×, díjjal" : "Mint egy valós kis számla: minden rendszer és labor-stratégia, 0,5% kockázat/kötés, díjjal"}</span></div>
+              <span className="sub">{acct === "ai" ? "AI + szabályrendszerek · 2% kockázat · 15 percenként" : acct === "eur500x" ? "2% kockázat · 3 célár lépcsőzetesen · 15p–napi" : "Minden rendszer · 0,5% kockázat · egy célár"}</span></div>
             {acct !== "ai" ? <><Eur500 key={acct} px={px} account={acct} onShow={showOnChart} /><RiskPanel key={`r-${acct}`} account={acct} /></> : <>
             <div className="paper-top">
               <div className="eq"><span>Tőke most</span><b>{paperEq.toLocaleString("hu-HU", { maximumFractionDigits: 0 })} $</b>
@@ -298,7 +294,7 @@ export default function Page() {
 
           <section id="signals" className="two">
             <div className="panel">
-              <div className="ph"><h2>Jelzésfolyam</h2><span className="sub">Gépi jel → AI döntés → mérés</span></div>
+              <div className="ph"><h2>Jelzésfolyam</h2><span className="sub">4 órás minták · AI döntés · utólag mérve</span></div>
               <div className="scorecard">
                 <div><span>Lezárt jel</span><b>{closedSig.length}</b></div>
                 <div><span>AI szerint köthető</span><b className={(avgR(aiYes) ?? 0) >= 0 ? "up" : "dn"}>{avgR(aiYes) == null ? "—" : `${avgR(aiYes)!.toFixed(2)} R`}</b></div>
@@ -321,7 +317,7 @@ export default function Page() {
               </ul>
             </div>
             <div className="panel">
-              <div className="ph"><h2>Számlák és pozíciók</h2><span className="sub">MT5 demó és Alpaca papír · percenként frissül</span></div>
+              <div className="ph"><h2>Számlák és pozíciók</h2><span className="sub">MT5 demó és Alpaca papír</span></div>
               {!!accounts.length && (
                 <div className="accts">{accounts.map((a) => (
                   <div key={a.id} className="acct">
@@ -350,7 +346,7 @@ export default function Page() {
           </section>
 
           <section id="systems" className="panel">
-            <div className="ph"><h2>Rendszerek</h2><span className="sub">Ami a háttérben dolgozik</span></div>
+            <div className="ph"><h2>Rendszerek</h2></div>
             <div className="lanes">
               {systems.map((s) => (
                 <div className="lane" key={s.id}>

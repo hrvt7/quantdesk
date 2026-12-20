@@ -67,7 +67,7 @@ export default function Eur500({ px, account = "eur500", onShow }: { px: Record<
       <div className="paper-grid">
         <div>
           <h3>Rendszerek ezen a számlán</h3>
-          {!by.length && <p className="empty">Az első kötések pár percen belül jönnek: minden labor-stratégia és a demó-rendszerek (AI, orderflow, szerkezet-kitörés) ide is nyitnak, kötésenként 0,5% kockázattal.</p>}
+          {!by.length && <p className="empty">Az első kötések hamarosan jönnek.</p>}
           <ul className="tests">{by.map((s) => (
             <li key={s.k}><div><b>{NAMES[s.k] ?? s.k}</b><small>{s.n} lezárt{s.n ? ` · ${(s.win * 100).toFixed(0)}% nyerő` : ""}{s.open ? ` · ${s.open} nyitott` : ""}</small></div>
               <div className="tr"><b className={s.net >= 0 ? "up" : "dn"}>{s.n ? eur(s.net, true) : "—"}</b></div></li>))}</ul>
@@ -80,7 +80,7 @@ export default function Eur500({ px, account = "eur500", onShow }: { px: Record<
               <div className="tr">{r.status === "nyitott" ? (() => { const l = live(r, px[r.symbol]); return <span className="livepos">{l ? <b className={l.pnl >= 0 ? "up" : "dn"}>{eur(l.pnl / fx, true)} · {l.r >= 0 ? "+" : ""}{l.r.toFixed(2)}R</b> : <b className="mut">fut</b>}<small>most {l ? l.px.toLocaleString("hu-HU") : "—"} · belépő {r.entry}{r.targets?.length ? ` · célok ${r.targets.map((x, k) => `${x}${k < (r.tp_hit ?? 0) ? "✓" : ""}`).join(" / ")}` : ""} · max. {until(r)}</small></span>; })() : <b className={Number(r.pnl) >= 0 ? "up" : "dn"}>{eur(Number(r.pnl) / fx, true)}</b>}</div></li>))}</ul>
         </div>
       </div>
-      <p className="legend-note">A piacok dollárban árazódnak; a számla 500 €-ról indult ({(500 * 1.0665).toFixed(2)} $ dec. 20-i árfolyamon), a kijelzés az aktuális EUR/USD-n. A demó-rendszerek kötései itt egy célig futnak (az első célig), nem lépcsőzetesen.</p>
+      <p className="legend-note">Dollárban kereskedik, euróban mutatva, élő EUR/USD-n.</p>
     </>
   );
 }

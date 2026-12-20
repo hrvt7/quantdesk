@@ -53,7 +53,7 @@ export default function ScalpLab({ px = {} }: { px?: Record<string, number> }) {
 
   return (
     <section id="scalp" className="panel paper scalp">
-      <div className="ph"><h2>Stratégia-labor</h2><span className="sub">Külön virtuális 100 000 · 11 stratégia BTC, ETH és arany 1 perctől napi gyertyáig · IC Markets költségek (spread, jutalék, éjszakai díj) levonva · kripto max. 2×, arany max. 3×</span></div>
+      <div className="ph"><h2>Stratégia-labor</h2><span className="sub">100 000 $ · 11 stratégia · BTC, ETH, arany · 15p–napi</span></div>
       <div className="paper-top">
         <div className="eq"><span>Labor-számla</span><b>{bal.toLocaleString("hu-HU", { maximumFractionDigits: 0 })} $</b><small className={ret >= 0 ? "up" : "dn"}>{ret >= 0 ? "+" : ""}{ret.toFixed(2)}% · {openT.length} nyitott</small></div>
         <div><span>Lezárt kötés</span><b>{tot.n}</b><small>{closed.filter((r) => Number(r.pnl) > 0).length} nyerő díj után</small></div>

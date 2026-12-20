@@ -90,7 +90,7 @@ export default function Performance({ initial = "eur500", px = {} }: { initial?:
   return (
     <section id="perf" className="perf panel">
       <div className="perf-h">
-        <div><div className="eyebrow">Teljesítmény · élő és lezárt, díjak után</div><h2>Hogyan teljesít a rendszer</h2></div>
+        <div><div className="eyebrow">Díjak után</div><h2>Hogyan teljesít a rendszer</h2></div>
         <div className="seg" role="group" aria-label="Számla">{ACCTS.map((a) => <button key={a.id} className={acct === a.id ? "on" : ""} onClick={() => setAcct(a.id)}>{a.label}</button>)}</div>
       </div>
 
@@ -139,7 +139,7 @@ export default function Performance({ initial = "eur500", px = {} }: { initial?:
           <Bars items={s.byStrat.slice(0, 8)} fmt={money} />
         </div>
       </div>
-      <p className="legend-note">A felső sor élő, a nyitott kötésekkel együtt; a mutatók, a görbe és a naptár a lezárt kötésekből, minden díj levonva (IC Markets spread, jutalék, éjszakai díj). Napok bécsi idő szerint. Nem befektetési tanács.</p>
+      <p className="legend-note">A felső sor élő; a többi a lezárt kötésekből. Nem befektetési tanács.</p>
     </section>
   );
 }
