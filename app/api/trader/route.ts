@@ -260,7 +260,7 @@ export async function GET(req: Request) {
       if (!prev) msg = `🟡 <b>${who}: ${sym} ${long ? "LONG" : "SHORT"}</b> (${w.timeframe})\nBelépő ${f(w.entry)} · stop ${f(w.stop)}\nCélok: ${(w.targets as number[]).map(f).join(" → ")}\n${String(w.reason ?? "").replace(/[<>&]/g, "").slice(0, 300)}`;
       else if (w.status === "lezárt") { const r = Number(w.r); msg = `${r >= 0 ? "🟢" : "🔴"} <b>${who}: ${sym} lezárva ${r >= 0 ? "+" : ""}${r.toFixed(2)}R</b> (${f(w.pnl)} $)\n${String(w.exit_reason ?? "")} · kilépő ${f(w.exit)}`; }
       else if (Number(w.tp_hit) > Number(prev.tp_hit || 0)) msg = `🎯 <b>${who}: ${sym} ${w.tp_hit}. cél elérve</b>\nStop a belépőre (${f(w.entry)}) húzva, a maradék fut tovább.`;
-      if (msg) await telegram(`${msg}\n— Quantdesk demó (virtuális pénz)`).catch(() => false);
+      if (msg) await telegram(`${msg}\n— HRVT Trading demó (virtuális pénz)`).catch(() => false);
     }
   }
   return Response.json({ trades: writes.length, decisions: decisions.length, balance: Math.round(balance), error: error?.message ?? null, ms: Date.now() - t0 });

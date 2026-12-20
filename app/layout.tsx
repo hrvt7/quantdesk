@@ -1,7 +1,7 @@
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
 
-export const metadata: Metadata = { title: "Quantdesk · vezérlőpult", description: "Élő grafikonok, tesztelt szabályok, AI elemző." };
+export const metadata: Metadata = { title: "HRVT Trading · vezérlőpult", description: "Élő grafikonok, tesztelt szabályok, AI elemző." };
 export const viewport: Viewport = { themeColor: "#07090c", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

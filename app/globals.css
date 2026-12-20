@@ -18,7 +18,7 @@ a{color:inherit}
 .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:20px;padding:12px clamp(14px,3vw,32px);background:rgba(7,9,12,.82);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:-.01em}
 .brand i{width:10px;height:10px;background:var(--gold);transform:rotate(45deg)}
-.brand span{color:var(--gold);margin-left:-10px}
+.brand span{color:var(--gold);margin-left:-4px}
 .toplinks{display:flex;gap:18px;font-family:var(--mono);font-size:12px;color:var(--mut)}
 .toplinks a{text-decoration:none}.toplinks a:hover{color:var(--fg)}
 .status{margin-left:auto;display:flex;gap:10px;align-items:center}

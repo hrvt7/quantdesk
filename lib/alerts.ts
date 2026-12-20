@@ -87,7 +87,7 @@ export async function checkAlerts() {
       const hit = a.direction === "fölé" ? rg.high >= p : rg.low <= p;
       if (!hit) { checked.push(a.id); continue; }
       const label = CHART_INSTRUMENTS.find((i) => i.key === sym)?.label ?? sym;
-      const sent = await telegram(`🔔 <b>${label}</b> elérte a ${fmt(p)} szintet (${a.direction === "fölé" ? "felfelé" : "lefelé"}).\nMost: ${fmt(rg.last)}${a.note ? `\n${a.note.replace(/[<>&]/g, "")}` : ""}\n— Quantdesk riasztás`);
+      const sent = await telegram(`🔔 <b>${label}</b> elérte a ${fmt(p)} szintet (${a.direction === "fölé" ? "felfelé" : "lefelé"}).\nMost: ${fmt(rg.last)}${a.note ? `\n${a.note.replace(/[<>&]/g, "")}` : ""}\n— HRVT Trading riasztás`);
       if (!sent) { checked.push(a.id); continue; }
       await sb.rpc("alert_write", { token: token(), op: "fire", payload: { id: a.id, price: rg.last } });
       fired++;

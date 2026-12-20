@@ -192,7 +192,7 @@ export default function Page() {
   return (
     <div className="app">
       <aside className="side-nav" aria-label="Navigáció">
-        <div className="brand"><i />Quant<span>desk</span></div>
+        <div className="brand"><i />HRVT <span>Trading</span></div>
         <small className="side-sub">Demó-kereskedés · mért szabályok</small>
         <nav>
           <p>Áttekintés</p>
@@ -207,7 +207,7 @@ export default function Page() {
         </div>
       </aside>
       <header className="topbar">
-        <div className="brand"><i />Quant<span>desk</span></div>
+        <div className="brand"><i />HRVT <span>Trading</span></div>
         <div className="tape" aria-label="Élő árak"><div className="tape-in">{[0, 1].map((k) => <span key={k} aria-hidden={k === 1}>{TAPE.filter((t) => px[t]).map((t) => <em key={t}>{t === "GOLD" ? "ARANY" : t}<b>{px[t].toLocaleString("hu-HU", { maximumFractionDigits: px[t] > 1000 ? 0 : 2 })}</b></em>)}</span>)}</div></div>
         <div className="status">
           <button className="cta" onClick={() => setAgentOpen((v) => !v)}>AI elemző</button>
