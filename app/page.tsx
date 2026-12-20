@@ -44,7 +44,7 @@ export default function Page() {
   const [trades, setTrades] = useState<Trade[]>([]);
   const [paper, setPaper] = useState<PaperTrade[]>([]);
   const [alerts, setAlerts] = useState<Alert[]>([]);
-  const [acct, setAcct] = useState<"ai" | "eur500">("ai");
+  const [acct, setAcct] = useState<"ai" | "eur500" | "eur500x">("ai");
   const [paperBal, setPaperBal] = useState<{ start_balance: number; balance: number } | null>(null);
   const [decisions, setDecisions] = useState<PaperDecision[]>([]);
   const [px, setPx] = useState<Record<string, number>>({});
@@ -205,9 +205,10 @@ export default function Page() {
               <div className="seg acct" role="group" aria-label="Számla">
                 <button className={acct === "ai" ? "on" : ""} onClick={() => setAcct("ai")}>100 000 $ demó</button>
                 <button className={acct === "eur500" ? "on" : ""} onClick={() => setAcct("eur500")}>500 € számla</button>
+                <button className={acct === "eur500x" ? "on" : ""} onClick={() => setAcct("eur500x")}>500 € · 15p agresszív</button>
               </div>
-              <span className="sub">{acct === "ai" ? "Virtuális 100 000 · az AI és a szabályrendszerek 15 percenként" : "Mint egy valós kis számla: minden rendszer és labor-stratégia, 0,5% kockázat/kötés, díjjal"}</span></div>
-            {acct === "eur500" ? <Eur500 px={px} /> : <>
+              <span className="sub">{acct === "ai" ? "Virtuális 100 000 · az AI és a szabályrendszerek 15 percenként" : acct === "eur500x" ? "Új 500 €, csak a 15 perces stratégiák, 2% kockázat/kötés, max. 10× tőkeáttétel, díjjal" : "Mint egy valós kis számla: minden rendszer és labor-stratégia, 0,5% kockázat/kötés, díjjal"}</span></div>
+            {acct !== "ai" ? <Eur500 key={acct} px={px} account={acct} /> : <>
             <div className="paper-top">
               <div className="eq"><span>Tőke most</span><b>{paperEq.toLocaleString("hu-HU", { maximumFractionDigits: 0 })} $</b>
                 <small className={paperRet >= 0 ? "up" : "dn"}>{paperRet >= 0 ? "+" : ""}{paperRet.toFixed(2)}% indulás óta · nyitott: {unreal >= 0 ? "+" : ""}{unreal.toFixed(0)} $</small></div>

@@ -13,14 +13,14 @@ const eur = (x: number, sign = false) => `${sign ? (x >= 0 ? "+" : "−") : ""}$
 const SECS: Record<string, number> = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400 };
 const until = (r: { entry_bar?: number; max_bars?: number; timeframe: string }) => r.entry_bar && r.max_bars ? new Date((Number(r.entry_bar) + (Number(r.max_bars) + 1) * (SECS[r.timeframe] ?? 60)) * 1000).toLocaleString("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 
-export default function Eur500({ px }: { px: Record<string, number> }) {
+export default function Eur500({ px, account = "eur500" }: { px: Record<string, number>; account?: string }) {
   const [rows, setRows] = useState<ST[]>([]);
   const [acc, setAcc] = useState<{ balance: number; start_balance: number } | null>(null);
   const [fx, setFx] = useState(1.0665);
   const load = useCallback(async () => {
     const [t, a] = await Promise.all([
-      supabase.from("scalp_trades").select("*").eq("account", "eur500").order("opened_at", { ascending: false }).limit(3000),
-      supabase.from("paper_account").select("balance,start_balance").eq("id", "eur500").maybeSingle(),
+      supabase.from("scalp_trades").select("*").eq("account", account).order("opened_at", { ascending: false }).limit(3000),
+      supabase.from("paper_account").select("balance,start_balance").eq("id", account).maybeSingle(),
     ]);
     if (t.data) setRows(t.data as ST[]);
     if (a.data) setAcc(a.data as { balance: number; start_balance: number });
@@ -29,9 +29,9 @@ export default function Eur500({ px }: { px: Record<string, number> }) {
     load();
     fetch("https://data-api.binance.vision/api/v3/ticker/price?symbol=EURUSDT").then((r) => r.json()).then((j) => j.price && setFx(+j.price)).catch(() => {});
     let tm: ReturnType<typeof setTimeout> | null = null;
-    const ch = supabase.channel("eur500").on("postgres_changes", { event: "*", schema: "public", table: "scalp_trades" }, () => { if (tm) clearTimeout(tm); tm = setTimeout(load, 800); }).subscribe();
+    const ch = supabase.channel(`acct-${account}`).on("postgres_changes", { event: "*", schema: "public", table: "scalp_trades" }, () => { if (tm) clearTimeout(tm); tm = setTimeout(load, 800); }).subscribe();
     return () => { supabase.removeChannel(ch); if (tm) clearTimeout(tm); };
-  }, [load]);
+  }, [load, account]);
 
   const closed = rows.filter((r) => r.status === "lezárt"), open = rows.filter((r) => r.status === "nyitott");
   const unreal = open.reduce((s, r) => s + (px[r.symbol] ? (r.side === "buy" ? 1 : -1) * (px[r.symbol] - r.entry) * r.qty : 0), 0);
@@ -51,9 +51,9 @@ export default function Eur500({ px }: { px: Record<string, number> }) {
   return (
     <>
       <div className="paper-top">
-        <div className="eq"><span>500 € számla · tőke</span><b>{eur(eqE)}</b><small className={ret >= 0 ? "up" : "dn"}>{ret >= 0 ? "+" : ""}{ret.toFixed(2)}% · nem realizált {eur(unreal / fx, true)}</small></div>
+        <div className="eq"><span>{account === "eur500x" ? "500 € · 15p agresszív · tőke" : "500 € számla · tőke"}</span><b>{eur(eqE)}</b><small className={ret >= 0 ? "up" : "dn"}>{ret >= 0 ? "+" : ""}{ret.toFixed(2)}% · nem realizált {eur(unreal / fx, true)}</small></div>
         <div><span>Lezárt kötés</span><b>{closed.length}</b><small>{closed.filter((r) => Number(r.pnl) > 0).length} nyerő díj után · {open.length} nyitott</small></div>
-        <div><span>Kifizetett díj</span><b className="dn">{eur(fees)}</b><small>0,04% oldalanként</small></div>
+        <div><span>Kifizetett díj</span><b className="dn">{eur(fees)}</b><small>0,04% oldalanként{account === "eur500x" ? " · 2% kockázat/kötés, max. 10×" : ""}</small></div>
       </div>
       <div className="paper-grid">
         <div>

@@ -26,12 +26,13 @@ export async function GET(req: Request) {
   if (!token || req.headers.get("x-scan-token") !== token) return new Response("unauthorized", { status: 401 });
   const t0 = Date.now();
   const alerts = await checkAlerts().catch((e) => ({ error: String(e) }));
-  const [{ data: acc }, { data: accE }, { data: open }] = await Promise.all([
+  const [{ data: acc }, { data: accE }, { data: accX }, { data: open }] = await Promise.all([
     sb.from("paper_account").select("balance").eq("id", "scalp").single(),
     sb.from("paper_account").select("balance").eq("id", "eur500").single(),
+    sb.from("paper_account").select("balance").eq("id", "eur500x").single(),
     sb.from("scalp_trades").select("*").eq("status", "nyitott"),
   ]);
-  const bal = Number(acc?.balance ?? 100000), balE = Number(accE?.balance ?? 533.25);
+  const bal = Number(acc?.balance ?? 100000), balE = Number(accE?.balance ?? 533.25), balX = Number(accX?.balance ?? 533.25);
   const opens: Record<string, unknown>[] = [], closes: Record<string, unknown>[] = [];
   const nowS = Math.floor(Date.now() / 1000);
 
@@ -79,6 +80,12 @@ export async function GET(req: Request) {
       const qE = Math.min((balE * RISK_E) / risk, (balE * MAX_LEV) / entry);
       opens.push({ id: `E5-${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sig.side > 0 ? "buy" : "sell",
         qty: +qE.toFixed(8), entry, stop: +sig.stop.toFixed(s.d), target: +sig.target.toFixed(s.d), max_bars: sig.maxBars, entry_bar: bars[i].time, account: "eur500" });
+      // aggressive 500 € account: 15-minute strategies only, 2 % risk per trade, up to 10× leverage
+      if (tf === "15m" && balX > 20) {
+        const qX = Math.min((balX * 0.02) / risk, (balX * 10) / entry);
+        opens.push({ id: `E5X-${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sig.side > 0 ? "buy" : "sell",
+          qty: +qX.toFixed(8), entry, stop: +sig.stop.toFixed(s.d), target: +sig.target.toFixed(s.d), max_bars: sig.maxBars, entry_bar: bars[i].time, account: "eur500x" });
+      }
     }
   }
   const { error } = await sb.rpc("scalp_write", { token, payload: { opens, closes } });
