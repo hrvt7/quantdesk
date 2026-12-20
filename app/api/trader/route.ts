@@ -218,6 +218,21 @@ export async function GET(req: Request) {
   }
 
   const { error } = await sb.rpc("paper_write", { token, payload: { trades: writes, decisions, balance: +balance.toFixed(2) } });
+  // mirror new crypto paper trades onto the 500 € account (single target = the first one; fees included there)
+  if (!error) {
+    const before = new Set(((open ?? []) as PTrade[]).map((t) => t.id));
+    const { data: e5 } = await sb.from("paper_account").select("balance").eq("id", "eur500").single();
+    const balE = Number(e5?.balance ?? 533.25);
+    const secs: Record<string, number> = { "15m": 900, "1h": 3600, "4h": 14400 };
+    const mirror = (writes as Record<string, unknown>[]).filter((w) => !before.has(String(w.id)) && ["BTC", "ETH", "GOLD"].includes(String(w.symbol)) && secs[String(w.timeframe)]).map((w) => {
+      const id = String(w.id), entry = Number(w.entry), stop = Number(w.stop), tf = String(w.timeframe), risk = Math.abs(entry - stop);
+      const qty = Math.min((balE * 0.005) / risk, (balE * 3) / entry);
+      return { id: `E5-${id}`, strategy: id.startsWith("OF-") ? "orderflow" : id.startsWith("SB-") ? "szerkezet" : "ai_demo", symbol: w.symbol, timeframe: tf, side: w.side,
+        qty: +qty.toFixed(8), entry, stop, target: (w.targets as number[])[0], max_bars: Math.round((MAX_HOLD[tf] ?? 4 * 3600) / secs[tf]),
+        entry_bar: Math.floor(Date.now() / 1000 / secs[tf]) * secs[tf] - secs[tf], account: "eur500" };
+    });
+    if (mirror.length) await sb.rpc("scalp_write", { token, payload: { opens: mirror } });
+  }
   if (!error && writes.length) {
     // Telegram: opens, target hits and closes of the demo account
     const before = new Map(((open ?? []) as PTrade[]).map((t) => [t.id, t]));

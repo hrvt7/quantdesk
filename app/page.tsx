@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Watchlist from "@/components/Watchlist";
 import ScalpLab from "@/components/ScalpLab";
+import Eur500 from "@/components/Eur500";
 import Agent, { type AgentAction } from "@/components/Agent";
 import type { AgentDrawing, Overlays, WinCfg } from "@/components/Chart";
 import { supabase, type Account, type Trade, type PaperTrade, type PaperDecision, type Alert, type Channel, type Heartbeat, type Position, type Signal, type System, type Test } from "@/lib/supabase";
@@ -43,6 +44,7 @@ export default function Page() {
   const [trades, setTrades] = useState<Trade[]>([]);
   const [paper, setPaper] = useState<PaperTrade[]>([]);
   const [alerts, setAlerts] = useState<Alert[]>([]);
+  const [acct, setAcct] = useState<"ai" | "eur500">("ai");
   const [paperBal, setPaperBal] = useState<{ start_balance: number; balance: number } | null>(null);
   const [decisions, setDecisions] = useState<PaperDecision[]>([]);
   const [px, setPx] = useState<Record<string, number>>({});
@@ -154,7 +156,7 @@ export default function Page() {
       <header className="topbar">
         <div className="brand"><i />Quant<span>desk</span></div>
         <nav className="toplinks" aria-label="Szakaszok">
-          <a href="#charts">Grafikon</a><a href="#scalp">Mikro-labor</a><a href="#signals">Jelzések</a><a href="#systems">Rendszerek</a><a href="#research">Kutatás</a>
+          <a href="#charts">Grafikon</a><a href="#paper">Számlák</a><a href="#scalp">Mikro-labor</a><a href="#signals">Jelzések</a><a href="#systems">Rendszerek</a><a href="#research">Kutatás</a>
         </nav>
         <div className="status">
           <span className={`chip ${scanFresh ? "ok" : "bad"}`}><i className={`dot ${scanFresh ? "ok live" : "bad"}`} />Jelfigyelő: {ago(scan?.last_seen)}</span>
@@ -199,7 +201,13 @@ export default function Page() {
           </section>
 
           <section id="paper" className="panel paper">
-            <div className="ph"><h2>AI demószámla</h2><span className="sub">Virtuális 100 000 · az AI maga kereskedik 15 perces, 1 órás és 4 órás setupokkal · 15 percenként dönt</span></div>
+            <div className="ph"><h2>Demószámla</h2>
+              <div className="seg acct" role="group" aria-label="Számla">
+                <button className={acct === "ai" ? "on" : ""} onClick={() => setAcct("ai")}>100 000 $ demó</button>
+                <button className={acct === "eur500" ? "on" : ""} onClick={() => setAcct("eur500")}>500 € számla</button>
+              </div>
+              <span className="sub">{acct === "ai" ? "Virtuális 100 000 · az AI és a szabályrendszerek 15 percenként" : "Mint egy valós kis számla: minden rendszer és labor-stratégia, 0,5% kockázat/kötés, díjjal"}</span></div>
+            {acct === "eur500" ? <Eur500 px={px} /> : <>
             <div className="paper-top">
               <div className="eq"><span>Tőke most</span><b>{paperEq.toLocaleString("hu-HU", { maximumFractionDigits: 0 })} $</b>
                 <small className={paperRet >= 0 ? "up" : "dn"}>{paperRet >= 0 ? "+" : ""}{paperRet.toFixed(2)}% indulás óta · nyitott: {unreal >= 0 ? "+" : ""}{unreal.toFixed(0)} $</small></div>
@@ -231,6 +239,7 @@ export default function Page() {
                 </>)}
               </div>
             </div>
+            </>}
           </section>
 
           <ScalpLab />

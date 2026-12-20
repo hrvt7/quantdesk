@@ -287,3 +287,5 @@ a{color:inherit}
 .lh{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);background:rgba(255,255,255,.015)}
 .lr .up{color:var(--ok)} .lr .dn{color:var(--bad)} .mut{color:var(--dim)}
 @media (max-width:900px){.lab-table{overflow-x:auto}.lr{min-width:720px}}
+.ph .acct{margin-left:auto}
+.paper .ph{flex-wrap:wrap;gap:10px}

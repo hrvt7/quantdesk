@@ -1,9 +1,9 @@
 // Micro-trading lab: short scalping strategies on 1m / 5m crypto bars, run side by side on a separate demo account.
 // Every strategy uses only closed bars; entry at the signal bar's close; stop and target are fixed prices.
 import type { Bar } from "./market";
-import { bollinger, emaLine, rsi, vwap } from "./indicators";
+import { bollinger, emaLine, macd, rsi, vwap } from "./indicators";
 
-export type ScalpKey = "ema_cross" | "vwap_revert" | "rsi2" | "bb_fade" | "momentum" | "donchian";
+export type ScalpKey = "ema_cross" | "vwap_revert" | "rsi2" | "bb_fade" | "momentum" | "donchian" | "fib_pullback" | "ema_pullback" | "turtle55" | "macd_cross" | "inside_bar";
 export const SCALPS: { key: ScalpKey; name: string; idea: string }[] = [
   { key: "ema_cross", name: "EMA 9/21 keresztezés", idea: "rövid trendkövetés az EMA 50 irányába, cél = 1 ATR" },
   { key: "vwap_revert", name: "VWAP-visszatérés", idea: "2 szórásnyi eltávolodás után vissza a napi VWAP-hoz" },
@@ -11,6 +11,11 @@ export const SCALPS: { key: ScalpKey; name: string; idea: string }[] = [
   { key: "bb_fade", name: "Bollinger-visszahúzás", idea: "sávon kívüli zárás után vissza a középvonalig" },
   { key: "momentum", name: "Delta-lendület", idea: "extrém vevői/eladói delta és erős zárás: menj vele 1 ATR-t" },
   { key: "donchian", name: "20 gyertyás kitörés", idea: "új 20 gyertyás csúcs/mély: kitörés 1,5 ATR célig" },
+  { key: "fib_pullback", name: "Fibonacci-visszateszt", idea: "trendben visszahúzás az 50–61,8%-os zónába, cél az előző csúcs" },
+  { key: "ema_pullback", name: "EMA 20 visszahúzás", idea: "erős trendben az EMA 20 érintése után vissza a trend irányába, 2 ATR cél" },
+  { key: "turtle55", name: "Teknős 55 kitörés", idea: "klasszikus 55 gyertyás kitörés, 2 ATR stop, 4 ATR cél" },
+  { key: "macd_cross", name: "MACD-keresztezés", idea: "MACD jelvonal-keresztezés az EMA 200 irányába" },
+  { key: "inside_bar", name: "Belső gyertya kitörés", idea: "anyagyertya kitörése záróáron, stop a másik végén, 2R cél" },
 ];
 
 export type Plan = { side: 1 | -1; stop: number; target: number; maxBars: number };
@@ -29,7 +34,7 @@ export type Prep = ReturnType<typeof prepare>;
 export function prepare(b: Bar[]) {
   const c = b.map((x) => x.close);
   const d = b.map((x) => (x.buy === undefined ? 0 : 2 * x.buy - x.volume));
-  return { b, c, a: atr(b), e9: emaLine(c, 9), e21: emaLine(c, 21), e50: emaLine(c, 50), e200: emaLine(c, 200), r2: rsi(c, 2), bb: bollinger(c), vw: vwap(b), d };
+  return { b, c, a: atr(b), e9: emaLine(c, 9), e20: emaLine(c, 20), e21: emaLine(c, 21), e50: emaLine(c, 50), e200: emaLine(c, 200), r2: rsi(c, 2), bb: bollinger(c), vw: vwap(b), d, m: macd(c) };
 }
 
 /** Signal on closed bar i, or null. */
@@ -77,6 +82,50 @@ export function signal(k: ScalpKey, p: Prep, i: number): Plan | null {
       const pos = (px - b[i].low) / rng;
       if (z > 2.5 && pos > 0.8) return { side: 1, stop: px - A, target: px + A, maxBars: 15 };
       if (z < -2.5 && pos < 0.2) return { side: -1, stop: px + A, target: px - A, maxBars: 15 };
+      return null;
+    }
+    case "fib_pullback": {
+      const e50 = p.e50[i], e200 = p.e200[i]; if (e50 == null || e200 == null) return null;
+      let hh = -Infinity, ll = Infinity, ih = 0, il = 0;
+      for (let j = i - 50; j < i; j++) { if (b[j].high > hh) { hh = b[j].high; ih = j; } if (b[j].low < ll) { ll = b[j].low; il = j; } }
+      const rg = hh - ll; if (!(rg > 2 * A)) return null;
+      if (e50 > e200 && il < ih) {                       // up-leg: low first, then high → buy the pullback
+        const f50 = hh - 0.5 * rg, f618 = hh - 0.618 * rg, f786 = hh - 0.786 * rg;
+        if (b[i].low <= f50 && b[i].low >= f786 && px > f618 && px < f50 + 0.3 * A && hh - px > A) return { side: 1, stop: f786 - 0.2 * A, target: hh, maxBars: 40 };
+      }
+      if (e50 < e200 && ih < il) {
+        const f50 = ll + 0.5 * rg, f618 = ll + 0.618 * rg, f786 = ll + 0.786 * rg;
+        if (b[i].high >= f50 && b[i].high <= f786 && px < f618 && px > f50 - 0.3 * A && px - ll > A) return { side: -1, stop: f786 + 0.2 * A, target: ll, maxBars: 40 };
+      }
+      return null;
+    }
+    case "ema_pullback": {
+      const e20 = p.e20[i], e50 = p.e50[i], e200 = p.e200[i]; if (e20 == null || e50 == null || e200 == null) return null;
+      if (px > e200 && e20 > e50 && b[i].low <= e20 && px > e20 && c[i - 1] > (p.e20[i - 1] ?? Infinity)) return { side: 1, stop: px - 1.5 * A, target: px + 2 * A, maxBars: 40 };
+      if (px < e200 && e20 < e50 && b[i].high >= e20 && px < e20 && c[i - 1] < (p.e20[i - 1] ?? -Infinity)) return { side: -1, stop: px + 1.5 * A, target: px - 2 * A, maxBars: 40 };
+      return null;
+    }
+    case "turtle55": {
+      if (i < 56) return null;
+      let hh = -Infinity, ll = Infinity;
+      for (let j = i - 55; j < i; j++) { hh = Math.max(hh, b[j].high); ll = Math.min(ll, b[j].low); }
+      if (px > hh && c[i - 1] <= hh) return { side: 1, stop: px - 2 * A, target: px + 4 * A, maxBars: 100 };
+      if (px < ll && c[i - 1] >= ll) return { side: -1, stop: px + 2 * A, target: px - 4 * A, maxBars: 100 };
+      return null;
+    }
+    case "macd_cross": {
+      const l = p.m.line[i], sg = p.m.signal[i], lp = p.m.line[i - 1], sp = p.m.signal[i - 1], e = p.e200[i];
+      if ([l, sg, lp, sp, e].some((x) => x == null)) return null;
+      if (lp! <= sp! && l! > sg! && px > e!) return { side: 1, stop: px - 1.5 * A, target: px + 2.5 * A, maxBars: 50 };
+      if (lp! >= sp! && l! < sg! && px < e!) return { side: -1, stop: px + 1.5 * A, target: px - 2.5 * A, maxBars: 50 };
+      return null;
+    }
+    case "inside_bar": {
+      const mo = b[i - 2], ins = b[i - 1];
+      if (!(ins.high <= mo.high && ins.low >= mo.low)) return null;
+      const rg = mo.high - mo.low; if (!(rg > 0.5 * A && rg < 3 * A)) return null;
+      if (px > mo.high) return { side: 1, stop: mo.low, target: px + 2 * (px - mo.low), maxBars: 30 };
+      if (px < mo.low) return { side: -1, stop: mo.high, target: px - 2 * (mo.high - px), maxBars: 30 };
       return null;
     }
     case "donchian": {

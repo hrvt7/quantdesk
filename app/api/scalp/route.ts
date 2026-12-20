@@ -11,29 +11,34 @@ export const preferredRegion = "fra1";
 export const maxDuration = 30;
 
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
-const RISK = 0.0025;   // 0.25 % of the lab account per scalp
-const SYMS = [{ key: "BTC", bin: "BTCUSDT", d: 1 }, { key: "ETH", bin: "ETHUSDT", d: 2 }];
-const SEC: Record<string, number> = { "1m": 60, "5m": 300, "15m": 900 };
-const OPEN_TF = new Set(["1m", "5m", "15m"]);   // all three run side by side so the live lab can compare them
+const RISK = 0.0025;
+const RISK_E = 0.005;  // the 500 € account: 0.5 % per trade, same signals as the lab   // 0.25 % of the lab account per scalp
+const SYMS = [{ key: "BTC", bin: "BTCUSDT", d: 1 }, { key: "ETH", bin: "ETHUSDT", d: 2 }, { key: "GOLD", bin: "PAXGUSDT", d: 2 }];
+const SEC: Record<string, number> = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400 };
+const TFS = ["1m", "5m", "15m", "1h", "4h", "1d"] as const;
+const OPEN_TF = new Set<string>(TFS);   // all three run side by side so the live lab can compare them
 const MAX_LEV = 3;                         // notional at most 3× the lab balance
 
-type Open = { id: string; strategy: ScalpKey; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; target: number; max_bars: number; entry_bar: number };
+type Open = { id: string; account: string; strategy: ScalpKey; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; target: number; max_bars: number; entry_bar: number };
 
 export async function GET(req: Request) {
   const token = process.env.SCAN_TOKEN || "";
   if (!token || req.headers.get("x-scan-token") !== token) return new Response("unauthorized", { status: 401 });
   const t0 = Date.now();
   const alerts = await checkAlerts().catch((e) => ({ error: String(e) }));
-  const [{ data: acc }, { data: open }] = await Promise.all([
+  const [{ data: acc }, { data: accE }, { data: open }] = await Promise.all([
     sb.from("paper_account").select("balance").eq("id", "scalp").single(),
+    sb.from("paper_account").select("balance").eq("id", "eur500").single(),
     sb.from("scalp_trades").select("*").eq("status", "nyitott"),
   ]);
-  const bal = Number(acc?.balance ?? 100000);
+  const bal = Number(acc?.balance ?? 100000), balE = Number(accE?.balance ?? 533.25);
   const opens: Record<string, unknown>[] = [], closes: Record<string, unknown>[] = [];
   const nowS = Math.floor(Date.now() / 1000);
 
-  for (const s of SYMS) for (const tf of ["1m", "5m", "15m"] as const) {
+  for (const tf of TFS) for (const s of SYMS) {
     const sec = SEC[tf];
+    if (nowS - Math.floor(nowS / sec) * sec >= 90) continue;          // work on a timeframe only right after its bar closed
+    if (Date.now() - t0 > 24000) break;
     if (!OPEN_TF.has(tf) && !((open ?? []) as Open[]).some((o) => o.symbol === s.key && o.timeframe === tf)) continue;
     const raw: Bar[] = await loadBars(s.bin, tf as unknown as TF, 300).catch(() => []);
     const bars = raw.filter((b) => b.time + sec <= nowS);           // closed bars only
@@ -63,12 +68,16 @@ export async function GET(req: Request) {
     const i = bars.length - 1;
     if (!OPEN_TF.has(tf) || nowS - (bars[i].time + sec) > 90) continue;   // no new 1m trades; don't trade old bars
     for (const st of SCALPS) {
-      if (mine.some((o) => o.strategy === st.key && !closes.some((c) => c.id === o.id))) continue;
+      if (mine.some((o) => o.account === "lab" && o.strategy === st.key && !closes.some((c) => c.id === o.id))) continue;
       const sig = signal(st.key, p, i); if (!sig) continue;
       const entry = bars[i].close, risk = Math.abs(entry - sig.stop); if (!(risk > 0)) continue;
       const qty = Math.min((bal * RISK) / risk, (bal * MAX_LEV) / entry);
       opens.push({ id: `${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sig.side > 0 ? "buy" : "sell",
-        qty: +qty.toFixed(6), entry, stop: +sig.stop.toFixed(s.d), target: +sig.target.toFixed(s.d), max_bars: sig.maxBars, entry_bar: bars[i].time });
+        qty: +qty.toFixed(6), entry, stop: +sig.stop.toFixed(s.d), target: +sig.target.toFixed(s.d), max_bars: sig.maxBars, entry_bar: bars[i].time, account: "lab" });
+      // mirror on the 500 € account (sized from its own balance)
+      const qE = Math.min((balE * RISK_E) / risk, (balE * MAX_LEV) / entry);
+      opens.push({ id: `E5-${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sig.side > 0 ? "buy" : "sell",
+        qty: +qE.toFixed(8), entry, stop: +sig.stop.toFixed(s.d), target: +sig.target.toFixed(s.d), max_bars: sig.maxBars, entry_bar: bars[i].time, account: "eur500" });
     }
   }
   const { error } = await sb.rpc("scalp_write", { token, payload: { opens, closes } });

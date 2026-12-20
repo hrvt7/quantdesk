@@ -12,10 +12,10 @@ const usd = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toLocaleString(
 export default function ScalpLab() {
   const [rows, setRows] = useState<ST[]>([]);
   const [acc, setAcc] = useState<{ balance: number; start_balance: number } | null>(null);
-  const [tf, setTf] = useState<"all" | "5m" | "15m" | "1m">("all");
+  const [tf, setTf] = useState<string>("all");
   const load = useCallback(async () => {
     const [t, a] = await Promise.all([
-      supabase.from("scalp_trades").select("*").order("opened_at", { ascending: false }).limit(2000),
+      supabase.from("scalp_trades").select("*").eq("account", "lab").order("opened_at", { ascending: false }).limit(2000),
       supabase.from("paper_account").select("balance,start_balance").eq("id", "scalp").maybeSingle(),
     ]);
     if (t.data) setRows(t.data as ST[]);
@@ -43,14 +43,14 @@ export default function ScalpLab() {
 
   return (
     <section id="scalp" className="panel paper scalp">
-      <div className="ph"><h2>Mikro-kereskedés labor</h2><span className="sub">Külön virtuális 100 000 · 6 skalp-stratégia BTC és ETH 1, 5 és 15 percen · percenként fut · díj 0,04%/oldal levonva · max. 3× tőkeáttétel</span></div>
+      <div className="ph"><h2>Stratégia-labor</h2><span className="sub">Külön virtuális 100 000 · 11 stratégia BTC, ETH és arany 1 perctől napi gyertyáig · díj 0,04%/oldal levonva · max. 3× tőkeáttétel</span></div>
       <div className="paper-top">
         <div className="eq"><span>Labor-számla</span><b>{bal.toLocaleString("hu-HU", { maximumFractionDigits: 0 })} $</b><small className={ret >= 0 ? "up" : "dn"}>{ret >= 0 ? "+" : ""}{ret.toFixed(2)}% · {openT.length} nyitott</small></div>
         <div><span>Lezárt kötés</span><b>{tot.n}</b><small>{closed.filter((r) => Number(r.pnl) > 0).length} nyerő díj után</small></div>
         <div><span>Díj nélkül / díj</span><b className={tot.gross >= 0 ? "up" : "dn"}>{usd(tot.gross)}</b><small>díj: −{Math.round(tot.fee).toLocaleString("hu-HU")} $</small></div>
       </div>
       <div className="lab-tabs seg" role="group" aria-label="Idősík">
-        {(["all", "1m", "5m", "15m"] as const).map((k) => <button key={k} className={tf === k ? "on" : ""} onClick={() => setTf(k)}>{k === "all" ? "Mind" : k === "5m" ? "5 perc" : k === "15m" ? "15 perc" : "1 perc"}</button>)}
+        {([["all", "Mind"], ["1m", "1p"], ["5m", "5p"], ["15m", "15p"], ["1h", "1ó"], ["4h", "4ó"], ["1d", "1N"]] as const).map(([k, l]) => <button key={k} className={tf === k ? "on" : ""} onClick={() => setTf(k)}>{l}</button>)}
       </div>
       <div className="lab-table" role="table" aria-label="Stratégiák eredménye">
         <div className="lr lh" role="row"><span>Stratégia</span><span>Kötés</span><span>Nyerő</span><span>Átlag R</span><span>Díj nélkül</span><span>Díj</span><span>Nettó</span></div>
