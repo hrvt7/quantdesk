@@ -68,13 +68,17 @@ Utolsó 80 gyertya [idő, nyitó, csúcs, mélypont, záró]: ${JSON.stringify(c
 
 Válaszolj KIZÁRÓLAG egy JSON-objektummal, más szöveg nélkül:
 {"decision":"vétel"|"eladás"|"kihagy","confidence":0-100,"reason":"2-3 mondat magyarul: miért, mi a kockázat, mi érvényteleníti"}`;
-  const r = await client.messages.create({ model, max_tokens: 500, system: KB, messages: [{ role: "user", content: prompt }] });
-  const txt = r.content.filter((b): b is Anthropic.TextBlock => b.type === "text").map((b) => b.text).join("");
+  const tool: Anthropic.Tool = { name: "decide", description: "Record the trade decision.", input_schema: { type: "object", properties: {
+    decision: { type: "string", enum: ["vétel", "eladás", "kihagy"] }, confidence: { type: "integer", minimum: 0, maximum: 100 },
+    reason: { type: "string", description: "2-3 mondat magyarul: miért, mi a kockázat, mi érvényteleníti." } }, required: ["decision", "confidence", "reason"] } };
   try {
-    const j = JSON.parse(txt.slice(txt.indexOf("{"), txt.lastIndexOf("}") + 1));
-    return { decision: String(j.decision), confidence: Number(j.confidence) || 0, reason: String(j.reason), model };
-  } catch {
-    return { decision: "kihagy", confidence: 0, reason: txt.slice(0, 400), model };
+    const r = await client.messages.create({ model, max_tokens: 1200, system: KB, tools: [tool], tool_choice: { type: "tool", name: "decide" },
+      messages: [{ role: "user", content: prompt.replace(/Válaszolj KIZÁRÓLAG[\s\S]*$/, "A döntést a decide eszközzel rögzítsd.") }] });
+    const u = r.content.find((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
+    const j = (u?.input ?? {}) as { decision?: string; confidence?: number; reason?: string };
+    return { decision: j.decision ?? "kihagy", confidence: Number(j.confidence) || 0, reason: j.reason ?? "", model };
+  } catch (e) {
+    return { decision: "hiba", confidence: 0, reason: String(e).slice(0, 300), model };
   }
 }
 
