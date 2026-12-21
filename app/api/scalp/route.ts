@@ -9,7 +9,7 @@ import { bybitOI, bybitRatio } from "@/lib/bybit";
 import { paperBracket, paperClose, paperOrder } from "@/lib/alpaca";
 import { SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
 import { checkAlerts, telegram } from "@/lib/alerts";
-import { MACRO, blackout, fmtHu } from "@/lib/macro";
+import { MACRO, blackout, fmtHu, offHours } from "@/lib/macro";
 import { regimeSeries } from "@/lib/regime";
 import { freeQty, riskFor, tradeCost, usedMargin } from "@/lib/costs";
 
@@ -375,6 +375,7 @@ export async function GET(req: Request) {
       if (qX > 0) opens.push({ ...base, id: `E5X-TT-${k}-${bar}`, qty: +qX.toFixed(8), account: "eur500x", targets: T, target: T[2] });
     }
   }
+  if (offHours()) opens.length = 0;   // no new positions 22:00–8:00 Vienna on any account (open ones are still managed)
   const { error } = await sb.rpc("scalp_write", { token, payload: { opens, closes, progress } });
   if (marks.length) await sb.rpc("mark_write", { token, payload: { table: "scalp_trades", marks } }).then(() => null, () => null);   // best effort, never blocks trading
   // Alpaca paper: the lab's share trades as real paper bracket orders (one position per share, whole shares), our manager mirrors them

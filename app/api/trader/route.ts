@@ -11,7 +11,7 @@ import { detect, sma } from "@/lib/patterns";
 import { chochBreakout, history } from "@/lib/backtest";
 import { absorptionSignals, volumeProfile } from "@/lib/orderflow";
 import { telegram } from "@/lib/alerts";
-import { blackout, upcoming } from "@/lib/macro";
+import { blackout, offHours, upcoming } from "@/lib/macro";
 import { freeQty, riskFor, tradeCost, usedMargin } from "@/lib/costs";
 
 export const runtime = "nodejs";
@@ -160,6 +160,7 @@ export async function GET(req: Request) {
     }
     // macro blackout: no new positions 2 h before → 1 h after a high-impact event (open ones are still managed above)
     if (blackout(inst.key)) continue;
+    if (offHours()) continue;   // trading hours 8:00–22:00 Vienna (Dec 21); open positions are still managed
     // 1b) rule system: orderflow absorption at HVN on 15m (BTC, ETH). Own slot, independent of the AI's trade.
     const isOF = (t: PTrade) => t.id.startsWith("OF-");
     if (!["GOLD", "SILVER", "EURUSD"].includes(inst.key) && !((open ?? []) as PTrade[]).some((t) => isOF(t) && t.symbol === inst.key && t.status === "nyitott")) {

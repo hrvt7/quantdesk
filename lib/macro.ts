@@ -32,3 +32,10 @@ export function blackout(symbol: string, now = Date.now()): MacroEvent | null {
 }
 
 export const fmtHu = (iso: string) => new Date(iso).toLocaleString("hu-HU", { timeZone: "Europe/Budapest", month: "short", day: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit" });
+
+/** Trading hours of the system (Dec 21 decision): new positions only 8:00–22:00 Vienna time. The night will not be traded live,
+ *  and the night trades of Dec 20–21 (−61R of −62R) distorted the strategy statistics. Open positions are still managed at night. */
+export function offHours(now = new Date()) {
+  const h = +new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", hour12: false }).format(now) % 24;
+  return h < 8 || h >= 22;
+}
