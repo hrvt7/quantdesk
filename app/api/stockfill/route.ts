@@ -12,7 +12,7 @@ export async function GET(req: Request) {
   const u = new URL(req.url), part = +(u.searchParams.get("part") ?? 0), from = u.searchParams.get("from") ?? "2016-01-01";
   const feed = u.searchParams.get("feed") ?? "iex";
   const key = process.env.ALPACA_API_KEY_ID ?? "", secret = process.env.ALPACA_API_SECRET_KEY ?? "";
-  const syms = UNIVERSE.slice(part * 15, part * 15 + 15), out: Record<string, unknown> = {};
+  const syms = u.searchParams.get("syms")?.split(",") ?? UNIVERSE.slice(part * 15, part * 15 + 15), out: Record<string, unknown> = {};
   await Promise.all(syms.map(async (s) => {
     try {
       const rows: { s: string; t: number; o: number; h: number; l: number; c: number; v: number }[] = [];
