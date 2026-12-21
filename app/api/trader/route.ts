@@ -277,15 +277,18 @@ export async function GET(req: Request) {
     // Telegram: opens, target hits and closes of the demo account
     const before = new Map(((open ?? []) as PTrade[]).map((t) => [t.id, t]));
     const name: Record<string, string> = { GOLD: "Arany", SILVER: "Ezüst", EURUSD: "EUR/USD", BTC: "Bitcoin", ETH: "Ethereum", NVDA: "Nvidia", V: "Visa", ANT: "Anthropic" };
+    // prices with the market's own precision (EUR/USD showed "1,07" for every level), money with 2 decimals
     const f = (x: unknown) => Number(x).toLocaleString("hu-HU", { maximumFractionDigits: 2 });
     for (const w of writes as Record<string, unknown>[]) {
+      const dg = INSTRUMENTS.find((x) => x.key === String(w.symbol))?.digits ?? 2;
+      const fp = (x: unknown) => Number(x).toLocaleString("hu-HU", { maximumFractionDigits: dg, minimumFractionDigits: Math.min(dg, 2) });
       const id = String(w.id), who = id.startsWith("OF-") ? "Orderflow-rendszer" : id.startsWith("SB-") ? "Szerkezet-kitörés rendszer" : "AI demó";
       const long = w.side === "buy", sym = name[String(w.symbol)] ?? String(w.symbol);
       const prev = before.get(id);
       let msg = "";
-      if (!prev) msg = `🟡 <b>${who}: ${sym} ${long ? "LONG" : "SHORT"}</b> (${w.timeframe})\nBelépő ${f(w.entry)} · stop ${f(w.stop)}\nCélok: ${(w.targets as number[]).map(f).join(" → ")}\n${String(w.reason ?? "").replace(/[<>&]/g, "").slice(0, 300)}`;
-      else if (w.status === "lezárt") { const r = Number(w.r); msg = `${r >= 0 ? "🟢" : "🔴"} <b>${who}: ${sym} lezárva ${r >= 0 ? "+" : ""}${r.toFixed(2)}R</b> (${f(w.pnl)} $)\n${String(w.exit_reason ?? "")} · kilépő ${f(w.exit)}`; }
-      else if (Number(w.tp_hit) > Number(prev.tp_hit || 0)) msg = `🎯 <b>${who}: ${sym} ${w.tp_hit}. cél elérve</b>\nStop a belépőre (${f(w.entry)}) húzva, a maradék fut tovább.`;
+      if (!prev) msg = `🟡 <b>${who}: ${sym} ${long ? "LONG" : "SHORT"}</b> (${w.timeframe})\nBelépő ${fp(w.entry)} · stop ${fp(w.stop)}\nCélok: ${(w.targets as number[]).map(fp).join(" → ")}\n${String(w.reason ?? "").replace(/[<>&]/g, "").slice(0, 300)}`;
+      else if (w.status === "lezárt") { const r = Number(w.r); msg = `${r >= 0 ? "🟢" : "🔴"} <b>${who}: ${sym} lezárva ${r >= 0 ? "+" : ""}${r.toFixed(2)}R</b> (${f(w.pnl)} $)\n${String(w.exit_reason ?? "")} · kilépő ${fp(w.exit)}`; }
+      else if (Number(w.tp_hit) > Number(prev.tp_hit || 0)) msg = `🎯 <b>${who}: ${sym} ${w.tp_hit}. cél elérve</b>\nStop a belépőre (${fp(w.entry)}) húzva, a maradék fut tovább.`;
       if (msg) await telegram(`${msg}\n— HRVT Trading demó (virtuális pénz)`).catch(() => false);
     }
   }
