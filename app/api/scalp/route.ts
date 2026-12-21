@@ -324,10 +324,7 @@ export async function GET(req: Request) {
   // top-trader positioning (Dec 20 test, Binance metrics Dec 2025 – Nov 2026, rolling 30-day 90th percentile, 3×ATR stop, 2× target, 72 h):
   // when the biggest accounts are unusually long, short: BTC +0.45R (82 trades), ETH +0.37R (85), both halves positive.
   // The long mirror (top traders unusually short) lost, so it is off. Live data: OKX top-trader long/short ratio, checked hourly.
-  if (nowS % 3600 < 60) {   // Bybit OI and account ratio, newest page, once an hour
-    const rows = (await Promise.all(["BTC", "ETH"].flatMap((k) => [bybitOI(k).then((x) => x.rows).catch(() => []), bybitRatio(k).then((x) => x.rows.slice(0, 48)).catch(() => [])]))).flat();
-    if (rows.length) await sb.rpc("bybit_write", { token, rows }).then(() => null, () => null);
-  }
+  // Bybit refuses cloud addresses (Vercel too): its history was pulled once from the user's machine for the Dec 21 test; live uses OKX
   // positioning systems (Dec 21 test on Bybit 1h data, Jan 2025 – Nov 2026, 3×ATR stop, 2× target, 72 h, after costs; live on OKX data):
   //  oi_follow: open interest up into the 30-day top 10% over 24 h while price fell >1% → short with it (ETH +0.28R, both halves +, holdout +0.70R)
   //  crowd_long: share of accounts long in its 30-day top 10% → short (BTC +0.08R → holdout +0.57R; ETH +0.13R → +0.46R)
