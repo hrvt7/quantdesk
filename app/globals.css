@@ -616,3 +616,8 @@ a{color:inherit}
   .ov-tbl tr.gap{border-top:6px solid var(--panel2)}
 }
 .ov-strip span:last-child{display:block;width:100%}
+.ov-tbl tr.pin td:first-child{box-shadow:none}
+@media (max-width:640px){.ov-tbl tr.pin{box-shadow:none}}
+.rules{list-style:none;margin:12px 0 4px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.rules li{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--mut);line-height:1.45}
+.rules li b{display:block;color:var(--fg);font-weight:600;margin-bottom:2px}

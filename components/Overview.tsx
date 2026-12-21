@@ -136,8 +136,8 @@ export default function Overview({ px, onShow, status }: { px: Record<string, nu
             <div className="ov-tblw">
               <table className="ov-tbl">
                 <thead><tr><th>Piac</th><th>Stratégia</th><th className="hide-s">Számla</th><th className="num hide-s">Belépő</th><th className="num">Most</th><th className="num">Eredmény</th><th className="go"><span className="sr">Grafikon</span></th></tr></thead>
-                <tbody>{(all || shown.length <= 12 ? shown : sort === "r" ? [...shown.slice(0, 7), ...shown.slice(-5)] : shown.slice(0, 12)).map(({ r, l }, i, arr) => (
-                  <tr key={r.id} className={`${r.account === "eur500x" ? "pin" : ""}${!all && sort === "r" && shown.length > 12 && i === 7 ? " gap" : ""}`} onClick={() => onShow(r.symbol, r.timeframe)} tabIndex={0} onKeyDown={(e) => e.key === "Enter" && onShow(r.symbol, r.timeframe)} title="Megnyitás a grafikonon" aria-label={`${mkt(r.symbol)} ${r.timeframe} megnyitása a grafikonon`}>
+                <tbody>{(all || shown.length <= 12 ? shown : sort === "r" ? [...shown.slice(0, 7), ...shown.slice(-5)] : shown.slice(0, 12)).map(({ r, l }) => (
+                  <tr key={r.id} className={`${r.account === "eur500x" ? "pin" : ""}`} onClick={() => onShow(r.symbol, r.timeframe)} tabIndex={0} onKeyDown={(e) => e.key === "Enter" && onShow(r.symbol, r.timeframe)} title="Megnyitás a grafikonon" aria-label={`${mkt(r.symbol)} ${r.timeframe} megnyitása a grafikonon`}>
                     <td><span className={`side ${r.side === "buy" ? "b" : "s"}`}>{r.side === "buy" ? "Long" : "Short"}</span><b>{mkt(r.symbol)}</b><small>{r.timeframe}</small></td>
                     <td className="st">{NAMES[r.strategy] ?? r.strategy}<span className="mob"> · {accName(r.account).replace(" számla", "")} · most {l.px != null ? fpx(r.symbol, l.px) : "—"}</span></td>
                     <td className="hide-s ac">{accName(r.account).replace(" számla", "")}</td>
@@ -153,23 +153,22 @@ export default function Overview({ px, onShow, status }: { px: Record<string, nu
         </section>
 
         <aside className="ov-rail">
-          <section aria-label="Ma 8 óta">
-            <h2>Ma 8 óta</h2>
-            {!today.length ? <p className="empty">Ma 8 óra óta még nem zárult kötés.</p> : (<>
-              <ul className="ov-list">{cards.map((c) => <li key={c.id}><span>{c.label}</span><b>{c.dayN ? `${c.dayN} kötés, ${c.dayW} nyerő` : "nincs lezárt kötés"}</b>{!!c.dayN && <em className={c.dayR >= 0 ? "up" : "dn"}>{sgn(c.dayR)}{n2(Math.abs(c.dayR), 1)}R</em>}</li>)}</ul>
-              <ul className="ov-list sep">{[best[0], best[best.length - 1]].filter(Boolean).map((r, i) => (
-                <li key={r.id + i}><span>{i ? "Legrosszabb kötés" : "Legjobb kötés"}</span><b>{mkt(r.symbol)} · {NAMES[r.strategy] ?? r.strategy}</b><em className={Number(r.r) >= 0 ? "up" : "dn"}>{sgn(Number(r.r))}{n2(Math.abs(Number(r.r)))}R</em></li>))}</ul>
-            </>)}
-          </section>
           <section aria-label="Rendszerállapot">
             <h2>Rendszerállapot</h2>
             <ul className="ov-list">{status.map((s) => <li key={s.label}><span><i className={`dot ${s.ok ? "ok live" : "bad"}`} />{s.label}</span><b>{s.note}</b></li>)}
-              {ext.map((a) => <li key={a.id}><span>{a.name}</span><b>{n2(Number(a.equity), 0)} {a.currency}</b><em className={Number(a.profit) >= 0 ? "up" : "dn"}>{sgn(Number(a.profit))}{n2(Math.abs(Number(a.profit)))}</em></li>)}</ul>
+              {ext.map((a) => <li key={a.id}><span>{a.name}</span><b>{n2(Number(a.equity), 0)} {a.currency}</b><em className={Number(a.profit) >= 0 ? "up" : "dn"}>{sgn(Number(a.profit))}{n2(Math.abs(Number(a.profit)))} {a.currency === "EUR" ? "€" : "$"}</em></li>)}</ul>
           </section>
           <section aria-label="Közelgő makró">
             <h2>Közelgő hírek</h2>
             <ul className="ov-list">{ev.map((e) => <li key={e.key}><span>{fmtHu(e.at)}</span><b>{e.name}</b>{e.impact === "magas" && <em className="hi">erős</em>}</li>)}</ul>
             <p className="note">Erős hír előtt 2 órával és utána 1 óráig az 500 €-s számlák nem nyitnak.</p>
+          </section>
+          <section aria-label="Ma 8 óta">
+            <h2>Ma 8 óta, minden számlán</h2>
+            {!today.length ? <p className="empty">Ma 8 óra óta még nem zárult kötés.</p> : (<>
+              <ul className="ov-list">{[best[0], best[best.length - 1]].filter(Boolean).map((r, i) => (
+                <li key={r.id + i}><span>{i ? "Legrosszabb kötés" : "Legjobb kötés"}</span><b>{mkt(r.symbol)} · {NAMES[r.strategy] ?? r.strategy}</b><em className={Number(r.r) >= 0 ? "up" : "dn"}>{sgn(Number(r.r))}{n2(Math.abs(Number(r.r)))}R</em></li>))}</ul>
+            </>)}
           </section>
         </aside>
       </div>
