@@ -4,7 +4,8 @@ export type Instrument = { key: string; label: string; sub: string; binance: str
 
 // Free public feeds (Binance market data). Gold = PAXG, a token backed 1:1 by physical gold, trades 24/7.
 export const INSTRUMENTS: Instrument[] = [
-  { key: "GOLD", label: "Arany", sub: "PAXG/USDT · élő", binance: "PAXGUSDT", digits: 2 },
+  // Dec 21: gold moved from PAXG (Binance token, ran ~0.6% below spot) to the OKX gold perpetual, which tracks spot XAU/USD within ~0.1%
+  { key: "GOLD", label: "Arany", sub: "XAU/USDT · OKX", binance: "OKX:XAU-USDT-SWAP", digits: 2 },
   { key: "BTC", label: "Bitcoin", sub: "BTC/USDT · élő", binance: "BTCUSDT", digits: 1 },
   { key: "ETH", label: "Ethereum", sub: "ETH/USDT · élő", binance: "ETHUSDT", digits: 2 },
   { key: "SILVER", label: "Ezüst", sub: "XAG/USDT · OKX", binance: "OKX:XAG-USDT-SWAP", digits: 3 },

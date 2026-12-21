@@ -67,7 +67,7 @@ export default function Watchlist({ active, onPick }: { active: string; onPick: 
         const r = rows[i.key] ?? {}, up = (r.chg ?? 0) >= 0;
         return (
           <button key={i.key} className={`wr${i.key === active ? " on" : ""}`} onClick={() => onPick(i.key)}>
-            <span className="wn"><b>{i.label}</b><small>{i.stock ? i.stock : i.binance.startsWith("OKX:") ? "XAG/USDT" : i.binance.replace("USDT", "/USDT")}</small></span>
+            <span className="wn"><b>{i.label}</b><small>{i.stock ? i.stock : i.binance.startsWith("OKX:") ? i.binance.slice(4).replace("-USDT-SWAP", "/USDT") : i.binance.replace("USDT", "/USDT")}</small></span>
             <Spark v={r.spark} up={up} />
             <span className="wp"><b>{r.price !== undefined ? r.price.toLocaleString("hu-HU", { minimumFractionDigits: i.digits, maximumFractionDigits: i.digits }) : "—"}</b>
               <small className={up ? "up" : "dn"}>{r.chg !== undefined ? `${up ? "+" : ""}${r.chg.toFixed(2)}%` : ""}</small></span>

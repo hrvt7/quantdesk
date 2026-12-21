@@ -35,7 +35,8 @@ async function prices() {
   try {
     const r = await fetch("https://data-api.binance.vision/api/v3/ticker/price?symbols=%5B%22BTCUSDT%22,%22ETHUSDT%22,%22PAXGUSDT%22,%22EURUSDT%22%5D");
     const j = (await r.json()) as { symbol: string; price: string }[];
-    return Object.fromEntries(j.map((x) => [x.symbol, +x.price]));
+    const g = await fetch("https://www.okx.com/api/v5/market/ticker?instId=XAU-USDT-SWAP").then((x) => x.json()).catch(() => null) as { data?: { last: string }[] } | null;
+    return { ...Object.fromEntries(j.map((x) => [x.symbol, +x.price])), ...(g?.data?.[0] ? { XAUUSD: +g.data[0].last } : {}) };
   } catch { return {}; }
 }
 

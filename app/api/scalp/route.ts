@@ -18,10 +18,11 @@ export const maxDuration = 30;
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
 const RISK = 0.0025;
 const RISK_E = 0.005;  // the 500 € account: 0.5 % per trade, same signals as the lab   // 0.25 % of the lab account per scalp
-const SYMS = [{ key: "BTC", bin: "BTCUSDT", d: 1 }, { key: "ETH", bin: "ETHUSDT", d: 2 }, { key: "GOLD", bin: "PAXGUSDT", d: 2 }, { key: "SILVER", bin: "OKX:XAG-USDT-SWAP", d: 3 }, { key: "EURUSD", bin: "EURUSDT", d: 5 },
+const SYMS = [{ key: "BTC", bin: "BTCUSDT", d: 1 }, { key: "ETH", bin: "ETHUSDT", d: 2 }, { key: "GOLD", bin: "OKX:XAU-USDT-SWAP", d: 2 }, { key: "SILVER", bin: "OKX:XAG-USDT-SWAP", d: 3 }, { key: "EURUSD", bin: "EURUSDT", d: 5 },
   // US shares (Alpaca IEX bars), lab only for now: 15m and 1h, opened only while the US market is open
   { key: "NVDA", bin: "", stock: "NVDA", d: 2 }, { key: "V", bin: "", stock: "V", d: 2 }, { key: "ANT", bin: "", stock: "ANT", d: 2 }] as { key: string; bin: string; d: number; stock?: string }[];
 const STOCK_TF = new Set(["15m", "1h"]);
+const GOLD_OKX_FROM = Date.parse("2026-12-21T08:00:00Z");   // gold trades opened before this were priced on PAXG
 /** Regular US session (9:30–16:00 New York time, Mon–Fri). */
 function usOpen(now = new Date()) {
   const ny = new Date(now.toLocaleString("en-US", { timeZone: "America/New_York" }));
@@ -170,9 +171,11 @@ export async function GET(req: Request) {
       const sy = SYMS.find((x) => x.key === k); if (!sy) continue;
       const b1 = (await barsOf(sy, "1m", 5).catch(() => [] as Bar[])).filter((b) => b.time + 60 <= nowS);
       if (b1.length) last.set(k, b1[b1.length - 1]);
+      // gold trades opened on PAXG prices before the switch keep being managed on PAXG
+      if (k === "GOLD") { const p1 = (await loadBars("PAXGUSDT", "1m" as unknown as TF, 5).catch(() => [] as Bar[])).filter((b) => b.time + 60 <= nowS); if (p1.length) last.set("GOLD_PAXG", p1[p1.length - 1]); }
     }
     for (const o of ((open ?? []) as Open[]).filter((x) => LIVE.has(x.account))) {
-      const b = last.get(o.symbol), sec = SEC[o.timeframe], d = SYMS.find((x) => x.key === o.symbol)?.d ?? 2;
+      const b = last.get(o.symbol === "GOLD" && Date.parse(String((o as unknown as { opened_at: string }).opened_at)) < GOLD_OKX_FROM ? "GOLD_PAXG" : o.symbol), sec = SEC[o.timeframe], d = SYMS.find((x) => x.key === o.symbol)?.d ?? 2;
       if (!b || !sec || b.time < Number(o.entry_bar) + sec) continue;            // the trade opened at the signal bar's close
       const side = o.side === "buy" ? 1 : -1, qty = Number(o.qty), entry = Number(o.entry), init = Number(o.init_stop ?? o.stop);
       const risk = Math.abs(entry - init) || 1, T = (o.targets ?? []).map(Number), parts = T.length;
