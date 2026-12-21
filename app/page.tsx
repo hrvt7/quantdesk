@@ -50,7 +50,7 @@ export default function Page() {
     return () => io.disconnect();
   }, []);
   const [wins, setWins] = useState<WinCfg[]>(DEFAULT_WINS);
-  const [overlays, setOverlays] = useState<Overlays>({ patterns: true, sma: true, ibs: true, ind: true, sig: true, of: true, ema: false, bb: false, vwap: false, vol: true, liq: true });
+  const [overlays, setOverlays] = useState<Overlays>({ patterns: true, sma: true, ibs: true, ind: true, sig: true, of: true, ema: false, bb: false, vwap: false, vol: true, liq: true, wz: false });
   const [drawings, setDrawings] = useState<AgentDrawing[][]>([[], [], [], []]);
   const [agentOpen, setAgentOpen] = useState(false);
   const ctx = useRef<Record<number, unknown>>({});
@@ -245,7 +245,7 @@ export default function Page() {
             </div>
             {layout === 1 && <Watchlist active={wins[0].instrument} onPick={(k) => { setWins((ws) => ws.map((x, i) => (i === 0 ? { ...x, instrument: k } : x))); setDrawings((d) => d.map((arr, i) => (i === 0 ? [] : arr))); }} />}
             </div>
-            <p className="legend-note"><i style={{ background: "#b6f23d" }} />Trendvonal, CHoCH, BOS: gépi felismerés <i style={{ background: "#5ab0ff" }} />Háromszög <i style={{ background: "#e9b44c" }} />200-as átlag · Az arany a PAXG tokenből jön (1:1 fizikai arany, 0–24 kereskedik), nem a brókerárból.</p>
+            <p className="legend-note"><i style={{ background: "#b6f23d" }} />Trendvonal, CHoCH, BOS: gépi felismerés <i style={{ background: "#5ab0ff" }} />Háromszög <i style={{ background: "#e9b44c" }} />200-as átlag · Az arany az OKX XAU/USDT árából jön (a spot aranyárat kb. 0,1%-on belül követi), nem közvetlenül a brókertől.</p>
           </section>
 
           <section id="paper" className="panel paper">

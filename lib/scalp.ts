@@ -1,9 +1,10 @@
+import { weeklyZones } from "./zones";
 // Micro-trading lab: short scalping strategies on 1m / 5m crypto bars, run side by side on a separate demo account.
 // Every strategy uses only closed bars; entry at the signal bar's close; stop and target are fixed prices.
 import type { Bar } from "./market";
 import { bollinger, emaLine, macd, rsi, vwap } from "./indicators";
 
-export type ScalpKey = "ema_cross" | "vwap_revert" | "rsi2" | "bb_fade" | "momentum" | "donchian" | "fib_pullback" | "ema_pullback" | "turtle55" | "macd_cross" | "inside_bar" | "double_top" | "fvg" | "rsi_div" | "pd_sweep" | "asian_sweep" | "orb" | "squeeze" | "macd_div" | "flag" | "head_shoulders";
+export type ScalpKey = "ema_cross" | "vwap_revert" | "rsi2" | "bb_fade" | "momentum" | "donchian" | "fib_pullback" | "ema_pullback" | "turtle55" | "macd_cross" | "inside_bar" | "double_top" | "fvg" | "rsi_div" | "pd_sweep" | "asian_sweep" | "orb" | "squeeze" | "macd_div" | "flag" | "head_shoulders" | "weekly_zone";
 export const SCALPS: { key: ScalpKey; name: string; idea: string }[] = [
   { key: "ema_cross", name: "EMA 9/21 keresztezés", idea: "rövid trendkövetés az EMA 50 irányába, cél = 1 ATR" },
   { key: "vwap_revert", name: "VWAP-visszatérés", idea: "2 szórásnyi eltávolodás után vissza a napi VWAP-hoz" },
@@ -27,6 +28,7 @@ export const SCALPS: { key: ScalpKey; name: string; idea: string }[] = [
   { key: "squeeze", name: "Volatilitás-összehúzódás", idea: "a Bollinger-sáv 120 gyertya óta a legszűkebb, majd zárás a sávon kívül: menj a kitöréssel, 3 ATR cél (teszt: −0,06R)" },
   { key: "macd_div", name: "MACD-divergencia", idea: "új csúcs/mély, de gyengébb MACD: fordulás a trend irányába, stop a csúcs/mély mögött, 2R" },
   { key: "flag", name: "Zászló kitörése", idea: "erős lökés (≥3 ATR) után szűk konszolidáció, majd kitörés a lökés irányába, stop a zászló túloldalán, cél a lökés hossza" },
+  { key: "weekly_zone", name: "Heti zóna (kereslet/kínálat)", idea: "napi grafikonon: az ár először tér vissza egy heti fordulópont zónájába, és visszazár: ellenirány, stop a zónán túl, 2R, max. 60 nap (teszt 2017–2026: −0,08 … −0,53R, swappal)" },
   { key: "head_shoulders", name: "Fej-váll", idea: "három csúcs, a középső a legmagasabb (vagy fordítva), a nyakvonal törése: ellenirány, cél a fej magassága" },
 ];
 
@@ -276,6 +278,16 @@ export function signal(k: ScalpKey, p: Prep, i: number): Plan | null {
         if (pole > 0 && px > fh && c[i - 1] <= fh) return { side: 1, stop: fLo, target: px + Math.abs(pole), maxBars: 40, geo: g };
         if (pole < 0 && px < fLo && c[i - 1] >= fLo) return { side: -1, stop: fh, target: px - Math.abs(pole), maxBars: 40, geo: g };
         return null;
+      }
+      return null;
+    }
+    case "weekly_zone": {
+      if (b[i].time - b[i - 1].time < 80000 || i < 60) return null;   // daily bars only
+      const z = weeklyZones(b.slice(0, i + 1) as never).filter((x) => x.touched === b[i].time);
+      for (const q of z) {
+        const pad = 0.5 * (q.top - q.bot);   // half a zone ≈ ¼ weekly ATR beyond it
+        if (q.kind < 0 && px < q.top) { const st = q.top + pad; return { side: -1, stop: st, target: px - 2 * (st - px), maxBars: 60, geo: { boxes: [[q.from, b[i].time, q.top, q.bot]], label: "heti kínálati zóna" } }; }
+        if (q.kind > 0 && px > q.bot) { const st = q.bot - pad; return { side: 1, stop: st, target: px + 2 * (px - st), maxBars: 60, geo: { boxes: [[q.from, b[i].time, q.top, q.bot]], label: "heti keresleti zóna" } }; }
       }
       return null;
     }

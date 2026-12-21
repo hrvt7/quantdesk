@@ -6,13 +6,14 @@ import { detect, ibsSignals, sma } from "@/lib/patterns";
 import { bollinger, emaLine, heikinAshi, macd, rsi, vwap } from "@/lib/indicators";
 import { absorptionSignals, deltaSeries, volumeProfile } from "@/lib/orderflow";
 import { SCALPS, prepare, signal, type ScalpKey } from "@/lib/scalp";
+import { weeklyZones, type Zone } from "@/lib/zones";
 import { supabase, type Alert, type PaperTrade, type Signal } from "@/lib/supabase";
 
 export type WinCfg = { instrument: string; tf: TF };
 export type AgentLine = { kind: "line"; t1: number; p1: number; t2: number; p2: number; label: string; color?: string };
 export type AgentLevel = { kind: "level"; price: number; label: string; color?: string };
 export type AgentDrawing = AgentLine | AgentLevel;
-export type Overlays = { patterns: boolean; sma: boolean; ibs: boolean; ind: boolean; sig: boolean; of: boolean; ema: boolean; bb: boolean; vwap: boolean; vol: boolean; liq?: boolean };
+export type Overlays = { patterns: boolean; sma: boolean; ibs: boolean; ind: boolean; sig: boolean; of: boolean; ema: boolean; bb: boolean; vwap: boolean; vol: boolean; liq?: boolean; wz?: boolean };
 type CType = "candle" | "ha" | "line";
 export type LabTrade = { id: string; strategy: string; symbol: string; timeframe: string; side: string; entry: number; stop: number; target: number;
   opened_at: string; closed_at: string | null; exit: number | null; pnl: number | null; r: number | null; status: string;
@@ -37,6 +38,7 @@ const INDS: { k: keyof Overlays; label: string; note: string }[] = [
   { k: "ind", label: "RSI · MACD", note: "lendület panelek" },
   { k: "of", label: "Orderflow", note: "volume profile, delta, abszorpció" },
   { k: "liq", label: "Likvidációk", note: "kényszerzárt long / short pozíciók (OKX)" },
+  { k: "wz", label: "Heti zónák", note: "heti kereslet / kínálat, még érintetlen" },
   { k: "patterns", label: "Minták", note: "trendvonal, CHoCH, BOS, háromszög" },
   { k: "ibs", label: "IBS (napi)", note: "csak napi gyertyán" },
   { k: "sig", label: "Jelzésvonalak", note: "a jelfigyelő nyitott jelei" },
@@ -214,6 +216,14 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
   barsRef.current = bars;
   const view = useMemo(() => (rp === null ? bars : bars.slice(0, rp)), [bars, rp]);
   // the lab's indicator set on the chart's own bars, to redraw the pattern behind each lab trade
+  // weekly supply / demand zones from daily bars (their own fetch, so they show on every timeframe)
+  const [wzones, setWzones] = useState<Zone[]>([]);
+  useEffect(() => {
+    if (!overlays.wz) { setWzones([]); return; }
+    let dead = false;
+    loadInst(inst, "1d" as TF).then((d) => { if (!dead) setWzones(weeklyZones(d)); }).catch(() => { if (!dead) setWzones([]); });
+    return () => { dead = true; };
+  }, [overlays.wz, inst]);
   const labPrep = useMemo(() => (lab.length && view.length > 220 ? prepare(view) : null), [lab.length, view]);
   viewRef.current = view;
   // push bars to the chart in the chosen style; full redraw only when the series changes shape, else update the last bar
@@ -301,6 +311,21 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
     if (overlays.bb) { addLine(series(analysis.bb.up), "rgba(127,140,152,.6)", 1); addLine(series(analysis.bb.mid), "rgba(127,140,152,.35)", 1, LineStyle.Dashed); addLine(series(analysis.bb.dn), "rgba(127,140,152,.6)", 1); }
     if (overlays.vwap && TF_SEC[cfg.tf] < 86400) addLine(series(analysis.vw), "#ff8ad8", 1, LineStyle.Solid);
     const markers: SeriesMarker<Time>[] = [];
+    if (overlays.wz && wzones.length && view.length) {
+      // the three nearest untouched zones on each side of the price; their entry is the zone edge, the stop just beyond it
+      const px = view[view.length - 1].close, t0 = view[0].time, t1 = view[view.length - 1].time;
+      const fresh = wzones.filter((z) => z.touched === null);
+      const sup = fresh.filter((z) => z.kind < 0 && z.bot > px).sort((a, b) => a.bot - b.bot).slice(0, 3);
+      const dem = fresh.filter((z) => z.kind > 0 && z.top < px).sort((a, b) => b.top - a.top).slice(0, 3);
+      for (const z of [...sup, ...dem]) {
+        const a = snapBar(Math.max(z.from, t0)), col = z.kind < 0 ? "rgba(255,94,87," : "rgba(61,220,151,";
+        if (t1 <= a) continue;
+        addLine([{ time: a, value: z.top }, { time: t1, value: z.top }], col + ".8)", 1, LineStyle.Solid);
+        addLine([{ time: a, value: z.bot }, { time: t1, value: z.bot }], col + ".8)", 1, LineStyle.Solid);
+        addLine([{ time: a, value: (z.top + z.bot) / 2 }, { time: t1, value: (z.top + z.bot) / 2 }], col + ".18)", 8, LineStyle.Solid);
+        plines.current.push(cs.createPriceLine({ price: z.kind < 0 ? z.bot : z.top, color: col + ".7)", lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: z.kind < 0 ? "heti kínálat" : "heti kereslet" }));
+      }
+    }
     if (overlays.patterns) {
       analysis.det.segs.forEach((sg) => {
         const col = sg.kind === "level" ? "rgba(127,140,152,.7)" : sg.kind === "tri-up" || sg.kind === "tri-dn" ? "#5ab0ff" : "#b6f23d";
@@ -410,7 +435,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
     });
     markers.sort((a, b) => (a.time as number) - (b.time as number));
     cs.setMarkers(markers);
-  }, [analysis, overlays, drawings, user, alerts, signals, paper, lab, labName, cfg.instrument, cfg.tf, compact, rp, ctype, labPrep]);
+  }, [analysis, overlays, drawings, user, alerts, signals, paper, lab, labName, cfg.instrument, cfg.tf, compact, rp, ctype, labPrep, wzones]);
 
   // indicator panes data (whitespace points keep bar indexes aligned with the main chart)
   useEffect(() => {
