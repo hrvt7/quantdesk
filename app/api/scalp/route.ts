@@ -64,7 +64,7 @@ const MARGIN_SLACK = 2;
 //  double_top BTC 15m +0.13 → +0.23R (79) · turtle55 GOLD 1h +0.30 → +0.29R (50) · donchian GOLD 4h +0.28 → +0.17R (32) · rsi2 GOLD 15m +0.06 → +0.08R (181)
 // Dec 21 (2): post-mortem of 99k test trades → pairs positive in both halves before AND in the Sep–Nov 2026 holdout (near-zero ones left out)
 //  double_top GOLD 1h +0.19 → +0.80R (19) · fib_pullback BTC 1h +0.06 → +0.22R (38) · rsi2 GOLD 1h +0.07 → +0.02R (51) · orb GOLD 15m +0.08 → +0.08R (42)
-const X_ALLOW: Record<string, string[]> = { toptrader: ["BTC", "ETH"], funding: ["BTC"], double_top: ["BTC:15m", "GOLD:1h"], turtle55: ["GOLD:1h"], donchian: ["GOLD:4h"], rsi2: ["GOLD:15m", "GOLD:1h"], fib_pullback: ["BTC:1h"], orb: ["GOLD:15m"] };
+const X_ALLOW: Record<string, string[]> = { toptrader: ["BTC", "ETH"], funding: ["BTC"], double_top: ["BTC:15m", "GOLD:1h"], turtle55: ["GOLD:1h", "BTC:4h", "ETH:4h", "GOLD:4h"], donchian: ["BTC:4h", "ETH:4h", "GOLD:4h"], rsi2: ["GOLD:15m", "GOLD:1h"], fib_pullback: ["BTC:1h"], orb: ["GOLD:15m"] };
 // the first 90 minutes after the weekly gold reopen (Sun 22:00 UTC) are thin and gappy: the as-if-live account waits
 const goldFresh = (now = new Date()) => now.getUTCDay() === 0 && now.getUTCHours() >= 22 && (now.getUTCHours() - 22) * 60 + now.getUTCMinutes() < 90;
 // Dec 21: the as-if-live account only opens in each market's main session (Vienna time); the lab keeps 8–22 to measure which window works
@@ -74,6 +74,10 @@ function inWindow(sym: string, now = new Date()) {
   const [h, m] = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit", hour12: false }).format(now).split(":").map(Number);
   const v = (h % 24) * 60 + m; return v >= w[0] && v < w[1];
 }
+// Dec 21 breakout-filter test (20k breakouts): 4h breakouts only in the trend direction (EMA200 slope over 10 bars):
+// +0.22R (555, both halves +) → holdout +0.15R (81). 15m was negative with every filter, 1h about zero.
+const BREAKOUT_4H = new Set(["donchian", "turtle55"]);
+function emaSlopeSide(bars: Bar[], i: number) { let e = bars[0].close; const k = 2 / 201, es: number[] = []; for (let j = 0; j <= i; j++) { e = e + (bars[j].close - e) * k; es.push(e); } return Math.sign(es[i] - es[i - 10]); }
 const xAllowed = (st: string, sym: string, tf: string) => inWindow(sym) && (X_ALLOW[st] ?? []).some((k) => k === sym || k === `${sym}:${tf}`);
 
 // funding thresholds = 10th / 90th percentile of Binance USDⓈ-M funding, Jan 2025 – Nov 2026
@@ -337,7 +341,7 @@ export async function GET(req: Request) {
       if (qE > 0) opens.push({ id: `E5-${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sig.side > 0 ? "buy" : "sell",
         qty: +qE.toFixed(8), entry, stop: +sig.stop.toFixed(s.d), target: +sig.target.toFixed(s.d), max_bars: sig.maxBars, entry_bar: bars[i].time, account: "eur500", regime });
       // aggressive 500 € account: 15m, 1h, 4h and daily strategies, 2 % risk per trade, broker leverage limits, scaled exits
-      if (balX > 20 && xAllowed(st.key, s.key, tf) && !((s.key === "GOLD" || s.key === "SILVER") && goldFresh()) && (st.key !== "double_top" || (await htTrend(s.bin)) === sig.side) && xOk(st.key, s.key, sig.side > 0 ? "buy" : "sell")) {
+      if (balX > 20 && xAllowed(st.key, s.key, tf) && !((s.key === "GOLD" || s.key === "SILVER") && goldFresh()) && (st.key !== "double_top" || (await htTrend(s.bin)) === sig.side) && (!(BREAKOUT_4H.has(st.key) && tf === "4h") || emaSlopeSide(bars, i) === sig.side) && xOk(st.key, s.key, sig.side > 0 ? "buy" : "sell")) {
         const qX = take("eur500x", s.key, balX, entry, (balX * riskFor(s.key, 0.02)) / risk);   // 2 % on gold, capped on crypto
         // three targets (1R, 2R, 3R, with the strategy's own target taking the slot it falls in), a third closes at each
         const sd = sig.side, oR = Math.abs(sig.target - entry) / risk;
