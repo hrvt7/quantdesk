@@ -55,10 +55,10 @@ export default function Overview({ px, onShow, status }: { px: Record<string, nu
       supabase.from("scalp_trades").select("*").eq("status", "nyitott").in("account", live),
       supabase.from("scalp_trades").select("*").neq("status", "nyitott").in("account", live).gte("closed_at", since),
       supabase.from("paper_trades").select("*").eq("status", "nyitott"),
-      supabase.from("paper_trades").select("*").neq("status", "nyitott").gte("closed_at", since),
+      supabase.from("paper_trades").select("*").eq("status", "lezárt").gte("closed_at", since),
       supabase.from("accounts").select("id,name,equity,currency,profit"),
       supabase.from("scalp_trades").select("account,pnl,closed_at").neq("status", "nyitott").in("account", live).order("closed_at", { ascending: false }).limit(3000),
-      supabase.from("paper_trades").select("pnl,closed_at").neq("status", "nyitott").order("closed_at", { ascending: false }).limit(1000),
+      supabase.from("paper_trades").select("pnl,closed_at").eq("status", "lezárt").order("closed_at", { ascending: false }).limit(1000),
     ]);
     if (b.data) setBal(Object.fromEntries((b.data as { id: string; balance: number; start_balance: number }[]).map((x) => [x.id, x])));
     const ai = (x: Row[] | null) => (x ?? []).map((r) => ({ ...r, account: "ai", strategy: "ai_demo" }));
