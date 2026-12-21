@@ -4,11 +4,11 @@ import { supabase } from "@/lib/supabase";
 import { SCALPS } from "@/lib/scalp";
 import { upcoming, fmtHu } from "@/lib/macro";
 
-const NAMES: Record<string, string> = { ...Object.fromEntries(SCALPS.map((s) => [s.key, s.name])), liq_cascade: "Likvidációs hullám", oi_follow: "OI-emelkedés eséskor", oi_capit: "OI-kapituláció", crowd_long: "Tömeg túl longban", ai_demo: "AI elemző", orderflow: "Orderflow", szerkezet: "Szerkezet-kitörés", funding: "Finanszírozási ráta", toptrader: "Nagy traderek túl longban" };
-const MKT: Record<string, string> = { GOLD: "Arany", SILVER: "Ezüst", EURUSD: "EUR/USD", BTC: "Bitcoin", ETH: "Ethereum", NVDA: "Nvidia", V: "Visa", ANT: "Anthropic" };
+const NAMES: Record<string, string> = { ...Object.fromEntries(SCALPS.map((s) => [s.key, s.name])), liq_cascade: "Likvidációs hullám", oi_follow: "OI-emelkedés eséskor", oi_capit: "OI-kapituláció", crowd_long: "Tömeg túl longban", ai_demo: "AI elemző", orderflow: "Orderflow", szerkezet: "Szerkezet-kitörés", funding: "Finanszírozási ráta", toptrader: "Nagy traderek túl longban", orb_ny: "NY nyitási sáv (QQQ)" };
+const MKT: Record<string, string> = { GOLD: "Arany", SILVER: "Ezüst", EURUSD: "EUR/USD", BTC: "Bitcoin", ETH: "Ethereum", NVDA: "Nvidia", V: "Visa", ANT: "Anthropic", QQQ: "Nasdaq-100" };
 const mkt = (s: string) => MKT[s] ?? s.replace(/^(...)(...)$/, "$1/$2");
 // fixed decimals per market, so a column never mixes 1,4407 with 1,439
-const DIG: Record<string, number> = { BTC: 0, ETH: 2, GOLD: 1, SILVER: 2, NVDA: 2, V: 2, ANT: 2 };
+const DIG: Record<string, number> = { BTC: 0, ETH: 2, GOLD: 1, SILVER: 2, NVDA: 2, V: 2, ANT: 2, QQQ: 2 };
 const dig = (s: string) => DIG[s] ?? (s.includes("JPY") ? 3 : s === "USDMXN" ? 4 : 5);
 const fpx = (s: string, v: number) => v.toLocaleString("hu-HU", { minimumFractionDigits: dig(s), maximumFractionDigits: dig(s), useGrouping: "always" } as Intl.NumberFormatOptions);
 

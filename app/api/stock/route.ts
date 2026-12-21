@@ -2,7 +2,7 @@
 export const runtime = "nodejs";
 export const preferredRegion = "fra1";
 
-const ALLOWED = new Set(["NVDA", "V", "ANT"]);
+const ALLOWED = new Set(["NVDA", "V", "ANT", "QQQ"]);
 const TF: Record<string, [string, number]> = { "5m": ["5Min", 300], "15m": ["15Min", 900], "1h": ["1Hour", 3600], "4h": ["4Hour", 14400], "1d": ["1Day", 86400], "1w": ["1Week", 604800], "1M": ["1Month", 2592000] };
 
 export async function GET(req: Request) {

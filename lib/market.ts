@@ -17,6 +17,7 @@ export const STOCKS: Instrument[] = [
   { key: "NVDA", label: "Nvidia", sub: "NVDA · IEX", binance: "", stock: "NVDA", digits: 2 },
   { key: "V", label: "Visa", sub: "V · IEX", binance: "", stock: "V", digits: 2 },
   { key: "ANT", label: "Anthropic", sub: "ANT · IEX", binance: "", stock: "ANT", digits: 2 },
+  { key: "QQQ", label: "Nasdaq-100 (QQQ)", sub: "QQQ · IEX", binance: "", stock: "QQQ", digits: 2 },
 ];
 // Forex pairs via Twelve Data (free key): stored hourly / daily in Supabase fx_bars by the scalp cron, read from there.
 // Intraday is hourly at best (free tier: 800 requests a day), so the shortest timeframe here is 1 hour.

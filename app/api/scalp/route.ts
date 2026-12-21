@@ -26,7 +26,7 @@ const RISK = 0.0025;
 const RISK_E = 0.005;  // the 500 € account: 0.5 % per trade, same signals as the lab   // 0.25 % of the lab account per scalp
 const SYMS = [{ key: "BTC", bin: "BTCUSDT", d: 1 }, { key: "ETH", bin: "ETHUSDT", d: 2 }, { key: "GOLD", bin: "OKX:XAU-USDT-SWAP", d: 2 }, { key: "SILVER", bin: "OKX:XAG-USDT-SWAP", d: 3 }, { key: "EURUSD", bin: "EURUSDT", d: 5 },
   // US shares (Alpaca IEX bars), lab only for now: 15m and 1h, opened only while the US market is open
-  { key: "NVDA", bin: "", stock: "NVDA", d: 2 }, { key: "V", bin: "", stock: "V", d: 2 }, { key: "ANT", bin: "", stock: "ANT", d: 2 },
+  { key: "NVDA", bin: "", stock: "NVDA", d: 2 }, { key: "V", bin: "", stock: "V", d: 2 }, { key: "ANT", bin: "", stock: "ANT", d: 2 }, { key: "QQQ", bin: "", stock: "QQQ", d: 2 },
   ...FX_PAIRS.map((x) => ({ key: x.key, bin: x.binance, d: x.digits }))] as { key: string; bin: string; d: number; stock?: string }[];
 const STOCK_TF = new Set(["15m", "1h"]);
 // forex pairs (Twelve Data, hourly table): 1h / 4h / 1d only, and a few minutes after the bar close, once the collector has stored it
@@ -473,15 +473,43 @@ export async function GET(req: Request) {
       if (qX > 0) opens.push({ ...base, id: `E5X-TT-${k}-${bar}`, qty: +qX.toFixed(8), account: "eur500x", targets: T, target: T[2] });
     }
   }
+  // QQQ 15m New York opening-range breakout (Dec 21 test, 2022–2026 SIP bars, 0.02% cost): range = the 9:30–9:45 NY bar,
+  // entry on the first 15m close beyond it before 12:00 NY, only in the direction of the daily trend (previous close vs 20-day SMA),
+  // stop at the other side of the range, 2R target, out at 16:00 NY: +0.115R/trade over 601 trades, PF 1.28, every period positive.
+  {
+    const ny = (t: number) => { const p = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(new Date(t * 1000));
+      const g = (k: string) => p.find((x) => x.type === k)?.value ?? "0"; return { day: `${g("year")}-${g("month")}-${g("day")}`, min: +g("hour") * 60 + +g("minute") }; };
+    const n = ny(nowS);
+    if (usOpen() && n.min >= 9 * 60 + 45 && n.min <= 12 * 60 + 2 && nowS % 900 < 120) {
+      const b = (await stockBars("QQQ", "15m", 80).catch(() => [] as Bar[])).filter((x) => x.time + 900 <= nowS);
+      const today = b.filter((x) => { const m = ny(x.time); return m.day === n.day && m.min >= 570 && m.min < 960; });
+      const rng = today[0], after = today.slice(1), last = after[after.length - 1];
+      if (rng && ny(rng.time).min === 570 && last && nowS - (last.time + 900) < 180 && ny(last.time).min < 720 && after.findIndex((x) => x.close > rng.high || x.close < rng.low) === after.length - 1) {
+        const side = last.close > rng.high ? 1 : -1;
+        const { data: dd } = await sb.from("stock_daily").select("t,c").eq("symbol", "QQQ").order("t", { ascending: false }).limit(30);
+        const cl = ((dd ?? []) as { t: number; c: number }[]).filter((r) => ny(Number(r.t)).day < n.day).map((r) => Number(r.c));
+        if (cl.length >= 20) {
+          const sma = cl.slice(0, 20).reduce((a, x) => a + x, 0) / 20, up = cl[0] > sma;
+          if ((side > 0) === up) {
+            const entry = last.close, stop = side > 0 ? rng.low : rng.high, risk = Math.abs(entry - stop);
+            if (risk > 0.0003 * entry) opens.push({ id: `ORBNY-QQQ-${n.day}`, strategy: "orb_ny", symbol: "QQQ", timeframe: "15m", side: side > 0 ? "buy" : "sell",
+              qty: +Math.min((bal * RISK) / risk, freeQty("QQQ", bal, entry, 0)).toFixed(4), entry, stop: +stop.toFixed(2), target: +(entry + side * 2 * risk).toFixed(2),
+              max_bars: Math.max(1, Math.round((960 - ny(last.time).min) / 15) - 1), entry_bar: last.time, account: "lab",
+              regime: `sáv ${rng.low.toFixed(2)}–${rng.high.toFixed(2)}, napi trend ${up ? "fel" : "le"} (20 napos átlag ${sma.toFixed(2)})` });
+          }
+        }
+      }
+    }
+  }
   if (offHours()) opens.length = 0;   // no new positions 22:00–8:00 Vienna on any account (open ones are still managed)
   const { error } = await sb.rpc("scalp_write", { token, payload: { opens, closes, progress } });
   if (marks.length) await sb.rpc("mark_write", { token, payload: { table: "scalp_trades", marks } }).then(() => null, () => null);   // best effort, never blocks trading
   // Alpaca paper: the lab's share trades as real paper bracket orders (one position per share, whole shares), our manager mirrors them
   if (!error) {
-    const STK = new Set(["NVDA", "V", "ANT"]);
+    const STK = new Set(["NVDA", "V", "ANT", "QQQ"]);
     const held = new Set(((open ?? []) as Open[]).filter((o) => o.account === "alpaca" && !closes.some((c) => c.id === o.id)).map((o) => o.symbol));
     const ap: Record<string, unknown>[] = [];
-    for (const o of opens.filter((x) => x.account === "lab" && STK.has(String(x.symbol)))) {
+    for (const o of opens.filter((x) => x.account === "lab" && STK.has(String(x.symbol)) && (x.symbol !== "QQQ" || x.strategy === "orb_ny"))) {
       const sym = String(o.symbol), entry = Number(o.entry); if (held.has(sym)) continue;
       const q = Math.floor(Math.min(Number(o.qty), 25000 / entry)); if (q < 1) continue;
       const id = `ALP-${o.id}`, res = await paperBracket(id, sym, o.side as "buy" | "sell", q, Number(o.stop), Number(o.target)).catch(() => null);
