@@ -23,7 +23,7 @@ export default function WeeklyScanner() {
       <div className="ph"><h2>Heti részvényszkenner</h2><span className="sub">107 amerikai részvény és ETF · heti gyertya · cél 2R, max. 13 hét</span></div>
       <div className="paper-top">
         {stats.map((s) => (
-          <div key={s.k}><span>{KIND[s.k]}</span><b className={s.sum > 0 ? "up" : s.sum < 0 ? "dn" : ""}>{s.done ? `${s.sum >= 0 ? "+" : ""}${s.sum.toFixed(1)}R` : "–"}</b><small>{s.n} jel · {s.done} lezárt{s.done ? ` · átl. ${(s.sum / s.done).toFixed(2)}R` : ""}</small></div>
+          <div key={s.k}><span>{KIND[s.k]}</span><b className={s.sum > 0 ? "up" : s.sum < 0 ? "dn" : ""}>{s.done ? `${s.sum >= 0 ? "+" : "−"}${Math.abs(s.sum).toFixed(1).replace(".", ",")}R` : `${s.n} fut`}</b><small>{s.n} jel · {s.done} lezárt{s.done ? ` · átl. ${(s.sum / s.done).toFixed(2)}R` : ""}</small></div>
         ))}
       </div>
       <div style={{ overflowX: "auto" }}><table className="tbl">

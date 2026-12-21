@@ -10,7 +10,7 @@ const mkt = (s: string) => MKT[s] ?? s.replace(/^(...)(...)$/, "$1/$2");
 // fixed decimals per market, so a column never mixes 1,4407 with 1,439
 const DIG: Record<string, number> = { BTC: 0, ETH: 2, GOLD: 1, SILVER: 2, NVDA: 2, V: 2, ANT: 2 };
 const dig = (s: string) => DIG[s] ?? (s.includes("JPY") ? 3 : s === "USDMXN" ? 4 : 5);
-const fpx = (s: string, v: number) => v.toLocaleString("hu-HU", { minimumFractionDigits: dig(s), maximumFractionDigits: dig(s) });
+const fpx = (s: string, v: number) => v.toLocaleString("hu-HU", { minimumFractionDigits: dig(s), maximumFractionDigits: dig(s), useGrouping: "always" } as Intl.NumberFormatOptions);
 
 type Acc = { id: string; label: string; sub: string; cur: "€" | "$"; primary?: boolean };
 const ACCS: Acc[] = [
@@ -25,7 +25,7 @@ type Row = { id: string; account: string; symbol: string; strategy: string; time
 
 // the trading day starts at 08:00 Vienna (no new trades at night)
 const vDayStart = () => { const v = new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Vienna" })); const off = Date.now() - v.getTime(); if (v.getHours() < 8) v.setDate(v.getDate() - 1); v.setHours(8, 0, 0, 0); return new Date(v.getTime() + off).toISOString(); };
-const n2 = (x: number, d = 2) => x.toLocaleString("hu-HU", { minimumFractionDigits: d, maximumFractionDigits: d });
+const n2 = (x: number, d = 2) => x.toLocaleString("hu-HU", { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: "always" } as Intl.NumberFormatOptions);
 const sgn = (x: number) => (x > 0 ? "+" : x < 0 ? "−" : "");
 const money = (x: number, cur: string, d?: number) => `${sgn(x)}${n2(Math.abs(x), d ?? (Math.abs(x) >= 1000 ? 0 : 2))} ${cur}`;
 
@@ -118,6 +118,8 @@ export default function Overview({ px, onShow, status }: { px: Record<string, nu
         ))}
       </section>
 
+      <p className="ov-strip" aria-label="Állapot">{status.map((x) => <span key={x.label}><i className={`dot ${x.ok ? "ok" : "bad"}`} />{x.label}: {x.note}</span>)}{ev[0] && <span>Következő hír: <b>{ev[0].name}</b>, {fmtHu(ev[0].at)}</span>}</p>
+
       <div className="ov-grid">
         <section className="ov-pos" aria-label="Nyitott pozíciók">
           <div className="ov-h">
@@ -133,15 +135,15 @@ export default function Overview({ px, onShow, status }: { px: Record<string, nu
           {!shown.length ? <p className="empty">Ezen a számlán most nincs nyitott pozíció.</p> : (
             <div className="ov-tblw">
               <table className="ov-tbl">
-                <thead><tr><th>Piac</th><th>Stratégia</th><th className="hide-s">Számla</th><th className="num hide-s">Belépő</th><th className="num">Most</th><th className="num">Eredmény</th><th aria-hidden="true" /></tr></thead>
-                <tbody>{(all ? shown : shown.slice(0, 12)).map(({ r, l }) => (
-                  <tr key={r.id} className={r.account === "eur500x" ? "pin" : ""} onClick={() => onShow(r.symbol, r.timeframe)} tabIndex={0} onKeyDown={(e) => e.key === "Enter" && onShow(r.symbol, r.timeframe)} title="Megnyitás a grafikonon" aria-label={`${mkt(r.symbol)} ${r.timeframe} megnyitása a grafikonon`}>
+                <thead><tr><th>Piac</th><th>Stratégia</th><th className="hide-s">Számla</th><th className="num hide-s">Belépő</th><th className="num">Most</th><th className="num">Eredmény</th><th className="go"><span className="sr">Grafikon</span></th></tr></thead>
+                <tbody>{(all || shown.length <= 12 ? shown : sort === "r" ? [...shown.slice(0, 7), ...shown.slice(-5)] : shown.slice(0, 12)).map(({ r, l }, i, arr) => (
+                  <tr key={r.id} className={`${r.account === "eur500x" ? "pin" : ""}${!all && sort === "r" && shown.length > 12 && i === 7 ? " gap" : ""}`} onClick={() => onShow(r.symbol, r.timeframe)} tabIndex={0} onKeyDown={(e) => e.key === "Enter" && onShow(r.symbol, r.timeframe)} title="Megnyitás a grafikonon" aria-label={`${mkt(r.symbol)} ${r.timeframe} megnyitása a grafikonon`}>
                     <td><span className={`side ${r.side === "buy" ? "b" : "s"}`}>{r.side === "buy" ? "Long" : "Short"}</span><b>{mkt(r.symbol)}</b><small>{r.timeframe}</small></td>
-                    <td className="st">{NAMES[r.strategy] ?? r.strategy}</td>
+                    <td className="st">{NAMES[r.strategy] ?? r.strategy}<span className="mob"> · {accName(r.account).replace(" számla", "")} · most {l.px != null ? fpx(r.symbol, l.px) : "—"}</span></td>
                     <td className="hide-s ac">{accName(r.account).replace(" számla", "")}</td>
                     <td className="num hide-s">{fpx(r.symbol, Number(r.entry))}</td>
                     <td className="num nowpx">{l.px != null ? fpx(r.symbol, l.px) : "—"}</td>
-                    <td><div className="rbar"><i className={l.r >= 0 ? "u" : "d"} style={{ width: `${Math.min(100, Math.abs(l.r) / 3 * 100)}%` }} /><b className={l.r >= 0 ? "up" : "dn"}>{sgn(l.r)}{n2(Math.abs(l.r))}R</b><small className={l.pnl >= 0 ? "up" : "dn"}>{money(conv(r.account, l.pnl), ACCS.find((a) => a.id === r.account)?.cur ?? "$", 0)}</small></div></td>
+                    <td><div className="rbar"><i className={l.r >= 0 ? "u" : "d"}><s style={{ width: `${Math.min(100, Math.abs(l.r) / 3 * 100)}%` }} /></i><b className={l.r >= 0 ? "up" : "dn"}>{sgn(l.r)}{n2(Math.abs(l.r))}R</b><small className={l.pnl >= 0 ? "up" : "dn"}>{money(conv(r.account, l.pnl), ACCS.find((a) => a.id === r.account)?.cur ?? "$", 0)}</small></div></td>
                     <td className="go" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M3 17l5-6 4 4 7-9" /></svg></td>
                   </tr>))}</tbody>
               </table>

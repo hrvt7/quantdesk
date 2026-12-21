@@ -68,7 +68,7 @@ export default function Page() {
   const [trades, setTrades] = useState<Trade[]>([]);
   const [paper, setPaper] = useState<PaperTrade[]>([]);
   const [alerts, setAlerts] = useState<Alert[]>([]);
-  const [acct, setAcct] = useState<"ai" | "eur500" | "eur500x">("ai");
+  const [acct, setAcct] = useState<"ai" | "eur500" | "eur500x">("eur500x");
   const [labTrades, setLabTrades] = useState<LabTrade[]>([]);
   useEffect(() => {
     if (acct === "ai") { setLabTrades([]); return; }
@@ -201,11 +201,6 @@ export default function Page() {
         <nav>
           {NAV.map(([k, l, d, ic]) => <a key={k} href={`#${k}`} onClick={(e) => { e.preventDefault(); setView(k); }} className={view === k ? "on" : ""} aria-current={view === k ? "page" : undefined}><Ico d={ic} /><span>{l}<small>{d}</small></span></a>)}
         </nav>
-        <div className="side-status">
-          <span className={`chip ${scanFresh ? "ok" : "bad"}`}><i className={`dot ${scanFresh ? "ok live" : "bad"}`} />Jelfigyelő: {ago(scan?.last_seen)}</span>
-          <span className={`chip ${macFresh ? "ok" : "bad"}`}><i className={`dot ${macFresh ? "ok live" : "bad"}`} />Mac: {macFresh ? "online" : "offline"}</span>
-          <button className="cta ghost" onClick={() => setAgentOpen((v) => !v)}>AI elemző</button>
-        </div>
       </aside>
       <header className="topbar">
         <div className="brand"><i />HRVT <span>Trading</span></div>
@@ -249,9 +244,9 @@ export default function Page() {
           <section id="paper" className="panel paper">
             <div className="ph"><h2>Demószámla</h2>
               <div className="seg acct" role="group" aria-label="Számla">
-                <button className={acct === "ai" ? "on" : ""} onClick={() => setAcct("ai")}>100 000 $ demó</button>
+                <button className={acct === "eur500x" ? "on" : ""} onClick={() => setAcct("eur500x")}>Agresszív 500 €</button>
                 <button className={acct === "eur500" ? "on" : ""} onClick={() => setAcct("eur500")}>500 € számla</button>
-                <button className={acct === "eur500x" ? "on" : ""} onClick={() => setAcct("eur500x")}>500 € · agresszív</button>
+                <button className={acct === "ai" ? "on" : ""} onClick={() => setAcct("ai")}>AI-demó</button>
               </div>
               <span className="sub">{acct === "ai" ? "AI + szabályrendszerek · 2% kockázat · 15 percenként" : acct === "eur500x" ? "2% kockázat · 3 célár lépcsőzetesen · 15p–napi" : "Minden rendszer · 0,5% kockázat · egy célár"}</span></div>
             {acct !== "ai" ? <><Eur500 key={acct} px={px} account={acct} onShow={showOnChart} /><RiskPanel key={`r-${acct}`} account={acct} /></> : <>

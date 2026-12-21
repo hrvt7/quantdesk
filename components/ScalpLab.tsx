@@ -49,13 +49,15 @@ export default function ScalpLab({ px = {} }: { px?: Record<string, number> }) {
       avgR: c.length ? sum((r) => Number(r.r)) / c.length : 0, open: openT.filter((r) => r.strategy === s.key).length };
   }).sort((a, b) => b.net - a.net), [closed, openT]);
   const tot = { n: closed.length, net: closed.reduce((a, r) => a + Number(r.pnl), 0), gross: closed.reduce((a, r) => a + Number(r.gross), 0), fee: closed.reduce((a, r) => a + Number(r.fee), 0) };
-  const bal = acc ? Number(acc.balance) : 100000, ret = acc ? (bal / Number(acc.start_balance) - 1) * 100 : 0;
+  // equity incl. open trades (server marks), the same figure the overview card shows
+  const unrealAll = rows.filter((r) => r.status === "nyitott").reduce((a, r) => a + Number((r as unknown as { upnl?: number }).upnl ?? 0), 0);
+  const bal = (acc ? Number(acc.balance) : 100000) + unrealAll, ret = acc ? (bal / Number(acc.start_balance) - 1) * 100 : 0;
 
   return (
     <section id="scalp" className="panel paper scalp">
       <div className="ph"><h2>Stratégia-labor</h2><span className="sub">100 000 $ · {SCALPS.length + 6} stratégia · új kötés 8–22 óra között</span></div>
       <div className="paper-top">
-        <div className="eq"><span>Labor-számla</span><b>{bal.toLocaleString("hu-HU", { maximumFractionDigits: 0 })} $</b><small className={ret >= 0 ? "up" : "dn"}>{ret >= 0 ? "+" : ""}{ret.toFixed(2)}% · {openT.length} nyitott</small></div>
+        <div className="eq"><span>Labor-számla</span><b>{bal.toLocaleString("hu-HU", { maximumFractionDigits: 0 })} $</b><small className={ret >= 0 ? "up" : "dn"}>{ret >= 0 ? "+" : "−"}{Math.abs(ret).toFixed(2).replace(".", ",")}% · {openT.length} nyitott</small></div>
         <div><span>Lezárt kötés</span><b>{tot.n}</b><small>{closed.filter((r) => Number(r.pnl) > 0).length} nyerő díj után</small></div>
         <div><span>Díj nélkül / díj</span><b className={tot.gross >= 0 ? "up" : "dn"}>{usd(tot.gross)}</b><small>díj: −{Math.round(tot.fee).toLocaleString("hu-HU")} $</small></div>
       </div>
