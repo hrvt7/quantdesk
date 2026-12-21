@@ -308,5 +308,29 @@ export async function GET(req: Request) {
     }
   }
   const { error } = await sb.rpc("scalp_write", { token, payload: { opens, closes, progress } });
+  // Trading212 follow alerts (real CFD account, entered by hand): a ticket on Telegram for every lab trade of the chosen strategies
+  if (!error && (opens.length || closes.length)) {
+    const { data: fc } = await sb.from("follow_config").select("*").eq("id", "t212").maybeSingle();
+    if (fc?.active && (fc.strategies ?? []).length) {
+      const want = (st: string, sym: string) => fc.strategies.includes(st) && (!fc.symbols || fc.symbols.includes(sym));
+      const NAME: Record<string, string> = { BTC: "Bitcoin", ETH: "Ethereum", GOLD: "Arany (Gold)", SILVER: "Ezüst (Silver)", EURUSD: "EUR/USD", NVDA: "Nvidia", V: "Visa", ANT: "Anthropic" };
+      const f = (x: number, d = 2) => x.toLocaleString("hu-HU", { maximumFractionDigits: d });
+      for (const o of opens.filter((x) => x.account === "lab" && want(String(x.strategy), String(x.symbol)))) {
+        const e = Number(o.entry), st = Number(o.stop), tg = Number(o.target), risk = Math.abs(e - st), d = e < 5 ? 5 : e < 100 ? 3 : 2;
+        const qty = (Number(fc.balance_usd) * Number(fc.risk)) / risk;
+        await telegram(`🟦 <b>T212 jegy · ${o.side === "buy" ? "VÉTEL (long)" : "ELADÁS (short)"} ${NAME[String(o.symbol)] ?? o.symbol}</b>\n` +
+          `Stratégia: ${o.strategy} · ${o.timeframe}\nDemó belépő: ${f(e, d)} (a T212 ára kicsit eltérhet)\n` +
+          `Stop: ${f(st, d)} (${f((risk / e) * 100, 2)}% a belépőtől)\nCél: ${f(tg, d)} (${f((Math.abs(tg - e) / e) * 100, 2)}%)\n` +
+          `Méret ${Math.round(Number(fc.risk) * 100)}% kockázattal: ${f(qty, 6)} egység ≈ ${f(qty * e, 0)} $ névérték — kerekíts a T212 legkisebb méretére.\n` +
+          `Időkorlát: ${o.max_bars} gyertya. Demó kód: ${o.id}\n<i>Nem befektetési tanács.</i>`).catch(() => false);
+      }
+      for (const c of closes) {
+        const o = ((open ?? []) as Open[]).find((x) => x.id === c.id);
+        if (!o || o.account !== "lab" || !want(String(o.strategy), o.symbol)) continue;
+        if (Date.parse(String((o as unknown as { opened_at: string }).opened_at)) < Date.parse(fc.updated_at)) continue;   // only trades alerted after switching on
+        await telegram(`⬜ <b>T212 zárás · ${NAME[o.symbol] ?? o.symbol} ${o.side === "buy" ? "long" : "short"}</b>\nOk: ${c.exit_reason} · demó kilépő: ${c.exit} · eredmény ${Number(c.r) >= 0 ? "+" : ""}${Number(c.r).toFixed(2)}R\nZárd a pozíciót a T212-ben is. Demó kód: ${o.id}`).catch(() => false);
+      }
+    }
+  }
   return Response.json({ opens: opens.length, closes: closes.length, alerts, error: error?.message ?? null, ms: Date.now() - t0 });
 }
