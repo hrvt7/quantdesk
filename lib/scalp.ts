@@ -3,7 +3,7 @@
 import type { Bar } from "./market";
 import { bollinger, emaLine, macd, rsi, vwap } from "./indicators";
 
-export type ScalpKey = "ema_cross" | "vwap_revert" | "rsi2" | "bb_fade" | "momentum" | "donchian" | "fib_pullback" | "ema_pullback" | "turtle55" | "macd_cross" | "inside_bar";
+export type ScalpKey = "ema_cross" | "vwap_revert" | "rsi2" | "bb_fade" | "momentum" | "donchian" | "fib_pullback" | "ema_pullback" | "turtle55" | "macd_cross" | "inside_bar" | "double_top" | "fvg" | "rsi_div" | "pd_sweep";
 export const SCALPS: { key: ScalpKey; name: string; idea: string }[] = [
   { key: "ema_cross", name: "EMA 9/21 keresztezés", idea: "rövid trendkövetés az EMA 50 irányába, cél = 1 ATR" },
   { key: "vwap_revert", name: "VWAP-visszatérés", idea: "2 szórásnyi eltávolodás után vissza a napi VWAP-hoz" },
@@ -16,6 +16,11 @@ export const SCALPS: { key: ScalpKey; name: string; idea: string }[] = [
   { key: "turtle55", name: "Teknős 55 kitörés", idea: "klasszikus 55 gyertyás kitörés, 2 ATR stop, 4 ATR cél" },
   { key: "macd_cross", name: "MACD-keresztezés", idea: "MACD jelvonal-keresztezés az EMA 200 irányába" },
   { key: "inside_bar", name: "Belső gyertya kitörés", idea: "anyagyertya kitörése záróáron, stop a másik végén, 2R cél" },
+  // added Dec 21 after the 2025–26 test (BTC/ETH/gold, 15m/1h/4h, costs); all four only with the higher-timeframe trend (EMA 200 slope)
+  { key: "double_top", name: "Dupla csúcs / dupla alj", idea: "két közel egyforma csúcs (alj) után a nyakvonal törése, stop a csúcs fölött, 2R; csak a nagy trend irányába (teszt: +0,09R, BTC 15p +0,20R)" },
+  { key: "fvg", name: "Árrés (FVG) visszateszt", idea: "erős mozgás után hátramaradt árrés visszatesztje, stop a rés túloldalán, 2R; trend irányába (teszt: arany +0,07…+0,15R)" },
+  { key: "rsi_div", name: "RSI-divergencia", idea: "új csúcs/mély, de gyengébb RSI(14): fordulás, stop a csúcs/mély mögött, 2R; trend irányába (teszt: arany 15p +0,16R)" },
+  { key: "pd_sweep", name: "Előző napi csúcs/mély söprése", idea: "az ár átszúr az előző napi csúcson/mélyen, majd visszazár: ellenirány, stop a kanóc végén, 2R; trend irányába (teszt: BTC 4ó +0,18R)" },
 ];
 
 export type Plan = { side: 1 | -1; stop: number; target: number; maxBars: number };
@@ -34,7 +39,20 @@ export type Prep = ReturnType<typeof prepare>;
 export function prepare(b: Bar[]) {
   const c = b.map((x) => x.close);
   const d = b.map((x) => (x.buy === undefined ? 0 : 2 * x.buy - x.volume));
-  return { b, c, a: atr(b), e9: emaLine(c, 9), e20: emaLine(c, 20), e21: emaLine(c, 21), e50: emaLine(c, 50), e200: emaLine(c, 200), r2: rsi(c, 2), bb: bollinger(c), vw: vwap(b), d, m: macd(c) };
+  const ph: number[] = [], pl: number[] = [];   // swing pivots (3 bars each side), confirmed 3 bars later
+  for (let i = 3; i < b.length - 3; i++) {
+    let H = true, L = true;
+    for (let k = i - 3; k <= i + 3; k++) { if (b[k].high > b[i].high) H = false; if (b[k].low < b[i].low) L = false; }
+    if (H) ph.push(i); if (L) pl.push(i);
+  }
+  return { ph, pl, r14: rsi(c, 14), b, c, a: atr(b), e9: emaLine(c, 9), e20: emaLine(c, 20), e21: emaLine(c, 21), e50: emaLine(c, 50), e200: emaLine(c, 200), r2: rsi(c, 2), bb: bollinger(c), vw: vwap(b), d, m: macd(c) };
+}
+
+/** Higher-timeframe trend proxy: slope of the EMA 200 over the last 10 bars (+1 up, −1 down, 0 flat/unknown). */
+function trend(p: Prep, i: number) {
+  const e = p.e200[i], e0 = p.e200[i - 10];
+  if (e == null || e0 == null || !Number.isFinite(e) || !Number.isFinite(e0)) return 0;
+  return e > e0 ? 1 : e < e0 ? -1 : 0;
 }
 
 /** Signal on closed bar i, or null. */
@@ -126,6 +144,66 @@ export function signal(k: ScalpKey, p: Prep, i: number): Plan | null {
       const rg = mo.high - mo.low; if (!(rg > 0.5 * A && rg < 3 * A)) return null;
       if (px > mo.high) return { side: 1, stop: mo.low, target: px + 2 * (px - mo.low), maxBars: 30 };
       if (px < mo.low) return { side: -1, stop: mo.high, target: px - 2 * (mo.high - px), maxBars: 30 };
+      return null;
+    }
+    case "double_top": {
+      const tr = trend(p, i);
+      const H = p.ph.filter((x) => x <= i - 3), L = p.pl.filter((x) => x <= i - 3);
+      if (tr < 0 && H.length >= 2) {
+        const p1 = H[H.length - 2], p2 = H[H.length - 1];
+        if (p2 - p1 >= 8 && i - p2 <= 20 && Math.abs(b[p1].high - b[p2].high) / b[p2].high < 0.0035) {
+          let neck = Infinity; for (let j = p1; j <= p2; j++) neck = Math.min(neck, b[j].low);
+          if (px < neck && c[i - 1] >= neck) { const st = Math.max(b[p1].high, b[p2].high); return { side: -1, stop: st, target: px - 2 * (st - px), maxBars: 48 }; }
+        }
+      }
+      if (tr > 0 && L.length >= 2) {
+        const p1 = L[L.length - 2], p2 = L[L.length - 1];
+        if (p2 - p1 >= 8 && i - p2 <= 20 && Math.abs(b[p1].low - b[p2].low) / b[p2].low < 0.0035) {
+          let neck = -Infinity; for (let j = p1; j <= p2; j++) neck = Math.max(neck, b[j].high);
+          if (px > neck && c[i - 1] <= neck) { const st = Math.min(b[p1].low, b[p2].low); return { side: 1, stop: st, target: px + 2 * (px - st), maxBars: 48 }; }
+        }
+      }
+      return null;
+    }
+    case "fvg": {
+      const tr = trend(p, i);
+      for (let k = 2; k < 22; k++) {
+        const j = i - k; if (j < 3) break;
+        const disp = b[j - 1].close - b[j - 1].open;
+        if (tr > 0 && b[j].low > b[j - 2].high && disp > (a[j - 1] ?? Infinity)) {
+          const top = b[j].low, bot = b[j - 2].high; let untouched = true;
+          for (let m = j + 1; m < i; m++) if (b[m].low <= top) { untouched = false; break; }
+          if (untouched && b[i].low <= top && px > bot) { const st = bot - 0.1 * A; return { side: 1, stop: st, target: px + 2 * (px - st), maxBars: 48 }; }
+        }
+        if (tr < 0 && b[j].high < b[j - 2].low && -disp > (a[j - 1] ?? Infinity)) {
+          const bot = b[j].high, top = b[j - 2].low; let untouched = true;
+          for (let m = j + 1; m < i; m++) if (b[m].high >= bot) { untouched = false; break; }
+          if (untouched && b[i].high >= bot && px < top) { const st = top + 0.1 * A; return { side: -1, stop: st, target: px - 2 * (st - px), maxBars: 48 }; }
+        }
+      }
+      return null;
+    }
+    case "rsi_div": {
+      const tr = trend(p, i), k = i - 3, R = p.r14;
+      const H = p.ph.filter((x) => x <= k), L = p.pl.filter((x) => x <= k);
+      if (tr < 0 && H.length >= 2 && H[H.length - 1] === k) {
+        const p1 = H[H.length - 2];
+        if (k - p1 >= 5 && k - p1 <= 40 && b[k].high > b[p1].high && (R[k] ?? 0) < (R[p1] ?? 0) - 2 && (R[p1] ?? 0) > 60) return { side: -1, stop: b[k].high, target: px - 2 * (b[k].high - px), maxBars: 48 };
+      }
+      if (tr > 0 && L.length >= 2 && L[L.length - 1] === k) {
+        const p1 = L[L.length - 2];
+        if (k - p1 >= 5 && k - p1 <= 40 && b[k].low < b[p1].low && (R[k] ?? 100) > (R[p1] ?? 100) + 2 && (R[p1] ?? 100) < 40) return { side: 1, stop: b[k].low, target: px + 2 * (px - b[k].low), maxBars: 48 };
+      }
+      return null;
+    }
+    case "pd_sweep": {
+      const tr = trend(p, i), day = Math.floor(b[i].time / 86400);
+      let ph = -Infinity, pl = Infinity, seen = false;
+      for (let j = i - 1; j >= 0; j--) { const d = Math.floor(b[j].time / 86400); if (d === day - 1) { ph = Math.max(ph, b[j].high); pl = Math.min(pl, b[j].low); seen = true; } else if (d < day - 1) break; }
+      if (!seen) return null;
+      for (let j = i - 1; j >= 0 && Math.floor(b[j].time / 86400) === day; j--) if (b[j].high > ph || b[j].low < pl) return null;   // first sweep of the day only
+      if (tr < 0 && b[i].high > ph && px < ph) return { side: -1, stop: b[i].high, target: px - 2 * (b[i].high - px), maxBars: 48 };
+      if (tr > 0 && b[i].low < pl && px > pl) return { side: 1, stop: b[i].low, target: px + 2 * (px - b[i].low), maxBars: 48 };
       return null;
     }
     case "donchian": {
