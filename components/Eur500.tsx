@@ -62,7 +62,7 @@ export default function Eur500({ px, account = "eur500", onShow }: { px: Record<
       <div className="paper-top">
         <div className="eq"><span>{account === "eur500x" ? "500 € · agresszív · tőke" : "500 € számla · tőke"}</span><b>{eur(eqE)}</b><small className={ret >= 0 ? "up" : "dn"}>{ret >= 0 ? "+" : ""}{ret.toFixed(2)}% · nem realizált {eur(unreal / fx, true)}</small></div>
         <div><span>Lezárt kötés</span><b>{closed.length}</b><small>{closed.filter((r) => Number(r.pnl) > 0).length} nyerő díj után · {open.length} nyitott</small></div>
-        <div><span>Kifizetett díj</span><b className="dn">{eur(fees)}</b><small>IC Markets: spread + jutalék + éjszakai díj{account === "eur500x" ? " · 2% kockázat/kötés · élethű: csak a tesztelt rendszerek, idősávokban (arany 14–18, EUR/USD 13–17, részvény 15:30-tól, kripto 8–22)" : ""} · kripto max. 2×, arany max. 20×</small></div>
+        <div><span>Kifizetett díj</span><b className="dn">{eur(fees)}</b><small>IC Markets: spread + jutalék + éjszakai díj{account === "eur500x" ? " · 2% kockázat/kötés · élethű: csak a tesztelt rendszerek, idősávokban (arany 14–18, EUR/USD 13–17, részvény 15:30-tól, kripto 8–22) · napi leállás: −3R vagy 3 egymás utáni vesztes után aznap nincs új kötés" : ""} · kripto max. 2×, arany max. 20×</small></div>
       </div>
       <div className="paper-grid">
         <div>

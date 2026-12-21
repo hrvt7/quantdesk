@@ -206,7 +206,15 @@ export async function GET(req: Request) {
   const nowS = Math.floor(Date.now() / 1000);
   // eur500x positions (open now plus opened in this run): no opposite trade on a market, one per system per market
   const xPos = ((open ?? []) as Open[]).filter((o) => o.account === "eur500x").map((o) => ({ strategy: String(o.strategy), symbol: o.symbol, side: o.side }));
+  // daily stop on eur500x: once today's (Vienna) closed trades reach -3R, or three losses in a row, no new trade until tomorrow
+  const vDay = new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Vienna" })); vDay.setHours(0, 0, 0, 0);
+  const vOff = Date.now() - new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Vienna" })).getTime();
+  const { data: xToday } = await sb.from("scalp_trades").select("r,closed_at").eq("account", "eur500x").neq("status", "nyitott").gte("closed_at", new Date(vDay.getTime() + vOff).toISOString()).order("closed_at");
+  const xR = ((xToday ?? []) as { r: number | null }[]).map((x) => Number(x.r ?? 0));
+  let xStreak = 0; for (const r of xR) xStreak = r < 0 ? xStreak + 1 : 0;
+  const xStop = xR.reduce((a, b) => a + b, 0) <= -3 || xStreak >= 3;
   const xOk = (st: string, sym: string, side: string) => {
+    if (xStop) return false;
     if (xPos.some((o) => o.symbol === sym && (o.side !== side || o.strategy === st))) return false;
     xPos.push({ strategy: st, symbol: sym, side }); return true;
   };
