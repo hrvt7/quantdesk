@@ -28,6 +28,10 @@ function goldClosed(now = new Date()) {
   return d === 6 || (d === 0 && h < 22) || (d === 5 && h >= 22);
 }
 
+// Demo only: the 500 € accounts may use up to 2× the margin a broker would allow, so trades are not skipped
+// while other positions are open (more data). Live trading must use 1.
+const MARGIN_SLACK = 2;
+
 // funding thresholds = 10th / 90th percentile of Binance USDⓈ-M funding, Jan 2025 – Nov 2026
 const FUNDING = [
   { key: "BTC", bin: "BTCUSDT", lo: -0.00002, hi: 0.0001, long: true, short: true },
@@ -85,7 +89,7 @@ export async function GET(req: Request) {
   // margin in use per account, kept up to date as this run opens trades (a broker refuses orders beyond free margin)
   const used: Record<string, number> = Object.fromEntries([...LIVE].map((a) => [a, usedMargin(((open ?? []) as Open[]).filter((o) => o.account === a))]));
   const take = (acc: string, sym: string, bal: number, price: number, want: number) => {
-    const q = Math.min(want, freeQty(sym, bal, price, used[acc] ?? 0));
+    const q = Math.min(want, freeQty(sym, bal * MARGIN_SLACK, price, used[acc] ?? 0));
     if (q > 0) used[acc] = (used[acc] ?? 0) + usedMargin([{ symbol: sym, qty: q, entry: price }]);
     return q;
   };
