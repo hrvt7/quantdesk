@@ -58,7 +58,14 @@ const MARGIN_SLACK = 2;
 const X_ALLOW: Record<string, string[]> = { toptrader: ["BTC", "ETH"], funding: ["BTC"], double_top: ["BTC:15m"], turtle55: ["GOLD:1h"], donchian: ["GOLD:4h"], rsi2: ["GOLD:15m"] };
 // the first 90 minutes after the weekly gold reopen (Sun 22:00 UTC) are thin and gappy: the as-if-live account waits
 const goldFresh = (now = new Date()) => now.getUTCDay() === 0 && now.getUTCHours() >= 22 && (now.getUTCHours() - 22) * 60 + now.getUTCMinutes() < 90;
-const xAllowed = (st: string, sym: string, tf: string) => (X_ALLOW[st] ?? []).some((k) => k === sym || k === `${sym}:${tf}`);
+// Dec 21: the as-if-live account only opens in each market's main session (Vienna time); the lab keeps 8–22 to measure which window works
+const X_WINDOW: Record<string, [number, number]> = { GOLD: [14 * 60, 18 * 60], SILVER: [14 * 60, 18 * 60], EURUSD: [13 * 60, 17 * 60], NVDA: [15 * 60 + 30, 22 * 60], V: [15 * 60 + 30, 22 * 60], ANT: [15 * 60 + 30, 22 * 60] };
+function inWindow(sym: string, now = new Date()) {
+  const w = X_WINDOW[sym]; if (!w) return true;   // crypto: the general 8–22 hours
+  const [h, m] = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit", hour12: false }).format(now).split(":").map(Number);
+  const v = (h % 24) * 60 + m; return v >= w[0] && v < w[1];
+}
+const xAllowed = (st: string, sym: string, tf: string) => inWindow(sym) && (X_ALLOW[st] ?? []).some((k) => k === sym || k === `${sym}:${tf}`);
 
 // funding thresholds = 10th / 90th percentile of Binance USDⓈ-M funding, Jan 2025 – Nov 2026
 const FUNDING = [
