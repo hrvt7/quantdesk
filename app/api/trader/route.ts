@@ -241,7 +241,7 @@ export async function GET(req: Request) {
     const balE = Number(e5?.balance ?? 533.25);
     const { data: openE } = await sb.from("scalp_trades").select("account,symbol,qty,entry,remaining").in("account", ["eur500", "eur500x"]).eq("status", "nyitott");
     const usedE: Record<string, number> = { eur500: usedMargin((openE ?? []).filter((o) => o.account === "eur500")), eur500x: usedMargin((openE ?? []).filter((o) => o.account === "eur500x")) };
-    const takeE = (acc: string, sym: string, bal: number, price: number, want: number) => { const q = Math.min(want, freeQty(sym, bal * 2, price, usedE[acc]));   // demo: up to 2× broker margin, same as the scalp route usedE[acc] += usedMargin([{ symbol: sym, qty: q, entry: price }]); return q; };
+    const takeE = (acc: string, sym: string, bal: number, price: number, want: number) => { const q = Math.min(want, freeQty(sym, bal * 2, price, usedE[acc])); usedE[acc] += usedMargin([{ symbol: sym, qty: q, entry: price }]); return q; };   // demo: up to 2× broker margin, same as the scalp route
     const secs: Record<string, number> = { "15m": 900, "1h": 3600, "4h": 14400 };
     const mirror = (writes as Record<string, unknown>[]).filter((w) => !before.has(String(w.id)) && ["BTC", "ETH", "GOLD"].includes(String(w.symbol)) && secs[String(w.timeframe)]).map((w) => {
       const id = String(w.id), entry = Number(w.entry), stop = Number(w.stop), tf = String(w.timeframe), risk = Math.abs(entry - stop);
