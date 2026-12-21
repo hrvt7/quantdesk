@@ -10,7 +10,7 @@ const ACCTS = [
   { id: "eur500", label: "500 €", cur: "€", start: 500, fx: true },
   { id: "eur500x", label: "500 € · agresszív", cur: "€", start: 500, fx: true },
 ];
-const NAMES: Record<string, string> = { ...Object.fromEntries(SCALPS.map((s) => [s.key, s.name])), liq_cascade: "Likvidációs hullám", ai_demo: "AI elemző", orderflow: "Orderflow", szerkezet: "Szerkezet-kitörés", funding: "Finanszírozási ráta", toptrader: "Nagy traderek túl longban" };
+const NAMES: Record<string, string> = { ...Object.fromEntries(SCALPS.map((s) => [s.key, s.name])), liq_cascade: "Likvidációs hullám", oi_follow: "OI-emelkedés eséskor", oi_capit: "OI-kapituláció", crowd_long: "Tömeg túl longban", ai_demo: "AI elemző", orderflow: "Orderflow", szerkezet: "Szerkezet-kitörés", funding: "Finanszírozási ráta", toptrader: "Nagy traderek túl longban" };
 const COLORS = ["#3ddc97", "#5ab0ff", "#e9b44c", "#b98cff", "#ff8a5c", "#7f8c98"];
 const MONTHS = ["január", "február", "március", "április", "május", "június", "július", "augusztus", "szeptember", "október", "november", "december"];
 const DOW = ["H", "K", "Sze", "Cs", "P", "Szo", "V"];

@@ -6,6 +6,7 @@ import { loadBars, type Bar, type TF } from "@/lib/market";
 import { stockBars } from "@/lib/stocks";
 import { LIQ, latestLiq } from "@/lib/liq";
 import { bybitOI, bybitRatio } from "@/lib/bybit";
+import { paperBracket, paperClose, paperOrder } from "@/lib/alpaca";
 import { SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
 import { checkAlerts, telegram } from "@/lib/alerts";
 import { MACRO, blackout, fmtHu } from "@/lib/macro";
@@ -51,7 +52,10 @@ const MARGIN_SLACK = 2;
 //  toptrader BTC/ETH short (+0.45R / +0.37R), funding BTC (+0.20R long, +0.11R short),
 //  double top/bottom BTC 15m with the 4h EMA50 slope as trend filter (+0.195R, 308 trades, both halves +).
 //  gold (PAXG test, 4h trend filter): RSI divergence 15m (+0.16R), FVG retest 4h (+0.145R) and 15m (+0.07R, 580 trades).
-const X_ALLOW: Record<string, string[]> = { toptrader: ["BTC", "ETH"], funding: ["BTC"], double_top: ["BTC:15m"], rsi_div: ["GOLD:15m"], fvg: ["GOLD:4h", "GOLD:15m"] };
+// Dec 21 walk-forward (same TS code, Jan 2025 – Aug 2026 to choose, Sep–Nov 2026 untouched holdout): kept the cells that were positive
+// in both halves before and in the holdout. fvg and rsi_div on gold did not hold in the TS version (fvg 4h −0.10R before), so they are out.
+//  double_top BTC 15m +0.13 → +0.23R (79) · turtle55 GOLD 1h +0.30 → +0.29R (50) · donchian GOLD 4h +0.28 → +0.17R (32) · rsi2 GOLD 15m +0.06 → +0.08R (181)
+const X_ALLOW: Record<string, string[]> = { toptrader: ["BTC", "ETH"], funding: ["BTC"], double_top: ["BTC:15m"], turtle55: ["GOLD:1h"], donchian: ["GOLD:4h"], rsi2: ["GOLD:15m"] };
 // the first 90 minutes after the weekly gold reopen (Sun 22:00 UTC) are thin and gappy: the as-if-live account waits
 const goldFresh = (now = new Date()) => now.getUTCDay() === 0 && now.getUTCHours() >= 22 && (now.getUTCHours() - 22) * 60 + now.getUTCMinutes() < 90;
 const xAllowed = (st: string, sym: string, tf: string) => (X_ALLOW[st] ?? []).some((k) => k === sym || k === `${sym}:${tf}`);
@@ -74,6 +78,12 @@ async function topTrader(k: "BTC" | "ETH") {
   }
   return out;
 }
+/** OKX open interest (USD) and the share of accounts long/short (retail crowd), 1h, newest first, ~30 days. */
+async function okxPositioning(k: "BTC" | "ETH") {
+  const g = async (path: string) => ((await (await fetch(`https://www.okx.com/api/v5/rubik/stat/contracts/${path}`, { cache: "no-store" })).json()) as { data?: string[][] }).data ?? [];
+  const [oi, ra] = await Promise.all([g(`open-interest-volume?ccy=${k}&period=1H`), g(`long-short-account-ratio?ccy=${k}&period=1H`)]);
+  return { oi: oi.map((x) => ({ t: +x[0] / 1000, v: +x[1] })), ratio: ra.map((x) => ({ t: +x[0] / 1000, v: +x[1] })) };
+}
 async function fundingRate(bin: string): Promise<{ rate: number; time: number } | null> {
   try {
     const r = await fetch(`https://fapi.binance.com/fapi/v1/fundingRate?symbol=${bin}&limit=1`, { cache: "no-store" });
@@ -86,7 +96,7 @@ async function fundingRate(bin: string): Promise<{ rate: number; time: number } 
   return x ? { rate: +x.fundingRate, time: Math.floor(+x.fundingTime / 1000) } : null;
 }
 
-type Open = { id: string; account: string; remaining?: number | null; realized?: number | null; targets?: number[] | null; init_stop?: number | null; tp_hit?: number; strategy: ScalpKey; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; target: number; max_bars: number; entry_bar: number };
+type Open = { id: string; account: string; remaining?: number | null; realized?: number | null; targets?: number[] | null; init_stop?: number | null; tp_hit?: number; strategy: ScalpKey; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; target: number; max_bars: number; entry_bar: number; regime?: string | null; opened_at?: string };
 
 export async function GET(req: Request) {
   const token = process.env.SCAN_TOKEN || "";
@@ -144,7 +154,7 @@ export async function GET(req: Request) {
   const bal = Number(acc?.balance ?? 100000), balE = Number(accE?.balance ?? 533.25), balX = Number(accX?.balance ?? 533.25);
   const opens: Record<string, unknown>[] = [], closes: Record<string, unknown>[] = [], progress: Record<string, unknown>[] = [];
   // only the live accounts are managed; archived experiments stay frozen as they were
-  const LIVE = new Set(["lab", "eur500", "eur500x"]);
+  const LIVE = new Set(["lab", "eur500", "eur500x", "alpaca"]);
   // margin in use per account, kept up to date as this run opens trades (a broker refuses orders beyond free margin)
   const used: Record<string, number> = Object.fromEntries([...LIVE].map((a) => [a, usedMargin(((open ?? []) as Open[]).filter((o) => o.account === a))]));
   const take = (acc: string, sym: string, bal: number, price: number, want: number) => {
@@ -277,7 +287,7 @@ export async function GET(req: Request) {
       if (qE > 0) opens.push({ id: `E5-${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sig.side > 0 ? "buy" : "sell",
         qty: +qE.toFixed(8), entry, stop: +sig.stop.toFixed(s.d), target: +sig.target.toFixed(s.d), max_bars: sig.maxBars, entry_bar: bars[i].time, account: "eur500", regime });
       // aggressive 500 € account: 15m, 1h, 4h and daily strategies, 2 % risk per trade, broker leverage limits, scaled exits
-      if (balX > 20 && xAllowed(st.key, s.key, tf) && !((s.key === "GOLD" || s.key === "SILVER") && goldFresh()) && (await htTrend(s.bin)) === sig.side && xOk(st.key, s.key, sig.side > 0 ? "buy" : "sell")) {
+      if (balX > 20 && xAllowed(st.key, s.key, tf) && !((s.key === "GOLD" || s.key === "SILVER") && goldFresh()) && (st.key !== "double_top" || (await htTrend(s.bin)) === sig.side) && xOk(st.key, s.key, sig.side > 0 ? "buy" : "sell")) {
         const qX = take("eur500x", s.key, balX, entry, (balX * riskFor(s.key, 0.02)) / risk);   // 2 % on gold, capped on crypto
         // three targets (1R, 2R, 3R, with the strategy's own target taking the slot it falls in), a third closes at each
         const sd = sig.side, oR = Math.abs(sig.target - entry) / risk;
@@ -318,6 +328,33 @@ export async function GET(req: Request) {
     const rows = (await Promise.all(["BTC", "ETH"].flatMap((k) => [bybitOI(k).then((x) => x.rows).catch(() => []), bybitRatio(k).then((x) => x.rows.slice(0, 48)).catch(() => [])]))).flat();
     if (rows.length) await sb.rpc("bybit_write", { token, rows }).then(() => null, () => null);
   }
+  // positioning systems (Dec 21 test on Bybit 1h data, Jan 2025 – Nov 2026, 3×ATR stop, 2× target, 72 h, after costs; live on OKX data):
+  //  oi_follow: open interest up into the 30-day top 10% over 24 h while price fell >1% → short with it (ETH +0.28R, both halves +, holdout +0.70R)
+  //  crowd_long: share of accounts long in its 30-day top 10% → short (BTC +0.08R → holdout +0.57R; ETH +0.13R → +0.46R)
+  //  oi_capit: open interest down into the bottom 10% while price fell >1% → long (BTC +0.13R both halves, holdout ±0)
+  if (nowS % 3600 < 120) {
+    for (const k of ["BTC", "ETH"] as const) {
+      const pos = await okxPositioning(k).catch(() => null);
+      if (!pos || pos.oi.length < 600) continue;
+      const bin = k === "BTC" ? "BTCUSDT" : "ETHUSDT";
+      const h1 = (await loadBars(bin, "1h" as TF, 30).catch(() => [] as Bar[])).filter((b) => b.time + 3600 <= nowS);
+      if (h1.length < 26) continue;
+      const atr = (h1.slice(-24).reduce((a, b) => a + (b.high - b.low), 0) / 24) * 3, entry = h1[h1.length - 1].close, d = k === "BTC" ? 1 : 2, bar = h1[h1.length - 1].time;
+      const pc = entry / h1[h1.length - 25].close - 1;
+      const ch = pos.oi.slice(0, pos.oi.length - 24).map((x, i) => x.v / pos.oi[i + 24].v - 1);   // 24h OI change, newest first
+      const pct = (a: number[], q: number) => { const z = [...a].sort((x, y) => x - y); return z[Math.floor(q * (z.length - 1))]; };
+      const hist = ch.slice(1), now = ch[0], rNow = pos.ratio[0]?.v, rHist = pos.ratio.slice(1).map((x) => x.v);
+      const want: { st: string; side: 1 | -1; why: string }[] = [];
+      if (now >= pct(hist, 0.9) && pc < -0.01) want.push({ st: "oi_follow", side: -1, why: `OI 24 ó ${(now * 100).toFixed(1)}%, ár ${(pc * 100).toFixed(1)}%` });
+      if (k === "BTC" && now <= pct(hist, 0.1) && pc < -0.01) want.push({ st: "oi_capit", side: 1, why: `OI 24 ó ${(now * 100).toFixed(1)}%, ár ${(pc * 100).toFixed(1)}%` });
+      if (rNow != null && rHist.length > 500 && rNow >= pct(rHist, 0.9)) want.push({ st: "crowd_long", side: -1, why: `long/short számlaarány ${rNow.toFixed(2)} (30 napos 90%: ${pct(rHist, 0.9).toFixed(2)})` });
+      for (const w of want) {
+        if (((open ?? []) as Open[]).some((o) => o.account === "lab" && (o.strategy as string) === w.st && o.symbol === k) || blackout(k)) continue;
+        opens.push({ id: `${w.st.toUpperCase()}-${k}-${bar}`, strategy: w.st, symbol: k, timeframe: "1h", side: w.side > 0 ? "buy" : "sell", entry, stop: +(entry - w.side * atr).toFixed(d), target: +(entry + w.side * 2 * atr).toFixed(d),
+          max_bars: 72, entry_bar: bar, qty: +Math.min((bal * RISK) / atr, freeQty(k, bal, entry, 0)).toFixed(6), account: "lab", regime: w.why });
+      }
+    }
+  }
   if (nowS % 3600 < 120) {
     for (const k of ["BTC", "ETH"] as const) {
       if (((open ?? []) as Open[]).some((o) => o.account === "lab" && (o.strategy as string) === "toptrader" && o.symbol === k)) continue;
@@ -339,6 +376,27 @@ export async function GET(req: Request) {
     }
   }
   const { error } = await sb.rpc("scalp_write", { token, payload: { opens, closes, progress } });
+  // Alpaca paper: the lab's share trades as real paper bracket orders (one position per share, whole shares), our manager mirrors them
+  if (!error) {
+    const STK = new Set(["NVDA", "V", "ANT"]);
+    const held = new Set(((open ?? []) as Open[]).filter((o) => o.account === "alpaca" && !closes.some((c) => c.id === o.id)).map((o) => o.symbol));
+    const ap: Record<string, unknown>[] = [];
+    for (const o of opens.filter((x) => x.account === "lab" && STK.has(String(x.symbol)))) {
+      const sym = String(o.symbol), entry = Number(o.entry); if (held.has(sym)) continue;
+      const q = Math.floor(Math.min(Number(o.qty), 25000 / entry)); if (q < 1) continue;
+      const id = `ALP-${o.id}`, res = await paperBracket(id, sym, o.side as "buy" | "sell", q, Number(o.stop), Number(o.target)).catch(() => null);
+      if (res?.ok) { held.add(sym); ap.push({ ...o, id, qty: q, account: "alpaca", regime: "Alpaca papír: teljesítésre vár" }); }
+    }
+    for (const o of ((open ?? []) as Open[]).filter((x) => x.account === "alpaca" && String(x.regime ?? "").includes("vár"))) {
+      const ord = await paperOrder(o.id).catch(() => null), f = Number(ord?.filled_avg_price);
+      if (f > 0) { const slip = ((f - Number(o.entry)) / Number(o.entry)) * 100 * (o.side === "buy" ? 1 : -1);
+        await sb.rpc("alpaca_fill", { token, trade_id: o.id, fill: f, note: `Alpaca papír teljesítés ${f} (labor ${o.entry}, csúszás ${slip >= 0 ? "+" : ""}${slip.toFixed(3)}% a kárunkra)` }); }
+    }
+    for (const c of closes.filter((x) => String(x.id).startsWith("ALP-"))) {
+      const o = ((open ?? []) as Open[]).find((x) => x.id === c.id); if (o) await paperClose(o.id, o.symbol).catch(() => null);
+    }
+    if (ap.length) await sb.rpc("scalp_write", { token, payload: { opens: ap } });
+  }
   // Trading212 follow alerts (real CFD account, entered by hand): a ticket on Telegram for every lab trade of the chosen strategies
   if (!error && (opens.length || closes.length)) {
     const { data: fc } = await sb.from("follow_config").select("*").eq("id", "t212").maybeSingle();
