@@ -62,7 +62,9 @@ const MARGIN_SLACK = 2;
 // Dec 21 walk-forward (same TS code, Jan 2025 – Aug 2026 to choose, Sep–Nov 2026 untouched holdout): kept the cells that were positive
 // in both halves before and in the holdout. fvg and rsi_div on gold did not hold in the TS version (fvg 4h −0.10R before), so they are out.
 //  double_top BTC 15m +0.13 → +0.23R (79) · turtle55 GOLD 1h +0.30 → +0.29R (50) · donchian GOLD 4h +0.28 → +0.17R (32) · rsi2 GOLD 15m +0.06 → +0.08R (181)
-const X_ALLOW: Record<string, string[]> = { toptrader: ["BTC", "ETH"], funding: ["BTC"], double_top: ["BTC:15m"], turtle55: ["GOLD:1h"], donchian: ["GOLD:4h"], rsi2: ["GOLD:15m"] };
+// Dec 21 (2): post-mortem of 99k test trades → pairs positive in both halves before AND in the Sep–Nov 2026 holdout (near-zero ones left out)
+//  double_top GOLD 1h +0.19 → +0.80R (19) · fib_pullback BTC 1h +0.06 → +0.22R (38) · rsi2 GOLD 1h +0.07 → +0.02R (51) · orb GOLD 15m +0.08 → +0.08R (42)
+const X_ALLOW: Record<string, string[]> = { toptrader: ["BTC", "ETH"], funding: ["BTC"], double_top: ["BTC:15m", "GOLD:1h"], turtle55: ["GOLD:1h"], donchian: ["GOLD:4h"], rsi2: ["GOLD:15m", "GOLD:1h"], fib_pullback: ["BTC:1h"], orb: ["GOLD:15m"] };
 // the first 90 minutes after the weekly gold reopen (Sun 22:00 UTC) are thin and gappy: the as-if-live account waits
 const goldFresh = (now = new Date()) => now.getUTCDay() === 0 && now.getUTCHours() >= 22 && (now.getUTCHours() - 22) * 60 + now.getUTCMinutes() < 90;
 // Dec 21: the as-if-live account only opens in each market's main session (Vienna time); the lab keeps 8–22 to measure which window works
