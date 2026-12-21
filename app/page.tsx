@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Watchlist from "@/components/Watchlist";
 import ScalpLab from "@/components/ScalpLab";
+import WeeklyScanner from "@/components/WeeklyScanner";
 import Eur500 from "@/components/Eur500";
 import RiskPanel from "@/components/RiskPanel";
 import Performance from "@/components/Performance";
@@ -293,6 +294,7 @@ export default function Page() {
 
           <Performance initial="eur500" px={px} />
           <ScalpLab px={px} />
+          <WeeklyScanner />
 
           <section id="signals" className="two">
             <div className="panel">

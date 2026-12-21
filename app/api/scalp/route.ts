@@ -14,7 +14,7 @@ import { checkAlerts, telegram } from "@/lib/alerts";
 import { MACRO, blackout, fmtHu, offHours } from "@/lib/macro";
 import { regimeSeries } from "@/lib/regime";
 import { UNIVERSE } from "@/lib/universe";
-import { loadWeekly, refreshStocks, scanWeekly, settleWeekly } from "@/lib/weekly";
+import { lastPrices, loadWeekly, refreshStocks, scanWeekly, settleWeekly } from "@/lib/weekly";
 import { freeQty, riskFor, tradeCost, usedMargin } from "@/lib/costs";
 
 export const runtime = "nodejs";
@@ -247,12 +247,20 @@ export async function GET(req: Request) {
       await refreshStocks(sb, token, UNIVERSE.slice(m * 5, m * 5 + 5), new Date((nowS - 12 * 86400) * 1000).toISOString().slice(0, 10)).catch(() => 0);
     if ((wd === 6 && h === 7 && m === 0) || new URL(req.url).searchParams.get("weekly")) {
       try {
-        const sigs = await scanWeekly(sb, token);
+        const { sigs, n } = await scanWeekly(sb, token);
         const done = await settleWeekly(sb, await loadWeekly(sb));
         if (done.length) await sb.rpc("stock_signal_settle", { token, rows: done });
-        const lines = sigs.map((x) => `• <b>${x.s}</b> — ${x.note}\n   zárás ${x.e.toFixed(2)} · stop ${x.st.toFixed(2)} · cél (2R) ${x.tg.toFixed(2)}`);
-        const res = done.length ? `\n\nLezárt korábbi jelek: ${done.length} db, összesen ${done.reduce((a, b) => a + b.r, 0) >= 0 ? "+" : ""}${done.reduce((a, b) => a + b.r, 0).toFixed(1)}R` : "";
-        await telegram(`📈 <b>Heti részvényszkenner</b> (${UNIVERSE.length} papír, lezárt hét)\n${lines.length ? lines.join("\n") : "Ezen a héten nincs jel."}${res}\n\nVisszateszt 2016–2026: heti kalapács +0,18R/jel, heti RSI-divergencia +0,21R/jel. Belépés hétfő nyitáskor, max. 13 hét. Demó-mérés, nem befektetési tanács.`).catch(() => false);
+        const many = sigs.length > 10;
+        const show = [...sigs].sort((a, b) => (b.k === "w_rsidiv" ? 1 : 0) - (a.k === "w_rsidiv" ? 1 : 0) || b.q - a.q).slice(0, many ? 5 : sigs.length);
+        const px = await lastPrices([...new Set(show.map((x) => x.s))]);
+        const f = (v: number) => v.toFixed(2);
+        const lines = show.map((x) => `• <b>${x.s}</b> — ${x.note}\n   most ${px[x.s] ? f(px[x.s]) : "–"} · péntek ${f(x.e)} · stop ${f(x.st)} · cél ${f(x.tg)}`);
+        const tot = done.reduce((a, b) => a + b.r, 0);
+        const res = done.length ? `\n\nLezárt korábbi jelek: ${done.length} db, összesen ${tot >= 0 ? "+" : ""}${tot.toFixed(1)}R` : "";
+        const head = many
+          ? `<b>Piaci szintű jel-hét:</b> ${sigs.length} jel ${n} papíron, a piac nagy része egyszerre fordult. Ez lényegében egy fogadás a piac emelkedésére, nem ${sigs.length} külön kötés.\nA legerősebb 5:\n`
+          : sigs.length ? "" : "Ezen a héten nincs jel.";
+        await telegram(`📈 <b>Heti részvényszkenner</b> (${n} papír, lezárt hét)\n${head}${lines.join("\n")}${many ? "\n\nAz összes jel a dashboardon (Heti részvényszkenner)." : ""}${res}\n\nVisszateszt 2016–2026: heti kalapács +0,18R, heti RSI-divergencia +0,21R jelenként. Mérés hétfő nyitástól, max. 13 hét. Demó, nem befektetési tanács.`).catch(() => false);
         if (new URL(req.url).searchParams.get("weekly")) return Response.json({ sigs, done });
       } catch (e) { if (new URL(req.url).searchParams.get("weekly")) return Response.json({ error: String(e) }); }
     }

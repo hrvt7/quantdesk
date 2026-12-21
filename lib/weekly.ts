@@ -24,20 +24,21 @@ function rsi(W: W[], n = 14) {
 }
 const isPivLow = (W: W[], j: number, k: number) => j - k >= 0 && j + k < W.length && W.slice(j - k, j + k + 1).every((x) => W[j].l <= x.l);
 
-export type WSig = { id: string; s: string; k: "w_hammer" | "w_rsidiv"; w: number; e: number; st: number; tg: number; note: string };
+export type WSig = { id: string; s: string; k: "w_hammer" | "w_rsidiv"; w: number; e: number; st: number; tg: number; note: string; q: number };
 export function weeklySignals(sym: string, W: W[]): WSig[] {
   const i = W.length - 1; if (i < 30) return [];
   const A = atr(W, i), w = W[i], out: WSig[] = [];
-  const mk = (k: WSig["k"], stop: number, note: string) => {
+  // q: signal strength for ranking (hammer: lower-wick share of the range; divergence: 1 + RSI gain/50)
+  const mk = (k: WSig["k"], stop: number, note: string, q: number) => {
     const risk = w.c - stop; if (risk <= 0 || risk > 3 * A) return;
-    out.push({ id: `${k}-${sym}-${w.t}`, s: sym, k, w: w.t, e: w.c, st: stop, tg: w.c + 2 * risk, note });
+    out.push({ id: `${k}-${sym}-${w.t}`, s: sym, k, w: w.t, e: w.c, st: stop, tg: w.c + 2 * risk, note, q });
   };
-  if (hammer(w)) mk("w_hammer", w.l - 0.1 * A, "heti kalapács");
+  if (hammer(w)) mk("w_hammer", w.l - 0.1 * A, "heti kalapács", (Math.min(w.o, w.c) - w.l) / (w.h - w.l));
   const R = rsi(W), b = i - 2;
   if (isPivLow(W, b, 2) && R[b] != null) {
     for (let a = b - 8; a >= Math.max(2, b - 52); a--) {
       if (!isPivLow(W, a, 2) || R[a] == null) continue;
-      if (W[b].l < W[a].l && R[b]! > R[a]! + 3 && R[a]! < 40) { mk("w_rsidiv", W[b].l - 0.1 * A, `bullish RSI divergencia (RSI ${R[a]!.toFixed(0)}→${R[b]!.toFixed(0)}, ár ${W[a].l.toFixed(2)}→${W[b].l.toFixed(2)})`); break; }
+      if (W[b].l < W[a].l && R[b]! > R[a]! + 3 && R[a]! < 40) { mk("w_rsidiv", W[b].l - 0.1 * A, `bullish RSI divergencia (RSI ${R[a]!.toFixed(0)}→${R[b]!.toFixed(0)}, ár ${W[a].l.toFixed(2)}→${W[b].l.toFixed(2)})`, 1 + (R[b]! - R[a]!) / 50); break; }
     }
   }
   return out;
@@ -56,8 +57,8 @@ export async function loadWeekly(sb: SupabaseClient, weeks = 110): Promise<Recor
 export async function scanWeekly(sb: SupabaseClient, token: string) {
   const all = await loadWeekly(sb), sigs: WSig[] = [];
   for (const s of UNIVERSE) if (all[s]) sigs.push(...weeklySignals(s, all[s]));
-  if (sigs.length) await sb.rpc("stock_signal_write", { token, rows: sigs });
-  return sigs;
+  if (sigs.length) await sb.rpc("stock_signal_write", { token, rows: sigs.map(({ q: _q, ...x }) => x) });
+  return { sigs, n: UNIVERSE.filter((s) => all[s]?.length).length };
 }
 
 // Alpaca daily bars (SIP, adjusted) for a few symbols since `from`, written to stock_daily
@@ -92,4 +93,16 @@ export async function settleWeekly(sb: SupabaseClient, all: Record<string, W[]>)
     }
   }
   return done;
+}
+
+// latest trade price per symbol (Alpaca snapshots); empty on failure
+export async function lastPrices(syms: string[]): Promise<Record<string, number>> {
+  if (!syms.length) return {};
+  const key = process.env.ALPACA_API_KEY_ID ?? "", secret = process.env.ALPACA_API_SECRET_KEY ?? "";
+  try {
+    const r = await fetch(`https://data.alpaca.markets/v2/stocks/snapshots?symbols=${syms.map(encodeURIComponent).join(",")}&feed=iex`, { headers: { "APCA-API-KEY-ID": key, "APCA-API-SECRET-KEY": secret }, cache: "no-store" });
+    if (!r.ok) return {};
+    const j = (await r.json()) as Record<string, { latestTrade?: { p: number } }>;
+    return Object.fromEntries(Object.entries(j).filter(([, v]) => v?.latestTrade?.p).map(([k, v]) => [k, v.latestTrade!.p]));
+  } catch { return {}; }
 }
