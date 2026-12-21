@@ -8,6 +8,7 @@ import { LIQ, latestLiq } from "@/lib/liq";
 import { bybitOI, bybitRatio } from "@/lib/bybit";
 import { paperBracket, paperClose, paperOrder } from "@/lib/alpaca";
 import { FX, tdSeries } from "@/lib/twelvedata";
+import { FX_PAIRS } from "@/lib/market";
 import { SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
 import { checkAlerts, telegram } from "@/lib/alerts";
 import { MACRO, blackout, fmtHu, offHours } from "@/lib/macro";
@@ -23,8 +24,13 @@ const RISK = 0.0025;
 const RISK_E = 0.005;  // the 500 € account: 0.5 % per trade, same signals as the lab   // 0.25 % of the lab account per scalp
 const SYMS = [{ key: "BTC", bin: "BTCUSDT", d: 1 }, { key: "ETH", bin: "ETHUSDT", d: 2 }, { key: "GOLD", bin: "OKX:XAU-USDT-SWAP", d: 2 }, { key: "SILVER", bin: "OKX:XAG-USDT-SWAP", d: 3 }, { key: "EURUSD", bin: "EURUSDT", d: 5 },
   // US shares (Alpaca IEX bars), lab only for now: 15m and 1h, opened only while the US market is open
-  { key: "NVDA", bin: "", stock: "NVDA", d: 2 }, { key: "V", bin: "", stock: "V", d: 2 }, { key: "ANT", bin: "", stock: "ANT", d: 2 }] as { key: string; bin: string; d: number; stock?: string }[];
+  { key: "NVDA", bin: "", stock: "NVDA", d: 2 }, { key: "V", bin: "", stock: "V", d: 2 }, { key: "ANT", bin: "", stock: "ANT", d: 2 },
+  ...FX_PAIRS.map((x) => ({ key: x.key, bin: x.binance, d: x.digits }))] as { key: string; bin: string; d: number; stock?: string }[];
 const STOCK_TF = new Set(["15m", "1h"]);
+// forex pairs (Twelve Data, hourly table): 1h / 4h / 1d only, and a few minutes after the bar close, once the collector has stored it
+const FXK = new Set(FX_PAIRS.map((x) => x.key));
+const FX_TF = new Set(["1h", "4h", "1d"]);
+const fxLag = (tf: string) => (tf === "1d" ? 420 : 240);
 const GOLD_OKX_FROM = Date.parse("2026-12-21T08:00:00Z");   // gold trades opened before this were priced on PAXG
 /** Regular US session (9:30–16:00 New York time, Mon–Fri). */
 function usOpen(now = new Date()) {
@@ -128,6 +134,17 @@ export async function GET(req: Request) {
     }
     return Response.json(out);
   }
+  // Twelve Data 1h history: ?fx1h=0 / ?fx1h=1 (≈ 7 months per pair)
+  const fx1 = new URL(req.url).searchParams.get("fx1h");
+  if (fx1 !== null) {
+    const out: Record<string, unknown> = {};
+    for (const x of FX_PAIRS.slice(+fx1 * 5, +fx1 * 5 + 5)) {
+      const sym = x.binance.slice(3);
+      try { const rows = await tdSeries(sym, "1h", 5000); const { data, error } = await sb.rpc("fx_write", { token, rows }); out[sym] = error ? error.message : { n: data, from: new Date(rows[0].t * 1000).toISOString().slice(0, 13) }; }
+      catch (e) { out[sym] = String(e).slice(0, 120); }
+    }
+    return Response.json(out);
+  }
   // Twelve Data daily history into fx_bars: ?fxfill=0 (first 6 pairs) / ?fxfill=1 (the rest), 8 requests/minute on the free tier
   const fxq = new URL(req.url).searchParams.get("fxfill");
   if (fxq !== null) {
@@ -198,6 +215,14 @@ export async function GET(req: Request) {
     htCache.set(bin, v); return v;
   };
 
+  // forex collector (Twelve Data free tier: 8/min, 800/day): hourly bars at :02 (5 pairs) and :03 (4 pairs), daily bars at 00:04 / 00:05 UTC
+  {
+    const m = Math.floor((nowS % 3600) / 60), h = Math.floor((nowS % 86400) / 3600);
+    const batch = m === 2 ? FX_PAIRS.slice(0, 5) : m === 3 ? FX_PAIRS.slice(5) : [];
+    const dbatch = h === 0 && m === 4 ? FX_PAIRS.slice(0, 5) : h === 0 && m === 5 ? FX_PAIRS.slice(5) : [];
+    const rows = (await Promise.all([...batch.map((x) => tdSeries(x.binance.slice(3), "1h", 3).catch(() => [])), ...dbatch.map((x) => tdSeries(x.binance.slice(3), "1d", 3).catch(() => []))])).flat();
+    if (rows.length) await sb.rpc("fx_write", { token, rows }).then(() => null, () => null);
+  }
   // liquidation collector: OKX keeps only ~1 day, so every minute the newest page per market is stored (duplicates are ignored)
   {
     const rows = (await Promise.all(LIQ.map((m) => latestLiq(m).catch(() => [])))).flat();
@@ -252,7 +277,9 @@ export async function GET(req: Request) {
 
   for (const tf of TFS) for (const s of SYMS) {
     const sec = SEC[tf];
-    if (nowS - Math.floor(nowS / sec) * sec >= 90) continue;          // work on a timeframe only right after its bar closed
+    const lag = FXK.has(s.key) ? fxLag(tf) : 0;
+    if (FXK.has(s.key) && !FX_TF.has(tf)) continue;
+    { const since = nowS - Math.floor(nowS / sec) * sec - lag; if (since < 0 || since >= 90) continue; }   // work on a timeframe only right after its bar closed
     if (Date.now() - t0 > 24000) break;
     if (!OPEN_TF.has(tf) && !((open ?? []) as Open[]).some((o) => o.symbol === s.key && o.timeframe === tf)) continue;
     if (s.stock && !STOCK_TF.has(tf)) continue;
@@ -274,8 +301,8 @@ export async function GET(req: Request) {
     // open: signal on the last closed bar, one position per strategy/market/timeframe
     const i = bars.length - 1;
     const regime = regimeSeries(bars)[i];   // recorded on every trade, so results can be split by market state later
-    if (!OPEN_TF.has(tf) || nowS - (bars[i].time + sec) > 90) continue;
-    if ((s.key === "GOLD" || s.key === "SILVER" || s.key === "EURUSD") && goldClosed()) continue;
+    if (!OPEN_TF.has(tf) || nowS - (bars[i].time + sec) - lag > 90) continue;
+    if ((s.key === "GOLD" || s.key === "SILVER" || s.key === "EURUSD" || FXK.has(s.key)) && goldClosed()) continue;
     if (s.stock && !usOpen()) continue;   // shares: new trades only in the regular US session   // forex keeps the same weekend hours              // no new gold trades while the real gold market is closed   // no new 1m trades; don't trade old bars
     // liquidation cascade (lab only, measured live from Dec 21): an extreme wave of forced closes on the last closed bar → fade it
     if (LIQ.some((m) => m.key === s.key) && (tf === "15m" || tf === "1h") && nowS - liqSince > 2 * 86400 && !mine.some((o) => o.account === "lab" && (o.strategy as string) === "liq_cascade")) {

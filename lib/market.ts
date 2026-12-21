@@ -18,7 +18,47 @@ export const STOCKS: Instrument[] = [
   { key: "V", label: "Visa", sub: "V · IEX", binance: "", stock: "V", digits: 2 },
   { key: "ANT", label: "Anthropic", sub: "ANT · IEX", binance: "", stock: "ANT", digits: 2 },
 ];
-export const CHART_INSTRUMENTS: Instrument[] = [...INSTRUMENTS, ...STOCKS];
+// Forex pairs via Twelve Data (free key): stored hourly / daily in Supabase fx_bars by the scalp cron, read from there.
+// Intraday is hourly at best (free tier: 800 requests a day), so the shortest timeframe here is 1 hour.
+export const FX_PAIRS: Instrument[] = [
+  { key: "GBPUSD", label: "Font / dollár", sub: "GBP/USD · Twelve Data", binance: "FX:GBP/USD", digits: 5 },
+  { key: "USDJPY", label: "Dollár / jen", sub: "USD/JPY · Twelve Data", binance: "FX:USD/JPY", digits: 3 },
+  { key: "AUDUSD", label: "Ausztrál dollár", sub: "AUD/USD · Twelve Data", binance: "FX:AUD/USD", digits: 5 },
+  { key: "USDCAD", label: "Dollár / kanadai", sub: "USD/CAD · Twelve Data", binance: "FX:USD/CAD", digits: 5 },
+  { key: "USDCHF", label: "Dollár / frank", sub: "USD/CHF · Twelve Data", binance: "FX:USD/CHF", digits: 5 },
+  { key: "NZDUSD", label: "Új-zélandi dollár", sub: "NZD/USD · Twelve Data", binance: "FX:NZD/USD", digits: 5 },
+  { key: "USDMXN", label: "Dollár / peso", sub: "USD/MXN · Twelve Data", binance: "FX:USD/MXN", digits: 4 },
+  { key: "EURJPY", label: "Euró / jen", sub: "EUR/JPY · Twelve Data", binance: "FX:EUR/JPY", digits: 3 },
+  { key: "GBPJPY", label: "Font / jen", sub: "GBP/JPY · Twelve Data", binance: "FX:GBP/JPY", digits: 3 },
+];
+export const CHART_INSTRUMENTS: Instrument[] = [...INSTRUMENTS, ...STOCKS, ...FX_PAIRS];
+
+const SB_URL = "https://oqozdfzwddkagwmfheww.supabase.co", SB_KEY = "sb_publishable_M05WpOrOgGyn971AzaMJWw_TXRbMKWt";
+function aggregate(b: Bar[], sec: number): Bar[] {
+  const out: Bar[] = [];
+  for (const x of b) {
+    const t = sec === 2592000 ? Date.UTC(new Date(x.time * 1000).getUTCFullYear(), new Date(x.time * 1000).getUTCMonth(), 1) / 1000
+      : sec === 604800 ? (Math.floor((Math.floor(x.time / 86400) + 3) / 7) * 7 - 3) * 86400 : Math.floor(x.time / sec) * sec;
+    const l = out[out.length - 1];
+    if (!l || l.time !== t) out.push({ ...x, time: t }); else { l.high = Math.max(l.high, x.high); l.low = Math.min(l.low, x.low); l.close = x.close; }
+  }
+  return out;
+}
+/** Forex bars from our fx_bars table: 1h and 1d stored; 4h, week and month built from them; anything shorter falls back to 1h. */
+async function fxBars(pair: string, tf: TF, limit: number): Promise<Bar[]> {
+  const base = tf === "1d" || tf === "1w" || tf === "1M" ? "1d" : "1h";
+  const per = tf === "4h" ? 4 : tf === "1w" ? 7 : tf === "1M" ? 31 : 1, want = Math.min(limit * per, 5000);
+  const out: Bar[] = [];
+  for (let off = 0; off < want; off += 1000) {
+    const r = await fetch(`${SB_URL}/rest/v1/fx_bars?symbol=eq.${encodeURIComponent(pair)}&tf=eq.${base}&select=t,o,h,l,c&order=t.desc&offset=${off}&limit=${Math.min(1000, want - off)}`, { headers: { apikey: SB_KEY }, cache: "no-store" });
+    if (!r.ok) throw new Error(`Devizaadat hiba (${r.status})`);
+    const rows = (await r.json()) as { t: number; o: number; h: number; l: number; c: number }[];
+    out.push(...rows.map((x) => ({ time: Number(x.t), open: +x.o, high: +x.h, low: +x.l, close: +x.c, volume: 0 })));
+    if (rows.length < 1000) break;
+  }
+  out.reverse();
+  return tf === "4h" ? aggregate(out, 14400) : tf === "1w" ? aggregate(out, 604800) : tf === "1M" ? aggregate(out, 2592000) : out;
+}
 
 export const TIMEFRAMES = [
   { key: "5m", label: "5p", title: "5 perces gyertyák" },
@@ -46,6 +86,7 @@ const WS = "wss://data-stream.binance.vision/ws";
 
 export async function loadBars(symbol: string, tf: TF, limit = 600): Promise<Bar[]> {
   if (symbol.startsWith("OKX:")) return okxBars(symbol.slice(4), tf, limit);
+  if (symbol.startsWith("FX:")) return fxBars(symbol.slice(3), tf, limit);
   const r = await fetch(`${REST}?symbol=${symbol}&interval=${tf}&limit=${limit}`, { cache: "no-store" });
   if (!r.ok) throw new Error(`Árfolyam-letöltés hiba (${r.status})`);
   const rows = (await r.json()) as unknown[][];
@@ -81,6 +122,13 @@ export async function loadInst(inst: Instrument, tf: TF): Promise<Bar[]> {
 }
 
 export function streamInst(inst: Instrument, tf: TF, onBar: (b: Bar, closed: boolean) => void): () => void {
+  if (inst.binance.startsWith("FX:")) {
+    // forex: the table is refreshed hourly; re-read it every minute
+    let stop = false;
+    const poll = async () => { try { const b = await loadBars(inst.binance, tf, 3); if (!stop && b.length) onBar(b[b.length - 1], false); } catch { /* keep polling */ } };
+    const t = setInterval(poll, 60000);
+    return () => { stop = true; clearInterval(t); };
+  }
   if (inst.binance.startsWith("OKX:")) {
     // OKX has no browser stream we use here: poll the forming bar every 5 s
     let stop = false;
