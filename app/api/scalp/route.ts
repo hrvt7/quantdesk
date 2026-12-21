@@ -123,6 +123,9 @@ const X_SPLIT_FROM = Date.parse("2026-12-21T16:45:00Z");
 const splitOf = (o: { id: string; account: string; opened_at?: string }, parts: number) =>
   o.account === "eur500x" && parts === 3 && o.id.startsWith("E5X-") && !o.id.startsWith("E5X-FR-") && !o.id.startsWith("E5X-TT-") && Date.parse(String(o.opened_at ?? 0)) >= X_SPLIT_FROM
     ? [0.25, 0.375, 0.375] : Array(parts).fill(1 / parts);
+// retired on Dec 21 (no new trades; open ones run out): clearly negative live and in the 2-year backtest
+// vwap_revert (live −20R, 18 % winners), asian_sweep (backtest −0.4R/trade), 15m channel breakouts (negative with every filter)
+const RETIRED = (st: string, tf: string) => st === "vwap_revert" || st === "asian_sweep" || ((st === "donchian" || st === "turtle55") && tf === "15m");
 type Open = { id: string; account: string; remaining?: number | null; realized?: number | null; targets?: number[] | null; init_stop?: number | null; tp_hit?: number; strategy: ScalpKey; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; target: number; max_bars: number; entry_bar: number; regime?: string | null; opened_at?: string };
 
 export async function GET(req: Request) {
@@ -368,6 +371,7 @@ export async function GET(req: Request) {
       }
     }
     for (const st of SCALPS) {
+      if (RETIRED(st.key, tf)) continue;
       if (mine.some((o) => o.account === "lab" && o.strategy === st.key && !closes.some((c) => c.id === o.id))) continue;
       const sig = signal(st.key, p, i); if (!sig) continue;
       const entry = bars[i].close, risk = Math.abs(entry - sig.stop);
