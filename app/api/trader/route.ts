@@ -111,7 +111,10 @@ export async function GET(req: Request) {
       // US market closed (no fresh bar) and nothing open to manage → skip
       if (!m15.length || (Date.now() / 1000 - m15.at(-1)!.time > 40 * 60 && !hasOpen(inst.key))) continue;
       h1 = m15; h4 = m15;
-    } else [m15, h1, h4] = await Promise.all([history(inst.binance, "15m", 300), history(inst.binance, "1h", 300), history(inst.binance, "4h", 260)]);
+    } else {
+      // one market's data error must not stop the whole run (it did for silver before Dec 21)
+      try { [m15, h1, h4] = await Promise.all([history(inst.binance, "15m", 300), history(inst.binance, "1h", 300), history(inst.binance, "4h", 260)]); } catch { continue; }
+    }
     const c15 = m15.slice(0, -1), c1 = h1.slice(0, -1), c4 = h4.slice(0, -1);
     const price = m15.at(-1)!.close;
 

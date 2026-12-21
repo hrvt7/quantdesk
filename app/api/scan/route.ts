@@ -32,7 +32,8 @@ async function candidates(lookback: number): Promise<{ list: Cand[]; bars: Recor
   for (const inst of INSTRUMENTS) {
     if (["GOLD", "SILVER", "EURUSD"].includes(inst.key) && goldClosed) continue; // gold market closed at the weekend
     // 4h structural patterns (hypothesis level: positive on gold, not yet significant)
-    const b4 = (await history(inst.binance, "4h", 400)).slice(0, -1); // drop the forming bar
+    let b4: Bar[];
+    try { b4 = (await history(inst.binance, "4h", 400)).slice(0, -1); } catch { continue; }   // drop the forming bar; skip a market whose data fails
     cache[`${inst.key}:4h`] = b4;
     const det = detect(b4);
     for (const s of det.sigs) {
@@ -45,7 +46,8 @@ async function candidates(lookback: number): Promise<{ list: Cand[]; bars: Recor
       list.push({ symbol: inst.key, tf: "4h", pattern: s.pattern, side: s.side, t: s.t, bars: b4, entry: s.price, stop, target: s.price + s.side * 2 * risk, tested: false, rule: RULE[s.pattern] });
     }
     // daily IBS (tested rule; passed on gold, failed on BTC/ETH -> only gold counts as tested)
-    const bd = (await history(inst.binance, "1d", 260)).slice(0, -1);
+    const bd = (await history(inst.binance, "1d", 260).catch(() => [] as Bar[])).slice(0, -1);
+    if (bd.length < 30) continue;
     cache[`${inst.key}:1d`] = bd;
     const last = bd[bd.length - 1];
     const ib = ibsSignals(bd).out.at(-1);

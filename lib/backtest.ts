@@ -1,5 +1,5 @@
 // Quick in-app backtester used by the analyst: rule trades vs. random entries on the same bars.
-import type { Bar, TF } from "./market";
+import { loadBars, type Bar, type TF } from "./market";
 import { detect, ibsSignals } from "./patterns";
 import { absorptionSignals } from "./orderflow";
 
@@ -9,6 +9,7 @@ const REST = "https://data-api.binance.vision/api/v3/klines";
 const MS: Record<string, number> = { "1m": 6e4, "5m": 3e5, "15m": 9e5, "1h": 36e5, "4h": 144e5, "1d": 864e5, "1w": 6048e5, "1M": 2592e6 };
 
 export async function history(symbol: string, tf: TF, bars: number): Promise<Bar[]> {
+  if (symbol.startsWith("OKX:")) return loadBars(symbol, tf, bars);   // silver comes from OKX, not Binance
   const out: Bar[] = [];
   let end = Date.now();
   while (out.length < bars) {
