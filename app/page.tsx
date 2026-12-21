@@ -7,7 +7,7 @@ import Eur500 from "@/components/Eur500";
 import RiskPanel from "@/components/RiskPanel";
 import Performance from "@/components/Performance";
 
-const TAPE = ["BTC", "ETH", "GOLD", "NVDA", "V", "SPY", "QQQ", "AAPL", "MSFT", "TSLA"];
+const TAPE = ["BTC", "ETH", "GOLD", "SILVER", "NVDA", "V", "SPY", "QQQ", "AAPL", "MSFT", "TSLA"];
 const NAV: [string, string, string][] = [
   ["#charts", "Grafikon", "M3 17l5-6 4 4 7-9M3 21h18"],
   ["#perf", "Teljesítmény", "M4 20V10m6 10V4m6 16v-7m4 7H2"],
@@ -209,7 +209,7 @@ export default function Page() {
       </aside>
       <header className="topbar">
         <div className="brand"><i />HRVT <span>Trading</span></div>
-        <div className="tape" aria-label="Élő árak"><div className="tape-in">{[0, 1].map((k) => <span key={k} aria-hidden={k === 1}>{TAPE.filter((t) => px[t]).map((t) => <em key={t}>{t === "GOLD" ? "ARANY" : t}<b>{px[t].toLocaleString("hu-HU", { maximumFractionDigits: px[t] > 1000 ? 0 : 2 })}</b></em>)}</span>)}</div></div>
+        <div className="tape" aria-label="Élő árak"><div className="tape-in">{[0, 1].map((k) => <span key={k} aria-hidden={k === 1}>{TAPE.filter((t) => px[t]).map((t) => <em key={t}>{t === "GOLD" ? "ARANY" : t === "SILVER" ? "EZÜST" : t}<b>{px[t].toLocaleString("hu-HU", { maximumFractionDigits: px[t] > 1000 ? 0 : 2 })}</b></em>)}</span>)}</div></div>
         <div className="status">
           <button className="cta" onClick={() => setAgentOpen((v) => !v)}>AI elemző</button>
         </div>

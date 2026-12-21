@@ -7,6 +7,7 @@ export const INSTRUMENTS: Instrument[] = [
   { key: "GOLD", label: "Arany", sub: "PAXG/USDT · élő", binance: "PAXGUSDT", digits: 2 },
   { key: "BTC", label: "Bitcoin", sub: "BTC/USDT · élő", binance: "BTCUSDT", digits: 1 },
   { key: "ETH", label: "Ethereum", sub: "ETH/USDT · élő", binance: "ETHUSDT", digits: 2 },
+  { key: "SILVER", label: "Ezüst", sub: "XAG/USDT · OKX", binance: "OKX:XAG-USDT-SWAP", digits: 3 },
 ];
 
 // US stocks via our own /api/stock route (Alpaca IEX feed, polled). Live only in US market hours.
@@ -78,6 +79,13 @@ export async function loadInst(inst: Instrument, tf: TF): Promise<Bar[]> {
 }
 
 export function streamInst(inst: Instrument, tf: TF, onBar: (b: Bar, closed: boolean) => void): () => void {
+  if (inst.binance.startsWith("OKX:")) {
+    // OKX has no browser stream we use here: poll the forming bar every 5 s
+    let stop = false;
+    const poll = async () => { try { const b = await loadBars(inst.binance, tf, 2); if (!stop && b.length) onBar(b[b.length - 1], false); } catch { /* keep polling */ } };
+    const t = setInterval(poll, 5000);
+    return () => { stop = true; clearInterval(t); };
+  }
   if (!inst.stock) return streamBars(inst.binance, tf, onBar);
   let stop = false;
   const poll = async () => {
@@ -90,7 +98,7 @@ export function streamInst(inst: Instrument, tf: TF, onBar: (b: Bar, closed: boo
   return () => { stop = true; clearInterval(t); };
 }
 
-const OKX_TF: Record<string, string> = { "1m": "1m", "5m": "5m", "15m": "15m", "1h": "1H", "4h": "4H", "1d": "1D", "1w": "1W" };
+const OKX_TF: Record<string, string> = { "1m": "1m", "5m": "5m", "15m": "15m", "1h": "1H", "4h": "4H", "1d": "1D", "1w": "1W", "1M": "1M" };
 /** Candles from OKX (for markets Binance does not list, e.g. silver XAG-USDT-SWAP). No taker split, so buy = half the volume. */
 async function okxBars(inst: string, tf: TF, limit: number): Promise<Bar[]> {
   const out: Bar[] = [];

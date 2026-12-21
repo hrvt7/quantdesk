@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { CHART_INSTRUMENTS } from "@/lib/market";
+import { CHART_INSTRUMENTS, loadBars } from "@/lib/market";
 
 type Row = { price?: number; chg?: number; spark?: number[] };
 
@@ -16,19 +16,32 @@ export default function Watchlist({ active, onPick }: { active: string; onPick: 
   const [rows, setRows] = useState<Record<string, Row>>({});
   useEffect(() => {
     let stop = false;
-    const crypto = CHART_INSTRUMENTS.filter((i) => !i.stock), stocks = CHART_INSTRUMENTS.filter((i) => i.stock);
+    const crypto = CHART_INSTRUMENTS.filter((i) => !i.stock && !i.binance.startsWith("OKX:")), okx = CHART_INSTRUMENTS.filter((i) => i.binance.startsWith("OKX:")), stocks = CHART_INSTRUMENTS.filter((i) => i.stock);
     const tick = async () => {
       try {
         const q = encodeURIComponent(JSON.stringify(crypto.map((i) => i.binance)));
         const t = (await (await fetch(`https://data-api.binance.vision/api/v3/ticker/24hr?symbols=${q}`)).json()) as { symbol: string; lastPrice: string; priceChangePercent: string }[];
         if (!stop) setRows((r) => { const n = { ...r }; for (const x of t) { const k = crypto.find((i) => i.binance === x.symbol)!.key; n[k] = { ...n[k], price: +x.lastPrice, chg: +x.priceChangePercent }; } return n; });
       } catch { /* retry next tick */ }
+      await Promise.all(okx.map(async (i) => {
+        try {
+          const j = (await (await fetch(`https://www.okx.com/api/v5/market/ticker?instId=${i.binance.slice(4)}`)).json()) as { data?: { last: string; open24h: string }[] };
+          const x = j.data?.[0];
+          if (x && !stop) setRows((r) => ({ ...r, [i.key]: { ...r[i.key], price: +x.last, chg: (+x.last / +x.open24h - 1) * 100 } }));
+        } catch { /* retry */ }
+      }));
     };
     const slow = async () => {
       await Promise.all(crypto.map(async (i) => {
         try {
           const k = (await (await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${i.binance}&interval=1h&limit=24`)).json()) as string[][];
           if (!stop) setRows((r) => ({ ...r, [i.key]: { ...r[i.key], spark: k.map((x) => +x[4]) } }));
+        } catch { /* ignore */ }
+      }));
+      await Promise.all(okx.map(async (i) => {
+        try {
+          const b = await loadBars(i.binance, "1h", 24);
+          if (!stop) setRows((r) => ({ ...r, [i.key]: { ...r[i.key], spark: b.map((x) => x.close) } }));
         } catch { /* ignore */ }
       }));
       await Promise.all(stocks.map(async (i) => {
@@ -54,7 +67,7 @@ export default function Watchlist({ active, onPick }: { active: string; onPick: 
         const r = rows[i.key] ?? {}, up = (r.chg ?? 0) >= 0;
         return (
           <button key={i.key} className={`wr${i.key === active ? " on" : ""}`} onClick={() => onPick(i.key)}>
-            <span className="wn"><b>{i.label}</b><small>{i.stock ? i.stock : i.binance.replace("USDT", "/USDT")}</small></span>
+            <span className="wn"><b>{i.label}</b><small>{i.stock ? i.stock : i.binance.startsWith("OKX:") ? "XAG/USDT" : i.binance.replace("USDT", "/USDT")}</small></span>
             <Spark v={r.spark} up={up} />
             <span className="wp"><b>{r.price !== undefined ? r.price.toLocaleString("hu-HU", { minimumFractionDigits: i.digits, maximumFractionDigits: i.digits }) : "—"}</b>
               <small className={up ? "up" : "dn"}>{r.chg !== undefined ? `${up ? "+" : ""}${r.chg.toFixed(2)}%` : ""}</small></span>

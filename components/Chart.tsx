@@ -479,7 +479,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
           </button>
           {menu === "sym" && (
             <div className="ddm sym" role="menu">
-              <div className="ddh">Kripto és arany · Binance, élő</div>
+              <div className="ddh">Kripto, arany, ezüst · élő</div>
               {INSTRUMENTS.filter((i) => !i.stock).map((i) => <button key={i.key} role="menuitem" className={i.key === cfg.instrument ? "on" : ""} onClick={() => { setMenu(null); onCfg({ ...cfg, instrument: i.key }); }}><b>{i.label}</b><span>{i.sub}</span></button>)}
               <div className="ddh">USA részvények · Alpaca IEX</div>
               {INSTRUMENTS.filter((i) => i.stock).map((i) => <button key={i.key} role="menuitem" className={i.key === cfg.instrument ? "on" : ""} onClick={() => { setMenu(null); onCfg({ ...cfg, instrument: i.key }); }}><b>{i.label}</b><span>{i.sub}</span></button>)}
