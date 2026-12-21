@@ -118,6 +118,11 @@ async function fundingRate(bin: string): Promise<{ rate: number; time: number } 
   return x ? { rate: +x.fundingRate, time: Math.floor(+x.fundingTime / 1000) } : null;
 }
 
+// eur500x strategy trades opened after the switch close 1/4 at the first target and 3/8 at each of the next two; everything else in equal parts
+const X_SPLIT_FROM = Date.parse("2026-12-21T16:45:00Z");
+const splitOf = (o: { id: string; account: string; opened_at?: string }, parts: number) =>
+  o.account === "eur500x" && parts === 3 && o.id.startsWith("E5X-") && !o.id.startsWith("E5X-FR-") && !o.id.startsWith("E5X-TT-") && Date.parse(String(o.opened_at ?? 0)) >= X_SPLIT_FROM
+    ? [0.25, 0.375, 0.375] : Array(parts).fill(1 / parts);
 type Open = { id: string; account: string; remaining?: number | null; realized?: number | null; targets?: number[] | null; init_stop?: number | null; tp_hit?: number; strategy: ScalpKey; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; target: number; max_bars: number; entry_bar: number; regime?: string | null; opened_at?: string };
 
 export async function GET(req: Request) {
@@ -301,7 +306,7 @@ export async function GET(req: Request) {
       let stop = Number(o.stop), hit = Number(o.tp_hit ?? 0), rem = Number(o.remaining ?? 1), real = Number(o.realized ?? 0), exit: number | null = null, why = "";
       if (side > 0 ? b.low <= stop : b.high >= stop) { exit = stop; why = hit ? `stop belépőn (${hit}/${parts} cél után)` : "stop"; }
       else if (parts) {
-        while (hit < parts && (side > 0 ? b.high >= T[hit] : b.low <= T[hit])) { real += side * (T[hit] - entry) * (qty / parts); rem -= 1 / parts; hit++; if (hit === 1) stop = entry; }
+        while (hit < parts && (side > 0 ? b.high >= T[hit] : b.low <= T[hit])) { const fr = splitOf(o, parts)[hit]; real += side * (T[hit] - entry) * qty * fr; rem -= fr; hit++; if (hit === 1) stop = entry; }
         if (hit >= parts) { exit = T[parts - 1]; why = `mind a ${parts} cél`; rem = 0; }
       } else if (side > 0 ? b.high >= Number(o.target) : b.low <= Number(o.target)) { exit = Number(o.target); why = "cél"; }
       if (exit === null && b.time + 60 >= Number(o.entry_bar) + (Number(o.max_bars) + 1) * sec) { exit = b.close; why = parts ? `időkorlát (${hit}/${parts} cél)` : "időkorlát"; }
@@ -379,9 +384,11 @@ export async function GET(req: Request) {
       // aggressive 500 € account: 15m, 1h, 4h and daily strategies, 2 % risk per trade, broker leverage limits, scaled exits
       if (balX > 20 && xAllowed(st.key, s.key, tf) && !((s.key === "GOLD" || s.key === "SILVER") && goldFresh()) && (st.key !== "double_top" || (await htTrend(s.bin)) === sig.side) && (!(BREAKOUT_4H.has(st.key) && tf === "4h") || emaSlopeSide(bars, i) === sig.side) && xOk(st.key, s.key, sig.side > 0 ? "buy" : "sell")) {
         const qX = take("eur500x", s.key, balX, entry, (balX * riskFor(s.key, 0.02)) / risk);   // 2 % on gold, capped on crypto
-        // three targets (1R, 2R, 3R, with the strategy's own target taking the slot it falls in), a third closes at each
+        // three targets, scaled exit (see splitOf)
         const sd = sig.side, oR = Math.abs(sig.target - entry) / risk;
-        const Rs = oR <= 1 ? [oR, 2, 3] : oR <= 2 ? [1, oR, 3] : [1, 2, oR];
+        // from Dec 21 17:45: a quarter at 0.7R (stop to entry), 3/8 at 2R, 3/8 at 3R (or the strategy's own target if further)
+        // backtest on the tested pairs: +0.109R/trade at 64 % winners vs +0.113R at 55 % with thirds at 1R/2R/3R
+        const Rs = [0.7, 2, Math.max(3, oR)];
         const T = Rs.map((k) => +(entry + sd * k * risk).toFixed(s.d));
         if (qX > 0) opens.push({ id: `E5X-${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sd > 0 ? "buy" : "sell",
           qty: +qX.toFixed(8), entry, stop: +sig.stop.toFixed(s.d), target: T[2], targets: T, max_bars: Math.max(sig.maxBars, 60), entry_bar: bars[i].time, account: "eur500x", regime });
