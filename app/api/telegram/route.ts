@@ -58,7 +58,7 @@ async function answer(bot: string, chat: string, text: string) {
 
 export async function POST(req: Request) {
   if (req.headers.get("x-telegram-bot-api-secret-token") !== secret()) return new Response("unauthorized", { status: 401 });
-  const u = (await req.json().catch(() => ({}))) as { message?: { chat?: { id?: number }; text?: string } };
+  const u = (await req.json().catch(() => ({}))) as { message?: { chat?: { id?: number }; text?: string; message_id?: number } };
   const m = u.message;
   if (!m?.text || !m.chat?.id) return Response.json({ ok: true });
   const { bot, chat } = await cfg();
@@ -66,6 +66,15 @@ export async function POST(req: Request) {
   const text = m.text.trim();
   if (text === "/start" || text === "/help") {
     after(() => send(bot, chat, "Kérdezz bármit a rendszerről vagy a piacról, az AI elemző válaszol: számlák, nyitott kötések, stratégiák, jelzések, árak.\nPélda: Hogy állnak a számlák? · Miért nyitott a BTC-kötés? · Melyik stratégia a legjobb eddig?\nDemó, nem befektetési tanács."));
+    return Response.json({ ok: true });
+  }
+  // API keys without passing them through any chat log: "/kulcs twelvedata ABC123" → stored in Supabase (private), message deleted
+  const km = text.match(/^\/kulcs\s+(twelvedata|coinalyze)\s+(\S{8,200})$/i);
+  if (km || /^\/kulcs\b/i.test(text)) {
+    if (m.message_id) await tg(bot, "deleteMessage", { chat_id: chat, message_id: m.message_id }).catch(() => null);
+    if (!km) { after(() => send(bot, chat, "Formátum: /kulcs twelvedata IDE_A_KULCS  (vagy: /kulcs coinalyze ...). Az üzenetedet töröltem.")); return Response.json({ ok: true }); }
+    const { error } = await sb.rpc("set_api_key", { token: scan(), name: km[1].toLowerCase(), val: km[2] });
+    after(() => send(bot, chat, error ? `Nem sikerült elmenteni (${error.message.slice(0, 80)}). Az üzenetedet töröltem.` : `✓ ${km[1]} kulcs elmentve (titkosan, a szerveren). Az üzenetedet töröltem a chatből.`));
     return Response.json({ ok: true });
   }
   if (text === "/uj") { history.length = 0; after(() => send(bot, chat, "Új beszélgetés.")); return Response.json({ ok: true }); }
