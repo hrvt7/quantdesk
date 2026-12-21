@@ -53,7 +53,7 @@ export default function ScalpLab({ px = {} }: { px?: Record<string, number> }) {
 
   return (
     <section id="scalp" className="panel paper scalp">
-      <div className="ph"><h2>Stratégia-labor</h2><span className="sub">100 000 $ · {SCALPS.length + 6} stratégia · BTC, ETH, arany, ezüst, EUR/USD, részvények · új kötés csak 8–22 óra között (bécsi idő) · kivezetve: VWAP-visszafordulás, ázsiai söprés, 15 perces csatornakitörések</span></div>
+      <div className="ph"><h2>Stratégia-labor</h2><span className="sub">100 000 $ · {SCALPS.length + 6} stratégia · új kötés 8–22 óra között</span></div>
       <div className="paper-top">
         <div className="eq"><span>Labor-számla</span><b>{bal.toLocaleString("hu-HU", { maximumFractionDigits: 0 })} $</b><small className={ret >= 0 ? "up" : "dn"}>{ret >= 0 ? "+" : ""}{ret.toFixed(2)}% · {openT.length} nyitott</small></div>
         <div><span>Lezárt kötés</span><b>{tot.n}</b><small>{closed.filter((r) => Number(r.pnl) > 0).length} nyerő díj után</small></div>
@@ -68,7 +68,7 @@ export default function ScalpLab({ px = {} }: { px?: Record<string, number> }) {
           <div className="lr" role="row" key={s.key}>
             <span><b>{s.name}</b><small>{s.idea}{s.open ? ` · ${s.open} nyitott` : ""}</small></span>
             <span>{s.n}</span><span>{s.n ? `${(s.win * 100).toFixed(0)}%` : "—"}</span>
-            <span className={s.avgR >= 0 ? "up" : "dn"}>{s.n ? s.avgR.toFixed(2) : "—"}</span>
+            <span className={s.avgR >= 0 ? "up" : "dn"}>{s.n ? `${s.avgR >= 0 ? "+" : "−"}${Math.abs(s.avgR).toFixed(2).replace(".", ",")}` : "—"}</span>
             <span className={s.gross >= 0 ? "up" : "dn"}>{s.n ? usd(s.gross) : "—"}</span>
             <span className="dn">{s.n ? `−${Math.round(s.fee).toLocaleString("hu-HU")} $` : "—"}</span>
             <span className={s.net >= 0 ? "up" : "dn"}><b>{s.n ? usd(s.net) : "—"}</b></span>

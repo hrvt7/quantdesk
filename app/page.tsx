@@ -33,6 +33,7 @@ const DEFAULT_WINS: WinCfg[] = [
 const VERDICT: Record<string, [string, string]> = { PASS: ["pass", "Átment"], FAIL: ["fail", "Megbukott"], "NEM BIZONYÍTOTT": ["mid", "Nem bizonyított"], FUT: ["run", "Fut"], TESZTELETLEN: ["mid", "Teszteletlen"] };
 const Pill = ({ v }: { v: string }) => (VERDICT[v] ? <span className={`pill ${VERDICT[v][0]}`}>{VERDICT[v][1]}</span> : null);
 
+const fnum = (v: number | string) => { const x = Number(v); return x.toLocaleString("hu-HU", { minimumFractionDigits: x >= 1000 ? 1 : x >= 20 ? 2 : 4, maximumFractionDigits: x >= 1000 ? 1 : x >= 20 ? 2 : 4 }); };
 function ago(iso?: string | null) {
   if (!iso) return "még nem jelentkezett";
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -203,12 +204,12 @@ export default function Page() {
         <div className="side-status">
           <span className={`chip ${scanFresh ? "ok" : "bad"}`}><i className={`dot ${scanFresh ? "ok live" : "bad"}`} />Jelfigyelő: {ago(scan?.last_seen)}</span>
           <span className={`chip ${macFresh ? "ok" : "bad"}`}><i className={`dot ${macFresh ? "ok live" : "bad"}`} />Mac: {macFresh ? "online" : "offline"}</span>
-          <button className="cta" onClick={() => setAgentOpen((v) => !v)}>AI elemző</button>
+          <button className="cta ghost" onClick={() => setAgentOpen((v) => !v)}>AI elemző</button>
         </div>
       </aside>
       <header className="topbar">
         <div className="brand"><i />HRVT <span>Trading</span></div>
-        <div className="tape" aria-label="Élő árak"><div className="tape-in">{[0, 1].map((k) => <span key={k} aria-hidden={k === 1}>{TAPE.filter((t) => px[t]).map((t) => <em key={t}>{t === "GOLD" ? "ARANY" : t === "SILVER" ? "EZÜST" : t === "EURUSD" ? "EUR/USD" : t}<b>{px[t].toLocaleString("hu-HU", { maximumFractionDigits: px[t] > 1000 ? 0 : px[t] < 5 ? 4 : 2 })}</b></em>)}</span>)}</div></div>
+        <div className="tape" aria-label="Élő árak"><div className="tape-in">{[0].map((k) => <span key={k} aria-hidden={k === 1}>{TAPE.filter((t) => px[t]).map((t) => <em key={t}>{t === "GOLD" ? "ARANY" : t === "SILVER" ? "EZÜST" : t === "EURUSD" ? "EUR/USD" : t}<b>{px[t].toLocaleString("hu-HU", { maximumFractionDigits: px[t] > 1000 ? 0 : px[t] < 5 ? 4 : 2 })}</b></em>)}</span>)}</div></div>
         <div className="status">
           <button className="cta" onClick={() => setAgentOpen((v) => !v)}>AI elemző</button>
         </div>
@@ -341,9 +342,9 @@ export default function Page() {
               )}
               {!positions.length && <p className="empty">{accounts.length ? "Most nincs nyitott pozíció." : "A számlák adatait a Mac tölti fel percenként, amint fut a szinkron."}</p>}
               {!!positions.length && (
-                <table className="tbl"><thead><tr><th>Szimbólum</th><th>Irány</th><th>Belépő</th><th>Stop</th><th>Cél</th><th>P/L</th></tr></thead>
+                <table className="tbl"><thead><tr><th>Szimbólum</th><th>Irány</th><th className="num">Belépő</th><th className="num">Stop</th><th className="num">Cél</th><th className="num">P/L</th></tr></thead>
                   <tbody>{positions.map((p) => (
-                    <tr key={p.id}><td><b>{p.symbol}</b><small>{p.account}</small></td><td>{p.side}</td><td>{p.entry}</td><td>{p.sl ?? "—"}</td><td>{p.tp ?? "—"}</td><td className={(p.pnl ?? 0) >= 0 ? "up" : "dn"}>{p.pnl ?? "—"}</td></tr>
+                    <tr key={p.id}><td><b>{p.symbol}</b><small>{p.account === "alpaca-paper" ? "Alpaca papír" : p.account.startsWith("mt5") ? "MT5 demó" : p.account}</small></td><td>{String(p.side).toLowerCase() === "buy" ? "Long" : "Short"}</td><td className="num">{fnum(p.entry)}</td><td className="num">{p.sl == null ? "—" : fnum(p.sl)}</td><td className="num">{p.tp == null ? "—" : fnum(p.tp)}</td><td className={`num ${(p.pnl ?? 0) >= 0 ? "up" : "dn"}`}>{p.pnl == null ? "—" : `${Number(p.pnl) >= 0 ? "+" : "−"}${Math.abs(Number(p.pnl)).toLocaleString("hu-HU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</td></tr>
                   ))}</tbody></table>
               )}
               {!!trades.length && (<>

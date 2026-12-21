@@ -7,6 +7,10 @@ import { upcoming, fmtHu } from "@/lib/macro";
 const NAMES: Record<string, string> = { ...Object.fromEntries(SCALPS.map((s) => [s.key, s.name])), liq_cascade: "Likvidációs hullám", oi_follow: "OI-emelkedés eséskor", oi_capit: "OI-kapituláció", crowd_long: "Tömeg túl longban", ai_demo: "AI elemző", orderflow: "Orderflow", szerkezet: "Szerkezet-kitörés", funding: "Finanszírozási ráta", toptrader: "Nagy traderek túl longban" };
 const MKT: Record<string, string> = { GOLD: "Arany", SILVER: "Ezüst", EURUSD: "EUR/USD", BTC: "Bitcoin", ETH: "Ethereum", NVDA: "Nvidia", V: "Visa", ANT: "Anthropic" };
 const mkt = (s: string) => MKT[s] ?? s.replace(/^(...)(...)$/, "$1/$2");
+// fixed decimals per market, so a column never mixes 1,4407 with 1,439
+const DIG: Record<string, number> = { BTC: 0, ETH: 2, GOLD: 1, SILVER: 2, NVDA: 2, V: 2, ANT: 2 };
+const dig = (s: string) => DIG[s] ?? (s.includes("JPY") ? 3 : s === "USDMXN" ? 4 : 5);
+const fpx = (s: string, v: number) => v.toLocaleString("hu-HU", { minimumFractionDigits: dig(s), maximumFractionDigits: dig(s) });
 
 type Acc = { id: string; label: string; sub: string; cur: "€" | "$"; primary?: boolean };
 const ACCS: Acc[] = [
@@ -92,7 +96,7 @@ export default function Overview({ px, onShow, status }: { px: Record<string, nu
   });
 
   const shown = useMemo(() => open.filter((r) => flt === "all" || r.account === flt).map((r) => ({ r, l: liveOf(r) }))
-    .sort((x, y) => (sort === "r" ? y.l.r - x.l.r : Date.parse(y.r.opened_at) - Date.parse(x.r.opened_at))), [open, flt, sort, px]); // eslint-disable-line react-hooks/exhaustive-deps
+    .sort((x, y) => (x.r.account === "eur500x" ? 0 : 1) - (y.r.account === "eur500x" ? 0 : 1) || (sort === "r" ? y.l.r - x.l.r : Date.parse(y.r.opened_at) - Date.parse(x.r.opened_at))), [open, flt, sort, px]); // eslint-disable-line react-hooks/exhaustive-deps
   const best = [...today].sort((a, b) => Number(b.r) - Number(a.r));
   const ev = upcoming(Date.now(), 3);
   const accName = (id: string) => ACCS.find((a) => a.id === id)?.label ?? id;
@@ -107,7 +111,7 @@ export default function Overview({ px, onShow, status }: { px: Record<string, nu
             <div className="ov-eq"><b>{n2(c.eq, c.cur === "€" ? 2 : 0)} {c.cur}</b><span className={c.ret >= 0 ? "up" : "dn"}>{sgn(c.ret)}{n2(Math.abs(c.ret))}%</span></div>
             <Spark pts={c.pts} />
             <dl>
-              <div><dt>Ma 8 óta lezárva</dt><dd className={c.dayR >= 0 ? "up" : "dn"}>{c.dayN ? `${sgn(c.dayR)}${n2(Math.abs(c.dayR), 1)}R` : "—"}</dd><small>{c.dayN ? `${money(c.dayPnl, c.cur)} · ${c.dayN} kötés, ${c.dayW} nyerő` : "nincs lezárt kötés"}</small></div>
+              <div><dt>Ma 8 óta</dt><dd className={c.dayR >= 0 ? "up" : "dn"}>{c.dayN ? `${sgn(c.dayR)}${n2(Math.abs(c.dayR), 1)}R` : "—"}</dd>{c.dayN ? <small><span className={c.dayPnl >= 0 ? "up" : "dn"}>{money(c.dayPnl, c.cur)}</span> · {c.dayW}/{c.dayN} nyerő</small> : <small>nincs lezárt kötés</small>}</div>
               <div><dt>Nyitva</dt><dd className={c.unreal >= 0 ? "up" : "dn"}>{c.nOpen ? money(c.unreal, c.cur) : "—"}</dd><small>{c.nOpen} pozíció</small></div>
             </dl>
           </article>
@@ -119,7 +123,7 @@ export default function Overview({ px, onShow, status }: { px: Record<string, nu
           <div className="ov-h">
             <h2>Nyitott pozíciók <span>{open.length}</span></h2>
             <div className="seg sm" role="group" aria-label="Számla szűrő">
-              {[["all", "Mind"], ...ACCS.map((a) => [a.id, a.label.replace(" számla", "")])].map(([k, l]) => <button key={k} className={flt === k ? "on" : ""} onClick={() => setFlt(k)}>{l}</button>)}
+              {[["all", "Mind"], ["eur500x", "Agresszív"], ["eur500", "500 €"], ["lab", "Labor"], ["ai", "AI-demó"]].map(([k, l]) => <button key={k} className={flt === k ? "on" : ""} onClick={() => setFlt(k)}>{l}</button>)}
             </div>
             <div className="seg sm" role="group" aria-label="Rendezés">
               <button className={sort === "r" ? "on" : ""} onClick={() => setSort("r")}>Eredmény</button>
@@ -129,15 +133,16 @@ export default function Overview({ px, onShow, status }: { px: Record<string, nu
           {!shown.length ? <p className="empty">Ezen a számlán most nincs nyitott pozíció.</p> : (
             <div className="ov-tblw">
               <table className="ov-tbl">
-                <thead><tr><th>Piac</th><th>Stratégia</th><th className="hide-s">Számla</th><th className="num hide-s">Belépő</th><th className="num">Most</th><th>Eredmény</th></tr></thead>
+                <thead><tr><th>Piac</th><th>Stratégia</th><th className="hide-s">Számla</th><th className="num hide-s">Belépő</th><th className="num">Most</th><th className="num">Eredmény</th><th aria-hidden="true" /></tr></thead>
                 <tbody>{(all ? shown : shown.slice(0, 12)).map(({ r, l }) => (
-                  <tr key={r.id} onClick={() => onShow(r.symbol, r.timeframe)} tabIndex={0} onKeyDown={(e) => e.key === "Enter" && onShow(r.symbol, r.timeframe)} title="Megnyitás a grafikonon">
+                  <tr key={r.id} className={r.account === "eur500x" ? "pin" : ""} onClick={() => onShow(r.symbol, r.timeframe)} tabIndex={0} onKeyDown={(e) => e.key === "Enter" && onShow(r.symbol, r.timeframe)} title="Megnyitás a grafikonon" aria-label={`${mkt(r.symbol)} ${r.timeframe} megnyitása a grafikonon`}>
                     <td><span className={`side ${r.side === "buy" ? "b" : "s"}`}>{r.side === "buy" ? "Long" : "Short"}</span><b>{mkt(r.symbol)}</b><small>{r.timeframe}</small></td>
                     <td className="st">{NAMES[r.strategy] ?? r.strategy}</td>
                     <td className="hide-s ac">{accName(r.account).replace(" számla", "")}</td>
-                    <td className="num hide-s">{Number(r.entry).toLocaleString("hu-HU", { maximumFractionDigits: Number(r.entry) < 5 ? 4 : 2 })}</td>
-                    <td className="num">{l.px != null ? l.px.toLocaleString("hu-HU", { maximumFractionDigits: l.px < 5 ? 4 : 2 }) : "—"}</td>
-                    <td><div className="rbar"><i className={l.r >= 0 ? "u" : "d"} style={{ width: `${Math.min(100, Math.abs(l.r) / 3 * 100)}%` }} /><b className={l.r >= 0 ? "up" : "dn"}>{sgn(l.r)}{n2(Math.abs(l.r))}R</b><small>{money(conv(r.account, l.pnl), ACCS.find((a) => a.id === r.account)?.cur ?? "$", 0)}</small></div></td>
+                    <td className="num hide-s">{fpx(r.symbol, Number(r.entry))}</td>
+                    <td className="num nowpx">{l.px != null ? fpx(r.symbol, l.px) : "—"}</td>
+                    <td><div className="rbar"><i className={l.r >= 0 ? "u" : "d"} style={{ width: `${Math.min(100, Math.abs(l.r) / 3 * 100)}%` }} /><b className={l.r >= 0 ? "up" : "dn"}>{sgn(l.r)}{n2(Math.abs(l.r))}R</b><small className={l.pnl >= 0 ? "up" : "dn"}>{money(conv(r.account, l.pnl), ACCS.find((a) => a.id === r.account)?.cur ?? "$", 0)}</small></div></td>
+                    <td className="go" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M3 17l5-6 4 4 7-9" /></svg></td>
                   </tr>))}</tbody>
               </table>
               {shown.length > 12 && <button className="ov-more" onClick={() => setAll((v) => !v)}>{all ? "Kevesebb" : `Mind a ${shown.length} pozíció`}</button>}
