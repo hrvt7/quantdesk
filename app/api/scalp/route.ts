@@ -5,6 +5,7 @@ import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
 import { loadBars, type Bar, type TF } from "@/lib/market";
 import { stockBars } from "@/lib/stocks";
 import { LIQ, latestLiq } from "@/lib/liq";
+import { bybitOI, bybitRatio } from "@/lib/bybit";
 import { SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
 import { checkAlerts, telegram } from "@/lib/alerts";
 import { MACRO, blackout, fmtHu } from "@/lib/macro";
@@ -92,6 +93,29 @@ export async function GET(req: Request) {
   if (!token || req.headers.get("x-scan-token") !== token) return new Response("unauthorized", { status: 401 });
   const t0 = Date.now();
   if (new URL(req.url).searchParams.get("funding")) return Response.json({ funding: await Promise.all(FUNDING.map((f) => fundingRate(f.bin).catch((e) => String(e)))), top: await Promise.all((["BTC", "ETH"] as const).map(async (k) => { const x = await topTrader(k).catch(() => [] as number[]); const h = [...x.slice(1, 721)].sort((a, b) => a - b); return { k, n: x.length, now: x[0], p90: h[Math.floor(0.9 * h.length)] }; })) });
+  // Bybit open interest + long/short account ratio history (1h), paged back as far as Bybit gives or the time allows
+  if (new URL(req.url).searchParams.get("bybitfill")) {
+    const out: Record<string, unknown> = {};
+    for (const sym of ["BTC", "ETH"]) {
+      for (const kind of ["oi", "ratio"] as const) {
+        let cur: string | undefined, n = 0, oldest = 0, err = "";
+        for (let k = 0; k < 120 && Date.now() - t0 < 55000; k++) {
+          const res = await (kind === "oi" ? bybitOI(sym, cur) : bybitRatio(sym, cur)).catch((e) => { err = String(e); return null; });
+          if (!res || !res.rows.length) break;
+          const { data } = await sb.rpc("bybit_write", { token, rows: res.rows }); n += Number(data ?? 0);
+          oldest = res.rows[res.rows.length - 1].t; cur = res.cursor; if (!cur) break;
+        }
+        out[`${sym}_${kind}`] = { n, oldest: oldest ? new Date(oldest * 1000).toISOString() : null, err };
+      }
+    }
+    return Response.json(out);
+  }
+  // is the Alpaca key a paper-trading key? (status only)
+  if (new URL(req.url).searchParams.get("alpaca")) {
+    const r = await fetch("https://paper-api.alpaca.markets/v2/account", { headers: { "APCA-API-KEY-ID": process.env.ALPACA_API_KEY_ID ?? "", "APCA-API-SECRET-KEY": process.env.ALPACA_API_SECRET_KEY ?? "" }, cache: "no-store" });
+    const j = r.ok ? ((await r.json()) as { status?: string; currency?: string; equity?: string; shorting_enabled?: boolean; fractional_trading?: boolean }) : null;
+    return Response.json({ paper: r.status, status: j?.status, equity: j?.equity, shorting: j?.shorting_enabled, fractional: j?.fractional_trading });
+  }
   // one-off backfill: page back through everything OKX still has (about a day)
   if (new URL(req.url).searchParams.get("liqfill")) {
     let n = 0;
@@ -290,6 +314,10 @@ export async function GET(req: Request) {
   // top-trader positioning (Dec 20 test, Binance metrics Dec 2025 – Nov 2026, rolling 30-day 90th percentile, 3×ATR stop, 2× target, 72 h):
   // when the biggest accounts are unusually long, short: BTC +0.45R (82 trades), ETH +0.37R (85), both halves positive.
   // The long mirror (top traders unusually short) lost, so it is off. Live data: OKX top-trader long/short ratio, checked hourly.
+  if (nowS % 3600 < 60) {   // Bybit OI and account ratio, newest page, once an hour
+    const rows = (await Promise.all(["BTC", "ETH"].flatMap((k) => [bybitOI(k).then((x) => x.rows).catch(() => []), bybitRatio(k).then((x) => x.rows.slice(0, 48)).catch(() => [])]))).flat();
+    if (rows.length) await sb.rpc("bybit_write", { token, rows }).then(() => null, () => null);
+  }
   if (nowS % 3600 < 120) {
     for (const k of ["BTC", "ETH"] as const) {
       if (((open ?? []) as Open[]).some((o) => o.account === "lab" && (o.strategy as string) === "toptrader" && o.symbol === k)) continue;
