@@ -7,6 +7,7 @@ import { stockBars } from "@/lib/stocks";
 import { LIQ, latestLiq } from "@/lib/liq";
 import { bybitOI, bybitRatio } from "@/lib/bybit";
 import { paperBracket, paperClose, paperOrder } from "@/lib/alpaca";
+import { FX, tdSeries } from "@/lib/twelvedata";
 import { SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
 import { checkAlerts, telegram } from "@/lib/alerts";
 import { MACRO, blackout, fmtHu, offHours } from "@/lib/macro";
@@ -124,6 +125,16 @@ export async function GET(req: Request) {
         }
         out[`${sym}_${kind}`] = { n, oldest: oldest ? new Date(oldest * 1000).toISOString() : null, err };
       }
+    }
+    return Response.json(out);
+  }
+  // Twelve Data daily history into fx_bars: ?fxfill=0 (first 6 pairs) / ?fxfill=1 (the rest), 8 requests/minute on the free tier
+  const fxq = new URL(req.url).searchParams.get("fxfill");
+  if (fxq !== null) {
+    const out: Record<string, unknown> = {};
+    for (const sym of FX.slice(+fxq * 6, +fxq * 6 + 6)) {
+      try { const rows = await tdSeries(sym, "1d", 5000); const { data, error } = await sb.rpc("fx_write", { token, rows }); out[sym] = error ? error.message : { n: data, from: new Date(rows[0].t * 1000).toISOString().slice(0, 10) }; }
+      catch (e) { out[sym] = String(e).slice(0, 120); }
     }
     return Response.json(out);
   }
