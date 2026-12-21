@@ -454,10 +454,11 @@ export async function GET(req: Request) {
   if (!error && (opens.length || closes.length)) {
     const { data: fc } = await sb.from("follow_config").select("*").eq("id", "t212").maybeSingle();
     if (fc?.active && (fc.strategies ?? []).length) {
-      const want = (st: string, sym: string) => fc.strategies.includes(st) && (!fc.symbols || fc.symbols.includes(sym));
+      // entries are "strategy" (with the symbols list) or exact "strategy:SYMBOL:tf" pairs
+      const want = (st: string, sym: string, tf?: string) => (tf && fc.strategies.includes(`${st}:${sym}:${tf}`)) || (fc.strategies.includes(st) && (!fc.symbols || fc.symbols.includes(sym)));
       const NAME: Record<string, string> = { BTC: "Bitcoin", ETH: "Ethereum", GOLD: "Arany (Gold)", SILVER: "Ezüst (Silver)", EURUSD: "EUR/USD", NVDA: "Nvidia", V: "Visa", ANT: "Anthropic" };
       const f = (x: number, d = 2) => x.toLocaleString("hu-HU", { maximumFractionDigits: d });
-      for (const o of opens.filter((x) => x.account === "lab" && want(String(x.strategy), String(x.symbol)))) {
+      for (const o of opens.filter((x) => x.account === "lab" && want(String(x.strategy), String(x.symbol), String(x.timeframe)))) {
         const e = Number(o.entry), st = Number(o.stop), tg = Number(o.target), risk = Math.abs(e - st), d = e < 5 ? 5 : e < 100 ? 3 : 2;
         const qty = (Number(fc.balance_usd) * Number(fc.risk)) / risk;
         await telegram(`🟦 <b>T212 jegy · ${o.side === "buy" ? "VÉTEL (long)" : "ELADÁS (short)"} ${NAME[String(o.symbol)] ?? o.symbol}</b>\n` +
@@ -468,7 +469,7 @@ export async function GET(req: Request) {
       }
       for (const c of closes) {
         const o = ((open ?? []) as Open[]).find((x) => x.id === c.id);
-        if (!o || o.account !== "lab" || !want(String(o.strategy), o.symbol)) continue;
+        if (!o || o.account !== "lab" || !want(String(o.strategy), o.symbol, o.timeframe)) continue;
         if (Date.parse(String((o as unknown as { opened_at: string }).opened_at)) < Date.parse(fc.updated_at)) continue;   // only trades alerted after switching on
         await telegram(`⬜ <b>T212 zárás · ${NAME[o.symbol] ?? o.symbol} ${o.side === "buy" ? "long" : "short"}</b>\nOk: ${c.exit_reason} · demó kilépő: ${c.exit} · eredmény ${Number(c.r) >= 0 ? "+" : ""}${Number(c.r).toFixed(2)}R\nZárd a pozíciót a T212-ben is. Demó kód: ${o.id}`).catch(() => false);
       }
