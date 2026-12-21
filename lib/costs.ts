@@ -11,6 +11,7 @@ export const SPEC: Record<string, Spec> = {
   ETH:  { spread: 2.9,  commSide: 0,     swapYr: 0.20, maxLev: 2 },
   GOLD: { spread: 0.09, commSide: 0.035, swapYr: 0.05, maxLev: 20 },   // 1 lot = 100 oz → 3.5 USD / 100
   SILVER: { spread: 0.03, commSide: 0.0007, swapYr: 0.05, maxLev: 10 }, // XAGUSD, 1 lot = 5000 oz; ESMA 10× for commodities other than gold
+  EURUSD: { spread: 0.00002, commSide: 0.000035, swapYr: 0.02, maxLev: 30 }, // 1 lot = 100 000 EUR → 3.5 USD / 100 000; ESMA 30× on major pairs
 };
 const DEF: Spec = { spread: 0, commSide: 0, swapYr: 0.05, maxLev: 5 };
 
@@ -43,5 +44,5 @@ export const freeQty = (symbol: string, balance: number, price: number, used: nu
 /** Highest per-trade risk that still pays at this broker's leverage. With 2× on crypto, a tight-stop strategy
  *  above ~0.5 % runs out of margin and skips later signals (lab replay, Dec 20: 0.5 % +2 064 $, 1 % −222 $, 2 % −1 292 $);
  *  gold at 20× has room for the full risk. */
-export const RISK_CAP: Record<string, number> = { BTC: 0.005, ETH: 0.005, GOLD: 0.02, SILVER: 0.02 };
+export const RISK_CAP: Record<string, number> = { BTC: 0.005, ETH: 0.005, GOLD: 0.02, SILVER: 0.02, EURUSD: 0.02 };
 export const riskFor = (symbol: string, wanted: number) => Math.min(wanted, RISK_CAP[symbol] ?? wanted);

@@ -16,7 +16,7 @@ export const maxDuration = 30;
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
 const RISK = 0.0025;
 const RISK_E = 0.005;  // the 500 € account: 0.5 % per trade, same signals as the lab   // 0.25 % of the lab account per scalp
-const SYMS = [{ key: "BTC", bin: "BTCUSDT", d: 1 }, { key: "ETH", bin: "ETHUSDT", d: 2 }, { key: "GOLD", bin: "PAXGUSDT", d: 2 }, { key: "SILVER", bin: "OKX:XAG-USDT-SWAP", d: 3 }];
+const SYMS = [{ key: "BTC", bin: "BTCUSDT", d: 1 }, { key: "ETH", bin: "ETHUSDT", d: 2 }, { key: "GOLD", bin: "PAXGUSDT", d: 2 }, { key: "SILVER", bin: "OKX:XAG-USDT-SWAP", d: 3 }, { key: "EURUSD", bin: "EURUSDT", d: 5 }];
 const SEC: Record<string, number> = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400 };
 const TFS = ["1m", "5m", "15m", "1h", "4h", "1d"] as const;
 const OPEN_TF = new Set<string>(["15m", "1h", "4h", "1d"]);   // 1m and 5m stopped Dec 20 (fees > moves); their trades are archived
@@ -175,7 +175,7 @@ export async function GET(req: Request) {
     const i = bars.length - 1;
     const regime = regimeSeries(bars)[i];   // recorded on every trade, so results can be split by market state later
     if (!OPEN_TF.has(tf) || nowS - (bars[i].time + sec) > 90) continue;
-    if ((s.key === "GOLD" || s.key === "SILVER") && goldClosed()) continue;              // no new gold trades while the real gold market is closed   // no new 1m trades; don't trade old bars
+    if ((s.key === "GOLD" || s.key === "SILVER" || s.key === "EURUSD") && goldClosed()) continue;   // forex keeps the same weekend hours              // no new gold trades while the real gold market is closed   // no new 1m trades; don't trade old bars
     for (const st of SCALPS) {
       if (mine.some((o) => o.account === "lab" && o.strategy === st.key && !closes.some((c) => c.id === o.id))) continue;
       const sig = signal(st.key, p, i); if (!sig) continue;

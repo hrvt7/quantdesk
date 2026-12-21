@@ -30,7 +30,7 @@ async function candidates(lookback: number): Promise<{ list: Cand[]; bars: Recor
   const d = new Date(), wd = d.getUTCDay(), hr = d.getUTCHours();
   const goldClosed = wd === 6 || (wd === 0 && hr < 22) || (wd === 5 && hr >= 22);
   for (const inst of INSTRUMENTS) {
-    if (inst.key === "GOLD" && goldClosed) continue; // gold market closed at the weekend
+    if (["GOLD", "SILVER", "EURUSD"].includes(inst.key) && goldClosed) continue; // gold market closed at the weekend
     // 4h structural patterns (hypothesis level: positive on gold, not yet significant)
     const b4 = (await history(inst.binance, "4h", 400)).slice(0, -1); // drop the forming bar
     cache[`${inst.key}:4h`] = b4;

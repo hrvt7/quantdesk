@@ -103,7 +103,7 @@ export async function GET(req: Request) {
 
   const hasOpen = (sym: string) => ((open ?? []) as PTrade[]).some((t) => t.symbol === sym && t.status === "nyitott");
   for (const inst of [...INSTRUMENTS, ...STOCKS]) {
-    if (inst.key === "GOLD" && goldClosed()) continue;
+    if (["GOLD", "SILVER", "EURUSD"].includes(inst.key) && goldClosed()) continue;   // metals and forex: weekend close
     if (Date.now() - t0 > 45000) break;
     let m15: Bar[], h1: Bar[], h4: Bar[];
     if (inst.stock) {
@@ -154,7 +154,7 @@ export async function GET(req: Request) {
     if (blackout(inst.key)) continue;
     // 1b) rule system: orderflow absorption at HVN on 15m (BTC, ETH). Own slot, independent of the AI's trade.
     const isOF = (t: PTrade) => t.id.startsWith("OF-");
-    if (inst.key !== "GOLD" && !((open ?? []) as PTrade[]).some((t) => isOF(t) && t.symbol === inst.key && t.status === "nyitott")) {
+    if (!["GOLD", "SILVER", "EURUSD"].includes(inst.key) && !((open ?? []) as PTrade[]).some((t) => isOF(t) && t.symbol === inst.key && t.status === "nyitott")) {
       const sig = absorptionSignals(c15).at(-1);
       if (sig && sig.time === c15.at(-1)!.time) {
         const side = sig.side, a15 = atr(c15);
@@ -266,7 +266,7 @@ export async function GET(req: Request) {
   if (!error && writes.length) {
     // Telegram: opens, target hits and closes of the demo account
     const before = new Map(((open ?? []) as PTrade[]).map((t) => [t.id, t]));
-    const name: Record<string, string> = { GOLD: "Arany", BTC: "Bitcoin", ETH: "Ethereum", NVDA: "Nvidia", V: "Visa", ANT: "Anthropic" };
+    const name: Record<string, string> = { GOLD: "Arany", SILVER: "Ezüst", EURUSD: "EUR/USD", BTC: "Bitcoin", ETH: "Ethereum", NVDA: "Nvidia", V: "Visa", ANT: "Anthropic" };
     const f = (x: unknown) => Number(x).toLocaleString("hu-HU", { maximumFractionDigits: 2 });
     for (const w of writes as Record<string, unknown>[]) {
       const id = String(w.id), who = id.startsWith("OF-") ? "Orderflow-rendszer" : id.startsWith("SB-") ? "Szerkezet-kitörés rendszer" : "AI demó";

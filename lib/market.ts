@@ -8,6 +8,7 @@ export const INSTRUMENTS: Instrument[] = [
   { key: "BTC", label: "Bitcoin", sub: "BTC/USDT · élő", binance: "BTCUSDT", digits: 1 },
   { key: "ETH", label: "Ethereum", sub: "ETH/USDT · élő", binance: "ETHUSDT", digits: 2 },
   { key: "SILVER", label: "Ezüst", sub: "XAG/USDT · OKX", binance: "OKX:XAG-USDT-SWAP", digits: 3 },
+  { key: "EURUSD", label: "Euró / dollár", sub: "EUR/USD · élő", binance: "EURUSDT", digits: 5 },
 ];
 
 // US stocks via our own /api/stock route (Alpaca IEX feed, polled). Live only in US market hours.

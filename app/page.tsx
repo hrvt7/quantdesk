@@ -7,7 +7,7 @@ import Eur500 from "@/components/Eur500";
 import RiskPanel from "@/components/RiskPanel";
 import Performance from "@/components/Performance";
 
-const TAPE = ["BTC", "ETH", "GOLD", "SILVER", "NVDA", "V", "SPY", "QQQ", "AAPL", "MSFT", "TSLA"];
+const TAPE = ["BTC", "ETH", "GOLD", "SILVER", "EURUSD", "NVDA", "V", "SPY", "QQQ", "AAPL", "MSFT", "TSLA"];
 const NAV: [string, string, string][] = [
   ["#charts", "Grafikon", "M3 17l5-6 4 4 7-9M3 21h18"],
   ["#perf", "Teljesítmény", "M4 20V10m6 10V4m6 16v-7m4 7H2"],
@@ -134,8 +134,8 @@ export default function Page() {
       .on("postgres_changes", { event: "*", schema: "public", table: "alerts" }, load)
       .subscribe();
     const t = setInterval(() => tick((x) => x + 1), 30000);
-    const getPx = () => fetch("https://data-api.binance.vision/api/v3/ticker/price?symbols=%5B%22PAXGUSDT%22,%22BTCUSDT%22,%22ETHUSDT%22%5D")
-      .then((r) => r.json()).then((rows: { symbol: string; price: string }[]) => setPx((p) => ({ ...p, ...Object.fromEntries(rows.map((r) => [({ PAXGUSDT: "GOLD", BTCUSDT: "BTC", ETHUSDT: "ETH" } as Record<string, string>)[r.symbol], +r.price]))}))).catch(() => {});
+    const getPx = () => fetch("https://data-api.binance.vision/api/v3/ticker/price?symbols=%5B%22PAXGUSDT%22,%22BTCUSDT%22,%22ETHUSDT%22,%22EURUSDT%22%5D")
+      .then((r) => r.json()).then((rows: { symbol: string; price: string }[]) => setPx((p) => ({ ...p, ...Object.fromEntries(rows.map((r) => [({ PAXGUSDT: "GOLD", BTCUSDT: "BTC", ETHUSDT: "ETH", EURUSDT: "EURUSD" } as Record<string, string>)[r.symbol], +r.price]))}))).catch(() => {});
     fetch("https://www.okx.com/api/v5/market/ticker?instId=XAG-USDT-SWAP").then((r) => r.json()).then((j) => { const v = +j?.data?.[0]?.last; if (v) setPx((p) => ({ ...p, SILVER: v })); }).catch(() => {});
     const getStockPx = () => Promise.all(["NVDA", "V", "ANT"].map((k) => fetch(`/api/stock?symbol=${k}&tf=15m&limit=1`).then((r) => r.json()).then((b: { close: number }[]) => [k, b.at(-1)?.close] as const).catch(() => [k, undefined] as const)))
       .then((rows) => setPx((p) => ({ ...p, ...Object.fromEntries(rows.filter((r) => r[1] !== undefined)) as Record<string, number> })));
@@ -209,7 +209,7 @@ export default function Page() {
       </aside>
       <header className="topbar">
         <div className="brand"><i />HRVT <span>Trading</span></div>
-        <div className="tape" aria-label="Élő árak"><div className="tape-in">{[0, 1].map((k) => <span key={k} aria-hidden={k === 1}>{TAPE.filter((t) => px[t]).map((t) => <em key={t}>{t === "GOLD" ? "ARANY" : t === "SILVER" ? "EZÜST" : t}<b>{px[t].toLocaleString("hu-HU", { maximumFractionDigits: px[t] > 1000 ? 0 : 2 })}</b></em>)}</span>)}</div></div>
+        <div className="tape" aria-label="Élő árak"><div className="tape-in">{[0, 1].map((k) => <span key={k} aria-hidden={k === 1}>{TAPE.filter((t) => px[t]).map((t) => <em key={t}>{t === "GOLD" ? "ARANY" : t === "SILVER" ? "EZÜST" : t === "EURUSD" ? "EUR/USD" : t}<b>{px[t].toLocaleString("hu-HU", { maximumFractionDigits: px[t] > 1000 ? 0 : px[t] < 5 ? 4 : 2 })}</b></em>)}</span>)}</div></div>
         <div className="status">
           <button className="cta" onClick={() => setAgentOpen((v) => !v)}>AI elemző</button>
         </div>

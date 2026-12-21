@@ -17,7 +17,7 @@ const TOOLS: Anthropic.Tool[] = [
     description: "Switch one chart window to an instrument and timeframe.",
     input_schema: { type: "object", properties: {
       window: { type: "integer", minimum: 0, maximum: 3, description: "Window index (0 = main)." },
-      instrument: { type: "string", enum: ["GOLD", "BTC", "ETH", "NVDA", "V", "ANT"] },
+      instrument: { type: "string", enum: ["GOLD", "SILVER", "EURUSD", "BTC", "ETH", "NVDA", "V", "ANT"] },
       timeframe: { type: "string", enum: ["15m", "1h", "4h", "1d"] } }, required: ["window", "instrument", "timeframe"] },
   },
   {
@@ -48,7 +48,7 @@ const TOOLS: Anthropic.Tool[] = [
     name: "run_backtest",
     description: "Run a quick backtest of one rule on up to ~3000 candles of live-feed history (rule trades vs. random entries with the same count/direction, ATR stop, R target, costs). Use it to check an idea before calling a signal. Not preregistered: screening only.",
     input_schema: { type: "object", properties: {
-      instrument: { type: "string", enum: ["GOLD", "BTC", "ETH"] }, timeframe: { type: "string", enum: ["15m", "1h", "4h", "1d"] },
+      instrument: { type: "string", enum: ["GOLD", "SILVER", "EURUSD", "BTC", "ETH"] }, timeframe: { type: "string", enum: ["15m", "1h", "4h", "1d"] },
       rule: { type: "string", enum: ["ibs", "trendline", "choch", "bos", "triangle", "prevday_breakout", "absorption"] },
       bars: { type: "integer", minimum: 300, maximum: 3000 }, stop_atr: { type: "number" }, rr: { type: "number" } }, required: ["instrument", "timeframe", "rule"] },
   },
@@ -56,7 +56,7 @@ const TOOLS: Anthropic.Tool[] = [
     name: "post_signal",
     description: "Post a trade idea card to the signal feed. tested=true ONLY when it comes from a rule that passed the preregistered test (IBS on approved markets, 200-day hedge). Never places an order.",
     input_schema: { type: "object", properties: {
-      instrument: { type: "string", enum: ["GOLD", "BTC", "ETH"] }, side: { type: "string", enum: ["buy", "sell"] },
+      instrument: { type: "string", enum: ["GOLD", "SILVER", "EURUSD", "BTC", "ETH"] }, side: { type: "string", enum: ["buy", "sell"] },
       entry: { type: "number" }, stop: { type: "number" }, target: { type: "number" },
       category: { type: "string", enum: ["tesztelt", "hipotézis", "vélemény"] }, reason: { type: "string" } },
       required: ["instrument", "side", "entry", "stop", "target", "category", "reason"] },
@@ -65,7 +65,7 @@ const TOOLS: Anthropic.Tool[] = [
     name: "add_alert",
     description: "Set a price alert: when the instrument touches this price, the user gets a Telegram message. Use for key levels the user wants to watch (or you suggest and the user agrees). Direction is decided automatically from the current price.",
     input_schema: { type: "object", properties: {
-      instrument: { type: "string", enum: ["GOLD", "BTC", "ETH", "NVDA", "V", "ANT"] }, price: { type: "number" },
+      instrument: { type: "string", enum: ["GOLD", "SILVER", "EURUSD", "BTC", "ETH", "NVDA", "V", "ANT"] }, price: { type: "number" },
       note: { type: "string", description: "Short Hungarian note shown in the Telegram message, e.g. why the level matters." } },
       required: ["instrument", "price"] },
   },

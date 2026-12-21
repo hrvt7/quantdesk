@@ -105,7 +105,7 @@ export default function Performance({ initial = "eur500", px = {} }: { initial?:
         <div><span>Lezárt eredmény</span><b className={s.net >= 0 ? "up" : "dn"}>{money(s.net, true)}</b></div>
       </div>
       {live.length > 0 && <ul className="livepos-list">{live.map((o, i) => (
-        <li key={i}><b>{o.side === "buy" ? "Long" : "Short"} {o.symbol === "GOLD" ? "arany" : o.symbol === "SILVER" ? "ezüst" : o.symbol} · {o.timeframe}</b><span>{acct === "ai" ? (o.reason || "").split(":")[0] : NAMES[o.strategy ?? ""] ?? o.strategy}</span><span className="mut">belépő {o.entry} · most {o.p ? o.p.toLocaleString("hu-HU") : "—"}</span><em className={o.u >= 0 ? "up" : "dn"}>{money(o.u, true)}</em></li>))}</ul>}
+        <li key={i}><b>{o.side === "buy" ? "Long" : "Short"} {o.symbol === "GOLD" ? "arany" : o.symbol === "SILVER" ? "ezüst" : o.symbol === "EURUSD" ? "EUR/USD" : o.symbol} · {o.timeframe}</b><span>{acct === "ai" ? (o.reason || "").split(":")[0] : NAMES[o.strategy ?? ""] ?? o.strategy}</span><span className="mut">belépő {o.entry} · most {o.p ? o.p.toLocaleString("hu-HU") : "—"}</span><em className={o.u >= 0 ? "up" : "dn"}>{money(o.u, true)}</em></li>))}</ul>}
 
       <div className="kpis">
         <Kpi label="Nettó eredmény" value={money(s.net, true)} sub={`${s.ret >= 0 ? "+" : ""}${(s.ret * 100).toFixed(2)}% · tőke ${money(s.eq)}`} tone={s.net >= 0 ? "up" : "dn"} spark={sparkNet} />
