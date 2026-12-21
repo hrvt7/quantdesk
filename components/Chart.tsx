@@ -14,8 +14,9 @@ export type AgentDrawing = AgentLine | AgentLevel;
 export type Overlays = { patterns: boolean; sma: boolean; ibs: boolean; ind: boolean; sig: boolean; of: boolean; ema: boolean; bb: boolean; vwap: boolean; vol: boolean };
 type CType = "candle" | "ha" | "line";
 export type LabTrade = { id: string; strategy: string; symbol: string; timeframe: string; side: string; entry: number; stop: number; target: number;
-  opened_at: string; closed_at: string | null; exit: number | null; pnl: number | null; r: number | null; status: string };
-const LAB_SHORT: Record<string, string> = { ema_cross: "EMA×", vwap_revert: "VWAP", rsi2: "RSI2", bb_fade: "BB", momentum: "Δ", donchian: "20k", fib_pullback: "Fib", ema_pullback: "EMA20", turtle55: "55k", macd_cross: "MACD", inside_bar: "IB", double_top: "2×", fvg: "FVG", rsi_div: "DIV", pd_sweep: "PDS", ai_demo: "AI", orderflow: "OF", szerkezet: "SZK", funding: "FR", toptrader: "TT" };
+  opened_at: string; closed_at: string | null; exit: number | null; pnl: number | null; r: number | null; status: string;
+  targets?: number[] | null; tp_hit?: number | null; init_stop?: number | null; max_bars?: number | null; entry_bar?: number | null; exit_reason?: string | null };
+const LAB_SHORT: Record<string, string> = { ema_cross: "EMA×", vwap_revert: "VWAP", rsi2: "RSI2", bb_fade: "BB", momentum: "Δ", donchian: "20k", fib_pullback: "Fib", ema_pullback: "EMA20", turtle55: "55k", macd_cross: "MACD", inside_bar: "IB", double_top: "2×", fvg: "FVG", rsi_div: "DIV", pd_sweep: "PDS", asian_sweep: "ÁZS", orb: "ORB", squeeze: "SQZ", macd_div: "MDIV", flag: "ZÁSZ", head_shoulders: "FV", ai_demo: "AI", orderflow: "OF", szerkezet: "SZK", funding: "FR", toptrader: "TT" };
 type UserDrawing = { id: number; kind: "level"; price: number } | { id: number; kind: "line"; t1: number; p1: number; t2: number; p2: number };
 type Tool = "none" | "level" | "trend" | "alert";
 const SPEEDS = [{ k: "1×", ms: 900 }, { k: "2×", ms: 450 }, { k: "5×", ms: 160 }];
@@ -329,11 +330,36 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
       if (vis(t.opened_at)) markers.push({ time: snap(t.opened_at), position: buy ? "belowBar" : "aboveBar", color: "#5ab0ff", shape: buy ? "arrowUp" : "arrowDown", text: `${tag} ${buy ? "vesz" : "elad"}` });
       if (t.closed_at && vis(t.closed_at)) markers.push({ time: snap(t.closed_at), position: buy ? "aboveBar" : "belowBar", color: Number(t.pnl) >= 0 ? "#3ddc97" : "#ff5e57", shape: "circle", text: `${Number(t.r) >= 0 ? "+" : ""}${Number(t.r).toFixed(1)}R` });
     });
-    if (rp === null) mineLab.filter((t) => t.status === "nyitott").slice(0, 4).forEach((t) => {
-      const tag = `${labName} ${LAB_SHORT[t.strategy] ?? t.strategy}`;
-      plines.current.push(cs.createPriceLine({ price: Number(t.entry), color: "rgba(90,176,255,.85)", lineWidth: 1, lineStyle: LineStyle.Solid, axisLabelVisible: true, title: `${tag} ${t.side === "buy" ? "long" : "short"}` }));
-      plines.current.push(cs.createPriceLine({ price: Number(t.stop), color: "rgba(255,94,87,.6)", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: false, title: `${tag} stop` }));
-      plines.current.push(cs.createPriceLine({ price: Number(t.target), color: "rgba(61,220,151,.6)", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: false, title: `${tag} cél` }));
+    // exit plan of every trade, drawn like a position tool: stop and each target as a segment over the trade's life,
+    // the stop moved to the entry after the first target, the time limit as the segment's end, and the actual exit path
+    const lastBar = view[view.length - 1]?.time ?? 0;
+    const hhmm = (s: number) => new Date(s * 1000).toLocaleString("hu-HU", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+    mineLab.filter((t) => vis(t.opened_at) || (t.status === "nyitott" && rp === null)).slice(0, 12).forEach((t) => {
+      const a = Math.max(snap(t.opened_at), first), open = t.status === "nyitott";
+      const limit = t.entry_bar && t.max_bars ? Number(t.entry_bar) + (Number(t.max_bars) + 1) * tfSec : null;
+      const b = open ? Math.min(lastBar, rp === null ? lastBar : lastT) : t.closed_at ? snap(t.closed_at) : lastBar;
+      if (b <= a) return;
+      const seg = (p: number, col: string, st = LineStyle.Dashed, w = 1) => addLine([{ time: a, value: p }, { time: b, value: p }], col, w, st);
+      const entry = Number(t.entry), init = Number(t.init_stop ?? t.stop), hit = Number(t.tp_hit ?? 0);
+      const tg = t.targets && t.targets.length ? t.targets.map(Number) : [Number(t.target)];
+      seg(entry, "rgba(90,176,255,.7)", LineStyle.Solid);
+      seg(init, "rgba(255,94,87,.75)");
+      if (Number(t.stop) !== init) seg(Number(t.stop), "rgba(255,184,107,.8)", LineStyle.Dotted);   // stop pulled to the entry
+      tg.forEach((x, k) => seg(x, k < hit ? "rgba(61,220,151,.35)" : "rgba(61,220,151,.8)"));
+      if (!open && t.exit != null && t.closed_at) addLine([{ time: a, value: entry }, { time: snap(t.closed_at), value: Number(t.exit) }], Number(t.pnl) >= 0 ? "rgba(61,220,151,.9)" : "rgba(255,94,87,.9)", 2, LineStyle.Dotted);
+      if (open && rp === null) {
+        const tag = `${labName} ${LAB_SHORT[t.strategy] ?? t.strategy}`;
+        plines.current.push(cs.createPriceLine({ price: entry, color: "rgba(90,176,255,.85)", lineWidth: 1, lineStyle: LineStyle.Solid, axisLabelVisible: true, title: `${tag} ${t.side === "buy" ? "long" : "short"}${limit ? ` · időkorlát ${hhmm(limit)}` : ""}` }));
+        plines.current.push(cs.createPriceLine({ price: Number(t.stop), color: Number(t.stop) !== init ? "rgba(255,184,107,.8)" : "rgba(255,94,87,.7)", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: `${tag} ${Number(t.stop) !== init ? "stop a belépőn" : "stop"}` }));
+        tg.forEach((x, k) => plines.current.push(cs.createPriceLine({ price: x, color: k < hit ? "rgba(61,220,151,.35)" : "rgba(61,220,151,.75)", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: `${tag} ${tg.length > 1 ? `${k + 1}. cél` : "cél"}${k < hit ? " ✓" : ""}` })));
+      }
+    });
+    // why each closed trade ended, next to its result
+    const WHY: Record<string, string> = { stop: "stop", "cél": "cél", "időkorlát": "idő", "szabály-kilépés": "szabály" };
+    mineLab.filter((t) => t.closed_at && vis(t.closed_at) && t.exit_reason).forEach((t) => {
+      const m = markers.find((x) => x.time === snap(t.closed_at!) && x.shape === "circle" && x.text?.endsWith("R"));
+      const w = t.exit_reason!.startsWith("stop belépőn") ? "BE" : t.exit_reason!.startsWith("mind a") ? "célok" : t.exit_reason!.startsWith("időkorlát") ? "idő" : WHY[t.exit_reason!] ?? "";
+      if (m && w && !m.text!.includes("·")) m.text = `${m.text} · ${w}`;
     });
     const who = (id: string) => (id.startsWith("OF-") ? "OF" : id.startsWith("SB-") ? "SZK" : "AI");
     paper.filter((p) => p.symbol === cfg.instrument).forEach((p) => {

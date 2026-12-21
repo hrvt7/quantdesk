@@ -3,7 +3,7 @@
 import type { Bar } from "./market";
 import { bollinger, emaLine, macd, rsi, vwap } from "./indicators";
 
-export type ScalpKey = "ema_cross" | "vwap_revert" | "rsi2" | "bb_fade" | "momentum" | "donchian" | "fib_pullback" | "ema_pullback" | "turtle55" | "macd_cross" | "inside_bar" | "double_top" | "fvg" | "rsi_div" | "pd_sweep";
+export type ScalpKey = "ema_cross" | "vwap_revert" | "rsi2" | "bb_fade" | "momentum" | "donchian" | "fib_pullback" | "ema_pullback" | "turtle55" | "macd_cross" | "inside_bar" | "double_top" | "fvg" | "rsi_div" | "pd_sweep" | "asian_sweep" | "orb" | "squeeze" | "macd_div" | "flag" | "head_shoulders";
 export const SCALPS: { key: ScalpKey; name: string; idea: string }[] = [
   { key: "ema_cross", name: "EMA 9/21 keresztezés", idea: "rövid trendkövetés az EMA 50 irányába, cél = 1 ATR" },
   { key: "vwap_revert", name: "VWAP-visszatérés", idea: "2 szórásnyi eltávolodás után vissza a napi VWAP-hoz" },
@@ -21,6 +21,13 @@ export const SCALPS: { key: ScalpKey; name: string; idea: string }[] = [
   { key: "fvg", name: "Árrés (FVG) visszateszt", idea: "erős mozgás után hátramaradt árrés visszatesztje, stop a rés túloldalán, 2R; trend irányába (teszt: arany +0,07…+0,15R)" },
   { key: "rsi_div", name: "RSI-divergencia", idea: "új csúcs/mély, de gyengébb RSI(14): fordulás, stop a csúcs/mély mögött, 2R; trend irányába (teszt: arany 15p +0,16R)" },
   { key: "pd_sweep", name: "Előző napi csúcs/mély söprése", idea: "az ár átszúr az előző napi csúcson/mélyen, majd visszazár: ellenirány, stop a kanóc végén, 2R; trend irányába (teszt: BTC 4ó +0,18R)" },
+  // added Dec 21 for data: in the 2025–26 test these were flat or negative overall, the lab keeps measuring them live
+  { key: "asian_sweep", name: "Ázsiai sáv söprése", idea: "az ázsiai óra (0–7 UTC) csúcsán/mélyén átszúr, majd visszazár 7–12 UTC között: ellenirány, 2R (teszt: −0,3R)" },
+  { key: "orb", name: "Nyitási sáv kitörése (NY)", idea: "a New York-i nyitás első fél órájának (13:30–14:00 UTC) kitörése a trend irányába, stop a sáv túloldalán, 2R (teszt: ±0R)" },
+  { key: "squeeze", name: "Volatilitás-összehúzódás", idea: "a Bollinger-sáv 120 gyertya óta a legszűkebb, majd zárás a sávon kívül: menj a kitöréssel, 3 ATR cél (teszt: −0,06R)" },
+  { key: "macd_div", name: "MACD-divergencia", idea: "új csúcs/mély, de gyengébb MACD: fordulás a trend irányába, stop a csúcs/mély mögött, 2R" },
+  { key: "flag", name: "Zászló kitörése", idea: "erős lökés (≥3 ATR) után szűk konszolidáció, majd kitörés a lökés irányába, stop a zászló túloldalán, cél a lökés hossza" },
+  { key: "head_shoulders", name: "Fej-váll", idea: "három csúcs, a középső a legmagasabb (vagy fordítva), a nyakvonal törése: ellenirány, cél a fej magassága" },
 ];
 
 export type Plan = { side: 1 | -1; stop: number; target: number; maxBars: number };
@@ -204,6 +211,82 @@ export function signal(k: ScalpKey, p: Prep, i: number): Plan | null {
       for (let j = i - 1; j >= 0 && Math.floor(b[j].time / 86400) === day; j--) if (b[j].high > ph || b[j].low < pl) return null;   // first sweep of the day only
       if (tr < 0 && b[i].high > ph && px < ph) return { side: -1, stop: b[i].high, target: px - 2 * (b[i].high - px), maxBars: 48 };
       if (tr > 0 && b[i].low < pl && px > pl) return { side: 1, stop: b[i].low, target: px + 2 * (px - b[i].low), maxBars: 48 };
+      return null;
+    }
+    case "asian_sweep": {
+      const sec = b[i].time - b[i - 1].time; if (sec > 3600) return null;
+      const day = Math.floor(b[i].time / 86400) * 86400, h = (b[i].time + sec - day) / 3600;   // hour at the bar's close
+      if (h <= 7 || h > 12) return null;
+      let hi = -Infinity, lo = Infinity, n = 0;
+      for (let j = i - 1; j >= 0 && b[j].time >= day; j--) if (b[j].time + sec <= day + 7 * 3600) { hi = Math.max(hi, b[j].high); lo = Math.min(lo, b[j].low); n++; }
+      if (n < 3) return null;
+      for (let j = i - 1; j >= 0 && b[j].time >= day + 7 * 3600; j--) if (b[j].high > hi || b[j].low < lo) return null;   // first sweep only
+      if (b[i].high > hi && px < hi) return { side: -1, stop: b[i].high + 0.1 * A, target: px - 2 * (b[i].high + 0.1 * A - px), maxBars: 32 };
+      if (b[i].low < lo && px > lo) return { side: 1, stop: b[i].low - 0.1 * A, target: px + 2 * (px - b[i].low + 0.1 * A), maxBars: 32 };
+      return null;
+    }
+    case "orb": {
+      const sec = b[i].time - b[i - 1].time; if (sec > 1800) return null;
+      const day = Math.floor(b[i].time / 86400) * 86400, o = day + 13.5 * 3600, e = o + 1800, tr = trend(p, i);
+      if (b[i].time < e || b[i].time + sec > day + 17 * 3600 || !tr) return null;
+      let hi = -Infinity, lo = Infinity, n = 0;
+      for (let j = i - 1; j >= 0 && b[j].time >= o; j--) if (b[j].time < e) { hi = Math.max(hi, b[j].high); lo = Math.min(lo, b[j].low); n++; }
+      if (!n) return null;
+      for (let j = i - 1; j >= 0 && b[j].time >= e; j--) if (c[j] > hi || c[j] < lo) return null;   // first breakout close only
+      if (tr > 0 && px > hi) return { side: 1, stop: lo, target: px + 2 * (px - lo), maxBars: 24 };
+      if (tr < 0 && px < lo) return { side: -1, stop: hi, target: px - 2 * (hi - px), maxBars: 24 };
+      return null;
+    }
+    case "squeeze": {
+      const w = (j: number) => (p.bb.up[j] != null && p.bb.dn[j] != null ? (p.bb.up[j]! - p.bb.dn[j]!) : NaN);
+      if (i < 130) return null;
+      const now = w(i - 1); let min = Infinity; for (let j = i - 120; j < i - 1; j++) min = Math.min(min, w(j));
+      if (!(now <= min * 1.05)) return null;
+      if (px > p.bb.up[i]!) return { side: 1, stop: px - 1.5 * A, target: px + 3 * A, maxBars: 40 };
+      if (px < p.bb.dn[i]!) return { side: -1, stop: px + 1.5 * A, target: px - 3 * A, maxBars: 40 };
+      return null;
+    }
+    case "macd_div": {
+      const tr = trend(p, i), k = i - 3, M = p.m.line;
+      const H = p.ph.filter((x) => x <= k), L = p.pl.filter((x) => x <= k);
+      if (tr < 0 && H.length >= 2 && H[H.length - 1] === k) {
+        const p1 = H[H.length - 2];
+        if (k - p1 >= 5 && k - p1 <= 40 && b[k].high > b[p1].high && M[k] != null && M[p1] != null && M[k]! < M[p1]! && M[p1]! > 0) return { side: -1, stop: b[k].high, target: px - 2 * (b[k].high - px), maxBars: 48 };
+      }
+      if (tr > 0 && L.length >= 2 && L[L.length - 1] === k) {
+        const p1 = L[L.length - 2];
+        if (k - p1 >= 5 && k - p1 <= 40 && b[k].low < b[p1].low && M[k] != null && M[p1] != null && M[k]! > M[p1]! && M[p1]! < 0) return { side: 1, stop: b[k].low, target: px + 2 * (px - b[k].low), maxBars: 48 };
+      }
+      return null;
+    }
+    case "flag": {
+      for (let len = 4; len <= 12; len++) {
+        const s0 = i - len, fl = b.slice(s0, i); if (s0 < 12) break;
+        const fh = Math.max(...fl.map((x) => x.high)), fLo = Math.min(...fl.map((x) => x.low));
+        const pole = c[s0 - 1] - c[s0 - 9];   // 8-bar impulse right before the flag
+        if (Math.abs(pole) < 3 * A || fh - fLo > 0.5 * Math.abs(pole)) continue;
+        if (pole > 0 && px > fh && c[i - 1] <= fh) return { side: 1, stop: fLo, target: px + Math.abs(pole), maxBars: 40 };
+        if (pole < 0 && px < fLo && c[i - 1] >= fLo) return { side: -1, stop: fh, target: px - Math.abs(pole), maxBars: 40 };
+        return null;
+      }
+      return null;
+    }
+    case "head_shoulders": {
+      const H = p.ph.filter((x) => x <= i - 3), L = p.pl.filter((x) => x <= i - 3);
+      if (H.length >= 3) {
+        const [l, hd, r] = H.slice(-3);
+        if (b[hd].high > b[l].high && b[hd].high > b[r].high && Math.abs(b[l].high - b[r].high) < 1.5 * A && r - l <= 60) {
+          const n1 = Math.min(...b.slice(l, hd).map((x) => x.low)), n2 = Math.min(...b.slice(hd, r).map((x) => x.low)), neck = Math.min(n1, n2);
+          if (px < neck && c[i - 1] >= neck && i - r <= 20) { const st = b[r].high; return { side: -1, stop: st, target: px - (b[hd].high - neck), maxBars: 60 }; }
+        }
+      }
+      if (L.length >= 3) {
+        const [l, hd, r] = L.slice(-3);
+        if (b[hd].low < b[l].low && b[hd].low < b[r].low && Math.abs(b[l].low - b[r].low) < 1.5 * A && r - l <= 60) {
+          const n1 = Math.max(...b.slice(l, hd).map((x) => x.high)), n2 = Math.max(...b.slice(hd, r).map((x) => x.high)), neck = Math.max(n1, n2);
+          if (px > neck && c[i - 1] <= neck && i - r <= 20) { const st = b[r].low; return { side: 1, stop: st, target: px + (neck - b[hd].low), maxBars: 60 }; }
+        }
+      }
       return null;
     }
     case "donchian": {

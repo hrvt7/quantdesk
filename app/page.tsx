@@ -71,7 +71,7 @@ export default function Page() {
   useEffect(() => {
     if (acct === "ai") { setLabTrades([]); return; }
     let tm: ReturnType<typeof setTimeout> | null = null;
-    const get = () => supabase.from("scalp_trades").select("id,strategy,symbol,timeframe,side,entry,stop,target,opened_at,closed_at,exit,pnl,r,status")
+    const get = () => supabase.from("scalp_trades").select("id,strategy,symbol,timeframe,side,entry,stop,target,targets,tp_hit,init_stop,max_bars,entry_bar,exit_reason,opened_at,closed_at,exit,pnl,r,status")
       .eq("account", acct).order("opened_at", { ascending: false }).limit(400).then(({ data }) => { if (data) setLabTrades(data as LabTrade[]); });
     get();
     const ch = supabase.channel(`lab-chart-${acct}`).on("postgres_changes", { event: "*", schema: "public", table: "scalp_trades" }, () => { if (tm) clearTimeout(tm); tm = setTimeout(get, 900); }).subscribe();
