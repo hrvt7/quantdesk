@@ -3,6 +3,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
 import { loadBars, type Bar, type TF } from "@/lib/market";
+import { stockBars } from "@/lib/stocks";
 import { SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
 import { checkAlerts, telegram } from "@/lib/alerts";
 import { MACRO, blackout, fmtHu } from "@/lib/macro";
@@ -16,7 +17,18 @@ export const maxDuration = 30;
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
 const RISK = 0.0025;
 const RISK_E = 0.005;  // the 500 € account: 0.5 % per trade, same signals as the lab   // 0.25 % of the lab account per scalp
-const SYMS = [{ key: "BTC", bin: "BTCUSDT", d: 1 }, { key: "ETH", bin: "ETHUSDT", d: 2 }, { key: "GOLD", bin: "PAXGUSDT", d: 2 }, { key: "SILVER", bin: "OKX:XAG-USDT-SWAP", d: 3 }, { key: "EURUSD", bin: "EURUSDT", d: 5 }];
+const SYMS = [{ key: "BTC", bin: "BTCUSDT", d: 1 }, { key: "ETH", bin: "ETHUSDT", d: 2 }, { key: "GOLD", bin: "PAXGUSDT", d: 2 }, { key: "SILVER", bin: "OKX:XAG-USDT-SWAP", d: 3 }, { key: "EURUSD", bin: "EURUSDT", d: 5 },
+  // US shares (Alpaca IEX bars), lab only for now: 15m and 1h, opened only while the US market is open
+  { key: "NVDA", bin: "", stock: "NVDA", d: 2 }, { key: "V", bin: "", stock: "V", d: 2 }, { key: "ANT", bin: "", stock: "ANT", d: 2 }] as { key: string; bin: string; d: number; stock?: string }[];
+const STOCK_TF = new Set(["15m", "1h"]);
+/** Regular US session (9:30–16:00 New York time, Mon–Fri). */
+function usOpen(now = new Date()) {
+  const ny = new Date(now.toLocaleString("en-US", { timeZone: "America/New_York" }));
+  const d = ny.getDay(), m = ny.getHours() * 60 + ny.getMinutes();
+  return d >= 1 && d <= 5 && m >= 570 && m < 960;
+}
+const barsOf = (s: { bin: string; stock?: string }, tf: string, n: number): Promise<Bar[]> =>
+  s.stock ? stockBars(s.stock, tf as "1m" | "15m" | "1h" | "4h", n) : loadBars(s.bin, tf as unknown as TF, n);
 const SEC: Record<string, number> = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400 };
 const TFS = ["1m", "5m", "15m", "1h", "4h", "1d"] as const;
 const OPEN_TF = new Set<string>(["15m", "1h", "4h", "1d"]);   // 1m and 5m stopped Dec 20 (fees > moves); their trades are archived
@@ -126,8 +138,8 @@ export async function GET(req: Request) {
     const syms = [...new Set(((open ?? []) as Open[]).map((o) => o.symbol))];
     const last = new Map<string, Bar>();
     for (const k of syms) {
-      const bin = SYMS.find((x) => x.key === k)?.bin; if (!bin) continue;
-      const b1 = (await loadBars(bin, "1m" as unknown as TF, 5).catch(() => [] as Bar[])).filter((b) => b.time + 60 <= nowS);
+      const sy = SYMS.find((x) => x.key === k); if (!sy) continue;
+      const b1 = (await barsOf(sy, "1m", 5).catch(() => [] as Bar[])).filter((b) => b.time + 60 <= nowS);
       if (b1.length) last.set(k, b1[b1.length - 1]);
     }
     for (const o of ((open ?? []) as Open[]).filter((x) => LIVE.has(x.account))) {
@@ -156,7 +168,8 @@ export async function GET(req: Request) {
     if (nowS - Math.floor(nowS / sec) * sec >= 90) continue;          // work on a timeframe only right after its bar closed
     if (Date.now() - t0 > 24000) break;
     if (!OPEN_TF.has(tf) && !((open ?? []) as Open[]).some((o) => o.symbol === s.key && o.timeframe === tf)) continue;
-    const raw: Bar[] = await loadBars(s.bin, tf as unknown as TF, 300).catch(() => []);
+    if (s.stock && !STOCK_TF.has(tf)) continue;
+    const raw: Bar[] = await barsOf(s, tf, 300).catch(() => []);
     const bars = raw.filter((b) => b.time + sec <= nowS);           // closed bars only
     if (bars.length < 220) continue;
     const p = prepare(bars);
@@ -175,7 +188,8 @@ export async function GET(req: Request) {
     const i = bars.length - 1;
     const regime = regimeSeries(bars)[i];   // recorded on every trade, so results can be split by market state later
     if (!OPEN_TF.has(tf) || nowS - (bars[i].time + sec) > 90) continue;
-    if ((s.key === "GOLD" || s.key === "SILVER" || s.key === "EURUSD") && goldClosed()) continue;   // forex keeps the same weekend hours              // no new gold trades while the real gold market is closed   // no new 1m trades; don't trade old bars
+    if ((s.key === "GOLD" || s.key === "SILVER" || s.key === "EURUSD") && goldClosed()) continue;
+    if (s.stock && !usOpen()) continue;   // shares: new trades only in the regular US session   // forex keeps the same weekend hours              // no new gold trades while the real gold market is closed   // no new 1m trades; don't trade old bars
     for (const st of SCALPS) {
       if (mine.some((o) => o.account === "lab" && o.strategy === st.key && !closes.some((c) => c.id === o.id))) continue;
       const sig = signal(st.key, p, i); if (!sig) continue;
