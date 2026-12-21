@@ -25,7 +25,10 @@ async function tg(bot: string, method: string, body: unknown) {
 }
 
 async function send(bot: string, chat: string | number, text: string) {
-  for (let i = 0; i < text.length; i += 3800) await tg(bot, "sendMessage", { chat_id: chat, text: text.slice(i, i + 3800), disable_web_page_preview: true });
+  for (let i = 0; i < text.length; i += 3800) {
+    const r = await tg(bot, "sendMessage", { chat_id: chat, text: text.slice(i, i + 3800), disable_web_page_preview: true });
+    if (!r.ok) throw new Error(`telegram ${r.status} ${(await r.text()).slice(0, 120)}`);
+  }
 }
 
 /** Short history so follow-up questions work (kept in memory while the function instance is warm). */
@@ -62,7 +65,7 @@ export async function POST(req: Request) {
   const m = u.message;
   if (!m?.text || !m.chat?.id) return Response.json({ ok: true });
   const { bot, chat } = await cfg();
-  if (!bot || !chat || String(m.chat.id) !== String(chat)) return Response.json({ ok: true });   // only the owner's chat
+  if (!bot || !chat || String(m.chat.id) !== String(chat)) return Response.json({ ok: true, owner: false, bot: !!bot, chat: !!chat });   // only the owner's chat
   const text = m.text.trim();
   if (text === "/start" || text === "/help") {
     after(() => send(bot, chat, "Kérdezz bármit a rendszerről vagy a piacról, az AI elemző válaszol: számlák, nyitott kötések, stratégiák, jelzések, árak.\nPélda: Hogy állnak a számlák? · Miért nyitott a BTC-kötés? · Melyik stratégia a legjobb eddig?\nDemó, nem befektetési tanács."));
@@ -72,10 +75,10 @@ export async function POST(req: Request) {
   const km = text.match(/^\/kulcs\s+(twelvedata|coinalyze)\s+(\S{8,200})$/i);
   if (km || /^\/kulcs\b/i.test(text)) {
     if (m.message_id) await tg(bot, "deleteMessage", { chat_id: chat, message_id: m.message_id }).catch(() => null);
-    if (!km) { after(() => send(bot, chat, "Formátum: /kulcs twelvedata IDE_A_KULCS  (vagy: /kulcs coinalyze ...). Az üzenetedet töröltem.")); return Response.json({ ok: true }); }
+    if (!km) { const r = await send(bot, chat, "Formátum: /kulcs twelvedata IDE_A_KULCS  (vagy: /kulcs coinalyze ...). Az üzenetedet töröltem.").then(() => "sent", (e) => String(e).slice(0, 80)); return Response.json({ ok: true, kulcs: "format", r }); }
     const { error } = await sb.rpc("set_api_key", { token: scan(), name: km[1].toLowerCase(), val: km[2] });
-    after(() => send(bot, chat, error ? `Nem sikerült elmenteni (${error.message.slice(0, 80)}). Az üzenetedet töröltem.` : `✓ ${km[1]} kulcs elmentve (titkosan, a szerveren). Az üzenetedet töröltem a chatből.`));
-    return Response.json({ ok: true });
+    await send(bot, chat, error ? `Nem sikerült elmenteni (${error.message.slice(0, 80)}). Az üzenetedet töröltem.` : `✓ ${km[1]} kulcs elmentve (titkosan, a szerveren). Az üzenetedet töröltem a chatből.`).catch(() => null);
+    return Response.json({ ok: true, kulcs: error ? "error" : "saved" });
   }
   if (text === "/uj") { history.length = 0; after(() => send(bot, chat, "Új beszélgetés.")); return Response.json({ ok: true }); }
   after(() => answer(bot, chat, text));
