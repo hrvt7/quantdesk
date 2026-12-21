@@ -259,7 +259,8 @@ export async function GET(req: Request) {
       const T = ((w.targets as number[]) ?? []).slice(0, 3);
       return { ...m, id: `E5X-${String(w.id)}`, account: "eur500x", qty: +takeE("eur500x", String(m.symbol), balX, Number(m.entry), (balX * riskFor(String(m.symbol), 0.02)) / risk).toFixed(8), targets: T.length ? T : [m.target], target: T.length ? T[T.length - 1] : m.target, max_bars: Math.max(Number(m.max_bars), 60) };
     });
-    const mo = [...mirror, ...mirrorX].filter((m) => Number(m.qty) > 0);
+    void mirrorX;   // since Dec 21 the aggressive account only takes the tested systems (see the scalp route), not the AI demo trades
+    const mo = [...mirror].filter((m) => Number(m.qty) > 0);
     if (mo.length) await sb.rpc("scalp_write", { token, payload: { opens: mo } });
   }
   if (!error && writes.length) {

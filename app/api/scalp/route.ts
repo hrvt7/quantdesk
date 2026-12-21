@@ -31,6 +31,15 @@ function goldClosed(now = new Date()) {
 // Demo only: the 500 € accounts may use up to 2× the margin a broker would allow, so trades are not skipped
 // while other positions are open (more data). Live trading must use 1.
 const MARGIN_SLACK = 2;
+// The aggressive 500 € account is run "as if live" since Dec 21: only the systems that held up in the tests,
+// never two opposite positions on one market, and one position per system per market.
+//  toptrader BTC/ETH short (+0.45R / +0.37R), funding BTC (+0.20R long, +0.11R short),
+//  double top/bottom BTC 15m with the 4h EMA50 slope as trend filter (+0.195R, 308 trades, both halves +).
+//  gold (PAXG test, 4h trend filter): RSI divergence 15m (+0.16R), FVG retest 4h (+0.145R) and 15m (+0.07R, 580 trades).
+const X_ALLOW: Record<string, string[]> = { toptrader: ["BTC", "ETH"], funding: ["BTC"], double_top: ["BTC:15m"], rsi_div: ["GOLD:15m"], fvg: ["GOLD:4h", "GOLD:15m"] };
+// the first 90 minutes after the weekly gold reopen (Sun 22:00 UTC) are thin and gappy: the as-if-live account waits
+const goldFresh = (now = new Date()) => now.getUTCDay() === 0 && now.getUTCHours() >= 22 && (now.getUTCHours() - 22) * 60 + now.getUTCMinutes() < 90;
+const xAllowed = (st: string, sym: string, tf: string) => (X_ALLOW[st] ?? []).some((k) => k === sym || k === `${sym}:${tf}`);
 
 // funding thresholds = 10th / 90th percentile of Binance USDⓈ-M funding, Jan 2025 – Nov 2026
 const FUNDING = [
@@ -94,6 +103,22 @@ export async function GET(req: Request) {
     return q;
   };
   const nowS = Math.floor(Date.now() / 1000);
+  // eur500x positions (open now plus opened in this run): no opposite trade on a market, one per system per market
+  const xPos = ((open ?? []) as Open[]).filter((o) => o.account === "eur500x").map((o) => ({ strategy: String(o.strategy), symbol: o.symbol, side: o.side }));
+  const xOk = (st: string, sym: string, side: string) => {
+    if (xPos.some((o) => o.symbol === sym && (o.side !== side || o.strategy === st))) return false;
+    xPos.push({ strategy: st, symbol: sym, side }); return true;
+  };
+  // 4h EMA50 slope (last closed 4h bar vs 5 bars earlier), the trend filter the pattern tests used
+  const htCache = new Map<string, number>();
+  const htTrend = async (bin: string) => {
+    if (htCache.has(bin)) return htCache.get(bin)!;
+    const b4 = (await loadBars(bin, "4h" as TF, 120).catch(() => [] as Bar[])).filter((b) => b.time + 14400 <= nowS);
+    let e = b4[0]?.close ?? 0; const k = 2 / 51, es: number[] = [];
+    for (const b of b4) { e = b.close * k + e * (1 - k); es.push(e); }
+    const v = es.length > 60 ? Math.sign(es[es.length - 1] - es[es.length - 6]) : 0;
+    htCache.set(bin, v); return v;
+  };
 
   // live management, every minute on 1-minute bars, like a broker would: stop, targets and time limit
   // are checked against the last closed 1m bar, so exits are booked within a minute of happening
@@ -166,7 +191,7 @@ export async function GET(req: Request) {
       if (qE > 0) opens.push({ id: `E5-${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sig.side > 0 ? "buy" : "sell",
         qty: +qE.toFixed(8), entry, stop: +sig.stop.toFixed(s.d), target: +sig.target.toFixed(s.d), max_bars: sig.maxBars, entry_bar: bars[i].time, account: "eur500", regime });
       // aggressive 500 € account: 15m, 1h, 4h and daily strategies, 2 % risk per trade, broker leverage limits, scaled exits
-      if (["15m", "1h", "4h", "1d"].includes(tf) && balX > 20) {
+      if (balX > 20 && xAllowed(st.key, s.key, tf) && !((s.key === "GOLD" || s.key === "SILVER") && goldFresh()) && (await htTrend(s.bin)) === sig.side && xOk(st.key, s.key, sig.side > 0 ? "buy" : "sell")) {
         const qX = take("eur500x", s.key, balX, entry, (balX * riskFor(s.key, 0.02)) / risk);   // 2 % on gold, capped on crypto
         // three targets (1R, 2R, 3R, with the strategy's own target taking the slot it falls in), a third closes at each
         const sd = sig.side, oR = Math.abs(sig.target - entry) / risk;
@@ -195,7 +220,7 @@ export async function GET(req: Request) {
       opens.push({ ...base, id: `FR-${f.key}-${fr.time}`, qty: +qL.toFixed(6), account: "lab", regime: `funding ${(fr.rate * 100).toFixed(4)}%` });
       const qE = take("eur500", f.key, balE, entry, (balE * RISK_E) / atr);
       if (qE > 0) opens.push({ ...base, id: `E5-FR-${f.key}-${fr.time}`, qty: +qE.toFixed(8), account: "eur500" });
-      const qX = take("eur500x", f.key, balX, entry, (balX * riskFor(f.key, 0.02)) / atr);
+      const qX = xAllowed("funding", f.key, "1h") && xOk("funding", f.key, base.side) ? take("eur500x", f.key, balX, entry, (balX * riskFor(f.key, 0.02)) / atr) : 0;
       const T = [1, 1.5, 2].map((k) => +(entry + side * k * atr).toFixed(d));
       if (qX > 0) opens.push({ ...base, id: `E5X-FR-${f.key}-${fr.time}`, qty: +qX.toFixed(8), account: "eur500x", targets: T, target: T[2] });
     }
@@ -218,7 +243,7 @@ export async function GET(req: Request) {
       opens.push({ ...base, id: `TT-${k}-${bar}`, qty: +Math.min((bal * RISK) / atr, freeQty(k, bal, entry, 0)).toFixed(6), account: "lab", regime: `top-trader arány ${now.toFixed(2)} (30 napos 90%: ${p90.toFixed(2)})` });
       const qE = take("eur500", k, balE, entry, (balE * RISK_E) / atr);
       if (qE > 0) opens.push({ ...base, id: `E5-TT-${k}-${bar}`, qty: +qE.toFixed(8), account: "eur500" });
-      const qX = take("eur500x", k, balX, entry, (balX * riskFor(k, 0.02)) / atr);
+      const qX = xAllowed("toptrader", k, "1h") && xOk("toptrader", k, "sell") ? take("eur500x", k, balX, entry, (balX * riskFor(k, 0.02)) / atr) : 0;
       const T = [1, 1.5, 2].map((m) => +(entry - m * atr).toFixed(d));
       if (qX > 0) opens.push({ ...base, id: `E5X-TT-${k}-${bar}`, qty: +qX.toFixed(8), account: "eur500x", targets: T, target: T[2] });
     }
