@@ -7,16 +7,17 @@ import WeeklyScanner from "@/components/WeeklyScanner";
 import Eur500 from "@/components/Eur500";
 import RiskPanel from "@/components/RiskPanel";
 import Performance from "@/components/Performance";
+import Overview from "@/components/Overview";
 
 const TAPE = ["BTC", "ETH", "GOLD", "SILVER", "EURUSD", "NVDA", "V", "SPY", "QQQ", "AAPL", "MSFT", "TSLA"];
-const NAV: [string, string, string][] = [
-  ["#charts", "Grafikon", "M3 17l5-6 4 4 7-9M3 21h18"],
-  ["#perf", "Teljesítmény", "M4 20V10m6 10V4m6 16v-7m4 7H2"],
-  ["#paper", "Számlák", "M3 7h18v12H3zM3 11h18M7 15h3"],
-  ["#scalp", "Stratégia-labor", "M9 3v6L4 19h16L15 9V3M8 3h8"],
-  ["#signals", "Jelzések", "M12 3v3m0 12v3M3 12h3m12 0h3M12 8a4 4 0 110 8 4 4 0 010-8z"],
-  ["#systems", "Rendszerek", "M4 6h16M4 12h16M4 18h10"],
-  ["#research", "Kutatás", "M11 4a7 7 0 105 12l4 4M11 4a7 7 0 015 12"],
+type View = "attekintes" | "grafikon" | "szamlak" | "labor" | "jelzesek" | "rendszer";
+const NAV: [View, string, string, string][] = [
+  ["attekintes", "Áttekintés", "Mi történik most", "M3 12l9-8 9 8M5 10v10h14V10"],
+  ["grafikon", "Grafikon", "Árak, minták, belépők", "M3 17l5-6 4 4 7-9M3 21h18"],
+  ["szamlak", "Számlák", "Demószámlák, teljesítmény", "M3 7h18v12H3zM3 11h18M7 15h3"],
+  ["labor", "Labor", "Stratégiák mérése", "M9 3v6L4 19h16L15 9V3M8 3h8"],
+  ["jelzesek", "Jelzések", "Szkenner, jelzésfolyam", "M12 3v3m0 12v3M3 12h3m12 0h3M12 8a4 4 0 110 8 4 4 0 010-8z"],
+  ["rendszer", "Rendszer", "Gépek, tesztek, napló", "M4 6h16M4 12h16M4 18h10"],
 ];
 const Ico = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 import MacroStrip from "@/components/MacroStrip";
@@ -43,13 +44,12 @@ function ago(iso?: string | null) {
 
 export default function Page() {
   const [layout, setLayout] = useState<1 | 4>(1);
-  const [sec, setSec] = useState("#charts");
+  const [view, setViewS] = useState<View>("attekintes");
   useEffect(() => {
-    const els = NAV.map(([h]) => document.querySelector(h)).filter(Boolean) as Element[];
-    const io = new IntersectionObserver((es) => { const v = es.filter((e) => e.isIntersecting).sort((x, y) => x.boundingClientRect.top - y.boundingClientRect.top)[0]; if (v) setSec(`#${v.target.id}`); }, { rootMargin: "-20% 0px -60% 0px" });
-    els.forEach((e) => io.observe(e));
-    return () => io.disconnect();
+    const read = () => { const h = window.location.hash.slice(1) as View; if (NAV.some(([k]) => k === h)) setViewS(h); };
+    read(); window.addEventListener("hashchange", read); return () => window.removeEventListener("hashchange", read);
   }, []);
+  const setView = (v: View) => { setViewS(v); if (window.location.hash !== `#${v}`) history.pushState(null, "", `#${v}`); window.scrollTo({ top: 0 }); };
   const [wins, setWins] = useState<WinCfg[]>(DEFAULT_WINS);
   const [overlays, setOverlays] = useState<Overlays>({ patterns: true, sma: true, ibs: true, ind: true, sig: true, of: true, ema: false, bb: false, vwap: false, vol: true, liq: true, wz: false });
   const [drawings, setDrawings] = useState<AgentDrawing[][]>([[], [], [], []]);
@@ -82,7 +82,7 @@ export default function Page() {
     setLayout(1);
     setWins((ws) => ws.map((x, i) => (i === 0 ? { ...x, instrument: symbol, tf: tf as WinCfg["tf"] } : x)));
     setDrawings((d) => d.map((arr, i) => (i === 0 ? [] : arr)));
-    document.getElementById("charts")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setView("grafikon");
   };
   const [paperBal, setPaperBal] = useState<{ start_balance: number; balance: number } | null>(null);
   const [decisions, setDecisions] = useState<PaperDecision[]>([]);
@@ -198,10 +198,7 @@ export default function Page() {
         <div className="brand"><i />HRVT <span>Trading</span></div>
         <small className="side-sub">Demó · éles pénz nélkül</small>
         <nav>
-          <p>Áttekintés</p>
-          {NAV.slice(0, 3).map(([h, l, ic]) => <a key={h} href={h} className={sec === h ? "on" : ""}><Ico d={ic} />{l}</a>)}
-          <p>Rendszer</p>
-          {NAV.slice(3).map(([h, l, ic]) => <a key={h} href={h} className={sec === h ? "on" : ""}><Ico d={ic} />{l}</a>)}
+          {NAV.map(([k, l, d, ic]) => <a key={k} href={`#${k}`} onClick={(e) => { e.preventDefault(); setView(k); }} className={view === k ? "on" : ""} aria-current={view === k ? "page" : undefined}><Ico d={ic} /><span>{l}<small>{d}</small></span></a>)}
         </nav>
         <div className="side-status">
           <span className={`chip ${scanFresh ? "ok" : "bad"}`}><i className={`dot ${scanFresh ? "ok live" : "bad"}`} />Jelfigyelő: {ago(scan?.last_seen)}</span>
@@ -219,15 +216,12 @@ export default function Page() {
 
       <main className={`main${agentOpen ? " with-agent" : ""}`}>
         <div className="col">
-          <section className="hero slim">
-            <dl className="stats">
-              <div><dt>Fut most</dt><dd>{running || "—"}</dd></div>
-              <div className="g"><dt>Átment</dt><dd>{passed || "—"}</dd></div>
-              <div className="r"><dt>Megbukott</dt><dd>{failed || "—"}</dd></div>
-              <div><dt>Nyitott jelzés</dt><dd>{signals.filter((s) => s.status === "nyitott").length}</dd></div>
-            </dl>
-          </section>
-
+          <header className="vhead"><h1>{NAV.find(([k]) => k === view)?.[1]}</h1><p>{NAV.find(([k]) => k === view)?.[2]}</p></header>
+          {view === "attekintes" && <Overview px={px} onShow={showOnChart} status={[
+            { label: "Jelfigyelő", ok: !!scanFresh, note: ago(scan?.last_seen) },
+            { label: "Mac és MT5", ok: !!macFresh, note: macFresh ? "online" : "offline" },
+          ]} />}
+          {view === "grafikon" && <>
           <MacroStrip />
           <section id="charts" className="charts-sec">
             <div className="toolbar">
@@ -248,7 +242,9 @@ export default function Page() {
             </div>
             <p className="legend-note"><i style={{ background: "#b6f23d" }} />Trendvonal, CHoCH, BOS: gépi felismerés <i style={{ background: "#5ab0ff" }} />Háromszög <i style={{ background: "#e9b44c" }} />200-as átlag · Az arany az OKX XAU/USDT árából jön (a spot aranyárat kb. 0,1%-on belül követi), nem közvetlenül a brókertől.</p>
           </section>
+          </>}
 
+          {view === "szamlak" && <>
           <section id="paper" className="panel paper">
             <div className="ph"><h2>Demószámla</h2>
               <div className="seg acct" role="group" aria-label="Számla">
@@ -293,10 +289,10 @@ export default function Page() {
           </section>
 
           <Performance initial="eur500" px={px} />
-          <ScalpLab px={px} />
+          </>}
+          {view === "labor" && <ScalpLab px={px} />}
+          {view === "jelzesek" && <>
           <WeeklyScanner />
-
-          <section id="signals" className="two">
             <div className="panel">
               <div className="ph"><h2>Jelzésfolyam</h2><span className="sub">4 órás minták · AI döntés · utólag mérve</span></div>
               <div className="scorecard">
@@ -320,6 +316,18 @@ export default function Page() {
                 ))}
               </ul>
             </div>
+          </>}
+
+          {view === "rendszer" && <>
+          <section className="hero slim">
+            <dl className="stats">
+              <div><dt>Fut most</dt><dd>{running || "—"}</dd></div>
+              <div className="g"><dt>Átment</dt><dd>{passed || "—"}</dd></div>
+              <div className="r"><dt>Megbukott</dt><dd>{failed || "—"}</dd></div>
+              <div><dt>Nyitott jelzés</dt><dd>{signals.filter((s) => s.status === "nyitott").length}</dd></div>
+            </dl>
+          </section>
+          <section>
             <div className="panel">
               <div className="ph"><h2>Számlák és pozíciók</h2><span className="sub">MT5 demó és Alpaca papír</span></div>
               {!!accounts.length && (
@@ -348,7 +356,6 @@ export default function Page() {
               </>)}
             </div>
           </section>
-
           <section id="systems" className="panel">
             <div className="ph"><h2>Rendszerek</h2></div>
             <div className="lanes">
@@ -390,12 +397,13 @@ export default function Page() {
               </ul>
             </div>
           </section>
+          </>}
           <footer className="foot">Minden kötés demó- vagy papírszámlán. Nem befektetési tanács.</footer>
         </div>
         <Agent open={agentOpen} setOpen={setAgentOpen} getContext={getContext} onActions={onActions} />
       </main>
       <nav className="mnav-bar" aria-label="Navigáció">
-        {NAV.slice(0, 5).map(([h, l, ic]) => <a key={h} href={h} className={sec === h ? "on" : ""}><Ico d={ic} /><span>{l === "Stratégia-labor" ? "Labor" : l}</span></a>)}
+        {NAV.map(([k, l, , ic]) => <a key={k} href={`#${k}`} onClick={(e) => { e.preventDefault(); setView(k); }} className={view === k ? "on" : ""} aria-current={view === k ? "page" : undefined}><Ico d={ic} /><span>{l}</span></a>)}
       </nav>
       {!agentOpen && <button className="fab" onClick={() => setAgentOpen(true)} aria-label="AI elemző megnyitása">AI</button>}
     </div>
