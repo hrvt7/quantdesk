@@ -480,25 +480,26 @@ export async function GET(req: Request) {
     const ny = (t: number) => { const p = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(new Date(t * 1000));
       const g = (k: string) => p.find((x) => x.type === k)?.value ?? "0"; return { day: `${g("year")}-${g("month")}-${g("day")}`, min: +g("hour") * 60 + +g("minute") }; };
     const n = ny(nowS);
-    if (usOpen() && n.min >= 9 * 60 + 45 && n.min <= 12 * 60 + 2 && nowS % 900 < 120) {
-      const b = (await stockBars("QQQ", "15m", 80).catch(() => [] as Bar[])).filter((x) => x.time + 900 <= nowS);
+    // two variants, same 9:30–9:45 range: orb_ny enters on 15m closes, orb_ny5 on 5m closes (2025–26 test: +0.03R vs +0.09R, not yet proven)
+    for (const V of [{ key: "orb_ny", tf: "15m" as const, sec: 900, id: "ORBNY" }, { key: "orb_ny5", tf: "5m" as const, sec: 300, id: "ORBNY5" }]) {
+      if (!(usOpen() && n.min >= 9 * 60 + 45 && n.min <= 12 * 60 + 2 && nowS % V.sec < 120)) continue;
+      const b = (await stockBars("QQQ", V.tf, V.tf === "5m" ? 200 : 80).catch(() => [] as Bar[])).filter((x) => x.time + V.sec <= nowS);
       const today = b.filter((x) => { const m = ny(x.time); return m.day === n.day && m.min >= 570 && m.min < 960; });
-      const rng = today[0], after = today.slice(1), last = after[after.length - 1];
-      if (rng && ny(rng.time).min === 570 && last && nowS - (last.time + 900) < 180 && ny(last.time).min < 720 && after.findIndex((x) => x.close > rng.high || x.close < rng.low) === after.length - 1) {
-        const side = last.close > rng.high ? 1 : -1;
-        const { data: dd } = await sb.from("stock_daily").select("t,c").eq("symbol", "QQQ").order("t", { ascending: false }).limit(30);
-        const cl = ((dd ?? []) as { t: number; c: number }[]).filter((r) => ny(Number(r.t)).day < n.day).map((r) => Number(r.c));
-        if (cl.length >= 20) {
-          const sma = cl.slice(0, 20).reduce((a, x) => a + x, 0) / 20, up = cl[0] > sma;
-          if ((side > 0) === up) {
-            const entry = last.close, stop = side > 0 ? rng.low : rng.high, risk = Math.abs(entry - stop);
-            if (risk > 0.0003 * entry) opens.push({ id: `ORBNY-QQQ-${n.day}`, strategy: "orb_ny", symbol: "QQQ", timeframe: "15m", side: side > 0 ? "buy" : "sell",
-              qty: +Math.min((bal * RISK) / risk, freeQty("QQQ", bal, entry, 0)).toFixed(4), entry, stop: +stop.toFixed(2), target: +(entry + side * 2 * risk).toFixed(2),
-              max_bars: Math.max(1, Math.round((960 - ny(last.time).min) / 15) - 1), entry_bar: last.time, account: "lab",
-              regime: `sáv ${rng.low.toFixed(2)}–${rng.high.toFixed(2)}, napi trend ${up ? "fel" : "le"} (20 napos átlag ${sma.toFixed(2)})` });
-          }
-        }
-      }
+      const rb = today.filter((x) => ny(x.time).min < 585), after = today.filter((x) => ny(x.time).min >= 585), last = after[after.length - 1];
+      if (!rb.length || ny(rb[0].time).min !== 570 || rb.length !== 900 / V.sec || !last) continue;
+      const hi = Math.max(...rb.map((x) => x.high)), lo = Math.min(...rb.map((x) => x.low));
+      if (nowS - (last.time + V.sec) >= 180 || ny(last.time).min >= 720 || after.findIndex((x) => x.close > hi || x.close < lo) !== after.length - 1) continue;
+      const side = last.close > hi ? 1 : -1;
+      const { data: dd } = await sb.from("stock_daily").select("t,c").eq("symbol", "QQQ").order("t", { ascending: false }).limit(30);
+      const cl = ((dd ?? []) as { t: number; c: number }[]).filter((r) => ny(Number(r.t)).day < n.day).map((r) => Number(r.c));
+      if (cl.length < 20) continue;
+      const sma = cl.slice(0, 20).reduce((a, x) => a + x, 0) / 20, up = cl[0] > sma;
+      if ((side > 0) !== up) continue;
+      const entry = last.close, stop = side > 0 ? lo : hi, risk = Math.abs(entry - stop);
+      if (risk > 0.0003 * entry) opens.push({ id: `${V.id}-QQQ-${n.day}`, strategy: V.key, symbol: "QQQ", timeframe: V.tf, side: side > 0 ? "buy" : "sell",
+        qty: +Math.min((bal * RISK) / risk, freeQty("QQQ", bal, entry, 0)).toFixed(4), entry, stop: +stop.toFixed(2), target: +(entry + side * 2 * risk).toFixed(2),
+        max_bars: Math.max(1, Math.round((960 - ny(last.time).min) / (V.sec / 60)) - 1), entry_bar: last.time, account: "lab",
+        regime: `sáv ${lo.toFixed(2)}–${hi.toFixed(2)}, napi trend ${up ? "fel" : "le"} (20 napos átlag ${sma.toFixed(2)})` });
     }
   }
   if (offHours()) opens.length = 0;   // no new positions 22:00–8:00 Vienna on any account (open ones are still managed)

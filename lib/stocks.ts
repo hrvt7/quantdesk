@@ -1,9 +1,9 @@
 // Server-side US stock bars (Alpaca IEX). Same source as /api/stock.
 import type { Bar } from "./market";
 
-const FR: Record<string, [string, number]> = { "1m": ["1Min", 60], "15m": ["15Min", 900], "1h": ["1Hour", 3600], "4h": ["4Hour", 14400] };
+const FR: Record<string, [string, number]> = { "1m": ["1Min", 60], "5m": ["5Min", 300], "15m": ["15Min", 900], "1h": ["1Hour", 3600], "4h": ["4Hour", 14400] };
 
-export async function stockBars(symbol: string, tf: "1m" | "15m" | "1h" | "4h", limit: number): Promise<Bar[]> {
+export async function stockBars(symbol: string, tf: "1m" | "5m" | "15m" | "1h" | "4h", limit: number): Promise<Bar[]> {
   const key = process.env.ALPACA_API_KEY_ID, secret = process.env.ALPACA_API_SECRET_KEY;
   if (!key || !secret) throw new Error("no market data key");
   const [frame, sec] = FR[tf];
