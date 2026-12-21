@@ -95,7 +95,7 @@ export async function GET(req: Request) {
     usedAI += usedMargin([{ symbol: sym, qty: q, entry: price }]);
     return q;
   };
-  const writes: Record<string, unknown>[] = [];
+  const writes: Record<string, unknown>[] = [], marks: Record<string, unknown>[] = [];
   const decisions: Record<string, unknown>[] = [];
   const key = process.env.ANTHROPIC_API_KEY;
   const model = process.env.ANTHROPIC_TRADER_MODEL || process.env.ANTHROPIC_REVIEW_MODEL || "claude-haiku-5-5";
@@ -140,6 +140,11 @@ export async function GET(req: Request) {
       }
       if (!closedWhy && rem > 0 && Date.now() / 1000 - since > MAX_HOLD[t.timeframe]) {
         realized += side * (price - t.entry) * t.qty * rem; rem = 0; closedWhy = `időkorlát (${hit}/${tg.length} cél)`;
+      }
+      if (!closedWhy && rem > 0) {
+        // live mark on the newest 15m price (unrealized incl. estimated costs) so open trades are visible in the database
+        const up = realized + side * (price - t.entry) * t.qty * rem - tradeCost(t.symbol, Number(t.entry), Number(t.qty), since, Math.floor(Date.now() / 1000)).total;
+        marks.push({ id: t.id, mark: +price.toFixed(inst.digits), upnl: +up.toFixed(2), upnl_r: +(up / (risk0 * t.qty)).toFixed(3) });
       }
       const changed = closedWhy || hit !== (Number(t.tp_hit) || 0);
       if (!changed) continue;
@@ -237,6 +242,7 @@ export async function GET(req: Request) {
   }
 
   const { error } = await sb.rpc("paper_write", { token, payload: { trades: writes, decisions, balance: +balance.toFixed(2) } });
+  if (marks.length) await sb.rpc("mark_write", { token, payload: { table: "paper_trades", marks } }).then(() => null, () => null);
   // mirror new crypto paper trades onto the 500 € account (single target = the first one; fees included there)
   if (!error) {
     const before = new Set(((open ?? []) as PTrade[]).map((t) => t.id));

@@ -152,7 +152,7 @@ export async function GET(req: Request) {
     sb.from("scalp_trades").select("*").eq("status", "nyitott"),
   ]);
   const bal = Number(acc?.balance ?? 100000), balE = Number(accE?.balance ?? 533.25), balX = Number(accX?.balance ?? 533.25);
-  const opens: Record<string, unknown>[] = [], closes: Record<string, unknown>[] = [], progress: Record<string, unknown>[] = [];
+  const opens: Record<string, unknown>[] = [], closes: Record<string, unknown>[] = [], progress: Record<string, unknown>[] = [], marks: Record<string, unknown>[] = [];
   // only the live accounts are managed; archived experiments stay frozen as they were
   const LIVE = new Set(["lab", "eur500", "eur500x", "alpaca"]);
   // margin in use per account, kept up to date as this run opens trades (a broker refuses orders beyond free margin)
@@ -221,6 +221,9 @@ export async function GET(req: Request) {
       } else if (side > 0 ? b.high >= Number(o.target) : b.low <= Number(o.target)) { exit = Number(o.target); why = "cél"; }
       if (exit === null && b.time + 60 >= Number(o.entry_bar) + (Number(o.max_bars) + 1) * sec) { exit = b.close; why = parts ? `időkorlát (${hit}/${parts} cél)` : "időkorlát"; }
       if (exit === null) {
+        // live mark (unrealized result incl. estimated costs) so open positions are visible in the database
+        const up = real + side * (b.close - entry) * qty * Math.max(rem, 0) - tradeCost(o.symbol, entry, qty, Number(o.entry_bar), b.time + 60).total;
+        marks.push({ id: o.id, mark: +b.close.toFixed(d), upnl: +up.toFixed(2), upnl_r: +(up / (risk * qty)).toFixed(3) });
         if (hit !== Number(o.tp_hit ?? 0)) progress.push({ id: o.id, stop: +stop.toFixed(d), tp_hit: hit, remaining: +rem.toFixed(4), realized: +real.toFixed(2) });
         continue;
       }
@@ -373,6 +376,7 @@ export async function GET(req: Request) {
     }
   }
   const { error } = await sb.rpc("scalp_write", { token, payload: { opens, closes, progress } });
+  if (marks.length) await sb.rpc("mark_write", { token, payload: { table: "scalp_trades", marks } }).then(() => null, () => null);   // best effort, never blocks trading
   // Alpaca paper: the lab's share trades as real paper bracket orders (one position per share, whole shares), our manager mirrors them
   if (!error) {
     const STK = new Set(["NVDA", "V", "ANT"]);
