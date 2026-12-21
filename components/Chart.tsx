@@ -5,18 +5,19 @@ import { CHART_INSTRUMENTS as INSTRUMENTS, RANGES, TF_SEC, TIMEFRAMES, loadInst,
 import { detect, ibsSignals, sma } from "@/lib/patterns";
 import { bollinger, emaLine, heikinAshi, macd, rsi, vwap } from "@/lib/indicators";
 import { absorptionSignals, deltaSeries, volumeProfile } from "@/lib/orderflow";
-import type { Alert, PaperTrade, Signal } from "@/lib/supabase";
+import { SCALPS, prepare, signal, type ScalpKey } from "@/lib/scalp";
+import { supabase, type Alert, type PaperTrade, type Signal } from "@/lib/supabase";
 
 export type WinCfg = { instrument: string; tf: TF };
 export type AgentLine = { kind: "line"; t1: number; p1: number; t2: number; p2: number; label: string; color?: string };
 export type AgentLevel = { kind: "level"; price: number; label: string; color?: string };
 export type AgentDrawing = AgentLine | AgentLevel;
-export type Overlays = { patterns: boolean; sma: boolean; ibs: boolean; ind: boolean; sig: boolean; of: boolean; ema: boolean; bb: boolean; vwap: boolean; vol: boolean };
+export type Overlays = { patterns: boolean; sma: boolean; ibs: boolean; ind: boolean; sig: boolean; of: boolean; ema: boolean; bb: boolean; vwap: boolean; vol: boolean; liq?: boolean };
 type CType = "candle" | "ha" | "line";
 export type LabTrade = { id: string; strategy: string; symbol: string; timeframe: string; side: string; entry: number; stop: number; target: number;
   opened_at: string; closed_at: string | null; exit: number | null; pnl: number | null; r: number | null; status: string;
   targets?: number[] | null; tp_hit?: number | null; init_stop?: number | null; max_bars?: number | null; entry_bar?: number | null; exit_reason?: string | null };
-const LAB_SHORT: Record<string, string> = { ema_cross: "EMA×", vwap_revert: "VWAP", rsi2: "RSI2", bb_fade: "BB", momentum: "Δ", donchian: "20k", fib_pullback: "Fib", ema_pullback: "EMA20", turtle55: "55k", macd_cross: "MACD", inside_bar: "IB", double_top: "2×", fvg: "FVG", rsi_div: "DIV", pd_sweep: "PDS", asian_sweep: "ÁZS", orb: "ORB", squeeze: "SQZ", macd_div: "MDIV", flag: "ZÁSZ", head_shoulders: "FV", ai_demo: "AI", orderflow: "OF", szerkezet: "SZK", funding: "FR", toptrader: "TT" };
+const LAB_SHORT: Record<string, string> = { ema_cross: "EMA×", vwap_revert: "VWAP", rsi2: "RSI2", bb_fade: "BB", momentum: "Δ", donchian: "20k", fib_pullback: "Fib", ema_pullback: "EMA20", turtle55: "55k", macd_cross: "MACD", inside_bar: "IB", double_top: "2×", fvg: "FVG", rsi_div: "DIV", pd_sweep: "PDS", asian_sweep: "ÁZS", orb: "ORB", squeeze: "SQZ", macd_div: "MDIV", flag: "ZÁSZ", head_shoulders: "FV", ai_demo: "AI", orderflow: "OF", szerkezet: "SZK", funding: "FR", toptrader: "TT", liq_cascade: "LIQ" };
 type UserDrawing = { id: number; kind: "level"; price: number } | { id: number; kind: "line"; t1: number; p1: number; t2: number; p2: number };
 type Tool = "none" | "level" | "trend" | "alert";
 const SPEEDS = [{ k: "1×", ms: 900 }, { k: "2×", ms: 450 }, { k: "5×", ms: 160 }];
@@ -35,6 +36,7 @@ const INDS: { k: keyof Overlays; label: string; note: string }[] = [
   { k: "vwap", label: "VWAP (napi)", note: "volumennel súlyozott átlagár" },
   { k: "ind", label: "RSI · MACD", note: "lendület panelek" },
   { k: "of", label: "Orderflow", note: "volume profile, delta, abszorpció" },
+  { k: "liq", label: "Likvidációk", note: "kényszerzárt long / short pozíciók (OKX)" },
   { k: "patterns", label: "Minták", note: "trendvonal, CHoCH, BOS, háromszög" },
   { k: "ibs", label: "IBS (napi)", note: "csak napi gyertyán" },
   { k: "sig", label: "Jelzésvonalak", note: "a jelfigyelő nyitott jelei" },
@@ -53,6 +55,10 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
   const vpCanvas = useRef<HTMLCanvasElement>(null);
   const dChart = useRef<IChartApi | null>(null);
   const dS = useRef<{ h: ISeriesApi<"Histogram">; c: ISeriesApi<"Line"> } | null>(null);
+  const lBox = useRef<HTMLDivElement>(null), lChart = useRef<IChartApi | null>(null);
+  const lS = useRef<{ l: ISeriesApi<"Histogram">; s: ISeriesApi<"Histogram"> } | null>(null);
+  const [liqHover, setLiqHover] = useState<{ l: number; s: number } | null>(null);
+  const liqMap = useRef<Map<number, { l: number; s: number }>>(new Map());
   const drawVP = useRef<() => void>(() => {});
   const rsiChart = useRef<IChartApi | null>(null), macdChart = useRef<IChartApi | null>(null);
   const rsiS = useRef<ISeriesApi<"Line"> | null>(null);
@@ -126,18 +132,25 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
       };
       dc.priceScale("cvd").applyOptions({ visible: false, scaleMargins: { top: 0.12, bottom: 0.08 } });
     }
+    const lc = lBox.current ? createChart(lBox.current, paneOpts) : null;
+    if (lc) lS.current = {
+      l: lc.addHistogramSeries({ priceLineVisible: false, lastValueVisible: false, priceFormat: { type: "volume" }, color: "rgba(255,94,87,.75)" }),
+      s: lc.addHistogramSeries({ priceLineVisible: false, lastValueVisible: false, priceFormat: { type: "volume" }, color: "rgba(61,220,151,.75)" }),
+    };
+    lChart.current = lc;
     rsiChart.current = rc; macdChart.current = mc; dChart.current = dc;
-    const sync = (r: { from: number; to: number } | null) => { if (!r) return; rc?.timeScale().setVisibleLogicalRange(r); mc?.timeScale().setVisibleLogicalRange(r); dc?.timeScale().setVisibleLogicalRange(r); requestAnimationFrame(() => drawVP.current()); };
+    const sync = (r: { from: number; to: number } | null) => { if (!r) return; rc?.timeScale().setVisibleLogicalRange(r); mc?.timeScale().setVisibleLogicalRange(r); dc?.timeScale().setVisibleLogicalRange(r); lc?.timeScale().setVisibleLogicalRange(r); requestAnimationFrame(() => drawVP.current()); };
     ch.timeScale().subscribeVisibleLogicalRangeChange(sync);
     ch.subscribeCrosshairMove((param) => {
       if (param.time === undefined || param.logical === undefined) setHover(null);
       else { const v = viewRef.current; const i = Math.round(param.logical as number); setHover(i >= 0 && i < v.length ? i : null); }
-      if (!param.time) { rc?.clearCrosshairPosition(); mc?.clearCrosshairPosition(); dc?.clearCrosshairPosition(); return; }
+      if (!param.time) { rc?.clearCrosshairPosition(); mc?.clearCrosshairPosition(); dc?.clearCrosshairPosition(); lc?.clearCrosshairPosition(); setLiqHover(null); return; }
       // panes may have no value at this bar (warm-up, hidden pane, data still loading): never let that break the page
       const safe = (f: () => void) => { try { f(); } catch { /* no point on this pane */ } };
       if (rc && rsiS.current) safe(() => rc.setCrosshairPosition(0, param.time!, rsiS.current!));
       if (mc && macdS.current) safe(() => mc.setCrosshairPosition(0, param.time!, macdS.current!.l));
       if (dc && dS.current) safe(() => dc.setCrosshairPosition(0, param.time!, dS.current!.c));
+      if (lc && lS.current) { safe(() => lc.setCrosshairPosition(0, param.time!, lS.current!.s)); setLiqHover(liqMap.current.get(param.time as number) ?? null); }
     });
     volS.current = ch.addHistogramSeries({ priceScaleId: "vol", priceFormat: { type: "volume" }, priceLineVisible: false, lastValueVisible: false });
     ch.priceScale("vol").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 }, visible: false });
@@ -172,7 +185,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
     });
     const ro = new ResizeObserver(() => drawVP.current());
     if (box.current) ro.observe(box.current);
-    return () => { ro.disconnect(); dc?.remove(); dChart.current = null; dS.current = null; ch.remove(); rc?.remove(); mc?.remove(); chartRef.current = null; rsiChart.current = null; macdChart.current = null; rsiS.current = null; macdS.current = null; candle.current = null; lineS.current = null; volS.current = null; extra.current = []; plines.current = []; };
+    return () => { ro.disconnect(); dc?.remove(); dChart.current = null; dS.current = null; lc?.remove(); lChart.current = null; lS.current = null; ch.remove(); rc?.remove(); mc?.remove(); chartRef.current = null; rsiChart.current = null; macdChart.current = null; rsiS.current = null; macdS.current = null; candle.current = null; lineS.current = null; volS.current = null; extra.current = []; plines.current = []; };
   }, [inst.digits]);
 
   // data + live stream
@@ -200,6 +213,8 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
 
   barsRef.current = bars;
   const view = useMemo(() => (rp === null ? bars : bars.slice(0, rp)), [bars, rp]);
+  // the lab's indicator set on the chart's own bars, to redraw the pattern behind each lab trade
+  const labPrep = useMemo(() => (lab.length && view.length > 220 ? prepare(view) : null), [lab.length, view]);
   viewRef.current = view;
   // push bars to the chart in the chosen style; full redraw only when the series changes shape, else update the last bar
   const disp = useMemo(() => (ctype === "ha" ? heikinAshi(view) : view), [view, ctype]);
@@ -354,6 +369,24 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
         tg.forEach((x, k) => plines.current.push(cs.createPriceLine({ price: x, color: k < hit ? "rgba(61,220,151,.35)" : "rgba(61,220,151,.75)", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: `${tag} ${tg.length > 1 ? `${k + 1}. cél` : "cél"}${k < hit ? " ✓" : ""}` })));
       }
     });
+    // the pattern behind each trade (neckline, gap box, divergence, sweep level, range), recomputed at its signal bar
+    if (labPrep) {
+      const keys = new Set(SCALPS.map((x) => x.key as string)), at = new Map(view.map((b, i) => [b.time, i]));
+      mineLab.filter((t) => keys.has(t.strategy) && t.entry_bar && (vis(t.opened_at) || t.status === "nyitott")).slice(0, 8).forEach((t) => {
+        const i = at.get(Number(t.entry_bar)); if (i === undefined) return;
+        const g = signal(t.strategy as ScalpKey, labPrep, i)?.geo; if (!g) return;
+        const col = t.side === "buy" ? "rgba(195,155,255,.95)" : "rgba(255,138,216,.95)";
+        g.lines?.forEach(([t1, p1, t2, p2]) => addLine([{ time: snapBar(t1), value: p1 }, { time: snapBar(t2), value: p2 }].sort((a, b) => a.time - b.time), col, 2));
+        g.boxes?.forEach(([t1, t2, top, bot]) => {
+          const a = snapBar(t1), b = Math.max(snapBar(t2), snapBar(a + tfSec));
+          addLine([{ time: a, value: top }, { time: b, value: top }], "rgba(90,220,220,.85)", 1, LineStyle.Solid);
+          addLine([{ time: a, value: bot }, { time: b, value: bot }], "rgba(90,220,220,.85)", 1, LineStyle.Solid);
+          addLine([{ time: a, value: (top + bot) / 2 }, { time: b, value: (top + bot) / 2 }], "rgba(90,220,220,.25)", 6, LineStyle.Solid);
+        });
+        const t0 = g.lines?.[0]?.[0] ?? g.boxes?.[0]?.[0];
+        if (g.label && t0) markers.push({ time: snapBar(t0) as UTCTimestamp, position: t.side === "buy" ? "belowBar" : "aboveBar", color: col, shape: "square", size: 0.5, text: g.label });
+      });
+    }
     // why each closed trade ended, next to its result
     const WHY: Record<string, string> = { stop: "stop", "cél": "cél", "időkorlát": "idő", "szabály-kilépés": "szabály" };
     mineLab.filter((t) => t.closed_at && vis(t.closed_at) && t.exit_reason).forEach((t) => {
@@ -377,7 +410,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
     });
     markers.sort((a, b) => (a.time as number) - (b.time as number));
     cs.setMarkers(markers);
-  }, [analysis, overlays, drawings, user, alerts, signals, paper, lab, labName, cfg.instrument, cfg.tf, compact, rp, ctype]);
+  }, [analysis, overlays, drawings, user, alerts, signals, paper, lab, labName, cfg.instrument, cfg.tf, compact, rp, ctype, labPrep]);
 
   // indicator panes data (whitespace points keep bar indexes aligned with the main chart)
   useEffect(() => {
@@ -392,6 +425,27 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
     if (r) { rsiChart.current?.timeScale().setVisibleLogicalRange(r); macdChart.current?.timeScale().setVisibleLogicalRange(r); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [analysis, overlays.ind]);
+
+  // liquidations (OKX, collected every minute since Dec 21): liquidated longs down in red, liquidated shorts up in green
+  const liqOk = ["BTC", "ETH", "GOLD", "SILVER"].includes(inst.key);
+  useEffect(() => {
+    if (!overlays.liq || !liqOk || !lS.current || !view.length) { lS.current?.l.setData([]); lS.current?.s.setData([]); return; }
+    let dead = false;
+    const sec = TF_SEC[cfg.tf], since = new Date(view[0].time * 1000).toISOString();
+    const get = () => supabase.rpc("liq_buckets", { sym: inst.key, bucket: sec, since }).then(({ data }) => {
+      if (dead || !lS.current || !data) return;
+      const m = new Map<number, { l: number; s: number }>();
+      for (const r of data as { t: number; long_usd: number; short_usd: number }[]) m.set(Number(r.t), { l: Number(r.long_usd), s: Number(r.short_usd) });
+      liqMap.current = m;
+      lS.current.l.setData(view.map((b) => { const x = m.get(b.time); return x && x.l ? { time: b.time as UTCTimestamp, value: -x.l } : { time: b.time as UTCTimestamp }; }));
+      lS.current.s.setData(view.map((b) => { const x = m.get(b.time); return x && x.s ? { time: b.time as UTCTimestamp, value: x.s } : { time: b.time as UTCTimestamp }; }));
+      const r = chartRef.current?.timeScale().getVisibleLogicalRange();
+      if (r) lChart.current?.timeScale().setVisibleLogicalRange(r);
+    });
+    get(); const t = setInterval(get, 60000);
+    return () => { dead = true; clearInterval(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [overlays.liq, liqOk, inst.key, cfg.tf, view.length, view[0]?.time]);
 
   // orderflow: delta pane + volume profile drawn on a canvas over the price chart (visible bars)
   useEffect(() => {
@@ -604,6 +658,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
           </div>
           <div className="pane" ref={rsiBox} hidden={!overlays.ind}><span className="pane-l">RSI 14 <b style={{ color: "#c39bff" }}>{analysis && hi >= 0 && analysis.rsi[hi] != null ? (analysis.rsi[hi] as number).toFixed(1) : ""}</b></span></div>
           <div className="pane" ref={macdBox} hidden={!overlays.ind}><span className="pane-l">MACD 12 26 9 {analysis && hi >= 0 && <><b style={{ color: "#5ab0ff" }}>{analysis.macd.line[hi] != null ? (analysis.macd.line[hi] as number).toFixed(inst.digits) : ""}</b> <b style={{ color: "#e9b44c" }}>{analysis.macd.signal[hi] != null ? (analysis.macd.signal[hi] as number).toFixed(inst.digits) : ""}</b></>}</span></div>
+          <div className="pane" ref={lBox} hidden={!overlays.liq || !liqOk}><span className="pane-l">Likvidációk <b className="dn">long {liqHover ? fmtVol(liqHover.l) : "—"}</b> <b className="up">short {liqHover ? fmtVol(liqHover.s) : "—"}</b> <span className="mut">USD · OKX</span></span></div>
           <div className="pane" ref={dBox} hidden={!overlays.of || !!inst.stock}><span className="pane-l">Delta · CVD {analysis?.flow && hi >= 0 && analysis.flow[hi] && <b className={analysis.flow[hi].d >= 0 ? "up" : "dn"}>{fmtVol(analysis.flow[hi].d)}</b>}</span></div>
         </div>
       </div>

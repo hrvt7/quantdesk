@@ -42,7 +42,7 @@ export default function ScalpLab({ px = {} }: { px?: Record<string, number> }) {
 
   const shown = rows.filter((r) => tf === "all" || r.timeframe === tf);
   const closed = shown.filter((r) => r.status === "lezárt"), openT = shown.filter((r) => r.status === "nyitott");
-  const stats = useMemo(() => [...SCALPS, { key: "funding", name: "Finanszírozási ráta", idea: "nagyon alacsony/magas futures-finanszírozásnál ellenirányban, 3×ATR stop, 2× cél, max. 72 óra" }, { key: "toptrader", name: "Nagy traderek túl longban", idea: "ha a legnagyobb számlák long/short aránya a 30 napos csúcs 10%-ában van: short, 3×ATR stop, 2× cél" }].map((s) => {
+  const stats = useMemo(() => [...SCALPS, { key: "funding", name: "Finanszírozási ráta", idea: "nagyon alacsony/magas futures-finanszírozásnál ellenirányban, 3×ATR stop, 2× cél, max. 72 óra" }, { key: "toptrader", name: "Nagy traderek túl longban", idea: "ha a legnagyobb számlák long/short aránya a 30 napos csúcs 10%-ában van: short, 3×ATR stop, 2× cél" }, { key: "liq_cascade", name: "Likvidációs hullám", idea: "rendkívüli kényszerzárás-hullám (a 7 napos 95%-os szint fölött, legalább a medián 3-szorosa) után ellenirányban: a longok kiütése után long, stop a gyertya végén túl, 2R" }].map((s) => {
     const c = closed.filter((r) => r.strategy === s.key);
     const sum = (f: (r: ST) => number) => c.reduce((a, r) => a + f(r), 0);
     return { ...s, n: c.length, win: c.length ? c.filter((r) => Number(r.pnl) > 0).length / c.length : 0, net: sum((r) => Number(r.pnl)), gross: sum((r) => Number(r.gross)), fee: sum((r) => Number(r.fee)),

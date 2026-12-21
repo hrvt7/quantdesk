@@ -50,7 +50,7 @@ export default function Page() {
     return () => io.disconnect();
   }, []);
   const [wins, setWins] = useState<WinCfg[]>(DEFAULT_WINS);
-  const [overlays, setOverlays] = useState<Overlays>({ patterns: true, sma: true, ibs: true, ind: true, sig: true, of: true, ema: false, bb: false, vwap: false, vol: true });
+  const [overlays, setOverlays] = useState<Overlays>({ patterns: true, sma: true, ibs: true, ind: true, sig: true, of: true, ema: false, bb: false, vwap: false, vol: true, liq: true });
   const [drawings, setDrawings] = useState<AgentDrawing[][]>([[], [], [], []]);
   const [agentOpen, setAgentOpen] = useState(false);
   const ctx = useRef<Record<number, unknown>>({});

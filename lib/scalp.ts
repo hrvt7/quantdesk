@@ -30,7 +30,9 @@ export const SCALPS: { key: ScalpKey; name: string; idea: string }[] = [
   { key: "head_shoulders", name: "Fej-váll", idea: "három csúcs, a középső a legmagasabb (vagy fordítva), a nyakvonal törése: ellenirány, cél a fej magassága" },
 ];
 
-export type Plan = { side: 1 | -1; stop: number; target: number; maxBars: number };
+/** Pattern geometry for the chart: lines [t1, p1, t2, p2] and boxes [t1, t2, top, bottom] (bar times in seconds). */
+export type Geo = { lines?: [number, number, number, number][]; boxes?: [number, number, number, number][]; label?: string };
+export type Plan = { side: 1 | -1; stop: number; target: number; maxBars: number; geo?: Geo };
 
 function atr(b: Bar[], n = 14) {
   const out: number[] = new Array(b.length).fill(NaN);
@@ -116,11 +118,11 @@ export function signal(k: ScalpKey, p: Prep, i: number): Plan | null {
       const rg = hh - ll; if (!(rg > 2 * A)) return null;
       if (e50 > e200 && il < ih) {                       // up-leg: low first, then high → buy the pullback
         const f50 = hh - 0.5 * rg, f618 = hh - 0.618 * rg, f786 = hh - 0.786 * rg;
-        if (b[i].low <= f50 && b[i].low >= f786 && px > f618 && px < f50 + 0.3 * A && hh - px > A) return { side: 1, stop: f786 - 0.2 * A, target: hh, maxBars: 40 };
+        if (b[i].low <= f50 && b[i].low >= f786 && px > f618 && px < f50 + 0.3 * A && hh - px > A) return { side: 1, stop: f786 - 0.2 * A, target: hh, maxBars: 40, geo: { lines: [[b[il].time, ll, b[ih].time, hh], [b[ih].time, f50, b[i].time, f50], [b[ih].time, f618, b[i].time, f618], [b[ih].time, f786, b[i].time, f786]], label: "Fibonacci 50 · 61,8 · 78,6%" } };
       }
       if (e50 < e200 && ih < il) {
         const f50 = ll + 0.5 * rg, f618 = ll + 0.618 * rg, f786 = ll + 0.786 * rg;
-        if (b[i].high >= f50 && b[i].high <= f786 && px < f618 && px > f50 - 0.3 * A && px - ll > A) return { side: -1, stop: f786 + 0.2 * A, target: ll, maxBars: 40 };
+        if (b[i].high >= f50 && b[i].high <= f786 && px < f618 && px > f50 - 0.3 * A && px - ll > A) return { side: -1, stop: f786 + 0.2 * A, target: ll, maxBars: 40, geo: { lines: [[b[ih].time, hh, b[il].time, ll], [b[il].time, f50, b[i].time, f50], [b[il].time, f618, b[i].time, f618], [b[il].time, f786, b[i].time, f786]], label: "Fibonacci 50 · 61,8 · 78,6%" } };
       }
       return null;
     }
@@ -134,8 +136,8 @@ export function signal(k: ScalpKey, p: Prep, i: number): Plan | null {
       if (i < 56) return null;
       let hh = -Infinity, ll = Infinity;
       for (let j = i - 55; j < i; j++) { hh = Math.max(hh, b[j].high); ll = Math.min(ll, b[j].low); }
-      if (px > hh && c[i - 1] <= hh) return { side: 1, stop: px - 2 * A, target: px + 4 * A, maxBars: 100 };
-      if (px < ll && c[i - 1] >= ll) return { side: -1, stop: px + 2 * A, target: px - 4 * A, maxBars: 100 };
+      if (px > hh && c[i - 1] <= hh) return { side: 1, stop: px - 2 * A, target: px + 4 * A, maxBars: 100, geo: { lines: [[b[i - 55].time, hh, b[i].time, hh]], label: "55 gyertyás csúcs" } };
+      if (px < ll && c[i - 1] >= ll) return { side: -1, stop: px + 2 * A, target: px - 4 * A, maxBars: 100, geo: { lines: [[b[i - 55].time, ll, b[i].time, ll]], label: "55 gyertyás mély" } };
       return null;
     }
     case "macd_cross": {
@@ -149,8 +151,9 @@ export function signal(k: ScalpKey, p: Prep, i: number): Plan | null {
       const mo = b[i - 2], ins = b[i - 1];
       if (!(ins.high <= mo.high && ins.low >= mo.low)) return null;
       const rg = mo.high - mo.low; if (!(rg > 0.5 * A && rg < 3 * A)) return null;
-      if (px > mo.high) return { side: 1, stop: mo.low, target: px + 2 * (px - mo.low), maxBars: 30 };
-      if (px < mo.low) return { side: -1, stop: mo.high, target: px - 2 * (mo.high - px), maxBars: 30 };
+      const g: Geo = { boxes: [[mo.time, ins.time, mo.high, mo.low]], label: "anyagyertya" };
+      if (px > mo.high) return { side: 1, stop: mo.low, target: px + 2 * (px - mo.low), maxBars: 30, geo: g };
+      if (px < mo.low) return { side: -1, stop: mo.high, target: px - 2 * (mo.high - px), maxBars: 30, geo: g };
       return null;
     }
     case "double_top": {
@@ -160,14 +163,14 @@ export function signal(k: ScalpKey, p: Prep, i: number): Plan | null {
         const p1 = H[H.length - 2], p2 = H[H.length - 1];
         if (p2 - p1 >= 8 && i - p2 <= 20 && Math.abs(b[p1].high - b[p2].high) / b[p2].high < 0.0035) {
           let neck = Infinity; for (let j = p1; j <= p2; j++) neck = Math.min(neck, b[j].low);
-          if (px < neck && c[i - 1] >= neck) { const st = Math.max(b[p1].high, b[p2].high); return { side: -1, stop: st, target: px - 2 * (st - px), maxBars: 48 }; }
+          if (px < neck && c[i - 1] >= neck) { const st = Math.max(b[p1].high, b[p2].high); return { side: -1, stop: st, target: px - 2 * (st - px), maxBars: 48, geo: { lines: [[b[p1].time, b[p1].high, b[p2].time, b[p2].high], [b[p1].time, neck, b[i].time, neck]], label: "dupla csúcs · nyakvonal" } }; }
         }
       }
       if (tr > 0 && L.length >= 2) {
         const p1 = L[L.length - 2], p2 = L[L.length - 1];
         if (p2 - p1 >= 8 && i - p2 <= 20 && Math.abs(b[p1].low - b[p2].low) / b[p2].low < 0.0035) {
           let neck = -Infinity; for (let j = p1; j <= p2; j++) neck = Math.max(neck, b[j].high);
-          if (px > neck && c[i - 1] <= neck) { const st = Math.min(b[p1].low, b[p2].low); return { side: 1, stop: st, target: px + 2 * (px - st), maxBars: 48 }; }
+          if (px > neck && c[i - 1] <= neck) { const st = Math.min(b[p1].low, b[p2].low); return { side: 1, stop: st, target: px + 2 * (px - st), maxBars: 48, geo: { lines: [[b[p1].time, b[p1].low, b[p2].time, b[p2].low], [b[p1].time, neck, b[i].time, neck]], label: "dupla alj · nyakvonal" } }; }
         }
       }
       return null;
@@ -180,12 +183,12 @@ export function signal(k: ScalpKey, p: Prep, i: number): Plan | null {
         if (tr > 0 && b[j].low > b[j - 2].high && disp > (a[j - 1] ?? Infinity)) {
           const top = b[j].low, bot = b[j - 2].high; let untouched = true;
           for (let m = j + 1; m < i; m++) if (b[m].low <= top) { untouched = false; break; }
-          if (untouched && b[i].low <= top && px > bot) { const st = bot - 0.1 * A; return { side: 1, stop: st, target: px + 2 * (px - st), maxBars: 48 }; }
+          if (untouched && b[i].low <= top && px > bot) { const st = bot - 0.1 * A; return { side: 1, stop: st, target: px + 2 * (px - st), maxBars: 48, geo: { boxes: [[b[j - 2].time, b[i].time, top, bot]], label: "árrés (FVG)" } }; }
         }
         if (tr < 0 && b[j].high < b[j - 2].low && -disp > (a[j - 1] ?? Infinity)) {
           const bot = b[j].high, top = b[j - 2].low; let untouched = true;
           for (let m = j + 1; m < i; m++) if (b[m].high >= bot) { untouched = false; break; }
-          if (untouched && b[i].high >= bot && px < top) { const st = top + 0.1 * A; return { side: -1, stop: st, target: px - 2 * (st - px), maxBars: 48 }; }
+          if (untouched && b[i].high >= bot && px < top) { const st = top + 0.1 * A; return { side: -1, stop: st, target: px - 2 * (st - px), maxBars: 48, geo: { boxes: [[b[j - 2].time, b[i].time, top, bot]], label: "árrés (FVG)" } }; }
         }
       }
       return null;
@@ -195,11 +198,11 @@ export function signal(k: ScalpKey, p: Prep, i: number): Plan | null {
       const H = p.ph.filter((x) => x <= k), L = p.pl.filter((x) => x <= k);
       if (tr < 0 && H.length >= 2 && H[H.length - 1] === k) {
         const p1 = H[H.length - 2];
-        if (k - p1 >= 5 && k - p1 <= 40 && b[k].high > b[p1].high && (R[k] ?? 0) < (R[p1] ?? 0) - 2 && (R[p1] ?? 0) > 60) return { side: -1, stop: b[k].high, target: px - 2 * (b[k].high - px), maxBars: 48 };
+        if (k - p1 >= 5 && k - p1 <= 40 && b[k].high > b[p1].high && (R[k] ?? 0) < (R[p1] ?? 0) - 2 && (R[p1] ?? 0) > 60) return { side: -1, stop: b[k].high, target: px - 2 * (b[k].high - px), maxBars: 48, geo: { lines: [[b[p1].time, b[p1].high, b[k].time, b[k].high]], label: "RSI-divergencia" } };
       }
       if (tr > 0 && L.length >= 2 && L[L.length - 1] === k) {
         const p1 = L[L.length - 2];
-        if (k - p1 >= 5 && k - p1 <= 40 && b[k].low < b[p1].low && (R[k] ?? 100) > (R[p1] ?? 100) + 2 && (R[p1] ?? 100) < 40) return { side: 1, stop: b[k].low, target: px + 2 * (px - b[k].low), maxBars: 48 };
+        if (k - p1 >= 5 && k - p1 <= 40 && b[k].low < b[p1].low && (R[k] ?? 100) > (R[p1] ?? 100) + 2 && (R[p1] ?? 100) < 40) return { side: 1, stop: b[k].low, target: px + 2 * (px - b[k].low), maxBars: 48, geo: { lines: [[b[p1].time, b[p1].low, b[k].time, b[k].low]], label: "RSI-divergencia" } };
       }
       return null;
     }
@@ -209,8 +212,9 @@ export function signal(k: ScalpKey, p: Prep, i: number): Plan | null {
       for (let j = i - 1; j >= 0; j--) { const d = Math.floor(b[j].time / 86400); if (d === day - 1) { ph = Math.max(ph, b[j].high); pl = Math.min(pl, b[j].low); seen = true; } else if (d < day - 1) break; }
       if (!seen) return null;
       for (let j = i - 1; j >= 0 && Math.floor(b[j].time / 86400) === day; j--) if (b[j].high > ph || b[j].low < pl) return null;   // first sweep of the day only
-      if (tr < 0 && b[i].high > ph && px < ph) return { side: -1, stop: b[i].high, target: px - 2 * (b[i].high - px), maxBars: 48 };
-      if (tr > 0 && b[i].low < pl && px > pl) return { side: 1, stop: b[i].low, target: px + 2 * (px - b[i].low), maxBars: 48 };
+      const d0 = (day - 1) * 86400;
+      if (tr < 0 && b[i].high > ph && px < ph) return { side: -1, stop: b[i].high, target: px - 2 * (b[i].high - px), maxBars: 48, geo: { lines: [[d0, ph, b[i].time, ph]], label: "előző napi csúcs" } };
+      if (tr > 0 && b[i].low < pl && px > pl) return { side: 1, stop: b[i].low, target: px + 2 * (px - b[i].low), maxBars: 48, geo: { lines: [[d0, pl, b[i].time, pl]], label: "előző napi mély" } };
       return null;
     }
     case "asian_sweep": {
@@ -221,8 +225,9 @@ export function signal(k: ScalpKey, p: Prep, i: number): Plan | null {
       for (let j = i - 1; j >= 0 && b[j].time >= day; j--) if (b[j].time + sec <= day + 7 * 3600) { hi = Math.max(hi, b[j].high); lo = Math.min(lo, b[j].low); n++; }
       if (n < 3) return null;
       for (let j = i - 1; j >= 0 && b[j].time >= day + 7 * 3600; j--) if (b[j].high > hi || b[j].low < lo) return null;   // first sweep only
-      if (b[i].high > hi && px < hi) return { side: -1, stop: b[i].high + 0.1 * A, target: px - 2 * (b[i].high + 0.1 * A - px), maxBars: 32 };
-      if (b[i].low < lo && px > lo) return { side: 1, stop: b[i].low - 0.1 * A, target: px + 2 * (px - b[i].low + 0.1 * A), maxBars: 32 };
+      const g: Geo = { boxes: [[day, day + 7 * 3600 - sec, hi, lo]], lines: [[day, hi, b[i].time, hi], [day, lo, b[i].time, lo]], label: "ázsiai sáv" };
+      if (b[i].high > hi && px < hi) return { side: -1, stop: b[i].high + 0.1 * A, target: px - 2 * (b[i].high + 0.1 * A - px), maxBars: 32, geo: g };
+      if (b[i].low < lo && px > lo) return { side: 1, stop: b[i].low - 0.1 * A, target: px + 2 * (px - b[i].low + 0.1 * A), maxBars: 32, geo: g };
       return null;
     }
     case "orb": {
@@ -233,8 +238,9 @@ export function signal(k: ScalpKey, p: Prep, i: number): Plan | null {
       for (let j = i - 1; j >= 0 && b[j].time >= o; j--) if (b[j].time < e) { hi = Math.max(hi, b[j].high); lo = Math.min(lo, b[j].low); n++; }
       if (!n) return null;
       for (let j = i - 1; j >= 0 && b[j].time >= e; j--) if (c[j] > hi || c[j] < lo) return null;   // first breakout close only
-      if (tr > 0 && px > hi) return { side: 1, stop: lo, target: px + 2 * (px - lo), maxBars: 24 };
-      if (tr < 0 && px < lo) return { side: -1, stop: hi, target: px - 2 * (hi - px), maxBars: 24 };
+      const g: Geo = { boxes: [[o, e - sec, hi, lo]], lines: [[o, hi, b[i].time, hi], [o, lo, b[i].time, lo]], label: "nyitási sáv" };
+      if (tr > 0 && px > hi) return { side: 1, stop: lo, target: px + 2 * (px - lo), maxBars: 24, geo: g };
+      if (tr < 0 && px < lo) return { side: -1, stop: hi, target: px - 2 * (hi - px), maxBars: 24, geo: g };
       return null;
     }
     case "squeeze": {
@@ -242,8 +248,9 @@ export function signal(k: ScalpKey, p: Prep, i: number): Plan | null {
       if (i < 130) return null;
       const now = w(i - 1); let min = Infinity; for (let j = i - 120; j < i - 1; j++) min = Math.min(min, w(j));
       if (!(now <= min * 1.05)) return null;
-      if (px > p.bb.up[i]!) return { side: 1, stop: px - 1.5 * A, target: px + 3 * A, maxBars: 40 };
-      if (px < p.bb.dn[i]!) return { side: -1, stop: px + 1.5 * A, target: px - 3 * A, maxBars: 40 };
+      const g: Geo = { lines: [[b[i - 20].time, p.bb.up[i - 1]!, b[i].time, p.bb.up[i - 1]!], [b[i - 20].time, p.bb.dn[i - 1]!, b[i].time, p.bb.dn[i - 1]!]], label: "összehúzódás" };
+      if (px > p.bb.up[i]!) return { side: 1, stop: px - 1.5 * A, target: px + 3 * A, maxBars: 40, geo: g };
+      if (px < p.bb.dn[i]!) return { side: -1, stop: px + 1.5 * A, target: px - 3 * A, maxBars: 40, geo: g };
       return null;
     }
     case "macd_div": {
@@ -251,11 +258,11 @@ export function signal(k: ScalpKey, p: Prep, i: number): Plan | null {
       const H = p.ph.filter((x) => x <= k), L = p.pl.filter((x) => x <= k);
       if (tr < 0 && H.length >= 2 && H[H.length - 1] === k) {
         const p1 = H[H.length - 2];
-        if (k - p1 >= 5 && k - p1 <= 40 && b[k].high > b[p1].high && M[k] != null && M[p1] != null && M[k]! < M[p1]! && M[p1]! > 0) return { side: -1, stop: b[k].high, target: px - 2 * (b[k].high - px), maxBars: 48 };
+        if (k - p1 >= 5 && k - p1 <= 40 && b[k].high > b[p1].high && M[k] != null && M[p1] != null && M[k]! < M[p1]! && M[p1]! > 0) return { side: -1, stop: b[k].high, target: px - 2 * (b[k].high - px), maxBars: 48, geo: { lines: [[b[p1].time, b[p1].high, b[k].time, b[k].high]], label: "MACD-divergencia" } };
       }
       if (tr > 0 && L.length >= 2 && L[L.length - 1] === k) {
         const p1 = L[L.length - 2];
-        if (k - p1 >= 5 && k - p1 <= 40 && b[k].low < b[p1].low && M[k] != null && M[p1] != null && M[k]! > M[p1]! && M[p1]! < 0) return { side: 1, stop: b[k].low, target: px + 2 * (px - b[k].low), maxBars: 48 };
+        if (k - p1 >= 5 && k - p1 <= 40 && b[k].low < b[p1].low && M[k] != null && M[p1] != null && M[k]! > M[p1]! && M[p1]! < 0) return { side: 1, stop: b[k].low, target: px + 2 * (px - b[k].low), maxBars: 48, geo: { lines: [[b[p1].time, b[p1].low, b[k].time, b[k].low]], label: "MACD-divergencia" } };
       }
       return null;
     }
@@ -265,8 +272,9 @@ export function signal(k: ScalpKey, p: Prep, i: number): Plan | null {
         const fh = Math.max(...fl.map((x) => x.high)), fLo = Math.min(...fl.map((x) => x.low));
         const pole = c[s0 - 1] - c[s0 - 9];   // 8-bar impulse right before the flag
         if (Math.abs(pole) < 3 * A || fh - fLo > 0.5 * Math.abs(pole)) continue;
-        if (pole > 0 && px > fh && c[i - 1] <= fh) return { side: 1, stop: fLo, target: px + Math.abs(pole), maxBars: 40 };
-        if (pole < 0 && px < fLo && c[i - 1] >= fLo) return { side: -1, stop: fh, target: px - Math.abs(pole), maxBars: 40 };
+        const g: Geo = { boxes: [[b[s0].time, b[i - 1].time, fh, fLo]], lines: [[b[s0 - 9].time, c[s0 - 9], b[s0 - 1].time, c[s0 - 1]]], label: "zászló" };
+        if (pole > 0 && px > fh && c[i - 1] <= fh) return { side: 1, stop: fLo, target: px + Math.abs(pole), maxBars: 40, geo: g };
+        if (pole < 0 && px < fLo && c[i - 1] >= fLo) return { side: -1, stop: fh, target: px - Math.abs(pole), maxBars: 40, geo: g };
         return null;
       }
       return null;
@@ -277,14 +285,14 @@ export function signal(k: ScalpKey, p: Prep, i: number): Plan | null {
         const [l, hd, r] = H.slice(-3);
         if (b[hd].high > b[l].high && b[hd].high > b[r].high && Math.abs(b[l].high - b[r].high) < 1.5 * A && r - l <= 60) {
           const n1 = Math.min(...b.slice(l, hd).map((x) => x.low)), n2 = Math.min(...b.slice(hd, r).map((x) => x.low)), neck = Math.min(n1, n2);
-          if (px < neck && c[i - 1] >= neck && i - r <= 20) { const st = b[r].high; return { side: -1, stop: st, target: px - (b[hd].high - neck), maxBars: 60 }; }
+          if (px < neck && c[i - 1] >= neck && i - r <= 20) { const st = b[r].high; return { side: -1, stop: st, target: px - (b[hd].high - neck), maxBars: 60, geo: { lines: [[b[l].time, b[l].high, b[hd].time, b[hd].high], [b[hd].time, b[hd].high, b[r].time, b[r].high], [b[l].time, neck, b[i].time, neck]], label: "fej-váll · nyakvonal" } }; }
         }
       }
       if (L.length >= 3) {
         const [l, hd, r] = L.slice(-3);
         if (b[hd].low < b[l].low && b[hd].low < b[r].low && Math.abs(b[l].low - b[r].low) < 1.5 * A && r - l <= 60) {
           const n1 = Math.max(...b.slice(l, hd).map((x) => x.high)), n2 = Math.max(...b.slice(hd, r).map((x) => x.high)), neck = Math.max(n1, n2);
-          if (px > neck && c[i - 1] <= neck && i - r <= 20) { const st = b[r].low; return { side: 1, stop: st, target: px + (neck - b[hd].low), maxBars: 60 }; }
+          if (px > neck && c[i - 1] <= neck && i - r <= 20) { const st = b[r].low; return { side: 1, stop: st, target: px + (neck - b[hd].low), maxBars: 60, geo: { lines: [[b[l].time, b[l].low, b[hd].time, b[hd].low], [b[hd].time, b[hd].low, b[r].time, b[r].low], [b[l].time, neck, b[i].time, neck]], label: "fordított fej-váll · nyakvonal" } }; }
         }
       }
       return null;
@@ -292,8 +300,8 @@ export function signal(k: ScalpKey, p: Prep, i: number): Plan | null {
     case "donchian": {
       let hh = -Infinity, ll = Infinity;
       for (let j = i - 20; j < i; j++) { hh = Math.max(hh, b[j].high); ll = Math.min(ll, b[j].low); }
-      if (px > hh && c[i - 1] <= hh) return { side: 1, stop: px - A, target: px + 1.5 * A, maxBars: 30 };
-      if (px < ll && c[i - 1] >= ll) return { side: -1, stop: px + A, target: px - 1.5 * A, maxBars: 30 };
+      if (px > hh && c[i - 1] <= hh) return { side: 1, stop: px - A, target: px + 1.5 * A, maxBars: 30, geo: { lines: [[b[i - 20].time, hh, b[i].time, hh]], label: "20 gyertyás csúcs" } };
+      if (px < ll && c[i - 1] >= ll) return { side: -1, stop: px + A, target: px - 1.5 * A, maxBars: 30, geo: { lines: [[b[i - 20].time, ll, b[i].time, ll]], label: "20 gyertyás mély" } };
       return null;
     }
   }

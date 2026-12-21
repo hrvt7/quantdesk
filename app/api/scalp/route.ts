@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
 import { loadBars, type Bar, type TF } from "@/lib/market";
 import { stockBars } from "@/lib/stocks";
+import { LIQ, latestLiq } from "@/lib/liq";
 import { SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
 import { checkAlerts, telegram } from "@/lib/alerts";
 import { MACRO, blackout, fmtHu } from "@/lib/macro";
@@ -90,6 +91,18 @@ export async function GET(req: Request) {
   if (!token || req.headers.get("x-scan-token") !== token) return new Response("unauthorized", { status: 401 });
   const t0 = Date.now();
   if (new URL(req.url).searchParams.get("funding")) return Response.json({ funding: await Promise.all(FUNDING.map((f) => fundingRate(f.bin).catch((e) => String(e)))), top: await Promise.all((["BTC", "ETH"] as const).map(async (k) => { const x = await topTrader(k).catch(() => [] as number[]); const h = [...x.slice(1, 721)].sort((a, b) => a - b); return { k, n: x.length, now: x[0], p90: h[Math.floor(0.9 * h.length)] }; })) });
+  // one-off backfill: page back through everything OKX still has (about a day)
+  if (new URL(req.url).searchParams.get("liqfill")) {
+    let n = 0;
+    for (const m of LIQ) {
+      let after: string | undefined;
+      for (let k = 0; k < 60 && Date.now() - t0 < 50000; k++) {
+        const rows = await latestLiq(m, after).catch(() => []); if (!rows.length) break;
+        const { data } = await sb.rpc("liq_write", { token, rows }); n += Number(data ?? 0); after = String(rows[rows.length - 1].ts);
+      }
+    }
+    return Response.json({ inserted: n });
+  }
   const alerts = await checkAlerts().catch((e) => ({ error: String(e) }));
   // macro heads-up on Telegram, once, 60 minutes before each event (this route runs every minute)
   for (const e of MACRO) {
@@ -131,6 +144,22 @@ export async function GET(req: Request) {
     const v = es.length > 60 ? Math.sign(es[es.length - 1] - es[es.length - 6]) : 0;
     htCache.set(bin, v); return v;
   };
+
+  // liquidation collector: OKX keeps only ~1 day, so every minute the newest page per market is stored (duplicates are ignored)
+  {
+    const rows = (await Promise.all(LIQ.map((m) => latestLiq(m).catch(() => [])))).flat();
+    if (rows.length) await sb.rpc("liq_write", { token, rows }).then(() => null, () => null);
+  }
+  // liquidated USD per closed bar for the liquidation-cascade system (needs at least two days of collected data)
+  const liqCache = new Map<string, { t: number; l: number; s: number }[]>();
+  const liqBars = async (sym: string, sec: number) => {
+    const k = `${sym}:${sec}`; if (liqCache.has(k)) return liqCache.get(k)!;
+    const { data } = await sb.rpc("liq_buckets", { sym, bucket: sec, since: new Date((nowS - 7 * 86400) * 1000).toISOString() });
+    const v = ((data ?? []) as { t: number; long_usd: number; short_usd: number }[]).map((r) => ({ t: Number(r.t), l: Number(r.long_usd), s: Number(r.short_usd) }));
+    liqCache.set(k, v); return v;
+  };
+  const { data: liqFirst } = await sb.from("liquidations").select("ts").order("ts", { ascending: true }).limit(1);
+  const liqSince = liqFirst?.[0]?.ts ? Date.parse(liqFirst[0].ts) / 1000 : nowS;
 
   // live management, every minute on 1-minute bars, like a broker would: stop, targets and time limit
   // are checked against the last closed 1m bar, so exits are booked within a minute of happening
@@ -190,6 +219,22 @@ export async function GET(req: Request) {
     if (!OPEN_TF.has(tf) || nowS - (bars[i].time + sec) > 90) continue;
     if ((s.key === "GOLD" || s.key === "SILVER" || s.key === "EURUSD") && goldClosed()) continue;
     if (s.stock && !usOpen()) continue;   // shares: new trades only in the regular US session   // forex keeps the same weekend hours              // no new gold trades while the real gold market is closed   // no new 1m trades; don't trade old bars
+    // liquidation cascade (lab only, measured live from Dec 21): an extreme wave of forced closes on the last closed bar → fade it
+    if (LIQ.some((m) => m.key === s.key) && (tf === "15m" || tf === "1h") && nowS - liqSince > 2 * 86400 && !mine.some((o) => o.account === "lab" && (o.strategy as string) === "liq_cascade")) {
+      const lb = await liqBars(s.key, sec), A = p.a[i], bt = bars[i].time;
+      const cur = lb.find((x) => x.t === bt), hist = lb.filter((x) => x.t < bt);
+      if (cur && hist.length >= 96 && A > 0) {
+        const pct = (arr: number[], q: number) => { const z = [...arr].sort((x, y) => x - y); return z[Math.floor(q * (z.length - 1))] ?? Infinity; };
+        const L = hist.map((x) => x.l), S = hist.map((x) => x.s), entry = bars[i].close;
+        const side = cur.l >= Math.max(pct(L, 0.95), 3 * pct(L, 0.5)) && cur.l > cur.s ? 1 : cur.s >= Math.max(pct(S, 0.95), 3 * pct(S, 0.5)) && cur.s > cur.l ? -1 : 0;
+        if (side) {
+          const stop = side > 0 ? bars[i].low - 0.3 * A : bars[i].high + 0.3 * A, risk = Math.abs(entry - stop);
+          if (risk > 0.0003 * entry) opens.push({ id: `LQ-${s.key}-${tf}-${bt}`, strategy: "liq_cascade", symbol: s.key, timeframe: tf, side: side > 0 ? "buy" : "sell",
+            qty: +Math.min((bal * RISK) / risk, (bal * MAX_LEV) / entry, freeQty(s.key, bal, entry, 0)).toFixed(6), entry, stop: +stop.toFixed(s.d), target: +(entry + side * 2 * risk).toFixed(s.d),
+            max_bars: 24, entry_bar: bt, account: "lab", regime: `likvidáció long ${Math.round(cur.l)} / short ${Math.round(cur.s)} USD` });
+        }
+      }
+    }
     for (const st of SCALPS) {
       if (mine.some((o) => o.account === "lab" && o.strategy === st.key && !closes.some((c) => c.id === o.id))) continue;
       const sig = signal(st.key, p, i); if (!sig) continue;
