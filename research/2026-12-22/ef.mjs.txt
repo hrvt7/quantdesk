@@ -1,0 +1,51 @@
+import fs from "fs";
+const D=JSON.parse(fs.readFileSync("daily.json","utf8")),ETF=["SPY","QQQ","IWM"],COST=0.001;
+const day=t=>new Date(t*1e3).toISOString().slice(0,10), mon=t=>day(t).slice(0,7);
+const spy=D.SPY,reg={};{let s=0;spy.forEach((b,i)=>{s+=b[4];if(i>=200)s-=spy[i-200][4];if(i>=199)reg[day(b[0])]=b[4]>s/200;});}
+const S=Object.keys(D).filter(k=>!ETF.includes(k)&&D[k].length>300);
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length,T=a=>{const m=mean(a);return m/Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/(a.length-1)/a.length)};
+function sim(b,atr,i){ // signal at close i, entry open i+1
+  if(i+1>=b.length)return null; const e=b[i+1][1],A=atr[i]; let st=e-3*A,hc=e; const R=3*A;
+  for(let j=i+1;j<b.length;j++){const[,o,h,l,c]=b[j];
+    if(l<=st){const x=j>i+1?Math.min(o,st):st;return[(x-e-COST*e)/R,j-i,x/e-1-COST];}
+    if(j-i>=126)return[(c-e-COST*e)/R,j-i,c/e-1-COST];
+    if(c>hc){hc=c;st=Math.max(st,hc-3*A);}}
+  return null; }
+const all=[],sig={252:[],55:[]};
+for(const s of S){const b=D[s],n=b.length,atr=Array(n).fill(null);let q=0;
+  for(let i=1;i<n;i++){const tr=k=>Math.max(b[k][2],b[k-1][4])-Math.min(b[k][3],b[k-1][4]);q+=tr(i);if(i>20)q-=tr(i-20);if(i>=20)atr[i]=q/20;}
+  const nh={};for(const N of[252,55]){nh[N]=Array(n).fill(false);for(let i=N;i<n;i++){let m=-1;for(let k=i-N;k<i;k++)if(b[k][4]>m)m=b[k][4];nh[N][i]=b[i][4]>m;}}
+  const free={252:-1,55:-1};
+  for(let i=252;i<n;i++){if(!reg[day(b[i][0])]||atr[i]<0.003*b[i][4])continue;const r=sim(b,atr,i);if(!r)continue;const t={s,m:mon(b[i][0]),r:r[0],d:r[1],p:r[2]};all.push(t);
+    for(const N of[252,55])if(nh[N][i]&&!nh[N].slice(i-20,i).some(Boolean)&&i>free[N]){sig[N].push(t);free[N]=i+r[1];}}}
+const by=a=>{const o={};for(const t of a)(o[t.m]??=[]).push(t.r);return o;},B=by(all);
+console.log("E) papír:",S.length,"időszak",all.map(t=>t.m).sort()[0],"→",all.map(t=>t.m).sort().at(-1));
+console.log("alap (minden nap):",all.length,"átlag",mean(all.map(t=>t.r)).toFixed(3),"R  átl. tartás",mean(all.map(t=>t.d)).toFixed(0),"nap, átl. hozam",(100*mean(all.map(t=>t.p))).toFixed(2)+"%");
+for(const N of[252,55]){const a=sig[N],o=by(a),ms=Object.keys(o).sort(),ex=ms.map(m=>mean(o[m])-mean(B[m])),h=ex.length>>1,tr=a.map(t=>t.r-mean(B[t.m]));
+ console.log(`${N} napos csúcs: n=${a.length} átlag ${mean(a.map(t=>t.r)).toFixed(3)}R nyerő ${(100*a.filter(t=>t.r>0).length/a.length).toFixed(0)}% tartás ${mean(a.map(t=>t.d)).toFixed(0)} nap | többlet kötésenként ${mean(tr).toFixed(3)}R, havi többlet ${mean(ex).toFixed(3)}R t=${T(ex).toFixed(2)} (${ex.length} hó) félidők ${mean(ex.slice(0,h)).toFixed(3)}/${mean(ex.slice(h)).toFixed(3)}`);
+ const y={};a.forEach(t=>(y[t.m.slice(0,4)]??=[]).push(t));console.log("  évek:",Object.entries(y).sort().map(([k,v])=>`${k}: ${mean(v.map(t=>t.r)).toFixed(2)} (${v.length})`).join("  "));}
+// F
+const idx={};for(const s of S)idx[s]=new Map(D[s].map((b,i)=>[day(b[0]),i]));
+const me=[];for(let i=0;i<spy.length-1;i++)if(mon(spy[i][0])!==mon(spy[i+1][0]))me.push(i);
+const res=[];let prev=[],prevF=[];
+for(let k=0;k<me.length;k++){const i=me[k];if(i<252)continue;const j=k+1<me.length?me[k+1]:null;if(j==null||j+1>=spy.length)continue;
+  const d0=day(spy[i][0]),e0=day(spy[i+1][0]),e1=day(spy[j+1][0]),sk=day(spy[i-21][0]),yr=day(spy[i-252][0]);
+  const rk=[];for(const s of S){const g=x=>{const q=idx[s].get(x);return q==null?null:D[s][q]};const a=g(yr),b=g(sk),x=g(e0),y=g(e1);if(!a||!b||!x||!y||!g(d0))continue;rk.push([s,b[4]/a[4]-1,y[1]/x[1]-1]);}
+  rk.sort((a,b)=>b[1]-a[1]);const top=rk.slice(0,10),nm=top.map(x=>x[0]);const on=reg[d0];
+  const g=mean(top.map(x=>x[2])),c=COST*nm.filter(x=>!prev.includes(x)).length/10,cur=on?nm:[];
+  const cF=on?COST*nm.filter(x=>!prevF.includes(x)).length/10:0;prev=nm;prevF=cur;
+  res.push({m:e0.slice(0,7),top:g-c,topF:on?g-cF:0,ew:mean(rk.map(x=>x[2])),ewF:on?mean(rk.map(x=>x[2])):0,bot:mean(rk.slice(-10).map(x=>x[2])),spy:spy[j+1][1]/spy[i+1][1]-1,n:rk.length,nm});}
+const curve=a=>{let v=1,p=1,dd=0;for(const x of a){v*=1+x;p=Math.max(p,v);dd=Math.min(dd,v/p-1);}return[(v**(12/a.length)-1)*100,dd*100]};
+console.log("\nF)",res.length,"hónap",res[0].m,"→",res.at(-1).m);
+for(const[k,l]of[["top","10 legerősebb"],["topF","10 legerősebb, SPY szűrővel"],["ew","mind egyenlő súllyal"],["ewF","mind, SPY szűrővel"],["bot","10 leggyengébb"],["spy","SPY"]]){const[c,d]=curve(res.map(r=>r[k]));console.log(l.padEnd(30),`évi ${c.toFixed(1)}%  legnagyobb esés ${d.toFixed(1)}% (havi záróból)`);}
+for(const[a,b]of[["top","ew"],["topF","ew"],["topF","ewF"],["topF","spy"]]){const x=res.map(r=>r[a]-r[b]),h=x.length>>1;console.log(`${a}-${b}: havi ${(100*mean(x)).toFixed(2)}% t=${T(x).toFixed(2)} félidők ${(100*mean(x.slice(0,h))).toFixed(2)}/${(100*mean(x.slice(h))).toFixed(2)}`);}
+const Y={};res.forEach(r=>{(Y[r.m.slice(0,4)]??=[]).push(r)});for(const[y,v]of Object.entries(Y)){const p=k=>((v.reduce((a,r)=>a*(1+r[k]),1)-1)*100).toFixed(0);console.log(y,"top",p("top"),"topF",p("topF"),"ew",p("ew"),"spy",p("spy"));}
+const cnt={};res.forEach(r=>r.nm.forEach(s=>cnt[s]=(cnt[s]??0)+1));console.log(Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,12).map(x=>x.join(":")).join(" "));console.log("utolsó 10:",res.at(-1).nm.join(" "));
+// robustness: without the 8 most frequent names
+console.log("\nÉrzékenység: a leggyakoribb nevek nélkül");
+const freq=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+for(const drop of[5,10]){const ban=new Set(freq.slice(0,drop));const o=[];
+ for(let k=0;k<me.length-1;k++){const i=me[k],j=me[k+1];if(i<252||j+1>=spy.length)continue;const d=[spy[i-252],spy[i-21],spy[i+1],spy[j+1]].map(x=>day(x[0]));const rk=[];
+  for(const s of S){if(ban.has(s))continue;const v=d.map(x=>D[s][idx[s].get(x)]);if(v.some(x=>!x))continue;rk.push([v[1][4]/v[0][4]-1,v[3][1]/v[2][1]-1]);}
+  rk.sort((a,b)=>b[0]-a[0]);o.push([mean(rk.slice(0,10).map(x=>x[1]))-0.0003,mean(rk.map(x=>x[1]))]);}
+ const x=o.map(r=>r[0]-r[1]);console.log(`${drop} név nélkül: évi ${curve(o.map(r=>r[0]))[0].toFixed(1)}% vs alap ${curve(o.map(r=>r[1]))[0].toFixed(1)}%  többlet t=${T(x).toFixed(2)}`);}
