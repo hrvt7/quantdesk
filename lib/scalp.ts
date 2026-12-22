@@ -4,7 +4,7 @@ import { weeklyZones } from "./zones";
 import type { Bar } from "./market";
 import { bollinger, emaLine, macd, rsi, vwap } from "./indicators";
 
-export type ScalpKey = "ema_cross" | "vwap_revert" | "rsi2" | "bb_fade" | "momentum" | "donchian" | "fib_pullback" | "ema_pullback" | "turtle55" | "macd_cross" | "inside_bar" | "double_top" | "fvg" | "rsi_div" | "pd_sweep" | "asian_sweep" | "orb" | "squeeze" | "macd_div" | "flag" | "head_shoulders" | "weekly_zone";
+export type ScalpKey = "ema_cross" | "vwap_revert" | "rsi2" | "bb_fade" | "momentum" | "donchian" | "fib_pullback" | "ema_pullback" | "turtle55" | "macd_cross" | "inside_bar" | "double_top" | "fvg" | "rsi_div" | "pd_sweep" | "asian_sweep" | "orb" | "squeeze" | "macd_div" | "flag" | "head_shoulders" | "weekly_zone" | "day_range";
 export const SCALPS: { key: ScalpKey; name: string; idea: string }[] = [
   { key: "ema_cross", name: "EMA 9/21 keresztezés", idea: "rövid trendkövetés az EMA 50 irányába, cél = 1 ATR" },
   { key: "vwap_revert", name: "VWAP-visszatérés", idea: "2 szórásnyi eltávolodás után vissza a napi VWAP-hoz" },
@@ -24,11 +24,14 @@ export const SCALPS: { key: ScalpKey; name: string; idea: string }[] = [
   { key: "pd_sweep", name: "Előző napi csúcs/mély söprése", idea: "az ár átszúr az előző napi csúcson/mélyen, majd visszazár: ellenirány, stop a kanóc végén, 2R; trend irányába (teszt: BTC 4ó +0,18R)" },
   // added Dec 21 for data: in the 2025–26 test these were flat or negative overall, the lab keeps measuring them live
   { key: "asian_sweep", name: "Ázsiai sáv söprése", idea: "az ázsiai óra (0–7 UTC) csúcsán/mélyén átszúr, majd visszazár 7–12 UTC között: ellenirány, 2R (teszt: −0,3R)" },
-  { key: "orb", name: "Nyitási sáv kitörése (NY)", idea: "a New York-i nyitás első fél órájának (13:30–14:00 UTC) kitörése a trend irányába, stop a sáv túloldalán, 2R (teszt: ±0R)" },
+  { key: "orb", name: "Nyitási sáv kitörése (NY)", idea: "a New York-i nyitás első fél órájának (13:30–14:00 UTC) kitörése a trend irányába, stop a sáv túloldalán, 2R (arany 2022–2026: +0,10R, 555 kötés; télen ez 8:30 New York-i idő, a teszt szerint átállítva gyengébb lenne)" },
   { key: "squeeze", name: "Volatilitás-összehúzódás", idea: "a Bollinger-sáv 120 gyertya óta a legszűkebb, majd zárás a sávon kívül: menj a kitöréssel, 3 ATR cél (teszt: −0,06R)" },
   { key: "macd_div", name: "MACD-divergencia", idea: "új csúcs/mély, de gyengébb MACD: fordulás a trend irányába, stop a csúcs/mély mögött, 2R" },
   { key: "flag", name: "Zászló kitörése", idea: "erős lökés (≥3 ATR) után szűk konszolidáció, majd kitörés a lökés irányába, stop a zászló túloldalán, cél a lökés hossza" },
   { key: "weekly_zone", name: "Heti zóna (kereslet/kínálat)", idea: "napi grafikonon: az ár először tér vissza egy heti fordulópont zónájába, és visszazár: ellenirány, stop a zónán túl, 2R, max. 60 nap (teszt 2017–2026: −0,08 … −0,53R, swappal)" },
+  // added Dec 22: gold 15m, MT5 bars 2022-09…2026-12 with IC Markets costs: +0.107R over 580 trades (t 2.7), every year positive,
+  // still +0.086R with 0.30 $ extra slippage; without the trend filter only +0.04R, so the filter is part of the rule
+  { key: "day_range", name: "Napi sávkitörés", idea: "arany, 15 perces: az éjszakai sáv (0–8 óra, berlini idő) első kitörése 8 és 16 óra között, csak a trend irányába, stop a sáv túloldalán, 2R, zárás 21 órakor (teszt 2022–2026: +0,11R, 580 kötés)" },
   { key: "head_shoulders", name: "Fej-váll", idea: "három csúcs, a középső a legmagasabb (vagy fordítva), a nyakvonal törése: ellenirány, cél a fej magassága" },
 ];
 
@@ -57,6 +60,15 @@ export function prepare(b: Bar[]) {
     if (H) ph.push(i); if (L) pl.push(i);
   }
   return { ph, pl, r14: rsi(c, 14), b, c, a: atr(b), e9: emaLine(c, 9), e20: emaLine(c, 20), e21: emaLine(c, 21), e50: emaLine(c, 50), e200: emaLine(c, 200), r2: rsi(c, 2), bb: bollinger(c), vw: vwap(b), d, m: macd(c) };
+}
+
+const BERLIN = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Berlin", hourCycle: "h23", hour: "2-digit", minute: "2-digit" });
+const bCache = new Map<number, number>();
+/** Minutes after midnight in Berlin for a bar time (cached per hour, daylight saving included). */
+export function berlinMin(t: number) {
+  const h = Math.floor(t / 3600); let m = bCache.get(h);
+  if (m === undefined) { const p = BERLIN.formatToParts(new Date(h * 3600e3)); m = +p.find((x) => x.type === "hour")!.value * 60 + +p.find((x) => x.type === "minute")!.value; if (bCache.size > 5000) bCache.clear(); bCache.set(h, m); }
+  return m + Math.floor((t % 3600) / 60);
 }
 
 /** Higher-timeframe trend proxy: slope of the EMA 200 over the last 10 bars (+1 up, −1 down, 0 flat/unknown). */
@@ -244,6 +256,18 @@ export function signal(k: ScalpKey, p: Prep, i: number): Plan | null {
       if (tr > 0 && px > hi) return { side: 1, stop: lo, target: px + 2 * (px - lo), maxBars: 24, geo: g };
       if (tr < 0 && px < lo) return { side: -1, stop: hi, target: px - 2 * (hi - px), maxBars: 24, geo: g };
       return null;
+    }
+    case "day_range": {
+      if (b[i].time - b[i - 1].time !== 900) return null;                    // 15m bars only
+      const m = berlinMin(b[i].time); if (m < 480 || m + 15 > 960) return null;   // entries 8:00–16:00 Berlin
+      const d0 = b[i].time - m * 60;                                        // Berlin midnight of this bar
+      let hi = -Infinity, lo = Infinity, n = 0, k0 = i;
+      for (let j = i - 1; j >= 0 && b[j].time >= d0; j--) if (b[j].time < d0 + 480 * 60) { hi = Math.max(hi, b[j].high); lo = Math.min(lo, b[j].low); n++; } else k0 = j;
+      for (let j = k0; j < i; j++) if (c[j] > hi || c[j] < lo) return null;   // an earlier close already left the range today
+      if (n < 30) return null;
+      const side = px > hi ? 1 : px < lo ? -1 : 0; if (!side || trend(p, i) !== side) return null;
+      const stop = side > 0 ? lo : hi, left = Math.round((1260 - m) / 15) - 1; if (left < 1) return null;
+      return { side: side as 1 | -1, stop, target: px + side * 2 * Math.abs(px - stop), maxBars: left, geo: { boxes: [[d0, d0 + 480 * 60 - 900, hi, lo]], lines: [[d0, hi, b[i].time, hi], [d0, lo, b[i].time, lo]], label: "éjszakai sáv" } };
     }
     case "squeeze": {
       const w = (j: number) => (p.bb.up[j] != null && p.bb.dn[j] != null ? (p.bb.up[j]! - p.bb.dn[j]!) : NaN);

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { SCALPS } from "@/lib/scalp";
 import { fetchAll } from "@/lib/all";
+import { fit } from "@/lib/btref";
 import { NAMES, fpx, liveOf, mkt, n2, rTxt, when } from "@/lib/names";
 
 type ST = { id: string; strategy: string; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; target: number;
@@ -43,7 +44,7 @@ export default function ScalpLab({ px = {} }: { px?: Record<string, number> }) {
     const c = closed.filter((r) => r.strategy === s.key);
     const sum = (f: (r: ST) => number) => c.reduce((a, r) => a + f(r), 0);
     return { ...s, n: c.length, win: c.length ? c.filter((r) => Number(r.pnl) > 0).length / c.length : 0, net: sum((r) => Number(r.pnl)), gross: sum((r) => Number(r.gross)), fee: sum((r) => Number(r.fee)),
-      avgR: c.length ? sum((r) => Number(r.r)) / c.length : 0, wins: c.filter((r) => Number(r.pnl) > 0).length, open: openT.filter((r) => r.strategy === s.key).length };
+      avgR: c.length ? sum((r) => Number(r.r)) / c.length : 0, fit: fit(c), wins: c.filter((r) => Number(r.pnl) > 0).length, open: openT.filter((r) => r.strategy === s.key).length };
   }).sort((a, b) => b.net - a.net), [closed, openT]);
   const tot = { n: closed.length, net: closed.reduce((a, r) => a + Number(r.pnl), 0), gross: closed.reduce((a, r) => a + Number(r.gross), 0), fee: closed.reduce((a, r) => a + Number(r.fee), 0) };
   // equity incl. open trades (server marks), the same figure the overview card shows
@@ -71,19 +72,21 @@ export default function ScalpLab({ px = {} }: { px?: Record<string, number> }) {
             {([["all", "Mind"], ["15m", "15 perc"], ["1h", "1 óra"], ["4h", "4 óra"], ["1d", "Napi"]] as const).map(([k, l]) => <button key={k} className={tf === k ? "on" : ""} aria-pressed={tf === k} onClick={() => setTf(k)}>{l}</button>)}
           </div>
         </div>
+        <p className="sl-n"><b>Visszateszt</b>: mit hozott ugyanez a szabály ugyanezeken a piacokon 2022–2026 adatain, a bróker díjaival (131 ezer kötés). A 663 stratégia–piac–idősík párosból 4 ment át a szűrőn, ennyi véletlenül is kijön. Ahol az élő eredmény jobb a visszatesztnél, ott egyelőre a szerencse a valószínűbb magyarázat.</p>
         <p className="sl-n"><em>Alpacán nyithat</em>: a stratégia következő új jele az Alpaca-számlára is kimehet, ha részvény, QQQ, arany vagy ezüst. Nem azt jelenti, hogy ott most van nyitott kötése.</p>
         <div className="sl" role="list">
-          <div className="sl-h" aria-hidden="true"><span>Stratégia</span><span>Kötés</span><span>Nyerő</span><span>Átlag</span><span>Díj</span><span>Díj után</span></div>
+          <div className="sl-h" aria-hidden="true"><span>Stratégia</span><span>Kötés</span><span>Nyerő</span><span>Élő átlag</span><span>Visszateszt</span><span>Díj után</span></div>
           {live.map((s) => (
             <details key={s.key} role="listitem">
               <summary>
-                <span className="nm"><b>{s.name}</b>{tf === "all" && (s.n >= 4 && s.avgR >= 0.08 ? <em className="go">Alpacán nyithat</em> : RETIRED.has(s.key) ? <em>kivezetve</em> : null)}<small className="sm-only">{s.n} kötés, {(s.win * 100).toFixed(0)}% nyerő{s.open ? `, ${s.open} nyitott` : ""}</small><small className="lg-only">{s.open ? `${s.open} nyitott` : ""}</small></span>
+                <span className="nm"><b>{s.name}</b>{tf === "all" && (s.n >= 4 && s.avgR >= 0.08 ? <em className="go">Alpacán nyithat</em> : RETIRED.has(s.key) ? <em>kivezetve</em> : null)}<small className="sm-only">{s.n} kötés, {(s.win * 100).toFixed(0)}% nyerő{s.fit ? `, visszateszt ${rTxt(s.fit.exp)}` : ""}</small><small className="lg-only">{s.open ? `${s.open} nyitott` : ""}</small></span>
                 <span className="c">{s.n}</span><span className="c">{(s.win * 100).toFixed(0)}%</span>
                 <span className={`a ${s.avgR >= 0 ? "up" : "dn"}`}>{rTxt(s.avgR)}</span>
-                <span className="c">{n2(s.fee, 0)} $</span>
+                <span className={`c btv ${s.fit ? (s.fit.exp > 0.02 ? "up" : s.fit.exp < -0.02 ? "dn" : "") : ""}`}>{s.fit ? rTxt(s.fit.exp) : "—"}</span>
                 <span className={`net ${s.net >= 0 ? "up" : "dn"}`}><i aria-hidden="true"><s style={s.net >= 0 ? { left: "50%", width: `${(s.net / mx) * 50}%` } : { right: "50%", width: `${(-s.net / mx) * 50}%` }} /></i><b>{usd(s.net)}</b></span>
               </summary>
               <p>{s.idea[0].toUpperCase() + s.idea.slice(1)}. Díj előtt {usd(s.gross)}, díj {n2(s.fee, 0)} $.</p>
+              {s.fit ? <p className={`fitp ${s.fit.verdict === "gyengébb a vártnál" ? "bad" : ""}`}><b>Visszateszt és élő:</b> a visszateszt ugyanezeken a piacokon {rTxt(s.fit.exp)} kötésenként ({n2(s.fit.refN, 0)} kötés alapján), élőben {rTxt(s.fit.live)} {s.fit.n} kötésen. {s.fit.verdict === "kevés adat" ? `Ítélethez legalább 30 élő kötés kell, még ${30 - s.fit.n} hiányzik.` : s.fit.verdict === "a várt sávban" ? "Az élő eredmény belefér abba, amit a visszateszt alapján várni lehet." : s.fit.verdict === "jobb a vártnál" ? "Az élő eredmény jobb, mint amit a visszateszt alapján várni lehet; ez lehet szerencsés időszak is." : "Az élő eredmény rosszabb, mint amit a visszateszt alapján várni lehet."}{s.fit.exp <= 0 ? " A visszateszt szerint ez a szabály díjak után nem nyereséges ezeken a piacokon." : ""}</p> : <p className="fitp">Ehhez a szabályhoz nincs visszateszt ezeken a piacokon.</p>}
             </details>
           ))}
           {!live.length && <p className="empty">Ezen az idősíkon még nem zárult kötés.</p>}

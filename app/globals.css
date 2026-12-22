@@ -873,3 +873,8 @@ summary::-webkit-details-marker{display:none}
 @media (max-width:640px){.pg details>summary{grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}.pg details>summary .res{grid-column:2;grid-row:1/3}}
 @media (min-width:1281px){.ov-grid{grid-template-areas:"pos rail" "earn earn"}}
 @media (max-width:860px){.ov-sel{padding-block:6px}.ov-sel .seg button{height:44px;min-height:0;box-sizing:border-box;padding-block:0;display:inline-flex;align-items:center;justify-content:center}}
+
+/* 2026-12-22: backtest vs live in the lab table */
+.sl .btv.up{color:var(--ok)}.sl .btv.dn{color:var(--bad)}
+.sl details p.fitp{margin-top:-6px}.sl details p.fitp b{color:var(--fg);font-weight:500}.sl details p.fitp.bad{color:var(--bad)}
+.sl-n b{color:var(--fg);font-weight:500}
