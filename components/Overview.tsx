@@ -37,9 +37,9 @@ export default function Overview({ px, onShow, status }: { px: Record<string, nu
   const [hist, setHist] = useState<Closed[]>([]);
   const [ext, setExt] = useState<{ id: string; name: string; equity: number; currency: string; profit: number; updated_at: string }[]>([]);
   const [fx, setFx] = useState(1.07);
-  const [flt, setFlt] = useState("all");
+  const [full, setFull] = useState(false);
+  const [sel, setSel] = useState("lab");          // one account switch for everything below the summary
   const [sort, setSort] = useState<"r" | "t">("r");
-  const [all, setAll] = useState(false);
 
   const load = useCallback(async () => {
     const acct = ["lab", "eur500", "eur500x", "alpaca"];
@@ -85,11 +85,21 @@ export default function Overview({ px, onShow, status }: { px: Record<string, nu
   });
   const prime = cards.filter((c) => c.primary), rest = cards.filter((c) => !c.primary);
 
-  const pinOf = (r: Row) => (r.account === "eur500x" ? 0 : r.account === "alpaca" ? 1 : 2);
-  const shown = useMemo(() => open.filter((r) => flt === "all" || r.account === flt).map((r) => ({ r, l: liveOf(r) }))
-    .sort((x, y) => pinOf(x.r) - pinOf(y.r) || (sort === "r" ? y.l.r - x.l.r : Date.parse(y.r.opened_at) - Date.parse(x.r.opened_at))), [open, flt, sort, px]); // eslint-disable-line react-hooks/exhaustive-deps
+  // positions of the chosen account, the same market and direction in one group (several strategies often hold the same trade)
+  const mine = open.filter((r) => r.account === sel);
+  const groups = useMemo(() => {
+    const m = new Map<string, { k: string; symbol: string; side: string; items: { r: Row; l: ReturnType<typeof liveOf> }[]; r: number; pnl: number; t: number }>();
+    for (const r of mine) {
+      const k = `${r.symbol}|${r.side}`, l = liveOf(r), g = m.get(k) ?? { k, symbol: r.symbol, side: r.side, items: [], r: 0, pnl: 0, t: 0 };
+      g.items.push({ r, l }); g.r += l.r; g.pnl += l.pnl; g.t = Math.max(g.t, Date.parse(r.opened_at)); m.set(k, g);
+    }
+    const out = [...m.values()].sort((a, b) => (sort === "r" ? b.r - a.r : b.t - a.t));
+    out.forEach((g) => g.items.sort((a, b) => b.l.r - a.l.r));
+    return out;
+  }, [open, sel, sort, px]); // eslint-disable-line react-hooks/exhaustive-deps
+  const card = cards.find((c) => c.id === sel)!;
   const ev = upcoming(Date.now(), 3);
-  const accName = (id: string) => ACCS.find((a) => a.id === id)?.label ?? id;
+
 
   return (
     <div className="ov">
@@ -119,47 +129,48 @@ export default function Overview({ px, onShow, status }: { px: Record<string, nu
         </table>
       </section>
 
-      <p className="ov-strip" aria-label="Állapot">{status.map((x) => <span key={x.label}><i className={`dot ${x.ok ? "ok" : "bad"}`} />{x.label}: {x.note}</span>)}{ev[0] && <span>Következő hír: <b>{ev[0].name}</b>, {fmtHu(ev[0].at)}</span>}</p>
-
-      <Earn rows={hist} dayStart={dayStart} fx={fx} />
+      <div className="ov-sel">
+        <div className="seg sm" role="group" aria-label="Számla">
+          {[["lab", "Labor"], ["alpaca", "Alpaca"], ["eur500x", "Agresszív"], ["eur500", "500 €"], ["ai", "AI-demó"]].map(([k, l]) => <button key={k} className={sel === k ? "on" : ""} aria-pressed={sel === k} onClick={() => setSel(k)}>{l}</button>)}
+        </div>
+      </div>
 
       <div className="ov-grid">
         <section className="ov-pos" aria-label="Nyitott pozíciók">
           <div className="ov-h">
-            <h2>Nyitott pozíciók <span>{open.length}</span></h2>
-            <div className="seg sm" role="group" aria-label="Számla szűrő">
-              {[["all", "Mind"], ["eur500x", "Agresszív"], ["alpaca", "Alpaca"], ["eur500", "500 €"], ["lab", "Labor"], ["ai", "AI-demó"]].map(([k, l]) => <button key={k} className={flt === k ? "on" : ""} onClick={() => setFlt(k)}>{l}</button>)}
-            </div>
+            <h2>Nyitott pozíciók <span>{mine.length}</span></h2>
+            {mine.length > 0 && <b className={`tot ${card.unreal >= 0 ? "up" : "dn"}`}>{money(card.unreal, card.cur)}</b>}
             <div className="seg sm" role="group" aria-label="Rendezés">
               <button className={sort === "r" ? "on" : ""} onClick={() => setSort("r")}>Eredmény</button>
               <button className={sort === "t" ? "on" : ""} onClick={() => setSort("t")}>Legújabb</button>
             </div>
           </div>
-          {!shown.length ? <p className="empty">Ezen a számlán most nincs nyitott pozíció.</p> : (
-            <div className="ov-tblw">
-              <table className="ov-tbl">
-                <thead><tr><th>Piac</th><th>Stratégia</th><th className="hide-s">Számla</th><th className="num hide-s">Belépő</th><th className="num">Most</th><th className="num">Eredmény</th><th className="go"><span className="sr">Grafikon</span></th></tr></thead>
-                <tbody>{(all || shown.length <= 12 ? shown : sort === "r" ? [...shown.slice(0, 7), ...shown.slice(-5)] : shown.slice(0, 12)).map(({ r, l }) => (
-                  <tr key={r.id} className={`${r.account === "eur500x" ? "pin" : ""}`} onClick={() => onShow(r.symbol, r.timeframe)} tabIndex={0} onKeyDown={(e) => e.key === "Enter" && onShow(r.symbol, r.timeframe)} title="Megnyitás a grafikonon" aria-label={`${mkt(r.symbol)} ${r.timeframe} megnyitása a grafikonon`}>
-                    <td><span className={`side ${r.side === "buy" ? "b" : "s"}`}>{r.side === "buy" ? "Long" : "Short"}</span><b>{mkt(r.symbol)}</b><small>{r.timeframe}</small></td>
-                    <td className="st">{NAMES[r.strategy] ?? r.strategy}{flt === "all" && <span className="mob">, {accName(r.account).replace(" számla", "").replace(" 100 000 $", "").replace("Stratégia-l", "l").replace(" 500 €", "")}</span>}<span className="mob mpx">{fpx(r.symbol, Number(r.entry))} → {l.px != null ? fpx(r.symbol, l.px) : "—"}</span></td>
-                    <td className="hide-s ac">{accName(r.account).replace(" számla", "").replace(" 100 000 $", "")}</td>
-                    <td className="num hide-s">{fpx(r.symbol, Number(r.entry))}</td>
-                    <td className="num nowpx">{l.px != null ? fpx(r.symbol, l.px) : "—"}</td>
-                    <td><div className="rbar"><i className={l.r >= 0 ? "u" : "d"}><s style={{ width: `${Math.min(100, Math.abs(l.r) / 3 * 100)}%` }} /></i><b className={l.r >= 0 ? "up" : "dn"}>{sgn(l.r)}{n2(Math.abs(l.r))}R</b><small className={l.pnl >= 0 ? "up" : "dn"}>{money(conv(r.account, l.pnl), ACCS.find((a) => a.id === r.account)?.cur ?? "$", 0)}</small></div></td>
-                    <td className="go" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M3 17l5-6 4 4 7-9" /></svg></td>
-                  </tr>))}</tbody>
-              </table>
-              {shown.length > 12 && <button className="ov-more" onClick={() => setAll((v) => !v)}>{all ? "Kevesebb" : `Mind a ${shown.length} pozíció`}</button>}
-            </div>
+          {!groups.length ? <p className="empty">Ezen a számlán most nincs nyitott pozíció.</p> : (
+            <ul className="tr-list pg" key={sel}>{(full || groups.length <= 10 ? groups : sort === "r" ? [...groups.slice(0, 5), ...groups.slice(-4)] : groups.slice(0, 9)).map((g) => {
+              const one = g.items.length === 1 ? g.items[0] : null, last = g.items[0].l.px;
+              const head = (<>
+                <span className="nm"><em className={`side ${g.side === "buy" ? "b" : "s"}`}>{g.side === "buy" ? "Long" : "Short"}</em><b>{mkt(g.symbol)}</b> {one ? one.r.timeframe : `${g.items.length} kötés`}<small>{one ? NAMES[one.r.strategy] ?? one.r.strategy : [...new Set(g.items.map((x) => NAMES[x.r.strategy] ?? x.r.strategy))].join(", ")}</small></span>
+                <span className="px">{one ? `${fpx(g.symbol, Number(one.r.entry))} → ` : "most "}{last != null ? fpx(g.symbol, last) : "—"}</span>
+                <span className={`res ${g.r >= 0 ? "up" : "dn"}`}><b>{sgn(g.r)}{n2(Math.abs(g.r))}R</b><small>{money(conv(sel, g.pnl), card.cur, sel.startsWith("eur") ? 2 : 0)}</small></span>
+              </>);
+              return <li key={g.k}>{one ? <button onClick={() => onShow(one.r.symbol, one.r.timeframe)} aria-label={`${mkt(g.symbol)} megnyitása a grafikonon`}>{head}</button> : (
+                <details><summary>{head}</summary>
+                  <ul>{g.items.map(({ r, l }) => <li key={r.id}><button onClick={() => onShow(r.symbol, r.timeframe)} aria-label={`${mkt(r.symbol)} ${r.timeframe} megnyitása a grafikonon`}>
+                    <span className="nm">{NAMES[r.strategy] ?? r.strategy} {r.timeframe}<small>{fpx(r.symbol, Number(r.entry))}, stop {fpx(r.symbol, Number(r.stop))}</small></span>
+                    <span className={`res ${l.r >= 0 ? "up" : "dn"}`}><b>{sgn(l.r)}{n2(Math.abs(l.r))}R</b><small>{money(conv(sel, l.pnl), card.cur, sel.startsWith("eur") ? 2 : 0)}</small></span></button></li>)}</ul>
+                </details>)}</li>;
+            })}</ul>
           )}
+          {groups.length > 10 && <button className="ov-more" onClick={() => setFull((v) => !v)}>{full ? "Kevesebb" : `Mind a ${groups.length} piac`}</button>}
         </section>
+
+        <Earn rows={hist} acc={sel} dayStart={dayStart} fx={fx} />
 
         <aside className="ov-rail">
           <section aria-label="Rendszerállapot">
             <h2>Rendszerállapot</h2>
             <ul className="ov-list">{status.map((s) => <li key={s.label}><span><i className={`dot ${s.ok ? "ok live" : "bad"}`} />{s.label}</span><b>{s.note}</b></li>)}
-              {ext.map((a) => { const old = Date.now() - Date.parse(a.updated_at) > 15 * 60e3; return <li key={a.id}><span><i className={`dot ${old ? "warn" : "ok"}`} />{a.name}</span><b>{n2(Number(a.equity), 0)} {a.currency === "EUR" ? "€" : "$"}</b>{old ? <em className="old">{Math.round((Date.now() - Date.parse(a.updated_at)) / 36e5) || "<1"} órás adat</em> : <em className={Number(a.profit) >= 0 ? "up" : "dn"}>{money(Number(a.profit), a.currency === "EUR" ? "€" : "$")}</em>}</li>; })}</ul>
+              {ext.filter((a) => a.id.startsWith("mt5")).map((a) => { const old = Date.now() - Date.parse(a.updated_at) > 15 * 60e3; return <li key={a.id}><span><i className={`dot ${old ? "warn" : "ok"}`} />{a.name}</span><b>{n2(Number(a.equity), 0)} {a.currency === "EUR" ? "€" : "$"}</b>{old ? <em className="old">{Math.round((Date.now() - Date.parse(a.updated_at)) / 36e5) || "<1"} órás adat</em> : <em className={Number(a.profit) >= 0 ? "up" : "dn"}>{money(Number(a.profit), a.currency === "EUR" ? "€" : "$")}</em>}</li>; })}</ul>
           </section>
           <section aria-label="Közelgő makró">
             <h2>Közelgő hírek</h2>

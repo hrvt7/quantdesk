@@ -853,3 +853,23 @@ summary::-webkit-details-marker{display:none}
 
 @media (max-width:860px){body:has(.phone.big) .mnav,body:has(.phone.big) .mnav-bar,body:has(.phone.big) .topbar{display:none!important}body:has(.phone.big){overflow:hidden}}
 @media (max-width:860px){.gv,.charts-sec,.gv .grid,.gv .win,.gv .chartrow{min-width:0}.gv .chartrow,.gv .chartrow.withwatch,.gv .grid.g1,.gv .grid.g4{grid-template-columns:minmax(0,1fr)}.phone .wmore{min-width:0}}
+
+/* ===== 2026-12-22: one account switch on the overview, positions grouped by market and direction ===== */
+.ov-sel{position:sticky;top:64px;z-index:20;display:flex;padding:8px 0;margin:-8px 0;background:linear-gradient(180deg,var(--bg) 75%,transparent)}
+.ov-grid{grid-template-areas:"pos rail" "earn rail"}
+.ov-pos{grid-area:pos}.ov-grid>.earn{grid-area:earn;min-width:0}.ov-rail{grid-area:rail}
+.ov-h .tot{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;margin-right:auto}.ov-pos .ov-h h2{margin-right:0}
+.earn .ov-h h2 small{font-size:12.5px;font-weight:400;color:var(--mut);margin-left:10px;letter-spacing:0}
+.pg details>summary{list-style:none;cursor:pointer}.pg details>summary::-webkit-details-marker{display:none}
+.pg details>summary .px::after{content:"";display:inline-block;width:6px;height:6px;margin-left:10px;border-right:1.6px solid var(--mut);border-bottom:1.6px solid var(--mut);transform:translateY(-3px) rotate(45deg);transition:transform .18s}
+.pg details[open]>summary .px::after{transform:translateY(0) rotate(225deg)}
+.pg details>summary:focus-visible{outline:2px solid var(--gold);outline-offset:-2px;border-radius:8px}
+.pg details ul{list-style:none;margin:0 0 10px;padding:2px 14px;border-radius:12px;background:rgba(255,255,255,.03)}
+.pg details ul .nm{color:var(--fg)}
+@media (max-width:1280px){.ov-grid{grid-template-areas:"pos" "earn" "rail"}}
+@media (max-width:860px){.ov-sel{top:52px;margin-inline:-12px;padding-inline:12px}.ov-sel .seg{width:100%}.ov-sel .seg button{flex:1;padding-inline:4px;min-height:44px;white-space:nowrap;font-size:13.5px}.ov-pos .ov-h h2{width:auto}.ov-pos .ov-h .seg{width:100%}}
+.pg details>summary{box-sizing:border-box;width:100%;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 92px;gap:14px;align-items:center;padding:10px 0;font-size:14px;color:var(--mut)}
+.pg details ul button{grid-template-columns:minmax(0,1fr) 92px}
+@media (max-width:640px){.pg details>summary{grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}.pg details>summary .res{grid-column:2;grid-row:1/3}}
+@media (min-width:1281px){.ov-grid{grid-template-areas:"pos rail" "earn earn"}}
+@media (max-width:860px){.ov-sel{padding-block:6px}.ov-sel .seg button{height:44px;min-height:0;box-sizing:border-box;padding-block:0;display:inline-flex;align-items:center;justify-content:center}}

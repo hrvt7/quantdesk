@@ -106,14 +106,6 @@ export default function Performance({ account: acct, px = {}, onShow }: { accoun
         <Kpi label="Max. visszaesés" value={s.n ? `−${n2(s.dd * 100, 1)}%` : "—"} sub="csúcstól mélypontig" tone="dn" />
       </div>
 
-      {live.length > 0 && <div className="card pf-open"><div className="card-h"><h3>Nyitott pozíciók</h3><span className="mut">{live.length} db</span></div>
-        <ul>{live.map((o, i) => (
-          <li key={i}><button onClick={() => onShow?.(o.symbol, o.timeframe)} aria-label={`${mkt(o.symbol)} megnyitása a grafikonon`}>
-            <span className="nm"><em className={`side ${o.side === "buy" ? "b" : "s"}`}>{o.side === "buy" ? "Long" : "Short"}</em><b>{mkt(o.symbol)}</b> {o.timeframe}<small>{acct === "ai" ? (o.reason || "").split(":")[0] : NAMES[o.strategy ?? ""] ?? o.strategy}</small></span>
-            <span className="px">{fpx(o.symbol, Number(o.entry))} → {o.p != null ? fpx(o.symbol, o.p) : "—"}</span>
-            <span className={`res ${o.lr >= 0 ? "up" : "dn"}`}><b>{rTxt(o.lr)}</b><small>{money(o.u, true)}</small></span>
-          </button></li>))}</ul></div>}
-
       <div className="perf-grid">
         <div className="pf-col">
         <div className="card"><div className="card-h"><h3>Napi eredmény</h3>
@@ -133,10 +125,6 @@ export default function Performance({ account: acct, px = {}, onShow }: { accoun
             <div><dt>Legnagyobb nyerő</dt><dd className="up">{money(s.best, true)}</dd></div>
             <div><dt>Legnagyobb vesztes</dt><dd className="dn">{money(s.worst, true)}</dd></div>
           </dl>
-          <h4>Piaconként</h4>
-          <Bars items={s.bySym} fmt={money} />
-          <h4>Stratégiánként</h4>
-          <Bars items={s.byStrat.slice(0, 8)} fmt={money} />
           {acct !== "ai" && acct !== "alpaca" && <><h4>Piaci állapot szerint</h4>{s.byReg.length ? <Bars items={s.byReg} fmt={money} /> : <p className="empty">Az első, állapottal rögzített kötések zárása után jelenik meg.</p>}</>}
         </div>
       </div>

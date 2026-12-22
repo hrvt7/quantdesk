@@ -3,8 +3,7 @@ import { useMemo, useState } from "react";
 import { NAMES, mkt, money, n2, rTxt } from "@/lib/names";
 
 export type Closed = { account: string; strategy: string; symbol: string; pnl: number | null; r: number | null; fee: number | null; closed_at: string };
-const ACC: [string, string][] = [["lab", "Labor"], ["alpaca", "Alpaca"], ["eur500x", "Agresszív"], ["eur500", "500 €"], ["ai", "AI-demó"]];
-const PER: [string, string][] = [["day", "Ma"], ["week", "7 nap"], ["all", "Összes"]];
+const PER: [string, string][] = [["all", "Összes"], ["week", "7 nap"], ["day", "Ma"]];
 
 type G = { k: string; name: string; n: number; w: number; r: number; pnl: number };
 const group = (rows: Closed[], key: (r: Closed) => string, name: (k: string) => string): G[] => {
@@ -14,9 +13,8 @@ const group = (rows: Closed[], key: (r: Closed) => string, name: (k: string) => 
 };
 
 /** What earns and what loses: closed trades of one account and period, by strategy and by market, on a shared zero line. */
-export default function Earn({ rows, dayStart, fx }: { rows: Closed[]; dayStart: string; fx: number }) {
-  const [acc, setAcc] = useState("lab");
-  const [per, setPer] = useState("day");
+export default function Earn({ rows, acc, dayStart, fx }: { rows: Closed[]; acc: string; dayStart: string; fx: number }) {
+  const [per, setPer] = useState("all");
   const cur = acc.startsWith("eur500") ? "€" : "$", conv = (x: number) => (cur === "€" ? x / fx : x);
   const s = useMemo(() => {
     const from = per === "day" ? Date.parse(dayStart) : per === "week" ? Date.now() - 7 * 864e5 : 0;
@@ -29,9 +27,8 @@ export default function Earn({ rows, dayStart, fx }: { rows: Closed[]; dayStart:
   return (
     <section className="earn" aria-label="Mi hozza a pénzt">
       <div className="ov-h">
-        <h2>Mi hozza a pénzt</h2>
+        <h2>Mi hozza a pénzt<small>lezárt kötések</small></h2>
         <div className="seg sm" role="group" aria-label="Időszak">{PER.map(([k, l]) => <button key={k} className={per === k ? "on" : ""} aria-pressed={per === k} onClick={() => setPer(k)}>{l}</button>)}</div>
-        <div className="seg sm" role="group" aria-label="Számla">{ACC.map(([k, l]) => <button key={k} className={acc === k ? "on" : ""} aria-pressed={acc === k} onClick={() => setAcc(k)}>{l}</button>)}</div>
       </div>
       {!s.n ? <p className="empty">{per === "day" ? "Éjfél óta még nem zárult kötés ezen a számlán." : "Ebben az időszakban nem zárult kötés ezen a számlán."}</p> : (
         <div className="earn-g">

@@ -196,6 +196,8 @@ export default function Page() {
   const aiNo = closedSig.filter((s) => s.ai_decision === "kihagy");
   const shownTests = useMemo(() => tests.filter((t) => !vf || t.verdict === vf), [tests, vf]);
 
+  // the Alpaca account has its own card and page; this block is the MT5 demo only
+  const mt5 = { accounts: accounts.filter((a) => a.id.startsWith("mt5")), positions: positions.filter((p) => p.account.startsWith("mt5")) };
   return (
     <div className="app">
       <aside className="side-nav" aria-label="Navigáció">
@@ -310,9 +312,9 @@ export default function Page() {
           </section>
           <section>
             <div className="panel">
-              <div className="ph"><h2>Számlák és pozíciók</h2><span className="sub">MT5 demó és Alpaca papír</span></div>
-              {!!accounts.length && (
-                <div className="accts">{accounts.map((a) => (
+              <div className="ph"><h2>MT5 demó</h2><span className="sub">a Mac tölti fel</span></div>
+              {!!mt5.accounts.length && (
+                <div className="accts">{mt5.accounts.map((a) => (
                   <div key={a.id} className="acct">
                     <span>{a.name}</span>
                     <b>{Number(a.equity).toLocaleString("hu-HU", { maximumFractionDigits: 0 })} {a.currency}</b>
@@ -320,10 +322,10 @@ export default function Page() {
                   </div>))}
                 </div>
               )}
-              {!positions.length && <p className="empty">{accounts.length ? "Most nincs nyitott pozíció." : "A számlák adatait a Mac tölti fel percenként, amint fut a szinkron."}</p>}
-              {!!positions.length && (
+              {!mt5.positions.length && <p className="empty">{mt5.accounts.length ? "Most nincs nyitott pozíció." : "A számlák adatait a Mac tölti fel percenként, amint fut a szinkron."}</p>}
+              {!!mt5.positions.length && (
                 <table className="tbl pos"><thead><tr><th>Szimbólum</th><th>Irány</th><th className="num">Belépő</th><th className="num">Stop</th><th className="num">Cél</th><th className="num">P/L</th></tr></thead>
-                  <tbody>{positions.map((p) => (
+                  <tbody>{mt5.positions.map((p) => (
                     <tr key={p.id}><td><b>{p.symbol}</b><small>{p.account === "alpaca-paper" ? "Alpaca papír" : p.account.startsWith("mt5") ? "MT5 demó" : p.account}</small></td><td>{String(p.side).toLowerCase() === "buy" ? "Long" : "Short"}</td><td className="num">{fnum(p.entry)}</td><td className="num">{p.sl == null ? "—" : fnum(p.sl)}</td><td className="num">{p.tp == null ? "—" : fnum(p.tp)}</td><td className={`num ${(p.pnl ?? 0) >= 0 ? "up" : "dn"}`}>{p.pnl == null ? "—" : `${Number(p.pnl) >= 0 ? "+" : "−"}${Math.abs(Number(p.pnl)).toLocaleString("hu-HU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</td></tr>
                   ))}</tbody></table>
               )}

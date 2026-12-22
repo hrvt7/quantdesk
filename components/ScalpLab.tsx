@@ -92,10 +92,10 @@ export default function ScalpLab({ px = {} }: { px?: Record<string, number> }) {
           <ul>{idle.map((s) => <li key={s.key}><b>{s.name}</b>{s.open ? <em>{s.open} nyitott</em> : null}<p>{s.idea[0].toUpperCase() + s.idea.slice(1)}.</p></li>)}</ul></details>}
       </section>
 
-      <section className="panel" aria-label="Legutóbbi kötések">
-        <div className="ph"><h2>Legutóbbi kötések</h2></div>
-        {!shown.length && <p className="empty">Az első kötések pár percen belül megjelennek.</p>}
-        <ul className="tr-list flat">{shown.slice(0, 14).map((r) => { const o = r.status === "nyitott", l = o ? liveOf(r, px) : { px: r.exit, pnl: Number(r.pnl), r: Number(r.r) }; return (
+      <section className="panel" aria-label="Legutóbbi lezárt kötések">
+        <div className="ph"><h2>Legutóbbi lezárt kötések</h2></div>
+        {!closed.length && <p className="empty">Ezen az idősíkon még nem zárult kötés.</p>}
+        <ul className="tr-list flat">{[...closed].sort((a, b) => Date.parse(b.closed_at ?? "") - Date.parse(a.closed_at ?? "")).slice(0, 14).map((r) => { const o = r.status === "nyitott", l = o ? liveOf(r, px) : { px: r.exit, pnl: Number(r.pnl), r: Number(r.r) }; return (
           <li key={r.id}><div>
             <span className="nm"><em className={`side ${r.side === "buy" ? "b" : "s"}`}>{r.side === "buy" ? "Long" : "Short"}</em><b>{mkt(r.symbol)}</b> {r.timeframe}<small>{NAMES[r.strategy] ?? r.strategy}{o ? ", nyitott" : r.exit_reason ? `, ${r.exit_reason}` : ""}</small></span>
             <span className="px">{fpx(r.symbol, Number(r.entry))} → {l.px != null ? fpx(r.symbol, Number(l.px)) : "—"}<small>{o ? `legkésőbb ${until(r)}` : r.closed_at ? when(r.closed_at) : ""}</small></span>
