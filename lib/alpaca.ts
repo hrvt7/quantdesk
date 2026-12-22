@@ -20,7 +20,33 @@ export async function paperOrder(id: string): Promise<Ord | null> {
 export async function paperClose(id: string, symbol: string) {
   const o = await paperOrder(id);
   for (const l of o?.legs ?? []) if (!["filled", "canceled", "expired"].includes(l.status)) await fetch(`${BASE}/orders/${l.id}`, { method: "DELETE", headers: H() }).catch(() => null);
-  await fetch(`${BASE}/positions/${symbol}`, { method: "DELETE", headers: H() }).catch(() => null);
+  return flatten(symbol);
+}
+
+/** Flatten one paper position. The shares stay reserved until the cancelled stop / target legs are really gone, so a refused close is retried (Dec 22: ANT stayed open because of this). */
+async function flatten(symbol: string) {
+  let last = "";
+  for (let k = 0; k < 6; k++) {
+    const r = await fetch(`${BASE}/positions/${symbol}`, { method: "DELETE", headers: H() }).catch(() => null);
+    if (r?.ok) return { ok: true, status: r.status, note: "" };
+    if (r?.status === 404) return { ok: true, status: 404, note: "nincs pozíció" };
+    last = r ? `${r.status} ${(await r.text()).slice(0, 160)}` : "hálózati hiba";
+    await new Promise((f) => setTimeout(f, 700));
+  }
+  return { ok: false, status: 0, note: last };
+}
+
+export type POrder = { id: string; client_order_id: string; symbol: string; side: string; type: string; status: string; qty: string; filled_qty: string; filled_avg_price: string | null; stop_price: string | null; limit_price: string | null; submitted_at: string; filled_at: string | null; legs?: POrder[] | null };
+/** Paper orders, newest first (read only). */
+export async function paperOrders(status: "open" | "all", symbols?: string[]) {
+  const r = await fetch(`${BASE}/orders?status=${status}&limit=100&nested=false&direction=desc${symbols?.length ? `&symbols=${symbols.join(",")}` : ""}`, { headers: H(), cache: "no-store" });
+  if (!r.ok) throw new Error(`Alpaca ${r.status}`);
+  return (await r.json()) as POrder[];
+}
+/** Cancel everything still open on a symbol, then flatten it. Paper account only (BASE is the paper host). */
+export async function paperFlatten(symbol: string) {
+  for (const o of await paperOrders("open", [symbol])) await fetch(`${BASE}/orders/${o.id}`, { method: "DELETE", headers: H() }).catch(() => null);
+  return flatten(symbol);
 }
 
 /** Crypto (BTC/ETH): Alpaca has no bracket orders and no shorting for crypto, so a plain market buy; our manager closes it. */

@@ -7,7 +7,7 @@ import { stockBars } from "@/lib/stocks";
 import { LIQ, latestLiq } from "@/lib/liq";
 import { fundingRate, okxPositioning, topTrader } from "@/lib/deriv";
 import { bybitOI, bybitRatio } from "@/lib/bybit";
-import { paperCryptoBuy, paperBracket, paperClose, paperOrder } from "@/lib/alpaca";
+import { paperCryptoBuy, paperBracket, paperClose, paperFlatten, paperOrder, paperOrders } from "@/lib/alpaca";
 import { FX, tdSeries } from "@/lib/twelvedata";
 import { FX_PAIRS } from "@/lib/market";
 import { SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
@@ -137,6 +137,10 @@ export async function GET(req: Request) {
     }
     return Response.json(out);
   }
+  // Alpaca paper: order history (read only), and closing named positions that have no row of ours (?alpflat=GLD,SLV)
+  if (new URL(req.url).searchParams.get("alporders")) return Response.json((await paperOrders("all")).map((o) => [o.submitted_at.slice(5, 19), o.symbol, o.side, o.type, o.status, o.qty, o.filled_qty, o.filled_avg_price, o.stop_price ?? o.limit_price, o.filled_at?.slice(5, 19) ?? null, o.client_order_id.startsWith("ALP-") ? o.client_order_id : ""]));
+  const flat = new URL(req.url).searchParams.get("alpflat");
+  if (flat) { const out: Record<string, unknown> = {}; for (const k of flat.split(",").filter((x) => /^[A-Z]{1,5}$/.test(x))) out[k] = await paperFlatten(k).catch((e) => String(e)); return Response.json(out); }
   // is the Alpaca key a paper-trading key? (status only)
   if (new URL(req.url).searchParams.get("alpaca")) {
     const r = await fetch("https://paper-api.alpaca.markets/v2/account", { headers: { "APCA-API-KEY-ID": process.env.ALPACA_API_KEY_ID ?? "", "APCA-API-SECRET-KEY": process.env.ALPACA_API_SECRET_KEY ?? "" }, cache: "no-store" });
@@ -518,6 +522,9 @@ export async function GET(req: Request) {
       aStop = rs.reduce((a2, b2) => a2 + b2, 0) <= -3 || streak >= 3;
     }
     const want = aStop ? [] : opens.filter((x) => x.account === "lab" && A_ALLOW.has(`${x.strategy}:${x.symbol}:${x.timeframe}`));
+    // what the broker really holds counts too, so an unrecorded position can never be doubled or reversed
+    if (want.length) { const pr = await fetch("https://paper-api.alpaca.markets/v2/positions", { headers: { "APCA-API-KEY-ID": process.env.ALPACA_API_KEY_ID ?? "", "APCA-API-SECRET-KEY": process.env.ALPACA_API_SECRET_KEY ?? "" }, cache: "no-store" }).catch(() => null);
+      if (pr?.ok) for (const x of (await pr.json()) as { symbol: string }[]) held.add(x.symbol); else want.length = 0; }
     const etf = want.some((x) => AMAP[String(x.symbol)]) ? await lastPrices(["GLD", "SLV"]) : {};
     for (const o of want) {
       const sym = String(o.symbol), as = aSym(sym); if (held.has(sym) || held.has(as)) continue;   // one position per market, never an opposite one
@@ -527,7 +534,7 @@ export async function GET(req: Request) {
       const raw = Math.min(ALP_RISK / dist, 50000 / entry), q = isCrypto(sym) ? Math.floor(raw * 1e4) / 1e4 : Math.floor(raw); if (q <= 0) continue;
       const id = `ALP-${o.id}`, res = await (isCrypto(sym) ? paperCryptoBuy(id, sym, q) : paperBracket(id, as, o.side as "buy" | "sell", q, stop, target * k)).catch(() => null);
       // the row keeps the underlying's levels (our manager runs it on gold/silver bars); qty is in the Alpaca instrument
-      if (res?.ok) { held.add(sym); held.add(as); ap.push({ ...o, id, qty: k === 1 ? q : q * k, target, targets: null, tp_hit: 0, remaining: 1, realized: 0, account: "alpaca", regime: `Alpaca papír: teljesítésre vár${as !== sym ? ` (${q} db ${as})` : ""}` }); }
+      if (res?.ok) { held.add(sym); held.add(as); ap.push({ ...o, id, qty: k === 1 ? q : q * k, target, targets: undefined, tp_hit: 0, remaining: 1, realized: 0, account: "alpaca", regime: `Alpaca papír: teljesítésre vár${as !== sym ? ` (${q} db ${as})` : ""}` }); }
     }
     for (const o of ((open ?? []) as Open[]).filter((x) => x.account === "alpaca" && String(x.regime ?? "").includes("vár"))) {
       const ord = await paperOrder(o.id).catch(() => null), f = Number(ord?.filled_avg_price);
@@ -536,9 +543,13 @@ export async function GET(req: Request) {
         await sb.rpc("alpaca_fill", { token, trade_id: o.id, fill: f, note: `Alpaca papír teljesítés ${f} (labor ${o.entry}, csúszás ${slip >= 0 ? "+" : ""}${slip.toFixed(3)}% a kárunkra)` }); }
     }
     for (const c of closes.filter((x) => String(x.id).startsWith("ALP-"))) {
-      const o = ((open ?? []) as Open[]).find((x) => x.id === c.id); if (o) await paperClose(o.id, isCrypto(o.symbol) ? `${o.symbol}USD` : aSym(o.symbol)).catch(() => null);
+      const o = ((open ?? []) as Open[]).find((x) => x.id === c.id); if (!o) continue;
+      const pc = await paperClose(o.id, isCrypto(o.symbol) ? `${o.symbol}USD` : aSym(o.symbol)).catch((e) => ({ ok: false, status: 0, note: String(e).slice(0, 120) }));
+      if (!pc.ok) await telegram(`⚠️ Alpaca papír: ${o.symbol} zárása nem sikerült (${pc.note}). A brókernél nyitva maradhatott.`).catch(() => false);
     }
-    if (ap.length) await sb.rpc("scalp_write", { token, payload: { opens: ap } });
+    // Dec 22: `targets: null` made this insert fail silently since that morning, so real paper positions had no row. The key is left out now, and a failure is reported.
+    if (ap.length) { const { error: ae } = await sb.rpc("scalp_write", { token, payload: { opens: ap } });
+      if (ae) await telegram(`⚠️ Alpaca papír: ${ap.length} megbízás kiment, de a naplózás nem sikerült (${ae.message.slice(0, 120)}). Nézd meg az Alpacán.`).catch(() => false); }
   }
   // Trading212 follow alerts (real CFD account, entered by hand): a ticket on Telegram for every lab trade of the chosen strategies
   if (!error && (opens.length || closes.length)) {
