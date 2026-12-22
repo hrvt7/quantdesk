@@ -1,6 +1,7 @@
 // AI paper trader: every 15 min (pg_cron) it manages open paper trades on a virtual 100,000 account and lets the
 // analyst decide, per instrument, whether to open a trade on 15m / 1h / 4h. Everything is logged so we can see
 // later which setup and timeframe actually worked. Paper only: no broker, no orders.
+import { MIN_R, rejectIdea } from "@/lib/guard";
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@supabase/supabase-js";
 import { KB } from "@/lib/kb";
@@ -71,9 +72,10 @@ const TOOL: Anthropic.Tool = {
     action: { type: "string", enum: ["open_long", "open_short", "wait"] },
     timeframe: { type: "string", enum: ["15m", "1h", "4h"], description: "The timeframe whose setup you trade (sets the time exit)." },
     setup: { type: "string", description: "Short name of the setup, e.g. 'IBS-visszafordulás', 'trendvonal-törés', 'CHoCH', 'előző napi csúcs kitörés', 'tartomány-visszapattanás'. Used to measure which setup works." },
+    broken_level: { type: "number", description: "Required when the setup or the reason refers to a break (BOS, CHoCH, trendline, triangle or level break): the exact price level that was broken. The last CLOSED candle of the chosen timeframe must be beyond it, otherwise the trade is rejected. Omit when nothing was broken." },
     stop: { type: "number", description: "Stop price. At least 1 ATR of the chosen timeframe from the current price." },
     targets: { type: "array", items: { type: "number" }, minItems: 1, maxItems: 4,
-      description: "1-4 scaled take-profit prices in order (nearest first), placed AT real chart levels from the given resistances/supports. Equal parts are closed at each; after the first target the stop moves to entry." },
+      description: "1-4 scaled take-profit prices in order (nearest first), placed AT real chart levels from the given resistances/supports. Every target must be at least 1 R (entry-stop distance) from the price, nearer ones are dropped and a trade without any is rejected. Equal parts are closed at each; after the first target the stop moves to entry." },
     confidence: { type: "integer", minimum: 0, maximum: 100 },
     reason: { type: "string", description: "2 mondat magyarul." } },
     required: ["action", "confidence", "reason"] },
@@ -211,7 +213,7 @@ export async function GET(req: Request) {
     const ctx = { instrument: inst.key, feed: inst.sub, price, now: new Date().toISOString(), account_equity: Math.round(balance),
       levels: levels(price, [c1, c4], inst.digits),
       tf15m: summary(c15, 60, inst.digits), tf1h: summary(c1, 48, inst.digits), tf4h: summary(c4, 30, inst.digits) };
-    let d: { action?: string; timeframe?: string; setup?: string; stop?: number; targets?: number[]; confidence?: number; reason?: string } = {};
+    let d: { action?: string; timeframe?: string; setup?: string; broken_level?: number; stop?: number; targets?: number[]; confidence?: number; reason?: string } = {};
     try {
       const r = await client.messages.create({ model, max_tokens: 900, system: KB, tools: [TOOL], tool_choice: { type: "tool", name: "trade_decision" },
         messages: [{ role: "user", content: `Demószámlán kereskedsz (virtuális pénz), a cél kideríteni, melyik setup és idősík működik. Nézd meg a 15 perces, 1 órás és 4 órás adatokat, és döntsd el, nyitsz-e most pozíciót. Rövid, akár pár órás kötés is lehet. FONTOS: ez virtuális demószámla, a célja éppen az, hogy a hipotézis (B kategóriás) setupokat élőben mérjük. Itt a tesztelt (A) szabály hiánya NEM ok a várakozásra: ha tiszta, megnevezhető setupot látsz (trendvonal-törés, CHoCH, háromszög-kitörés, szint-visszapattanás, kitörés-visszateszt stb.), lépj be. Csak akkor várj, ha tényleg nincs értelmezhető setup vagy a kockázat/hozam rossz. A stopot valódi szint mögé tedd, a 1–4 célt pedig valódi chartszintekre (a levels listából), lépcsőzetes kivéttel. Ha a következő 24 órában magas hatású makró-esemény jön (lásd macro), azt vedd figyelembe: kisebb cél, rövidebb kötés, vagy várj, és írd bele az indoklásba. Makró-naptár (UTC): ${JSON.stringify(upcoming(Date.now(), 4).map((e) => ({ esemény: e.name, időpont: e.at, hatás: e.impact })))}. Adatok: ${JSON.stringify(ctx)}` }] });
@@ -224,15 +226,23 @@ export async function GET(req: Request) {
     const side = action === "open_long" ? 1 : action === "open_short" ? -1 : 0;
     let stop = Number(d.stop);
     if (side) {
-      // guard rails: stop on the right side and at least 1 ATR away; targets on the right side, ordered, first >= 0.8 R
+      // guard rails: stop on the right side and at least 1 ATR away; targets on the right side, ordered, first >= 1 R (no invented targets)
       if (!(side * (price - stop) > 0)) stop = price - side * a;
       if (Math.abs(price - stop) < a) stop = price - side * a;
       const risk = Math.abs(price - stop);
-      let tg = (d.targets ?? []).map(Number).filter((x) => Number.isFinite(x) && side * (x - price) >= 0.8 * risk);
+      let tg = (d.targets ?? []).map(Number).filter((x) => Number.isFinite(x) && side * (x - price) >= MIN_R * risk);
       tg = [...new Set(tg)].sort((x, y) => side * (x - y)).slice(0, 4);
-      if (!tg.length) tg = [1, 2, 3].map((k) => price + side * k * risk);
+      // the idea's own claims are checked against the candles; one direction at a time in gold and silver (AI trades only)
+      const isAI = (t: { id?: unknown; status?: unknown }) => t.status === "nyitott" && !/^(OF|SB)-/.test(String(t.id));
+      const aiOpen = [...((open ?? []) as PTrade[]), ...(writes as PTrade[]).filter((w) => !((open ?? []) as PTrade[]).some((t) => t.id === w.id))].filter(isAI);
+      const no = rejectIdea({ symbol: inst.key, side, setup: d.setup ?? "", brokenLevel: d.broken_level, bars: tf === "15m" ? c15 : tf === "4h" ? c4 : c1, targets: tg, open: aiOpen });
+      if (no) {
+        decisions.push({ symbol: inst.key, timeframe: tf, bar_time: new Date(c15.at(-1)!.time * 1000).toISOString(), action: "vár",
+          confidence: d.confidence ?? 0, reason: `Elutasítva: ${no}. Ötlet: ${side > 0 ? "long" : "short"} · ${d.setup ?? ""}: ${d.reason ?? ""}`, price, model });
+        continue;
+      }
       const qty = size(inst.key, risk, price);
-        if (!(qty > 0)) continue;
+      if (!(qty > 0)) continue;
       writes.push({ id: `${inst.key}-${Date.now()}`, symbol: inst.key, timeframe: tf, side: side > 0 ? "buy" : "sell", qty: +qty.toFixed(6),
         entry: price, stop: +stop.toFixed(inst.digits), init_stop: +stop.toFixed(inst.digits), target: +tg[tg.length - 1].toFixed(inst.digits),
         targets: tg.map((x) => +x.toFixed(inst.digits)), tp_hit: 0, remaining: 1, realized: 0, opened_at: new Date().toISOString(),
