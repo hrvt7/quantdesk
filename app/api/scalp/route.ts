@@ -6,7 +6,7 @@ import { loadBars, type Bar, type TF } from "@/lib/market";
 import { stockBars } from "@/lib/stocks";
 import { LIQ, latestLiq } from "@/lib/liq";
 import { bybitOI, bybitRatio } from "@/lib/bybit";
-import { paperBracket, paperClose, paperOrder } from "@/lib/alpaca";
+import { paperCryptoBuy, paperBracket, paperClose, paperOrder } from "@/lib/alpaca";
 import { FX, tdSeries } from "@/lib/twelvedata";
 import { FX_PAIRS } from "@/lib/market";
 import { SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
@@ -332,7 +332,7 @@ export async function GET(req: Request) {
       const pos = pr?.ok ? ((await pr.json()) as { symbol: string; current_price: string; unrealized_pl: string }[]) : [];
       for (const m of marks) {
         if (!String(m.id).startsWith("ALP-")) continue;
-        const o = ((open ?? []) as Open[]).find((x) => x.id === m.id), p = o && pos.find((x) => x.symbol === o.symbol);
+        const o = ((open ?? []) as Open[]).find((x) => x.id === m.id), p = o && pos.find((x) => x.symbol === o.symbol || x.symbol === `${o.symbol}USD`);
         if (!o || !p) continue;
         const risk = Math.abs(Number(o.entry) - Number(o.init_stop ?? o.stop)) || 1, up = Number(p.unrealized_pl);
         m.mark = Number(p.current_price); m.upnl = +up.toFixed(2); m.upnl_r = +(up / (risk * Number(o.qty))).toFixed(3);
@@ -522,14 +522,17 @@ export async function GET(req: Request) {
   if (marks.length) await sb.rpc("mark_write", { token, payload: { table: "scalp_trades", marks } }).then(() => null, () => null);   // best effort, never blocks trading
   // Alpaca paper: the lab's share trades as real paper bracket orders (one position per share, whole shares), our manager mirrors them
   if (!error) {
-    const STK = new Set(["NVDA", "V", "ANT", "QQQ"]);
     const held = new Set(((open ?? []) as Open[]).filter((o) => o.account === "alpaca" && !closes.some((c) => c.id === o.id)).map((o) => o.symbol));
     const ap: Record<string, unknown>[] = [];
-    for (const o of opens.filter((x) => x.account === "lab" && STK.has(String(x.symbol)) && (x.symbol !== "QQQ" || x.strategy === "orb_ny"))) {
-      const sym = String(o.symbol), entry = Number(o.entry); if (held.has(sym)) continue;
-      const q = Math.floor(Math.min(Number(o.qty), 25000 / entry)); if (q < 1) continue;
-      const id = `ALP-${o.id}`, res = await paperBracket(id, sym, o.side as "buy" | "sell", q, Number(o.stop), Number(o.target)).catch(() => null);
-      if (res?.ok) { held.add(sym); ap.push({ ...o, id, qty: q, account: "alpaca", regime: "Alpaca papír: teljesítésre vár" }); }
+    // Dec 22: Alpaca now runs only the proven cells — QQQ opening-range breakout, plus the crypto trades the as-if-live account
+    // (eur500x) takes after all its filters (tested pairs, trend filter, session, daily stop). Crypto: long only (Alpaca has no crypto shorts),
+    // one exit at the final target, sized to about $230 risk (as the lab), max $25k notional.
+    for (const o of opens.filter((x) => (x.account === "lab" && x.symbol === "QQQ" && x.strategy === "orb_ny") || (x.account === "eur500x" && (x.symbol === "BTC" || x.symbol === "ETH") && x.side === "buy"))) {
+      const sym = String(o.symbol), entry = Number(o.entry), dist = Math.abs(entry - Number(o.stop)); if (held.has(sym) || !dist) continue;
+      const crypto = sym === "BTC" || sym === "ETH", T = ((o.targets as number[] | null) ?? []).map(Number), target = T.length ? T[T.length - 1] : Number(o.target);
+      const q = crypto ? Math.floor(Math.min(230 / dist, 25000 / entry) * 1e4) / 1e4 : Math.floor(Math.min(Number(o.qty), 25000 / entry)); if (q <= 0) continue;
+      const id = `ALP-${o.id}`, res = await (crypto ? paperCryptoBuy(id, sym, q) : paperBracket(id, sym, o.side as "buy" | "sell", q, Number(o.stop), target)).catch(() => null);
+      if (res?.ok) { held.add(sym); ap.push({ ...o, id, qty: q, target, targets: null, tp_hit: 0, remaining: 1, realized: 0, account: "alpaca", regime: "Alpaca papír: teljesítésre vár" }); }
     }
     for (const o of ((open ?? []) as Open[]).filter((x) => x.account === "alpaca" && String(x.regime ?? "").includes("vár"))) {
       const ord = await paperOrder(o.id).catch(() => null), f = Number(ord?.filled_avg_price);
@@ -537,7 +540,7 @@ export async function GET(req: Request) {
         await sb.rpc("alpaca_fill", { token, trade_id: o.id, fill: f, note: `Alpaca papír teljesítés ${f} (labor ${o.entry}, csúszás ${slip >= 0 ? "+" : ""}${slip.toFixed(3)}% a kárunkra)` }); }
     }
     for (const c of closes.filter((x) => String(x.id).startsWith("ALP-"))) {
-      const o = ((open ?? []) as Open[]).find((x) => x.id === c.id); if (o) await paperClose(o.id, o.symbol).catch(() => null);
+      const o = ((open ?? []) as Open[]).find((x) => x.id === c.id); if (o) await paperClose(o.id, o.symbol === "BTC" || o.symbol === "ETH" ? `${o.symbol}USD` : o.symbol).catch(() => null);
     }
     if (ap.length) await sb.rpc("scalp_write", { token, payload: { opens: ap } });
   }

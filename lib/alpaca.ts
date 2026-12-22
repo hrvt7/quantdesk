@@ -22,3 +22,10 @@ export async function paperClose(id: string, symbol: string) {
   for (const l of o?.legs ?? []) if (!["filled", "canceled", "expired"].includes(l.status)) await fetch(`${BASE}/orders/${l.id}`, { method: "DELETE", headers: H() }).catch(() => null);
   await fetch(`${BASE}/positions/${symbol}`, { method: "DELETE", headers: H() }).catch(() => null);
 }
+
+/** Crypto (BTC/ETH): Alpaca has no bracket orders and no shorting for crypto, so a plain market buy; our manager closes it. */
+export async function paperCryptoBuy(id: string, coin: string, qty: number) {
+  const r = await fetch(`${BASE}/orders`, { method: "POST", headers: H(), cache: "no-store", body: JSON.stringify({
+    symbol: `${coin}/USD`, qty: qty.toFixed(4), side: "buy", type: "market", time_in_force: "gtc", client_order_id: id }) });
+  return { ok: r.ok, status: r.status, body: await r.text() };
+}
