@@ -10,7 +10,6 @@ export type Market = {
   weekly: number[];    // weekly closes, the last one = current price
   monthly: number[];   // monthly closes, the last one = current price
   hours: Bar[];        // 1h candles, oldest first, the last one is still forming
-  yearDaily?: Bar[];   // longer daily history for last year's high / low, if `daily` is too short
 };
 
 export const weekOf = (t: number) => Math.floor((Math.floor(t / 86400) + 3) / 7);
@@ -46,7 +45,7 @@ export function levelsOf(m: Market) {
   const d = new Date(now * 1000), pm = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1)).toISOString().slice(0, 7);
   per(m.daily, weekOf, weekOf(now) - 1, "w", "az előző hét", 3, 24 * 8);
   per(m.daily, monthOf, pm, "m", "az előző hónap", 15, 24 * 32);
-  per(m.yearDaily ?? m.daily, yearOf, yearOf(now) - 1, "y", "az előző év", 240, 24 * 30);
+  per(m.daily, yearOf, yearOf(now) - 1, "y", "az előző év", 240, 24 * 30);
   return out;
 }
 

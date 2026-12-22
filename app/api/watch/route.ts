@@ -25,10 +25,9 @@ async function crypto(key: "BTC" | "ETH"): Promise<Market> {
 // The OKX gold contract is too young for long averages: those come from PAXG (a gold-backed token), scaled to today's OKX price.
 async function gold(): Promise<Market> {
   const o = "OKX:XAU-USDT-SWAP";
-  const [daily, hours, pd, pw] = await Promise.all([loadBars(o, "1Dutc" as TF, 220), loadBars(o, "1h", 30), loadBars("PAXGUSDT", "1d", 760), loadBars("PAXGUSDT", "1w", 200)]);
-  const k = daily[daily.length - 1].close / pd[pd.length - 1].close;
-  return { key: "GOLD", label: LABEL.GOLD, digits: 2, daily, hours, weekly: pw.map((b) => b.close * k), monthly: [],
-    yearDaily: pd.map((b) => ({ ...b, high: b.high * k, low: b.low * k })) };
+  const [daily, hours, pw] = await Promise.all([loadBars(o, "1Dutc" as TF, 220), loadBars(o, "1h", 30), loadBars("PAXGUSDT", "1w", 200)]);
+  const k = daily[daily.length - 1].close / pw[pw.length - 1].close;
+  return { key: "GOLD", label: LABEL.GOLD, digits: 2, daily, hours, weekly: pw.map((b) => b.close * k), monthly: [] };   // no last-year levels: PAXG had a 2025 spike far above spot
 }
 
 async function qqq(): Promise<Market> {
