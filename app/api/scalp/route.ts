@@ -526,11 +526,12 @@ export async function GET(req: Request) {
     const ap: Record<string, unknown>[] = [];
     // Dec 22: Alpaca now runs only the proven cells — QQQ opening-range breakout, plus the crypto trades the as-if-live account
     // (eur500x) takes after all its filters (tested pairs, trend filter, session, daily stop). Crypto: long only (Alpaca has no crypto shorts),
-    // one exit at the final target, sized to about $230 risk (as the lab), max $25k notional.
+    // one exit at the final target. Dec 22 (Ádám): 1 % risk per trade (≈$1,000 of the $100k paper account), max $50k notional.
+    const ALP_RISK = 1000;
     for (const o of opens.filter((x) => (x.account === "lab" && x.symbol === "QQQ" && x.strategy === "orb_ny") || (x.account === "eur500x" && (x.symbol === "BTC" || x.symbol === "ETH") && x.side === "buy"))) {
       const sym = String(o.symbol), entry = Number(o.entry), dist = Math.abs(entry - Number(o.stop)); if (held.has(sym) || !dist) continue;
       const crypto = sym === "BTC" || sym === "ETH", T = ((o.targets as number[] | null) ?? []).map(Number), target = T.length ? T[T.length - 1] : Number(o.target);
-      const q = crypto ? Math.floor(Math.min(230 / dist, 25000 / entry) * 1e4) / 1e4 : Math.floor(Math.min(Number(o.qty), 25000 / entry)); if (q <= 0) continue;
+      const q = crypto ? Math.floor(Math.min(ALP_RISK / dist, 50000 / entry) * 1e4) / 1e4 : Math.floor(Math.min(ALP_RISK / dist, 50000 / entry)); if (q <= 0) continue;
       const id = `ALP-${o.id}`, res = await (crypto ? paperCryptoBuy(id, sym, q) : paperBracket(id, sym, o.side as "buy" | "sell", q, Number(o.stop), target)).catch(() => null);
       if (res?.ok) { held.add(sym); ap.push({ ...o, id, qty: q, target, targets: null, tp_hit: 0, remaining: 1, realized: 0, account: "alpaca", regime: "Alpaca papír: teljesítésre vár" }); }
     }
