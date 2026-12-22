@@ -5,6 +5,7 @@ import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
 import { loadBars, type Bar, type TF } from "@/lib/market";
 import { stockBars } from "@/lib/stocks";
 import { LIQ, latestLiq } from "@/lib/liq";
+import { fundingRate, okxPositioning, topTrader } from "@/lib/deriv";
 import { bybitOI, bybitRatio } from "@/lib/bybit";
 import { paperCryptoBuy, paperBracket, paperClose, paperOrder } from "@/lib/alpaca";
 import { FX, tdSeries } from "@/lib/twelvedata";
@@ -82,37 +83,6 @@ const FUNDING = [
   { key: "BTC", bin: "BTCUSDT", lo: -0.00002, hi: 0.0001, long: true, short: true },
   { key: "ETH", bin: "ETHUSDT", lo: -0.000031, hi: 0.0001, long: true, short: false },
 ];
-/** OKX top-trader long/short account ratio, hourly, newest first, ~30 days (paged 100 at a time). */
-async function topTrader(k: "BTC" | "ETH") {
-  const out: number[] = [];
-  let end = "";
-  for (let n = 0; n < 8; n++) {
-    const r = await fetch(`https://www.okx.com/api/v5/rubik/stat/contracts/long-short-account-ratio-contract-top-trader?instId=${k}-USDT-SWAP&period=1H&limit=100${end ? `&end=${end}` : ""}`, { cache: "no-store" });
-    const j = (await r.json()) as { data?: [string, string][] };
-    if (!j.data?.length) break;
-    out.push(...j.data.map((x) => +x[1]));
-    end = j.data[j.data.length - 1][0];
-  }
-  return out;
-}
-/** OKX open interest (USD) and the share of accounts long/short (retail crowd), 1h, newest first, ~30 days. */
-async function okxPositioning(k: "BTC" | "ETH") {
-  const g = async (path: string) => ((await (await fetch(`https://www.okx.com/api/v5/rubik/stat/contracts/${path}`, { cache: "no-store" })).json()) as { data?: string[][] }).data ?? [];
-  const [oi, ra] = await Promise.all([g(`open-interest-volume?ccy=${k}&period=1H`), g(`long-short-account-ratio?ccy=${k}&period=1H`)]);
-  return { oi: oi.map((x) => ({ t: +x[0] / 1000, v: +x[1] })), ratio: ra.map((x) => ({ t: +x[0] / 1000, v: +x[1] })) };
-}
-async function fundingRate(bin: string): Promise<{ rate: number; time: number } | null> {
-  try {
-    const r = await fetch(`https://fapi.binance.com/fapi/v1/fundingRate?symbol=${bin}&limit=1`, { cache: "no-store" });
-    const j = (await r.json()) as { fundingRate: string; fundingTime: number }[];
-    if (Array.isArray(j) && j.length) return { rate: +j[0].fundingRate, time: Math.floor(j[0].fundingTime / 1000) };
-  } catch { /* fall through to OKX */ }
-  const r = await fetch(`https://www.okx.com/api/v5/public/funding-rate-history?instId=${bin.replace("USDT", "-USDT-SWAP")}&limit=1`, { cache: "no-store" });
-  const j = (await r.json()) as { data?: { fundingRate: string; fundingTime: string }[] };
-  const x = j.data?.[0];
-  return x ? { rate: +x.fundingRate, time: Math.floor(+x.fundingTime / 1000) } : null;
-}
-
 // eur500x strategy trades opened after the switch close 1/4 at the first target and 3/8 at each of the next two; everything else in equal parts
 const X_SPLIT_FROM = Date.parse("2026-12-21T16:45:00Z");
 const openT = (o: { opened_at?: string; entry_bar: number }) => (o.opened_at ? Math.floor(Date.parse(o.opened_at) / 1000) : Number(o.entry_bar));

@@ -9,6 +9,7 @@ import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
 import { INSTRUMENTS, STOCKS, type Bar } from "@/lib/market";
 import { stockBars } from "@/lib/stocks";
 import { detect, sma } from "@/lib/patterns";
+import { freshSetup } from "@/lib/setup";
 import { chochBreakout, history } from "@/lib/backtest";
 import { absorptionSignals, volumeProfile } from "@/lib/orderflow";
 import { telegram } from "@/lib/alerts";
@@ -103,6 +104,7 @@ export async function GET(req: Request) {
   const model = process.env.ANTHROPIC_TRADER_MODEL || process.env.ANTHROPIC_REVIEW_MODEL || "claude-haiku-5-5";
   const client = key ? new Anthropic({ apiKey: key }) : null;
 
+  let quiet = 0;   // markets where nothing new happened, so the AI was not asked
   const hasOpen = (sym: string) => ((open ?? []) as PTrade[]).some((t) => t.symbol === sym && t.status === "nyitott");
   for (const inst of [...INSTRUMENTS, ...STOCKS]) {
     if (["GOLD", "SILVER", "EURUSD"].includes(inst.key) && goldClosed()) continue;   // metals and forex: weekend close
@@ -208,6 +210,9 @@ export async function GET(req: Request) {
     if (inst.stock) continue;                                   // the AI analyst trades crypto only (API budget)
     if (((open ?? []) as PTrade[]).some((t) => !isOF(t) && !isSB(t) && t.symbol === inst.key && t.status === "nyitott")) continue; // one AI trade per instrument
     if (!client) continue;
+    // Dec 22: the paid model is asked only when the code sees a fresh break or a rejection at a level. Replay on its first 379 decisions:
+    // 148 calls instead of 379 (−61 %); 16 of the 26 trades it opened would still have been asked about.
+    if (!freshSetup({ "15m": c15, "1h": c1, "4h": c4 })) { quiet++; continue; }
 
     // 2) ask the analyst
     const ctx = { instrument: inst.key, feed: inst.sub, price, now: new Date().toISOString(), account_equity: Math.round(balance),
@@ -302,5 +307,5 @@ export async function GET(req: Request) {
       if (msg) await telegram(`${msg}\n— HRVT Trading demó (virtuális pénz)`).catch(() => false);
     }
   }
-  return Response.json({ trades: writes.length, decisions: decisions.length, balance: Math.round(balance), error: error?.message ?? null, ms: Date.now() - t0 });
+  return Response.json({ trades: writes.length, decisions: decisions.length, quiet, balance: Math.round(balance), error: error?.message ?? null, ms: Date.now() - t0 });
 }
