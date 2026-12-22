@@ -66,21 +66,16 @@ const MARGIN_SLACK = 2;
 //  double_top BTC 15m +0.13 → +0.23R (79) · turtle55 GOLD 1h +0.30 → +0.29R (50) · donchian GOLD 4h +0.28 → +0.17R (32) · rsi2 GOLD 15m +0.06 → +0.08R (181)
 // Dec 21 (2): post-mortem of 99k test trades → pairs positive in both halves before AND in the Sep–Nov 2026 holdout (near-zero ones left out)
 //  double_top GOLD 1h +0.19 → +0.80R (19) · fib_pullback BTC 1h +0.06 → +0.22R (38) · rsi2 GOLD 1h +0.07 → +0.02R (51) · orb GOLD 15m +0.08 → +0.08R (42)
-const X_ALLOW: Record<string, string[]> = { toptrader: ["BTC", "ETH"], funding: ["BTC"], double_top: ["BTC:15m", "GOLD:1h"], turtle55: ["GOLD:1h", "BTC:4h", "ETH:4h", "GOLD:4h"], donchian: ["BTC:4h", "ETH:4h", "GOLD:4h"], rsi2: ["GOLD:15m", "GOLD:1h"], fib_pullback: ["BTC:1h"], orb: ["GOLD:15m"] };
+// Dec 22 (Ádám): only the five candidates that passed the full backtest with the broker's costs (131k trades, 663 cells) are left; the lists above are history.
+//  day_range GOLD 15m +0.109R (581) · orb GOLD 15m +0.103R (556) · flag GOLD 1h +0.320R (145) · double_top BTC 15m +0.150R (369) · orb_ny QQQ 15m +0.115R (601, own block below)
+const X_ALLOW: Record<string, string[]> = { day_range: ["GOLD:15m"], orb: ["GOLD:15m"], flag: ["GOLD:1h"], double_top: ["BTC:15m"], orb_ny: ["QQQ:15m"] };
+// these two carry their own closing time (day_range: 21:00 Berlin), so the 60-bar minimum does not apply
+const X_OWN_EXIT = new Set(["day_range", "orb"]);
 // the first 90 minutes after the weekly gold reopen (Sun 22:00 UTC) are thin and gappy: the as-if-live account waits
 const goldFresh = (now = new Date()) => now.getUTCDay() === 0 && now.getUTCHours() >= 22 && (now.getUTCHours() - 22) * 60 + now.getUTCMinutes() < 90;
-// Dec 21: the as-if-live account only opens in each market's main session (Vienna time); the lab keeps 8–22 to measure which window works
-const X_WINDOW: Record<string, [number, number]> = { GOLD: [14 * 60, 18 * 60], SILVER: [14 * 60, 18 * 60], EURUSD: [13 * 60, 17 * 60], NVDA: [15 * 60 + 30, 22 * 60], V: [15 * 60 + 30, 22 * 60], ANT: [15 * 60 + 30, 22 * 60] };
-function inWindow(sym: string, now = new Date()) {
-  const w = X_WINDOW[sym]; if (!w) return true;   // crypto: the general 8–22 hours
-  const [h, m] = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit", hour12: false }).format(now).split(":").map(Number);
-  const v = (h % 24) * 60 + m; return v >= w[0] && v < w[1];
-}
-// Dec 21 breakout-filter test (20k breakouts): 4h breakouts only in the trend direction (EMA200 slope over 10 bars):
-// +0.22R (555, both halves +) → holdout +0.15R (81). 15m was negative with every filter, 1h about zero.
-const BREAKOUT_4H = new Set(["donchian", "turtle55"]);
-function emaSlopeSide(bars: Bar[], i: number) { let e = bars[0].close; const k = 2 / 201, es: number[] = []; for (let j = 0; j <= i; j++) { e = e + (bars[j].close - e) * k; es.push(e); } return Math.sign(es[i] - es[i - 10]); }
-const xAllowed = (st: string, sym: string, tf: string) => inWindow(sym) && (X_ALLOW[st] ?? []).some((k) => k === sym || k === `${sym}:${tf}`);
+// Dec 22: the 14–18 gold window is gone. The candidates were tested over the whole 8–22 day and the window cut off most of their trades:
+// outside it day_range made +0.104R (490 of 581 trades) and flag +0.417R (112 of 145).
+const xAllowed = (st: string, sym: string, tf: string) => (X_ALLOW[st] ?? []).some((k) => k === sym || k === `${sym}:${tf}`);
 
 // funding thresholds = 10th / 90th percentile of Binance USDⓈ-M funding, Jan 2025 – Nov 2026
 const FUNDING = [
@@ -403,7 +398,7 @@ export async function GET(req: Request) {
       if (qE > 0) opens.push({ id: `E5-${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sig.side > 0 ? "buy" : "sell",
         qty: +qE.toFixed(8), entry, stop: +sig.stop.toFixed(s.d), target: +sig.target.toFixed(s.d), max_bars: sig.maxBars, entry_bar: bars[i].time, account: "eur500", regime });
       // aggressive 500 € account: 15m, 1h, 4h and daily strategies, 2 % risk per trade, broker leverage limits, scaled exits
-      if (balX > 20 && xAllowed(st.key, s.key, tf) && !((s.key === "GOLD" || s.key === "SILVER") && goldFresh()) && (st.key !== "double_top" || (await htTrend(s.bin)) === sig.side) && (!(BREAKOUT_4H.has(st.key) && tf === "4h") || emaSlopeSide(bars, i) === sig.side) && xOk(st.key, s.key, sig.side > 0 ? "buy" : "sell")) {
+      if (balX > 20 && xAllowed(st.key, s.key, tf) && !((s.key === "GOLD" || s.key === "SILVER") && goldFresh()) && (st.key !== "double_top" || (await htTrend(s.bin)) === sig.side) && xOk(st.key, s.key, sig.side > 0 ? "buy" : "sell")) {
         const qX = take("eur500x", s.key, balX, entry, (balX * riskFor(s.key, 0.02)) / risk);   // 2 % on gold, capped on crypto
         // three targets, scaled exit (see splitOf)
         const sd = sig.side, oR = Math.abs(sig.target - entry) / risk;
@@ -412,7 +407,7 @@ export async function GET(req: Request) {
         const Rs = [0.7, 2, Math.max(3, oR)];
         const T = Rs.map((k) => +(entry + sd * k * risk).toFixed(s.d));
         if (qX > 0) opens.push({ id: `E5X-${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sd > 0 ? "buy" : "sell",
-          qty: +qX.toFixed(8), entry, stop: +sig.stop.toFixed(s.d), target: T[2], targets: T, max_bars: Math.max(sig.maxBars, 60), entry_bar: bars[i].time, account: "eur500x", regime });
+          qty: +qX.toFixed(8), entry, stop: +sig.stop.toFixed(s.d), target: T[2], targets: T, max_bars: X_OWN_EXIT.has(st.key) ? sig.maxBars : Math.max(sig.maxBars, 60), entry_bar: bars[i].time, account: "eur500x", regime });
       }
     }
   }
@@ -513,10 +508,16 @@ export async function GET(req: Request) {
       const sma = cl.slice(0, 20).reduce((a, x) => a + x, 0) / 20, up = cl[0] > sma;
       if ((side > 0) !== up) continue;
       const entry = last.close, stop = side > 0 ? lo : hi, risk = Math.abs(entry - stop);
-      if (risk > 0.0003 * entry) opens.push({ id: `${V.id}-QQQ-${n.day}`, strategy: V.key, symbol: "QQQ", timeframe: V.tf, side: side > 0 ? "buy" : "sell",
+      if (!(risk > 0.0003 * entry)) continue;
+      opens.push({ id: `${V.id}-QQQ-${n.day}`, strategy: V.key, symbol: "QQQ", timeframe: V.tf, side: side > 0 ? "buy" : "sell",
         qty: +Math.min((bal * RISK) / risk, freeQty("QQQ", bal, entry, 0)).toFixed(4), entry, stop: +stop.toFixed(2), target: +(entry + side * 2 * risk).toFixed(2),
         max_bars: Math.max(1, Math.round((960 - ny(last.time).min) / (V.sec / 60)) - 1), entry_bar: last.time, account: "lab",
         regime: `sáv ${lo.toFixed(2)}–${hi.toFixed(2)}, napi trend ${up ? "fel" : "le"} (20 napos átlag ${sma.toFixed(2)})` });
+      // aggressive 500 € account: the 15m variant only, one exit at 2R and out at 16:00 New York, as tested
+      if (balX > 20 && xAllowed(V.key, "QQQ", V.tf) && !blackout("QQQ") && xOk(V.key, "QQQ", side > 0 ? "buy" : "sell")) {
+        const qX = take("eur500x", "QQQ", balX, entry, (balX * riskFor("QQQ", 0.02)) / risk);
+        if (qX > 0) opens.push({ ...opens[opens.length - 1], id: `E5X-${V.id}-QQQ-${n.day}`, qty: +qX.toFixed(8), account: "eur500x" });
+      }
     }
   }
   if (offHours()) opens.length = 0;   // no new positions 22:00–8:00 Vienna on any account (open ones are still managed)
@@ -526,28 +527,24 @@ export async function GET(req: Request) {
   if (!error) {
     const held = new Set(((open ?? []) as Open[]).filter((o) => o.account === "alpaca" && !closes.some((c) => c.id === o.id)).flatMap((o) => [o.symbol, o.symbol === "GOLD" ? "GLD" : o.symbol === "SILVER" ? "SLV" : o.symbol]));
     const ap: Record<string, unknown>[] = [];
-    // Dec 22 (Ádám): the Alpaca paper account is run as if it were his own live $100k account. It takes the lab's trades of the
-    // strategies that work in the lab's own live record (at least 4 closed trades and +0.08R or better per trade, recomputed every run),
-    // plus the QQQ opening-range breakout. Rules as on a live account: one position per market, never an opposite one,
-    // daily stop at −3R or 3 losses in a row, 0.7 % risk per trade (≈$700), max $50k notional.
+    // Dec 22 (Ádám): the Alpaca paper account is run as if it were his own live $100k account and takes only the candidate that passed
+    // the backtest and can be traded there as tested: the QQQ opening-range breakout. The gold candidates are left out: GLD only trades in
+    // US hours, and there they showed nothing (day_range −0.07R / 26, flag −0.04R / 27, orb +0.06R, t 1.35). Rules as on a live account:
+    // one position per market, never an opposite one, daily stop at −3R or 3 losses in a row, 0.7 % risk per trade (≈$700), max $50k notional.
     // Gold and silver go through the GLD / SLV ETFs (levels scaled by the price ratio); no crypto (Dec 22: 0.25 % fee per side is 70–100 % of our risk, and no shorts);
     // forex has no Alpaca market; one exit at the final target (Alpaca brackets cannot split).
     const ALP_RISK = 700, AMAP: Record<string, string> = { GOLD: "GLD", SILVER: "SLV" };
     const aSym = (k: string) => AMAP[k] ?? k, isCrypto = (k: string) => k === "BTC" || k === "ETH";
-    let good = new Set<string>(), aStop = false;
-    if (opens.some((x) => x.account === "lab")) {
-      const { data: st } = await sb.from("scalp_trades").select("strategy,r").eq("account", "lab").eq("status", "lezárt").limit(5000);
-      const agg: Record<string, [number, number]> = {};
-      for (const t of (st ?? []) as { strategy: string; r: number }[]) { const g = (agg[t.strategy] ??= [0, 0]); g[0]++; g[1] += Number(t.r); }
-      good = new Set(Object.entries(agg).filter(([, [n, r]]) => n >= 4 && r / n >= 0.08).map(([k]) => k));
+    const A_ALLOW = new Set(["orb_ny:QQQ"]);
+    let aStop = false;
+    if (opens.some((x) => x.account === "lab" && A_ALLOW.has(`${x.strategy}:${x.symbol}`))) {
       const v0 = new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Vienna" })); v0.setHours(0, 0, 0, 0);
       const since = new Date(Date.now() - (new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Vienna" })).getTime() - v0.getTime())).toISOString();
       const { data: td } = await sb.from("scalp_trades").select("r,closed_at").eq("account", "alpaca").eq("status", "lezárt").gte("closed_at", since).order("closed_at");
       const rs = ((td ?? []) as { r: number }[]).map((t) => Number(t.r)); let streak = 0; for (const r of rs) streak = r < 0 ? streak + 1 : 0;
       aStop = rs.reduce((a2, b2) => a2 + b2, 0) <= -3 || streak >= 3;
     }
-    const want = aStop ? [] : opens.filter((x) => x.account === "lab" && ["GOLD", "SILVER", "NVDA", "V", "ANT", "QQQ"].includes(String(x.symbol)) &&
-      ((x.symbol === "QQQ" && x.strategy === "orb_ny") || (x.symbol !== "QQQ" || x.strategy !== "orb_ny5") && good.has(String(x.strategy))) && (!isCrypto(String(x.symbol)) || x.side === "buy"));
+    const want = aStop ? [] : opens.filter((x) => x.account === "lab" && A_ALLOW.has(`${x.strategy}:${x.symbol}`));
     const etf = want.some((x) => AMAP[String(x.symbol)]) ? await lastPrices(["GLD", "SLV"]) : {};
     for (const o of want) {
       const sym = String(o.symbol), as = aSym(sym); if (held.has(sym) || held.has(as)) continue;   // one position per market, never an opposite one

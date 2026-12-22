@@ -9,8 +9,8 @@ import Earn, { type Closed } from "@/components/Earn";
 type Acc = { id: string; label: string; sub: string; cur: "€" | "$"; primary?: boolean };
 const ACCS: Acc[] = [
   { id: "lab", label: "Stratégia-labor", sub: "minden stratégia mérése, 100 000 $", cur: "$", primary: true },
-  { id: "alpaca", label: "Alpaca 100 000 $", sub: "a labor működő stratégiái, 0,7% kockázat", cur: "$", primary: true },
-  { id: "eur500x", label: "Agresszív 500 €", sub: "csak bevált párosok", cur: "€" },
+  { id: "alpaca", label: "Alpaca 100 000 $", sub: "csak a QQQ nyitási sáv, 0,7% kockázat", cur: "$", primary: true },
+  { id: "eur500x", label: "Agresszív 500 €", sub: "csak az öt jelölt", cur: "€" },
   { id: "eur500", label: "500 € számla", sub: "minden rendszer", cur: "€" },
   { id: "ai", label: "AI-demó", sub: "az AI elemző döntései", cur: "$" },
 ];

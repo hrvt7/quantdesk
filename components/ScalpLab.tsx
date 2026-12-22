@@ -13,6 +13,7 @@ const usd = (x: number) => `${x >= 0 ? "+" : "−"}${n2(Math.abs(x), 0)} $`;
 // strategies that no longer open trades in the lab (Dec 21)
 const RETIRED = new Set(["vwap_revert", "asian_sweep"]);
 
+const CAND = new Set(["day_range", "orb", "flag", "double_top", "orb_ny"]);   // passed the full backtest (Dec 22), traded on the demo accounts
 /** Micro-trading lab: 6 scalping strategies on BTC/ETH 1m and 5m, a separate virtual 100k account, fees booked per trade. */
 const SECS: Record<string, number> = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400 };
 const until = (r: { entry_bar?: number; max_bars?: number; timeframe: string }) => r.entry_bar && r.max_bars ? new Date((Number(r.entry_bar) + (Number(r.max_bars) + 1) * (SECS[r.timeframe] ?? 60)) * 1000).toLocaleString("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
@@ -73,13 +74,13 @@ export default function ScalpLab({ px = {} }: { px?: Record<string, number> }) {
           </div>
         </div>
         <p className="sl-n"><b>Visszateszt</b>: mit hozott ugyanez a szabály ugyanezeken a piacokon 2022–2026 adatain, a bróker díjaival (131 ezer kötés). A 663 stratégia–piac–idősík párosból 4 ment át a szűrőn, ennyi véletlenül is kijön. Ahol az élő eredmény jobb a visszatesztnél, ott egyelőre a szerencse a valószínűbb magyarázat.</p>
-        <p className="sl-n"><em>Alpacán nyithat</em>: a stratégia következő új jele az Alpaca-számlára is kimehet, ha részvény, QQQ, arany vagy ezüst. Nem azt jelenti, hogy ott most van nyitott kötése.</p>
+        <p className="sl-n"><em>jelölt</em>: a visszateszten átment, de csak egy piacon: napi sáv, nyitási sáv (arany, 15p), zászló (arany, 1ó), dupla csúcs (BTC, 15p), QQQ nyitási sáv (15p). Az agresszív 500 €-s számla csak ezeket köti, az Alpaca csak a QQQ-t.</p>
         <div className="sl" role="list">
           <div className="sl-h" aria-hidden="true"><span>Stratégia</span><span>Kötés</span><span>Nyerő</span><span>Élő átlag</span><span>Visszateszt</span><span>Díj után</span></div>
           {live.map((s) => (
             <details key={s.key} role="listitem">
               <summary>
-                <span className="nm"><b>{s.name}</b>{tf === "all" && (s.n >= 4 && s.avgR >= 0.08 ? <em className="go">Alpacán nyithat</em> : RETIRED.has(s.key) ? <em>kivezetve</em> : null)}<small className="sm-only">{s.n} kötés, {(s.win * 100).toFixed(0)}% nyerő{s.fit ? `, visszateszt ${rTxt(s.fit.exp)}` : ""}</small><small className="lg-only">{s.open ? `${s.open} nyitott` : ""}</small></span>
+                <span className="nm"><b>{s.name}</b>{tf === "all" && (CAND.has(s.key) ? <em className="go">jelölt</em> : RETIRED.has(s.key) ? <em>kivezetve</em> : null)}<small className="sm-only">{s.n} kötés, {(s.win * 100).toFixed(0)}% nyerő{s.fit ? `, visszateszt ${rTxt(s.fit.exp)}` : ""}</small><small className="lg-only">{s.open ? `${s.open} nyitott` : ""}</small></span>
                 <span className="c">{s.n}</span><span className="c">{(s.win * 100).toFixed(0)}%</span>
                 <span className={`a ${s.avgR >= 0 ? "up" : "dn"}`}>{rTxt(s.avgR)}</span>
                 <span className={`c btv ${s.fit ? (s.fit.exp > 0.02 ? "up" : s.fit.exp < -0.02 ? "dn" : "") : ""}`}>{s.fit ? rTxt(s.fit.exp) : "—"}</span>

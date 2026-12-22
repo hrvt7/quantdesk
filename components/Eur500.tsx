@@ -6,9 +6,9 @@ import { NAMES, fpx, mkt, money, rTxt, when } from "@/lib/names";
 type ST = { id: string; strategy: string; symbol: string; timeframe: string; side: string; entry: number; exit: number | null; opened_at: string; closed_at: string; pnl: number | null; r: number | null; exit_reason: string | null };
 
 const RULES: Record<string, [string, string][]> = {
-  eur500x: [["Kockázat", "2% kötésenként, kripto max. 2×, arany max. 20× tőkeáttétel"], ["Idősávok", "arany 14–18, EUR/USD 13–17, részvény 15:30-tól, kripto 8–22"], ["Kiszállás", "¼ 0,7R-nél (stop belépőre), ⅜ 2R-nél, ⅜ 3R-nél"], ["Napi leállás", "−3R vagy 3 egymás utáni vesztes után aznap nincs új kötés"]],
+  eur500x: [["Kockázat", "2% kötésenként, kripto max. 2×, arany max. 20× tőkeáttétel"], ["Mit köt", "az öt jelöltet: arany napi sávkitörés (15p), arany nyitási sáv (15p), arany zászló (1ó), BTC dupla csúcs és alj (15p), QQQ nyitási sáv (15p)"], ["Kiszállás", "¼ 0,7R-nél (stop belépőre), ⅜ 2R-nél, ⅜ 3R-nél; a QQQ egyben 2R-nél"], ["Napi leállás", "−3R vagy 3 egymás utáni vesztes után aznap nincs új kötés"]],
   eur500: [["Kockázat", "0,5% kötésenként"], ["Mit köt", "minden rendszert, hogy kis számlán is mérjük"], ["Mikor", "új kötés 8 és 22 óra között"], ["Kiszállás", "egy célár vagy stop"]],
-  alpaca: [["Kockázat", "0,7% kötésenként, egy kötés legfeljebb 50 000 $"], ["Mit köt", "a laborban legalább 4 kötéssel és átlag +0,08R-rel futó stratégiákat, és a QQQ nyitási sávot"], ["Hogyan", "arany és ezüst GLD és SLV ETF-fel; kripto nincs a magas díj miatt, deviza nincs az Alpacán"], ["Napi leállás", "−3R vagy 3 egymás utáni vesztes után aznap nincs új kötés"]],
+  alpaca: [["Kockázat", "0,7% kötésenként, egy kötés legfeljebb 50 000 $"], ["Mit köt", "csak a QQQ nyitási sáv kitörését (15p), legfeljebb napi egy kötés"], ["Hogyan", "cél 2R, zárás legkésőbb a New York-i tőzsdezáráskor; az arany itt csak ETF-fel, amerikai időben menne, ott a jelöltek nem bizonyítottak"], ["Napi leállás", "−3R vagy 3 egymás utáni vesztes után aznap nincs új kötés"]],
 };
 
 /** Rules of the account and its latest closed trades (the figures and open positions are in Performance above). */
