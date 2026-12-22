@@ -5,6 +5,7 @@ import { SCALPS } from "@/lib/scalp";
 import { fetchAll } from "@/lib/all";
 import { fit } from "@/lib/btref";
 import { NAMES, fpx, liveOf, mkt, n2, rTxt, when } from "@/lib/names";
+import { tradeLimit } from "@/lib/hours";
 
 type ST = { id: string; strategy: string; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; target: number;
   opened_at: string; entry_bar?: number; max_bars?: number; closed_at: string | null; exit: number | null; gross: number | null; fee: number | null; pnl: number | null; r: number | null; status: string; exit_reason: string | null };
@@ -16,7 +17,7 @@ const RETIRED = new Set(["vwap_revert", "asian_sweep"]);
 const CAND = new Set(["day_range", "orb", "flag", "double_top", "orb_ny"]);   // passed the full backtest (Dec 22), traded on the demo accounts
 /** Micro-trading lab: 6 scalping strategies on BTC/ETH 1m and 5m, a separate virtual 100k account, fees booked per trade. */
 const SECS: Record<string, number> = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400 };
-const until = (r: { entry_bar?: number; max_bars?: number; timeframe: string }) => r.entry_bar && r.max_bars ? new Date((Number(r.entry_bar) + (Number(r.max_bars) + 1) * (SECS[r.timeframe] ?? 60)) * 1000).toLocaleString("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+const until = (r: { symbol: string; strategy: string; opened_at: string; entry_bar?: number; max_bars?: number; timeframe: string }) => r.entry_bar && r.max_bars ? new Date(tradeLimit({ ...r, entry_bar: Number(r.entry_bar), max_bars: Number(r.max_bars) }, SECS[r.timeframe] ?? 60) * 1000).toLocaleString("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 
 export default function ScalpLab({ px = {} }: { px?: Record<string, number> }) {
   const [rows, setRows] = useState<ST[]>([]);

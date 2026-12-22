@@ -16,6 +16,7 @@ import { telegram } from "@/lib/alerts";
 import { blackout, offHours, upcoming } from "@/lib/macro";
 import { riskFor, tradeCost, usedMargin } from "@/lib/costs";
 import { sizePosition } from "@/lib/broker";
+import { marketOpen, realRules, stopFill } from "@/lib/hours";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -137,8 +138,9 @@ export async function GET(req: Request) {
       let stop = Number(t.init_stop ?? t.stop), hit = 0, rem = 1, realized = 0, exitPx = price;
       const part = 1 / tg.length;
       let closedWhy = "";
-      for (const b of c15.filter((x) => x.time >= since)) {
-        if (side > 0 ? b.low <= stop : b.high >= stop) { realized += side * (stop - t.entry) * t.qty * rem; rem = 0; exitPx = stop; closedWhy = hit ? `stop belépőn (${hit}/${tg.length} cél után)` : "stop"; break; }
+      const real1 = realRules(t.opened_at);   // newer trades: only bars of the open market, gaps through the stop fill at the open
+      for (const b of c15.filter((x) => x.time >= since && (!real1 || marketOpen(t.symbol, x.time)))) {
+        if (side > 0 ? b.low <= stop : b.high >= stop) { const px = real1 ? stopFill(side, stop, b.open) : stop; realized += side * (px - t.entry) * t.qty * rem; rem = 0; exitPx = px; closedWhy = hit ? `stop belépőn (${hit}/${tg.length} cél után)` : "stop"; break; }
         while (hit < tg.length && (side > 0 ? b.high >= tg[hit] : b.low <= tg[hit])) {
           const f = hit === tg.length - 1 ? rem : part;
           realized += side * (tg[hit] - t.entry) * t.qty * f; rem -= f; hit++;
@@ -146,7 +148,7 @@ export async function GET(req: Request) {
         }
         if (rem <= 1e-9) { exitPx = tg[tg.length - 1]; closedWhy = `mind a ${tg.length} cél`; break; }
       }
-      if (!closedWhy && rem > 0 && Date.now() / 1000 - since > MAX_HOLD[t.timeframe]) {
+      if (!closedWhy && rem > 0 && Date.now() / 1000 - since > MAX_HOLD[t.timeframe] && (!real1 || marketOpen(t.symbol, Date.now() / 1000))) {
         realized += side * (price - t.entry) * t.qty * rem; rem = 0; closedWhy = `időkorlát (${hit}/${tg.length} cél)`;
       }
       if (!closedWhy && rem > 0) {

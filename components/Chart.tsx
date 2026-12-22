@@ -8,6 +8,7 @@ import { absorptionSignals, deltaSeries, volumeProfile } from "@/lib/orderflow";
 import { SCALPS, prepare, signal, type ScalpKey } from "@/lib/scalp";
 import { weeklyZones, type Zone } from "@/lib/zones";
 import { supabase, type Alert, type PaperTrade, type Signal } from "@/lib/supabase";
+import { tradeLimit } from "@/lib/hours";
 
 export type WinCfg = { instrument: string; tf: TF };
 export type AgentLine = { kind: "line"; t1: number; p1: number; t2: number; p2: number; label: string; color?: string };
@@ -415,7 +416,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
     const hhmm = (s: number) => new Date(s * 1000).toLocaleString("hu-HU", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
     mineLab.filter((t) => vis(t.opened_at) || (t.status === "nyitott" && rp === null)).slice(0, 12).forEach((t) => {
       const a = Math.max(snap(t.opened_at), first), open = t.status === "nyitott";
-      const limit = t.entry_bar && t.max_bars ? Number(t.entry_bar) + (Number(t.max_bars) + 1) * tfSec : null;
+      const limit = t.entry_bar && t.max_bars ? tradeLimit({ symbol: t.symbol, strategy: t.strategy, entry_bar: Number(t.entry_bar), max_bars: Number(t.max_bars), opened_at: t.opened_at }, tfSec) : null;
       const b = open ? Math.min(lastBar, rp === null ? lastBar : lastT) : t.closed_at ? snap(t.closed_at) : lastBar;
       if (b <= a) return;
       const seg = (p: number, col: string, st = LineStyle.Dashed, w = 1) => addLine([{ time: a, value: p }, { time: b, value: p }], col, w, st);

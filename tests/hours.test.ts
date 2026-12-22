@@ -1,0 +1,12 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { limitAt, marketOpen, stopFill, tradeLimit } from "../lib/hours";
+const T = (s: string) => Date.parse(s) / 1000, iso = (t: number) => new Date(t * 1000).toISOString().slice(0, 16);
+test("crypto = clock", () => assert.equal(limitAt("BTC", 900, T("2026-12-22T16:00Z"), 30), T("2026-12-22T16:00Z") + 31 * 900));
+test("shares: 30 hourly bars = more than 4 sessions, Christmas skipped, Dec 24 short", () => assert.equal(iso(limitAt("NVDA", 3600, T("2026-12-22T15:00Z"), 30)), "2026-12-29T21:00"));
+test("shares: 15m limit that would fall in the night goes to the next session", () => assert.equal(iso(limitAt("ANT", 900, T("2026-12-22T16:15Z"), 30)), "2026-12-23T17:30"));
+test("QQQ opening range ends at the session close", () => assert.equal(iso(limitAt("QQQ", 900, T("2026-12-22T14:45Z"), 24)), "2026-12-22T21:00"));
+test("gold: weekend and daily break do not count", () => { assert.equal(iso(limitAt("GOLD", 3600, T("2026-12-18T20:00Z"), 3)), "2026-12-21T01:00"); assert.equal(marketOpen("GOLD", T("2026-12-22T22:30Z")), false); assert.equal(marketOpen("GOLD", T("2026-12-22T23:00Z")), true); });
+test("forex: weekend, summer time", () => { assert.equal(marketOpen("EURUSD", T("2026-12-20T21:59Z")), false); assert.equal(marketOpen("EURUSD", T("2026-12-20T22:00Z")), true); assert.equal(marketOpen("NVDA", T("2026-07-01T13:30Z")), true); assert.equal(marketOpen("NVDA", T("2026-12-22T13:30Z")), false); });
+test("trades opened earlier keep the clock", () => assert.equal(tradeLimit({ symbol: "NVDA", strategy: "flag", entry_bar: 0, max_bars: 40, opened_at: "2026-12-22T15:00:00Z" }, 3600), 41 * 3600));
+test("gap fills", () => { assert.equal(stopFill(1, 100, 97), 97); assert.equal(stopFill(1, 100, 101), 100); assert.equal(stopFill(-1, 100, 103), 103); });

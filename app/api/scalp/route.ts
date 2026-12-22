@@ -18,6 +18,7 @@ import { UNIVERSE } from "@/lib/universe";
 import { lastPrices, loadWeekly, refreshStocks, scanWeekly, settleWeekly } from "@/lib/weekly";
 import { freeQty, riskFor, tradeCost, usedMargin } from "@/lib/costs";
 import { sizePosition } from "@/lib/broker";
+import { barOpen, marketOpen, realRules, stopFill, tradeLimit } from "@/lib/hours";
 import { FX_MAX_AGE_S, convActive, quoteUsd, type Rates } from "@/lib/fx";
 
 export const runtime = "nodejs";
@@ -44,7 +45,8 @@ function usOpen(now = new Date()) {
   return d >= 1 && d <= 5 && m >= 570 && m < 960;
 }
 const barsOf = (s: { bin: string; stock?: string }, tf: string, n: number): Promise<Bar[]> =>
-  s.stock ? stockBars(s.stock, tf as "1m" | "15m" | "1h" | "4h", n) : loadBars(s.bin, tf as unknown as TF, n);
+  // shares: regular session only, as in the backtests (IEX also sends thin pre-market and after-hours bars)
+  s.stock ? stockBars(s.stock, tf as "1m" | "15m" | "1h" | "4h", tf === "1m" ? 400 : Math.ceil(n * 1.6)).then((b) => b.filter((x) => barOpen(s.stock!, x.time, SEC[tf])).slice(-n)) : loadBars(s.bin, tf as unknown as TF, n);
 const SEC: Record<string, number> = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400 };
 const TFS = ["1m", "5m", "15m", "1h", "4h", "1d"] as const;
 const OPEN_TF = new Set<string>(["15m", "1h", "4h", "1d"]);   // 1m and 5m stopped Dec 20 (fees > moves); their trades are archived
@@ -292,12 +294,15 @@ export async function GET(req: Request) {
       const cv = cvOf(o, b.close); if (cv === null) { no("manage:no_fx_rate"); continue; }
       const risk = Math.abs(entry - init) || 1, T = (o.targets ?? []).map(Number), parts = T.length;
       let stop = Number(o.stop), hit = Number(o.tp_hit ?? 0), rem = Number(o.remaining ?? 1), real = Number(o.realized ?? 0), exit: number | null = null, why = "";
-      if (side > 0 ? b.low <= stop : b.high >= stop) { exit = stop; why = hit ? `stop belépőn (${hit}/${parts} cél után)` : "stop"; }
+      const real1 = realRules(o.opened_at);
+      if (real1 && !marketOpen(o.symbol, b.time)) continue;   // the broker is closed: nothing can fill
+      if (side > 0 ? b.low <= stop : b.high >= stop) { exit = real1 ? stopFill(side, stop, b.open) : stop; why = hit ? `stop belépőn (${hit}/${parts} cél után)` : "stop"; }
       else if (parts) {
         while (hit < parts && (side > 0 ? b.high >= T[hit] : b.low <= T[hit])) { const fr = splitOf(o, parts)[hit]; real += cv * side * (T[hit] - entry) * qty * fr; rem -= fr; hit++; if (hit === 1) stop = entry; }
         if (hit >= parts) { exit = T[parts - 1]; why = `mind a ${parts} cél`; rem = 0; }
       } else if (side > 0 ? b.high >= Number(o.target) : b.low <= Number(o.target)) { exit = Number(o.target); why = "cél"; }
-      if (exit === null && b.time + 60 >= Number(o.entry_bar) + (Number(o.max_bars) + 1) * sec) { exit = b.close; why = parts ? `időkorlát (${hit}/${parts} cél)` : "időkorlát"; }
+      // time limit: real bars, as in the backtests; shares leave 3 minutes early, so an exit at the session close still fills that day
+      if (exit === null && b.time + 60 + (real1 && SYMS.find((x) => x.key === o.symbol)?.stock ? 180 : 0) >= tradeLimit(o, sec)) { exit = b.close; why = parts ? `időkorlát (${hit}/${parts} cél)` : "időkorlát"; }
       if (exit === null) {
         // live mark (unrealized result incl. estimated costs) so open positions are visible in the database
         const up = real + cv * (side * (b.close - entry) * qty * Math.max(rem, 0) - tradeCost(o.symbol, entry, qty, openT(o), b.time + 60, side, o.account === "alpaca" ? "alpaca" : "ic").total);
