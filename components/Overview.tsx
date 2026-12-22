@@ -24,7 +24,7 @@ const BAL_ID: Record<string, string> = { lab: "scalp", eur500: "eur500", eur500x
 type Row = { id: string; account: string; symbol: string; strategy: string; timeframe: string; side: string; entry: number; stop: number; init_stop?: number | null; qty: number; remaining?: number | null; realized?: number | null; status: string; pnl: number | null; r: number | null; closed_at: string | null; opened_at: string; mark?: number | null; upnl?: number | null; upnl_r?: number | null };
 
 // the trading day starts at 08:00 Vienna (no new trades at night)
-const vDayStart = () => { const v = new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Vienna" })); const off = Date.now() - v.getTime(); if (v.getHours() < 8) v.setDate(v.getDate() - 1); v.setHours(8, 0, 0, 0); return new Date(v.getTime() + off).toISOString(); };
+const vDayStart = () => { const v = new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Vienna" })); const off = Date.now() - v.getTime(); v.setHours(0, 0, 0, 0); return new Date(v.getTime() + off).toISOString(); };
 const n2 = (x: number, d = 2) => x.toLocaleString("hu-HU", { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: "always" } as Intl.NumberFormatOptions);
 const sgn = (x: number) => (x > 0 ? "+" : x < 0 ? "−" : "");
 const money = (x: number, cur: string, d?: number) => `${sgn(x)}${n2(Math.abs(x), d ?? (Math.abs(x) >= 1000 ? 0 : 2))} ${cur}`;
@@ -111,7 +111,7 @@ export default function Overview({ px, onShow, status }: { px: Record<string, nu
             <div className="ov-eq"><b>{n2(c.eq, c.cur === "€" ? 2 : 0)} {c.cur}</b><span className={c.ret >= 0 ? "up" : "dn"}>{sgn(c.ret)}{n2(Math.abs(c.ret))}%</span></div>
             <Spark pts={c.pts} />
             <dl>
-              <div><dt>Ma 8 óta</dt><dd className={c.dayR >= 0 ? "up" : "dn"}>{c.dayN ? `${sgn(c.dayR)}${n2(Math.abs(c.dayR), 1)}R` : "—"}</dd>{c.dayN ? <small><span className={c.dayPnl >= 0 ? "up" : "dn"}>{money(c.dayPnl, c.cur)}</span> · {c.dayW}/{c.dayN} nyerő</small> : <small>nincs lezárt kötés</small>}</div>
+              <div><dt>Ma éjfél óta</dt><dd className={c.dayR >= 0 ? "up" : "dn"}>{c.dayN ? `${sgn(c.dayR)}${n2(Math.abs(c.dayR), 1)}R` : "—"}</dd>{c.dayN ? <small><span className={c.dayPnl >= 0 ? "up" : "dn"}>{money(c.dayPnl, c.cur)}</span> · {c.dayW}/{c.dayN} nyerő</small> : <small>nincs lezárt kötés</small>}</div>
               <div><dt>Nyitva</dt><dd className={c.unreal >= 0 ? "up" : "dn"}>{c.nOpen ? money(c.unreal, c.cur) : "—"}</dd><small>{c.nOpen} pozíció</small></div>
             </dl>
           </article>
@@ -163,8 +163,8 @@ export default function Overview({ px, onShow, status }: { px: Record<string, nu
             <ul className="ov-list">{ev.map((e) => <li key={e.key}><span>{fmtHu(e.at)}</span><b>{e.name}</b>{e.impact === "magas" && <em className="hi">erős</em>}</li>)}</ul>
             <p className="note">Erős hír előtt 2 órával és utána 1 óráig az 500 €-s számlák nem nyitnak.</p>
           </section>
-          <section aria-label="Ma 8 óta">
-            <h2>Ma 8 óta, minden számlán</h2>
+          <section aria-label="Ma éjfél óta">
+            <h2>Ma éjfél óta, minden számlán</h2>
             {!today.length ? <p className="empty">Ma 8 óra óta még nem zárult kötés.</p> : (<>
               <ul className="ov-list">{[best[0], best[best.length - 1]].filter(Boolean).map((r, i) => (
                 <li key={r.id + i}><span>{i ? "Legrosszabb kötés" : "Legjobb kötés"}</span><b>{mkt(r.symbol)} · {NAMES[r.strategy] ?? r.strategy}</b><em className={Number(r.r) >= 0 ? "up" : "dn"}>{sgn(Number(r.r))}{n2(Math.abs(Number(r.r)))}R</em></li>))}</ul>

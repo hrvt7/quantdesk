@@ -1,46 +1,61 @@
 // Trading costs as on the planned live account: IC Markets (EU entity, Raw Spread, MT5), retail client under ESMA rules.
-// Source: IC Markets spreads page (avg Raw spread; commission 3.5 USD per lot per side, forex and metals only).
-// Swap rates are estimates until read from the MT5 symbol specification; update SWAP_YR when known.
+// Commission 3.5 USD per lot per side, forex and metals only. Not included: slippage beyond the average spread.
 
 export const BROKER = "IC Markets (Raw Spread, EU)";
 
-type Spec = { spread: number; commSide: number; swapYr: number; maxLev: number };
+type Spec = { spread: number; commSide: number; swapL: number; swapS: number; maxLev: number; fx?: boolean };
+// spread: USD per unit · commSide: USD per unit per side · swapL / swapS: financing per night as a fraction of the position value
+// (negative = charged, positive = credited) for long / short · maxLev: ESMA retail leverage · fx: triple swap on Wednesday (others: Friday).
+// Dec 22: measured values instead of estimates. Spreads: icmarkets.eu Raw averages, EUR/USD and gold from compareforexbrokers' live
+// recording (Nov 30 – Dec 11, 2026), crypto and silver 24 h averages from ibfxw.com (Dec 21). Swaps: USD per lot per night on the same
+// page (Dec 21), agreeing with the points on icmarkets.eu, divided by the lot's value that day. Crypto: −20 % a year long, 0 short.
+const lot = (usd: number, value: number) => usd / value;
 export const SPEC: Record<string, Spec> = {
-  //            spread in USD per unit · commission USD per unit per side · overnight financing per year (est.) · ESMA retail leverage
-  BTC:  { spread: 12.0, commSide: 0,     swapYr: 0.20, maxLev: 2 },
-  ETH:  { spread: 2.9,  commSide: 0,     swapYr: 0.20, maxLev: 2 },
-  GOLD: { spread: 0.09, commSide: 0.035, swapYr: 0.05, maxLev: 20 },   // 1 lot = 100 oz → 3.5 USD / 100
-  SILVER: { spread: 0.03, commSide: 0.0007, swapYr: 0.05, maxLev: 10 }, // XAGUSD, 1 lot = 5000 oz; ESMA 10× for commodities other than gold
-  // forex (IC Raw: 3.5 USD per 100 000 per side; spreads are typical averages). JPY / CAD / CHF / MXN quotes: costs in quote currency
-  GBPUSD: { spread: 0.00003, commSide: 0.000035, swapYr: 0.02, maxLev: 30 },
-  USDJPY: { spread: 0.003, commSide: 0.0053, swapYr: 0.02, maxLev: 30 },
-  AUDUSD: { spread: 0.00003, commSide: 0.000035, swapYr: 0.02, maxLev: 20 },
-  USDCAD: { spread: 0.00004, commSide: 0.000048, swapYr: 0.02, maxLev: 30 },
-  USDCHF: { spread: 0.00004, commSide: 0.000031, swapYr: 0.02, maxLev: 30 },
-  NZDUSD: { spread: 0.00005, commSide: 0.000035, swapYr: 0.02, maxLev: 20 },
-  USDMXN: { spread: 0.003, commSide: 0.0007, swapYr: 0.04, maxLev: 20 },
-  EURJPY: { spread: 0.006, commSide: 0.0057, swapYr: 0.02, maxLev: 30 },
-  GBPJPY: { spread: 0.012, commSide: 0.0068, swapYr: 0.02, maxLev: 30 },
-  // US share CFDs: 0.02 USD per share per side commission, ~2 cent spread (estimate), ESMA 5×
-  NVDA: { spread: 0.02, commSide: 0.02, swapYr: 0.06, maxLev: 5 },
-  QQQ: { spread: 0.02, commSide: 0.02, swapYr: 0.06, maxLev: 5 },
-  V:    { spread: 0.03, commSide: 0.02, swapYr: 0.06, maxLev: 5 },
-  ANT:  { spread: 0.05, commSide: 0.02, swapYr: 0.06, maxLev: 5 },
-  EURUSD: { spread: 0.00002, commSide: 0.000035, swapYr: 0.02, maxLev: 30 }, // 1 lot = 100 000 EUR → 3.5 USD / 100 000; ESMA 30× on major pairs
+  BTC:    { spread: 12.05,   commSide: 0,        swapL: -0.2 / 360, swapS: 0, maxLev: 2 },
+  ETH:    { spread: 2.9,     commSide: 0,        swapL: -0.2 / 360, swapS: 0, maxLev: 2 },
+  GOLD:   { spread: 0.085,   commSide: 0.035,    swapL: lot(-52, 363070), swapS: lot(35.69, 363070), maxLev: 20, fx: true },     // 1 lot = 100 oz
+  SILVER: { spread: 0.0114,  commSide: 0.0007,   swapL: lot(-6, 208250), swapS: lot(3.73, 208250), maxLev: 10, fx: true },       // 1 lot = 5000 oz
+  // forex: 3.5 USD per 100 000 per side; JPY / CAD / CHF / MXN quotes: costs in quote currency
+  EURUSD: { spread: 0.000012, commSide: 0.000035, swapL: lot(-7.39, 106960), swapS: lot(0.81, 106960), maxLev: 30, fx: true },
+  GBPUSD: { spread: 0.000026, commSide: 0.000035, swapL: lot(-4.82, 127609), swapS: lot(-3.22, 127609), maxLev: 30, fx: true },
+  USDJPY: { spread: 0.0022,   commSide: 0.0053,   swapL: lot(5.28, 100000), swapS: lot(-10.77, 100000), maxLev: 30, fx: true },
+  AUDUSD: { spread: 0.00001,  commSide: 0.000035, swapL: lot(0.58, 64850), swapS: lot(-1.73, 64850), maxLev: 20, fx: true },
+  USDCAD: { spread: 0.000023, commSide: 0.000048, swapL: lot(2.4, 100000), swapS: lot(-7.79, 100000), maxLev: 30, fx: true },
+  USDCHF: { spread: 0.000034, commSide: 0.000031, swapL: lot(8.32, 100000), swapS: lot(-16.6, 100000), maxLev: 30, fx: true },
+  NZDUSD: { spread: 0.000045, commSide: 0.000035, swapL: lot(-4.08, 53586), swapS: lot(0.15, 53586), maxLev: 20, fx: true },
+  USDMXN: { spread: 0.0023,   commSide: 0.0007,   swapL: lot(-10.48, 100000), swapS: lot(1.2, 100000), maxLev: 20, fx: true },
+  EURJPY: { spread: 0.0031,   commSide: 0.0057,   swapL: lot(2.86, 106960), swapS: lot(-6.56, 106960), maxLev: 30, fx: true },
+  GBPJPY: { spread: 0.0065,   commSide: 0.0068,   swapL: lot(6.06, 127609), swapS: lot(-12.99, 127609), maxLev: 30, fx: true },
+  // US share CFDs: 0.02 USD per share per side; spread and financing are still estimates (no published figures), charged on both sides
+  NVDA: { spread: 0.02, commSide: 0.02, swapL: -0.06 / 360, swapS: -0.06 / 360, maxLev: 5 },
+  QQQ:  { spread: 0.02, commSide: 0.02, swapL: -0.06 / 360, swapS: -0.06 / 360, maxLev: 5 },
+  V:    { spread: 0.03, commSide: 0.02, swapL: -0.06 / 360, swapS: -0.06 / 360, maxLev: 5 },
+  ANT:  { spread: 0.05, commSide: 0.02, swapL: -0.06 / 360, swapS: -0.06 / 360, maxLev: 5 },
 };
-const DEF: Spec = { spread: 0, commSide: 0, swapYr: 0.05, maxLev: 5 };
+const DEF: Spec = { spread: 0, commSide: 0, swapL: -0.05 / 360, swapS: -0.05 / 360, maxLev: 5 };
 
-/** Number of daily rollovers (22:00 UTC) between two times. */
-export function rollovers(openS: number, closeS: number) {
-  const roll = (t: number) => Math.floor((t - 22 * 3600) / 86400);
-  return Math.max(0, roll(closeS) - roll(openS));
+const NYF = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "2-digit", hourCycle: "h23" });
+/** Nights charged between two times: one per 17:00 New York rollover, three on Wednesday (forex, metals) or Friday (crypto, shares), none at weekends. */
+export function rollovers(openS: number, closeS: number, fx = true) {
+  let n = 0;
+  for (let t = Math.floor(openS / 3600) * 3600 + 3600; t <= closeS; t += 3600) {
+    const h = (t / 3600) % 24; if (h !== 21 && h !== 22) continue;            // 17:00 New York is 21:00 or 22:00 UTC
+    const p = NYF.formatToParts(new Date(t * 1000)), g = (k: string) => p.find((x) => x.type === k)?.value ?? "";
+    if (g("hour") !== "17") continue;
+    const d = g("weekday"); n += d === "Sat" || d === "Sun" ? 0 : d === (fx ? "Wed" : "Fri") ? 3 : 1;
+  }
+  return n;
 }
 
-/** Round-trip cost in USD: spread + commission both sides + overnight financing for each rollover held. */
-export function tradeCost(symbol: string, entry: number, qty: number, openS: number, closeS: number) {
+/** Round-trip cost in USD: spread + commission both sides + overnight financing by direction (a credit lowers the cost). openS is the real opening time. */
+export function tradeCost(symbol: string, entry: number, qty: number, openS: number, closeS: number, side: number, venue: "ic" | "alpaca" = "ic") {
   const s = SPEC[symbol] ?? DEF;
+  if (venue === "alpaca") {   // no commission on shares, 0.25 % taker fee per side on crypto; the fill price already holds the entry half of the spread
+    const comm = symbol === "BTC" || symbol === "ETH" ? 2 * 0.0025 * entry * qty : 0, spread = comm ? 0 : (s.spread / 2) * qty;
+    return { total: spread + comm, spread, comm, swap: 0 };
+  }
   const spread = s.spread * qty, comm = 2 * s.commSide * qty;
-  const swap = (s.swapYr / 365) * entry * qty * rollovers(openS, closeS);
+  const swap = -(side > 0 ? s.swapL : s.swapS) * entry * qty * rollovers(openS, closeS, !!s.fx);
   return { total: spread + comm + swap, spread, comm, swap };
 }
 

@@ -120,6 +120,7 @@ async function fundingRate(bin: string): Promise<{ rate: number; time: number } 
 
 // eur500x strategy trades opened after the switch close 1/4 at the first target and 3/8 at each of the next two; everything else in equal parts
 const X_SPLIT_FROM = Date.parse("2026-12-21T16:45:00Z");
+const openT = (o: { opened_at?: string; entry_bar: number }) => (o.opened_at ? Math.floor(Date.parse(o.opened_at) / 1000) : Number(o.entry_bar));
 const splitOf = (o: { id: string; account: string; opened_at?: string }, parts: number) =>
   o.account === "eur500x" && parts === 3 && o.id.startsWith("E5X-") && !o.id.startsWith("E5X-FR-") && !o.id.startsWith("E5X-TT-") && Date.parse(String(o.opened_at ?? 0)) >= X_SPLIT_FROM
     ? [0.25, 0.375, 0.375] : Array(parts).fill(1 / parts);
@@ -318,12 +319,12 @@ export async function GET(req: Request) {
       if (exit === null && b.time + 60 >= Number(o.entry_bar) + (Number(o.max_bars) + 1) * sec) { exit = b.close; why = parts ? `időkorlát (${hit}/${parts} cél)` : "időkorlát"; }
       if (exit === null) {
         // live mark (unrealized result incl. estimated costs) so open positions are visible in the database
-        const up = real + side * (b.close - entry) * qty * Math.max(rem, 0) - tradeCost(o.symbol, entry, qty, Number(o.entry_bar), b.time + 60).total;
+        const up = real + side * (b.close - entry) * qty * Math.max(rem, 0) - tradeCost(o.symbol, entry, qty, openT(o), b.time + 60, side, o.account === "alpaca" ? "alpaca" : "ic").total;
         marks.push({ id: o.id, mark: +b.close.toFixed(d), upnl: +up.toFixed(2), upnl_r: +(up / (risk * qty)).toFixed(3) });
         if (hit !== Number(o.tp_hit ?? 0)) progress.push({ id: o.id, stop: +stop.toFixed(d), tp_hit: hit, remaining: +rem.toFixed(4), realized: +real.toFixed(2) });
         continue;
       }
-      const gross = real + side * (exit - entry) * qty * Math.max(rem, 0), fee = tradeCost(o.symbol, entry, qty, Number(o.entry_bar), b.time + 60).total, pnl = gross - fee;
+      const gross = real + side * (exit - entry) * qty * Math.max(rem, 0), fee = tradeCost(o.symbol, entry, qty, openT(o), b.time + 60, side, o.account === "alpaca" ? "alpaca" : "ic").total, pnl = gross - fee;
       closes.push({ id: o.id, exit: +exit.toFixed(d), gross: +gross.toFixed(2), fee: +fee.toFixed(2), pnl: +pnl.toFixed(2), r: +(pnl / (risk * qty)).toFixed(3), exit_reason: why, ...(parts ? { tp_hit: hit } : {}) });
     }
     // Alpaca rows: show the broker's own live price and P/L (24/5 overnight quotes), not our IEX bars, which stand still outside market hours
@@ -360,7 +361,7 @@ export async function GET(req: Request) {
       const side = o.side === "buy" ? 1 : -1, j = bars.length - 1;
       if (bars[j].time <= Number(o.entry_bar) || !earlyExit(o.strategy, p, j, side as 1 | -1)) continue;
       const qty = Number(o.qty), entry = Number(o.entry), risk = Math.abs(entry - Number(o.stop)), exit = bars[j].close;
-      const gross = side * (exit - entry) * qty * Number(o.remaining ?? 1) + Number(o.realized ?? 0), fee = tradeCost(s.key, entry, qty, Number(o.entry_bar), nowS).total, pnl = gross - fee;
+      const gross = side * (exit - entry) * qty * Number(o.remaining ?? 1) + Number(o.realized ?? 0), fee = tradeCost(s.key, entry, qty, openT(o), nowS, side, o.account === "alpaca" ? "alpaca" : "ic").total, pnl = gross - fee;
       closes.push({ id: o.id, exit: +exit.toFixed(s.d), gross: +gross.toFixed(2), fee: +fee.toFixed(2), pnl: +pnl.toFixed(2), r: +(pnl / (risk * qty)).toFixed(3), exit_reason: "szabály-kilépés" });
     }
     // open: signal on the last closed bar, one position per strategy/market/timeframe

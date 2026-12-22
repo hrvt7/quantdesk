@@ -143,14 +143,14 @@ export async function GET(req: Request) {
       }
       if (!closedWhy && rem > 0) {
         // live mark on the newest 15m price (unrealized incl. estimated costs) so open trades are visible in the database
-        const up = realized + side * (price - t.entry) * t.qty * rem - tradeCost(t.symbol, Number(t.entry), Number(t.qty), since, Math.floor(Date.now() / 1000)).total;
+        const up = realized + side * (price - t.entry) * t.qty * rem - tradeCost(t.symbol, Number(t.entry), Number(t.qty), since, Math.floor(Date.now() / 1000), side).total;
         marks.push({ id: t.id, mark: +price.toFixed(inst.digits), upnl: +up.toFixed(2), upnl_r: +(up / (risk0 * t.qty)).toFixed(3) });
       }
       const changed = closedWhy || hit !== (Number(t.tp_hit) || 0);
       if (!changed) continue;
       const done = rem <= 1e-9;
       // costs as at the broker (spread, commission, overnight financing), booked when the trade is closed
-      const cost = done ? tradeCost(t.symbol, Number(t.entry), Number(t.qty), since, Math.floor(Date.now() / 1000)).total : 0;
+      const cost = done ? tradeCost(t.symbol, Number(t.entry), Number(t.qty), since, Math.floor(Date.now() / 1000), side).total : 0;
       const prevRealized = Number(t.realized) || 0;
       balance += realized - prevRealized - cost;
       if (done) usedAI -= usedMargin([{ symbol: t.symbol, qty: t.qty, entry: t.entry }]);
