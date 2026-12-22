@@ -326,6 +326,18 @@ export async function GET(req: Request) {
       const gross = real + side * (exit - entry) * qty * Math.max(rem, 0), fee = tradeCost(o.symbol, entry, qty, Number(o.entry_bar), b.time + 60).total, pnl = gross - fee;
       closes.push({ id: o.id, exit: +exit.toFixed(d), gross: +gross.toFixed(2), fee: +fee.toFixed(2), pnl: +pnl.toFixed(2), r: +(pnl / (risk * qty)).toFixed(3), exit_reason: why, ...(parts ? { tp_hit: hit } : {}) });
     }
+    // Alpaca rows: show the broker's own live price and P/L (24/5 overnight quotes), not our IEX bars, which stand still outside market hours
+    if (marks.some((m) => String(m.id).startsWith("ALP-"))) {
+      const pr = await fetch("https://paper-api.alpaca.markets/v2/positions", { headers: { "APCA-API-KEY-ID": process.env.ALPACA_API_KEY_ID ?? "", "APCA-API-SECRET-KEY": process.env.ALPACA_API_SECRET_KEY ?? "" }, cache: "no-store" }).catch(() => null);
+      const pos = pr?.ok ? ((await pr.json()) as { symbol: string; current_price: string; unrealized_pl: string }[]) : [];
+      for (const m of marks) {
+        if (!String(m.id).startsWith("ALP-")) continue;
+        const o = ((open ?? []) as Open[]).find((x) => x.id === m.id), p = o && pos.find((x) => x.symbol === o.symbol);
+        if (!o || !p) continue;
+        const risk = Math.abs(Number(o.entry) - Number(o.init_stop ?? o.stop)) || 1, up = Number(p.unrealized_pl);
+        m.mark = Number(p.current_price); m.upnl = +up.toFixed(2); m.upnl_r = +(up / (risk * Number(o.qty))).toFixed(3);
+      }
+    }
   }
 
   for (const tf of TFS) for (const s of SYMS) {
