@@ -526,8 +526,8 @@ export async function GET(req: Request) {
     const ap: Record<string, unknown>[] = [];
     // Dec 22: Alpaca now runs only the proven cells — QQQ opening-range breakout, plus the crypto trades the as-if-live account
     // (eur500x) takes after all its filters (tested pairs, trend filter, session, daily stop). Crypto: long only (Alpaca has no crypto shorts),
-    // one exit at the final target. Dec 22 (Ádám): 1 % risk per trade (≈$1,000 of the $100k paper account), max $50k notional.
-    const ALP_RISK = 1000;
+    // one exit at the final target. Dec 22 (Ádám): 0.7 % risk per trade (≈$700 of the $100k paper account), max $50k notional.
+    const ALP_RISK = 700;
     for (const o of opens.filter((x) => (x.account === "lab" && x.symbol === "QQQ" && x.strategy === "orb_ny") || (x.account === "eur500x" && (x.symbol === "BTC" || x.symbol === "ETH") && x.side === "buy"))) {
       const sym = String(o.symbol), entry = Number(o.entry), dist = Math.abs(entry - Number(o.stop)); if (held.has(sym) || !dist) continue;
       const crypto = sym === "BTC" || sym === "ETH", T = ((o.targets as number[] | null) ?? []).map(Number), target = T.length ? T[T.length - 1] : Number(o.target);
