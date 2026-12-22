@@ -12,3 +12,15 @@ E) Éves csúcs: záró = 252 napos legmagasabb záró, és az előző 20 napban
    Elfogadás: átlag > +0.05R, többlet az alaphoz > 0, a hónapra csoportosított többlet t >= 2, mindkét időfél többlete +.
 F) Relatív erő: hónap végén 12-1 havi hozam szerint a 10 legerősebb, egyenlő súly, 1 hónapig; SPY < 200 napos átlag alatt készpénz (változat: szűrő nélkül).
    Alap: az összes papír egyenlő súllyal. Elfogadás: havi többlet t >= 2, mindkét időfél +.
+
+Rögzítve 2026-12-22 15:10, a futtatás ELŐTT (bnchthm.fx reel: „How to use FIB with Time & Price", EURUSD 15p, három példa a képernyőképekről).
+G) Fibonacci + időpont: londoni idő szerint 6:00-tól a belépési időig a nap csúcsa és mélypontja adja a lábat; irány: amelyik később volt (későbbi mélypont = short). Szűrő (A): a láb vége áttöri az ázsiai sáv (0–6 óra) azonos oldalát; (B): szűrő nélkül.
+   Belépés limittel a láb 61,8%-os visszahúzásánál (változat: 70%), a belépési időtől 2 és fél órán át; ha az ár a belépés előtt új szélsőt csinál, a láb hosszabbodik; ha átüti a láb elejét (100%), nincs kötés. Stop 100%, cél −61,8%, legfeljebb 24 óra.
+   Belépési idő: 13:30 / 14:00 / 14:30 (a videó időpontjai). Ellenőrzés: ugyanez 10:30-kor és 16:30-kor, hogy az időpont ad-e valamit.
+   Egy gyertyán belül a stop előbb van, mint a cél; a belépő gyertyán cél nem számít. Díj: lib/costs.ts.
+   Fő változat: A, 13:30, 61,8%, EURUSD. Elfogadás: átlag > +0.05R, legalább 100 kötés, mindkét időfél +, t >= 2. A többi cella csak tájékoztató; arany ugyanígy.
+   Adat: EURUSD helyett EURUSDT (Binance, 15p, 2022-től, hétvége nélkül); arany MT5 15p.
+
+G2) Rögzítve az első futás UTÁN, a második ELŐTT: a G szabály a videó három példájából csak egyet adott vissza (EURUSD −0,198R, t −2,83, elutasítva), mert a trader az utolsó szerkezettörő lökést méri, nem a napi szélsőértékeket.
+   Láb: londoni 0:00-tól k gyertyás fordulópontok; az utolsó megerősített fordulópont áttörése adja az irányt; a láb eleje a fordulópont óta elért ellenoldali szélsőérték, a vége az azóta elért szélső. A k értékét (2, 3, 4) KIZÁRÓLAG az dönti el, melyik adja vissza a legtöbb példát (irány és belépés), az eredményt nem nézve. Minden más változatlan (13:30 / 14:00 / 14:30, 61,8% / 70%, ellenőrzés 10:30 és 16:30). Fő változat: 13:30, 61,8%.
+   Eredmény: k = 2 adta vissza mindhárom példát (irány és belépés). EURUSD 13:30, 61,8%: 788 kötés, −0,291R, t −4,98, nyerő 20% (nullához kb. 28% kellene). ELUTASÍTVA. EURUSD mind a 6 fő cella negatív; arany −0,10…+0,03R, |t| < 1,7.
