@@ -1,33 +1,26 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { SCALPS } from "@/lib/scalp";
 import { upcoming, fmtHu } from "@/lib/macro";
-
-const NAMES: Record<string, string> = { ...Object.fromEntries(SCALPS.map((s) => [s.key, s.name])), liq_cascade: "Likvidációs hullám", oi_follow: "OI-emelkedés eséskor", oi_capit: "OI-kapituláció", crowd_long: "Tömeg túl longban", ai_demo: "AI elemző", orderflow: "Orderflow", szerkezet: "Szerkezet-kitörés", funding: "Finanszírozási ráta", toptrader: "Nagy traderek túl longban", orb_ny: "NY nyitási sáv (QQQ)", orb_ny5: "NY nyitási sáv, 5p belépés (QQQ)" };
-const MKT: Record<string, string> = { GOLD: "Arany", SILVER: "Ezüst", EURUSD: "EUR/USD", BTC: "Bitcoin", ETH: "Ethereum", NVDA: "Nvidia", V: "Visa", ANT: "Anthropic", QQQ: "Nasdaq-100" };
-const mkt = (s: string) => MKT[s] ?? s.replace(/^(...)(...)$/, "$1/$2");
-// fixed decimals per market, so a column never mixes 1,4407 with 1,439
-const DIG: Record<string, number> = { BTC: 0, ETH: 2, GOLD: 1, SILVER: 2, NVDA: 2, V: 2, ANT: 2, QQQ: 2 };
-const dig = (s: string) => DIG[s] ?? (s.includes("JPY") ? 3 : s === "USDMXN" ? 4 : 5);
-const fpx = (s: string, v: number) => v.toLocaleString("hu-HU", { minimumFractionDigits: dig(s), maximumFractionDigits: dig(s), useGrouping: "always" } as Intl.NumberFormatOptions);
+import { fetchAll } from "@/lib/all";
+import { NAMES, fpx, liveOf as live1, mkt, money, n2, sgn } from "@/lib/names";
+import Earn, { type Closed } from "@/components/Earn";
 
 type Acc = { id: string; label: string; sub: string; cur: "€" | "$"; primary?: boolean };
 const ACCS: Acc[] = [
-  { id: "eur500x", label: "Agresszív 500 €", sub: "élőhöz igazított · csak bevált párosok", cur: "€", primary: true },
-  { id: "eur500", label: "500 € számla", sub: "minden rendszer · 0,5% kockázat", cur: "€" },
-  { id: "lab", label: "Stratégia-labor", sub: "100 000 $ · minden stratégia mérése", cur: "$" },
-  { id: "ai", label: "AI-demó", sub: "100 000 $ · AI elemző döntései", cur: "$" },
+  { id: "eur500x", label: "Agresszív 500 €", sub: "csak bevált párosok, 2% kockázat", cur: "€", primary: true },
+  { id: "alpaca", label: "Alpaca 100 000 $", sub: "a labor működő stratégiái, 0,7% kockázat", cur: "$", primary: true },
+  { id: "eur500", label: "500 € számla", sub: "minden rendszer", cur: "€" },
+  { id: "lab", label: "Stratégia-labor", sub: "minden stratégia mérése", cur: "$" },
+  { id: "ai", label: "AI-demó", sub: "az AI elemző döntései", cur: "$" },
 ];
 const BAL_ID: Record<string, string> = { lab: "scalp", eur500: "eur500", eur500x: "eur500x", ai: "ai" };
+const ALP_START = 100000;
 
 type Row = { id: string; account: string; symbol: string; strategy: string; timeframe: string; side: string; entry: number; stop: number; init_stop?: number | null; qty: number; remaining?: number | null; realized?: number | null; status: string; pnl: number | null; r: number | null; closed_at: string | null; opened_at: string; mark?: number | null; upnl?: number | null; upnl_r?: number | null };
 
-// the trading day starts at 08:00 Vienna (no new trades at night)
+// the day starts at midnight, Vienna time
 const vDayStart = () => { const v = new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Vienna" })); const off = Date.now() - v.getTime(); v.setHours(0, 0, 0, 0); return new Date(v.getTime() + off).toISOString(); };
-const n2 = (x: number, d = 2) => x.toLocaleString("hu-HU", { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: "always" } as Intl.NumberFormatOptions);
-const sgn = (x: number) => (x > 0 ? "+" : x < 0 ? "−" : "");
-const money = (x: number, cur: string, d?: number) => `${sgn(x)}${n2(Math.abs(x), d ?? (Math.abs(x) >= 1000 ? 0 : 2))} ${cur}`;
 
 function Spark({ pts }: { pts: number[] }) {
   if (pts.length < 3) return <svg className="spark" viewBox="0 0 120 32" aria-hidden="true" />;
@@ -41,29 +34,26 @@ function Spark({ pts }: { pts: number[] }) {
 export default function Overview({ px, onShow, status }: { px: Record<string, number>; onShow: (symbol: string, tf: string) => void; status: { label: string; ok: boolean; note: string }[] }) {
   const [bal, setBal] = useState<Record<string, { balance: number; start_balance: number }>>({});
   const [rows, setRows] = useState<Row[]>([]);
-  const [hist, setHist] = useState<Row[]>([]);
-  const [ext, setExt] = useState<{ id: string; name: string; equity: number; currency: string; profit: number }[]>([]);
+  const [hist, setHist] = useState<Closed[]>([]);
+  const [ext, setExt] = useState<{ id: string; name: string; equity: number; currency: string; profit: number; updated_at: string }[]>([]);
   const [fx, setFx] = useState(1.07);
   const [flt, setFlt] = useState("all");
   const [sort, setSort] = useState<"r" | "t">("r");
   const [all, setAll] = useState(false);
 
   const load = useCallback(async () => {
-    const since = vDayStart(), live = ["lab", "eur500", "eur500x"];
-    const [b, o, c, p, pc, e, h, ph] = await Promise.all([
+    const acct = ["lab", "eur500", "eur500x", "alpaca"];
+    const [b, o, p, e, h, ph] = await Promise.all([
       supabase.from("paper_account").select("id,balance,start_balance"),
-      supabase.from("scalp_trades").select("*").eq("status", "nyitott").in("account", live),
-      supabase.from("scalp_trades").select("*").neq("status", "nyitott").in("account", live).gte("closed_at", since),
+      supabase.from("scalp_trades").select("*").eq("status", "nyitott").in("account", acct),
       supabase.from("paper_trades").select("*").eq("status", "nyitott"),
-      supabase.from("paper_trades").select("*").eq("status", "lezárt").gte("closed_at", since),
-      supabase.from("accounts").select("id,name,equity,currency,profit"),
-      supabase.from("scalp_trades").select("account,pnl,closed_at").neq("status", "nyitott").in("account", live).order("closed_at", { ascending: false }).limit(3000),
-      supabase.from("paper_trades").select("pnl,closed_at").eq("status", "lezárt").order("closed_at", { ascending: false }).limit(1000),
+      supabase.from("accounts").select("id,name,equity,currency,profit,updated_at"),
+      fetchAll<Closed>((f, t) => supabase.from("scalp_trades").select("account,strategy,symbol,pnl,r,fee,closed_at").eq("status", "lezárt").in("account", acct).order("closed_at", { ascending: false }).order("id").range(f, t)),
+      fetchAll<Closed>((f, t) => supabase.from("paper_trades").select("symbol,pnl,r,closed_at").eq("status", "lezárt").order("closed_at", { ascending: false }).order("id").range(f, t)),
     ]);
     if (b.data) setBal(Object.fromEntries((b.data as { id: string; balance: number; start_balance: number }[]).map((x) => [x.id, x])));
-    const ai = (x: Row[] | null) => (x ?? []).map((r) => ({ ...r, account: "ai", strategy: "ai_demo" }));
-    setRows([...((o.data ?? []) as Row[]), ...((c.data ?? []) as Row[]), ...ai(p.data as Row[]), ...ai(pc.data as Row[])]);
-    setHist([...((h.data ?? []) as Row[]), ...ai(ph.data as Row[])]);
+    if (o.data) setRows([...(o.data as Row[]), ...((p.data ?? []) as Row[]).map((r) => ({ ...r, account: "ai", strategy: "ai_demo" }))]);
+    setHist([...h, ...ph.map((r) => ({ ...r, account: "ai", strategy: "ai_demo", fee: null }))]);
     if (e.data) setExt(e.data as typeof ext);
   }, []);
   useEffect(() => {
@@ -76,56 +66,69 @@ export default function Overview({ px, onShow, status }: { px: Record<string, nu
     return () => { supabase.removeChannel(ch); clearInterval(t); if (tm) clearTimeout(tm); };
   }, [load]);
 
-  // live result of an open trade: the server mark, refreshed with the browser's live price when we have one
-  const liveOf = (r: Row) => {
-    const p = px[r.symbol], side = r.side === "buy" ? 1 : -1, risk = Math.abs(Number(r.entry) - Number(r.init_stop ?? r.stop)) || 1;
-    if (!p) return { px: r.mark != null ? Number(r.mark) : null, pnl: Number(r.upnl ?? 0), r: Number(r.upnl_r ?? 0) };
-    const rem = r.remaining == null ? 1 : Number(r.remaining), pnl = Number(r.realized ?? 0) + side * (p - Number(r.entry)) * Number(r.qty) * rem;
-    return { px: p, pnl, r: pnl / (risk * Number(r.qty)) };
-  };
-  const open = rows.filter((r) => r.status === "nyitott"), today = rows.filter((r) => r.status !== "nyitott");
+  const liveOf = (r: Row) => live1(r, px);
+  const dayStart = vDayStart();
+  const open = rows;
   const conv = (acc: string, usd: number) => (ACCS.find((a) => a.id === acc)?.cur === "€" ? usd / fx : usd);
 
   const cards = ACCS.map((a) => {
-    const b = bal[BAL_ID[a.id]], o = open.filter((r) => r.account === a.id), t = today.filter((r) => r.account === a.id);
-    const unreal = o.reduce((s, r) => s + liveOf(r).pnl, 0), start = Number(b?.start_balance ?? 0), eq = Number(b?.balance ?? 0) + unreal;
-    const h = hist.filter((r) => (a.id === "ai" ? r.account === "ai" : r.account === a.id)).slice().reverse();
-    let acc = start; const pts = [start, ...h.map((r) => (acc += Number(r.pnl ?? 0)))];
-    return { ...a, eq: conv(a.id, eq), ret: start ? (eq / start - 1) * 100 : 0, unreal: conv(a.id, unreal), nOpen: o.length,
+    const o = open.filter((r) => r.account === a.id), h = hist.filter((r) => r.account === a.id).slice().reverse(), t = h.filter((r) => r.closed_at >= dayStart || Date.parse(r.closed_at) >= Date.parse(dayStart));
+    const unreal = o.reduce((s, r) => s + liveOf(r).pnl, 0), alp = ext.find((x) => x.id === "alpaca-paper");
+    const start = a.id === "alpaca" ? ALP_START : Number(bal[BAL_ID[a.id]]?.start_balance ?? 0);
+    // Alpaca: the broker's own equity; the others: closed balance plus the open result
+    const eq = a.id === "alpaca" ? Number(alp?.equity ?? 0) : Number(bal[BAL_ID[a.id]]?.balance ?? 0) + unreal;
+    let acc = start; const pts = [start, ...h.map((r) => (acc += Number(r.pnl ?? 0))), ...(start ? [eq] : [])];
+    // result of the open trades if every stop is hit from here
+    const atStop = o.reduce((s, r) => s + Number(r.realized ?? 0) + (r.side === "buy" ? 1 : -1) * (Number(r.stop) - Number(r.entry)) * Number(r.qty) * (r.remaining == null ? 1 : Number(r.remaining)), 0);
+    return { ...a, ready: start > 0 && eq > 0, eq: conv(a.id, eq), ret: start ? (eq / start - 1) * 100 : 0, unreal: conv(a.id, unreal), atStop: conv(a.id, atStop), nOpen: o.length,
       dayPnl: conv(a.id, t.reduce((s, r) => s + Number(r.pnl ?? 0), 0)), dayR: t.reduce((s, r) => s + Number(r.r ?? 0), 0), dayN: t.length, dayW: t.filter((r) => Number(r.pnl) > 0).length, pts };
   });
+  const prime = cards.filter((c) => c.primary), rest = cards.filter((c) => !c.primary);
 
+  const pinOf = (r: Row) => (r.account === "eur500x" ? 0 : r.account === "alpaca" ? 1 : 2);
   const shown = useMemo(() => open.filter((r) => flt === "all" || r.account === flt).map((r) => ({ r, l: liveOf(r) }))
-    .sort((x, y) => (x.r.account === "eur500x" ? 0 : 1) - (y.r.account === "eur500x" ? 0 : 1) || (sort === "r" ? y.l.r - x.l.r : Date.parse(y.r.opened_at) - Date.parse(x.r.opened_at))), [open, flt, sort, px]); // eslint-disable-line react-hooks/exhaustive-deps
-  const best = [...today].sort((a, b) => Number(b.r) - Number(a.r));
+    .sort((x, y) => pinOf(x.r) - pinOf(y.r) || (sort === "r" ? y.l.r - x.l.r : Date.parse(y.r.opened_at) - Date.parse(x.r.opened_at))), [open, flt, sort, px]); // eslint-disable-line react-hooks/exhaustive-deps
   const ev = upcoming(Date.now(), 3);
   const accName = (id: string) => ACCS.find((a) => a.id === id)?.label ?? id;
 
   return (
     <div className="ov">
-      <section className="ov-cards" aria-label="Számlák">
-        {cards.map((c) => (
-          <article key={c.id} className={`ov-card${c.primary ? " prime" : ""}`}>
-            <header><h3>{c.label}</h3>{c.primary && <span className="tag">éles előkép</span>}</header>
-            <p className="ov-sub">{c.sub}</p>
-            <div className="ov-eq"><b>{n2(c.eq, c.cur === "€" ? 2 : 0)} {c.cur}</b><span className={c.ret >= 0 ? "up" : "dn"}>{sgn(c.ret)}{n2(Math.abs(c.ret))}%</span></div>
+      <section className="acc" aria-label="Számlák">
+        {prime.map((c) => (
+          <article key={c.id} className="acc-p">
+            <header><h3>{c.label}</h3><p>{c.sub}</p></header>
+            <div className="acc-eq"><b>{c.ready ? n2(c.eq, c.cur === "€" ? 2 : 0) : "—"}<i>{c.cur}</i></b>{c.ready && <span className={c.ret >= 0 ? "up" : "dn"}>{sgn(c.ret)}{n2(Math.abs(c.ret))}%</span>}</div>
             <Spark pts={c.pts} />
             <dl>
-              <div><dt>Ma éjfél óta</dt><dd className={c.dayR >= 0 ? "up" : "dn"}>{c.dayN ? `${sgn(c.dayR)}${n2(Math.abs(c.dayR), 1)}R` : "—"}</dd>{c.dayN ? <small><span className={c.dayPnl >= 0 ? "up" : "dn"}>{money(c.dayPnl, c.cur)}</span> · {c.dayW}/{c.dayN} nyerő</small> : <small>nincs lezárt kötés</small>}</div>
-              <div><dt>Nyitva</dt><dd className={c.unreal >= 0 ? "up" : "dn"}>{c.nOpen ? money(c.unreal, c.cur) : "—"}</dd><small>{c.nOpen} pozíció</small></div>
+              <div><dt>Ma, éjféltől</dt><dd className={c.dayN ? (c.dayR >= 0 ? "up" : "dn") : ""}>{c.dayN ? money(c.dayPnl, c.cur) : "—"}</dd><small>{c.dayN ? `${sgn(c.dayR)}${n2(Math.abs(c.dayR), 1)}R, ${c.dayW}/${c.dayN} nyerő` : "nincs zárt kötés"}</small></div>
+              <div><dt>Nyitott most</dt><dd className={c.nOpen ? (c.unreal >= 0 ? "up" : "dn") : ""}>{c.nOpen ? money(c.unreal, c.cur) : "—"}</dd><small>{c.nOpen} pozíció</small></div>
+              <div><dt>Ha mind stopol</dt><dd>{c.nOpen ? money(c.atStop, c.cur) : "—"}</dd><small>összesen</small></div>
             </dl>
           </article>
         ))}
+        <table className="acc-t">
+          <caption>Mérő számlák</caption>
+          <thead><tr><th>Számla</th><th>Érték</th><th>Ma</th><th>Nyitott</th></tr></thead>
+          <tbody>{rest.map((c) => (
+            <tr key={c.id}>
+              <th scope="row">{c.label}<small>{c.sub}</small></th>
+              <td><b>{c.ready ? `${n2(c.eq, c.cur === "€" ? 2 : 0)} ${c.cur}` : "—"}</b><small className={c.ret >= 0 ? "up" : "dn"}>{sgn(c.ret)}{n2(Math.abs(c.ret))}%</small></td>
+              <td><b className={c.dayN ? (c.dayR >= 0 ? "up" : "dn") : ""}>{c.dayN ? `${sgn(c.dayR)}${n2(Math.abs(c.dayR), 1)}R` : "—"}</b><small>{c.dayN} zárt</small></td>
+              <td><b className={c.nOpen ? (c.unreal >= 0 ? "up" : "dn") : ""}>{c.nOpen ? money(c.unreal, c.cur, Math.abs(c.unreal) >= 100 ? 0 : 2) : "—"}</b><small>{c.nOpen} db</small></td>
+            </tr>))}</tbody>
+        </table>
       </section>
 
       <p className="ov-strip" aria-label="Állapot">{status.map((x) => <span key={x.label}><i className={`dot ${x.ok ? "ok" : "bad"}`} />{x.label}: {x.note}</span>)}{ev[0] && <span>Következő hír: <b>{ev[0].name}</b>, {fmtHu(ev[0].at)}</span>}</p>
+
+      <Earn rows={hist} dayStart={dayStart} fx={fx} />
 
       <div className="ov-grid">
         <section className="ov-pos" aria-label="Nyitott pozíciók">
           <div className="ov-h">
             <h2>Nyitott pozíciók <span>{open.length}</span></h2>
             <div className="seg sm" role="group" aria-label="Számla szűrő">
-              {[["all", "Mind"], ["eur500x", "Agresszív"], ["eur500", "500 €"], ["lab", "Labor"], ["ai", "AI-demó"]].map(([k, l]) => <button key={k} className={flt === k ? "on" : ""} onClick={() => setFlt(k)}>{l}</button>)}
+              {[["all", "Mind"], ["eur500x", "Agresszív"], ["alpaca", "Alpaca"], ["eur500", "500 €"], ["lab", "Labor"], ["ai", "AI-demó"]].map(([k, l]) => <button key={k} className={flt === k ? "on" : ""} onClick={() => setFlt(k)}>{l}</button>)}
             </div>
             <div className="seg sm" role="group" aria-label="Rendezés">
               <button className={sort === "r" ? "on" : ""} onClick={() => setSort("r")}>Eredmény</button>
@@ -139,8 +142,8 @@ export default function Overview({ px, onShow, status }: { px: Record<string, nu
                 <tbody>{(all || shown.length <= 12 ? shown : sort === "r" ? [...shown.slice(0, 7), ...shown.slice(-5)] : shown.slice(0, 12)).map(({ r, l }) => (
                   <tr key={r.id} className={`${r.account === "eur500x" ? "pin" : ""}`} onClick={() => onShow(r.symbol, r.timeframe)} tabIndex={0} onKeyDown={(e) => e.key === "Enter" && onShow(r.symbol, r.timeframe)} title="Megnyitás a grafikonon" aria-label={`${mkt(r.symbol)} ${r.timeframe} megnyitása a grafikonon`}>
                     <td><span className={`side ${r.side === "buy" ? "b" : "s"}`}>{r.side === "buy" ? "Long" : "Short"}</span><b>{mkt(r.symbol)}</b><small>{r.timeframe}</small></td>
-                    <td className="st">{NAMES[r.strategy] ?? r.strategy}<span className="mob"> · {accName(r.account).replace(" számla", "")} · most {l.px != null ? fpx(r.symbol, l.px) : "—"}</span></td>
-                    <td className="hide-s ac">{accName(r.account).replace(" számla", "")}</td>
+                    <td className="st">{NAMES[r.strategy] ?? r.strategy}<span className="mob"> · {accName(r.account).replace(" számla", "").replace(" 100 000 $", "")} · most {l.px != null ? fpx(r.symbol, l.px) : "—"}</span></td>
+                    <td className="hide-s ac">{accName(r.account).replace(" számla", "").replace(" 100 000 $", "")}</td>
                     <td className="num hide-s">{fpx(r.symbol, Number(r.entry))}</td>
                     <td className="num nowpx">{l.px != null ? fpx(r.symbol, l.px) : "—"}</td>
                     <td><div className="rbar"><i className={l.r >= 0 ? "u" : "d"}><s style={{ width: `${Math.min(100, Math.abs(l.r) / 3 * 100)}%` }} /></i><b className={l.r >= 0 ? "up" : "dn"}>{sgn(l.r)}{n2(Math.abs(l.r))}R</b><small className={l.pnl >= 0 ? "up" : "dn"}>{money(conv(r.account, l.pnl), ACCS.find((a) => a.id === r.account)?.cur ?? "$", 0)}</small></div></td>
@@ -156,19 +159,12 @@ export default function Overview({ px, onShow, status }: { px: Record<string, nu
           <section aria-label="Rendszerállapot">
             <h2>Rendszerállapot</h2>
             <ul className="ov-list">{status.map((s) => <li key={s.label}><span><i className={`dot ${s.ok ? "ok live" : "bad"}`} />{s.label}</span><b>{s.note}</b></li>)}
-              {ext.map((a) => <li key={a.id}><span>{a.name}</span><b>{n2(Number(a.equity), 0)} {a.currency}</b><em className={Number(a.profit) >= 0 ? "up" : "dn"}>{sgn(Number(a.profit))}{n2(Math.abs(Number(a.profit)))} {a.currency === "EUR" ? "€" : "$"}</em></li>)}</ul>
+              {ext.map((a) => { const old = Date.now() - Date.parse(a.updated_at) > 15 * 60e3; return <li key={a.id}><span><i className={`dot ${old ? "warn" : "ok"}`} />{a.name}</span><b>{n2(Number(a.equity), 0)} {a.currency === "EUR" ? "€" : "$"}</b>{old ? <em className="old">{Math.round((Date.now() - Date.parse(a.updated_at)) / 36e5) || "<1"} órás adat</em> : <em className={Number(a.profit) >= 0 ? "up" : "dn"}>{money(Number(a.profit), a.currency === "EUR" ? "€" : "$")}</em>}</li>; })}</ul>
           </section>
           <section aria-label="Közelgő makró">
             <h2>Közelgő hírek</h2>
             <ul className="ov-list">{ev.map((e) => <li key={e.key}><span>{fmtHu(e.at)}</span><b>{e.name}</b>{e.impact === "magas" && <em className="hi">erős</em>}</li>)}</ul>
             <p className="note">Erős hír előtt 2 órával és utána 1 óráig az 500 €-s számlák nem nyitnak.</p>
-          </section>
-          <section aria-label="Ma éjfél óta">
-            <h2>Ma éjfél óta, minden számlán</h2>
-            {!today.length ? <p className="empty">Ma 8 óra óta még nem zárult kötés.</p> : (<>
-              <ul className="ov-list">{[best[0], best[best.length - 1]].filter(Boolean).map((r, i) => (
-                <li key={r.id + i}><span>{i ? "Legrosszabb kötés" : "Legjobb kötés"}</span><b>{mkt(r.symbol)} · {NAMES[r.strategy] ?? r.strategy}</b><em className={Number(r.r) >= 0 ? "up" : "dn"}>{sgn(Number(r.r))}{n2(Math.abs(Number(r.r)))}R</em></li>))}</ul>
-            </>)}
           </section>
         </aside>
       </div>

@@ -2,22 +2,19 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { SCALPS } from "@/lib/scalp";
+import { fetchAll } from "@/lib/all";
+import { NAMES, fpx, liveOf, mkt, n2, rTxt, when } from "@/lib/names";
 
 type ST = { id: string; strategy: string; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; target: number;
   opened_at: string; entry_bar?: number; max_bars?: number; closed_at: string | null; exit: number | null; gross: number | null; fee: number | null; pnl: number | null; r: number | null; status: string; exit_reason: string | null };
 
-const usd = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toLocaleString("hu-HU", { maximumFractionDigits: 0 })} $`;
+const usd = (x: number) => `${x >= 0 ? "+" : "−"}${n2(Math.abs(x), 0)} $`;
+// strategies that no longer open trades in the lab (Dec 21)
+const RETIRED = new Set(["vwap_revert", "asian_sweep"]);
 
 /** Micro-trading lab: 6 scalping strategies on BTC/ETH 1m and 5m, a separate virtual 100k account, fees booked per trade. */
 const SECS: Record<string, number> = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400 };
 const until = (r: { entry_bar?: number; max_bars?: number; timeframe: string }) => r.entry_bar && r.max_bars ? new Date((Number(r.entry_bar) + (Number(r.max_bars) + 1) * (SECS[r.timeframe] ?? 60)) * 1000).toLocaleString("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
-
-/** Live open P&L of a running trade from the current price (fees not yet deducted). */
-function live(r: { side: string; entry: number; stop: number; qty: number }, px?: number) {
-  if (!px) return null;
-  const side = r.side === "buy" ? 1 : -1, risk = Math.abs(Number(r.entry) - Number(r.stop)) || 1;
-  return { px, pnl: side * (px - Number(r.entry)) * Number(r.qty), r: (side * (px - Number(r.entry))) / risk };
-}
 
 export default function ScalpLab({ px = {} }: { px?: Record<string, number> }) {
   const [rows, setRows] = useState<ST[]>([]);
@@ -25,10 +22,10 @@ export default function ScalpLab({ px = {} }: { px?: Record<string, number> }) {
   const [tf, setTf] = useState<string>("all");
   const load = useCallback(async () => {
     const [t, a] = await Promise.all([
-      supabase.from("scalp_trades").select("*").eq("account", "lab").order("opened_at", { ascending: false }).limit(2000),
+      fetchAll<ST>((f, to) => supabase.from("scalp_trades").select("*").eq("account", "lab").order("opened_at", { ascending: false }).order("id").range(f, to)),
       supabase.from("paper_account").select("balance,start_balance").eq("id", "scalp").maybeSingle(),
     ]);
-    if (t.data) setRows(t.data as ST[]);
+    setRows(t);
     if (a.data) setAcc(a.data as { balance: number; start_balance: number });
   }, []);
   useEffect(() => {
@@ -46,43 +43,64 @@ export default function ScalpLab({ px = {} }: { px?: Record<string, number> }) {
     const c = closed.filter((r) => r.strategy === s.key);
     const sum = (f: (r: ST) => number) => c.reduce((a, r) => a + f(r), 0);
     return { ...s, n: c.length, win: c.length ? c.filter((r) => Number(r.pnl) > 0).length / c.length : 0, net: sum((r) => Number(r.pnl)), gross: sum((r) => Number(r.gross)), fee: sum((r) => Number(r.fee)),
-      avgR: c.length ? sum((r) => Number(r.r)) / c.length : 0, open: openT.filter((r) => r.strategy === s.key).length };
+      avgR: c.length ? sum((r) => Number(r.r)) / c.length : 0, wins: c.filter((r) => Number(r.pnl) > 0).length, open: openT.filter((r) => r.strategy === s.key).length };
   }).sort((a, b) => b.net - a.net), [closed, openT]);
   const tot = { n: closed.length, net: closed.reduce((a, r) => a + Number(r.pnl), 0), gross: closed.reduce((a, r) => a + Number(r.gross), 0), fee: closed.reduce((a, r) => a + Number(r.fee), 0) };
   // equity incl. open trades (server marks), the same figure the overview card shows
   const unrealAll = rows.filter((r) => r.status === "nyitott").reduce((a, r) => a + Number((r as unknown as { upnl?: number }).upnl ?? 0), 0);
   const bal = (acc ? Number(acc.balance) : 100000) + unrealAll, ret = acc ? (bal / Number(acc.start_balance) - 1) * 100 : 0;
 
+  const live = stats.filter((s) => s.n), idle = stats.filter((s) => !s.n), mx = Math.max(...live.map((s) => Math.abs(s.net)), 1);
+  const wins = closed.filter((r) => Number(r.pnl) > 0).length;
+
   return (
-    <section id="scalp" className="panel paper scalp">
-      <div className="ph"><h2>Stratégia-labor</h2><span className="sub">100 000 $ · {SCALPS.length + 6} stratégia · új kötés 8–22 óra között</span></div>
-      <div className="paper-top">
-        <div className="eq"><span>Labor-számla</span><b>{bal.toLocaleString("hu-HU", { maximumFractionDigits: 0 })} $</b><small className={ret >= 0 ? "up" : "dn"}>{ret >= 0 ? "+" : "−"}{Math.abs(ret).toFixed(2).replace(".", ",")}% · {openT.length} nyitott</small></div>
-        <div><span>Lezárt kötés</span><b>{tot.n}</b><small>{closed.filter((r) => Number(r.pnl) > 0).length} nyerő díj után</small></div>
-        <div><span>Díj nélkül / díj</span><b className={tot.gross >= 0 ? "up" : "dn"}>{usd(tot.gross)}</b><small>díj: −{Math.round(tot.fee).toLocaleString("hu-HU")} $</small></div>
-      </div>
-      <div className="lab-tabs seg" role="group" aria-label="Idősík">
-        {([["all", "Mind"], ["15m", "15p"], ["1h", "1ó"], ["4h", "4ó"], ["1d", "1N"]] as const).map(([k, l]) => <button key={k} className={tf === k ? "on" : ""} onClick={() => setTf(k)}>{l}</button>)}
-      </div>
-      <div className="lab-table" role="table" aria-label="Stratégiák eredménye">
-        <div className="lr lh" role="row"><span>Stratégia</span><span>Kötés</span><span>Nyerő</span><span>Átlag R</span><span>Díj nélkül</span><span>Díj</span><span>Nettó</span></div>
-        {stats.map((s) => (
-          <div className="lr" role="row" key={s.key}>
-            <span><b>{s.name}</b><small>{s.idea}{s.open ? ` · ${s.open} nyitott` : ""}</small></span>
-            <span>{s.n}</span><span>{s.n ? `${(s.win * 100).toFixed(0)}%` : "—"}</span>
-            <span className={s.avgR >= 0 ? "up" : "dn"}>{s.n ? `${s.avgR >= 0 ? "+" : "−"}${Math.abs(s.avgR).toFixed(2).replace(".", ",")}` : "—"}</span>
-            <span className={s.gross >= 0 ? "up" : "dn"}>{s.n ? usd(s.gross) : "—"}</span>
-            <span className="dn">{s.n ? `−${Math.round(s.fee).toLocaleString("hu-HU")} $` : "—"}</span>
-            <span className={s.net >= 0 ? "up" : "dn"}><b>{s.n ? usd(s.net) : "—"}</b></span>
+    <>
+      <section className="panel lab-sum" aria-label="Labor összesen">
+        <div className="pf-eq"><span>Labor-számla, 100 000 $-ról indult</span><b>{n2(bal, 0)} $</b><em className={ret >= 0 ? "up" : "dn"}>{ret >= 0 ? "+" : "−"}{n2(Math.abs(ret))}%, {rows.filter((r) => r.status === "nyitott").length} nyitott kötéssel</em></div>
+        <dl>
+          <div><dt>Lezárt kötés</dt><dd>{tot.n}</dd><small>{tot.n ? Math.round((wins / tot.n) * 100) : 0}% nyerő</small></div>
+          <div><dt>Díj előtt</dt><dd className={tot.gross >= 0 ? "up" : "dn"}>{usd(tot.gross)}</dd><small>csak az árból</small></div>
+          <div><dt>Díj</dt><dd>−{n2(tot.fee, 0)} $</dd><small>IC Markets átlagos költségei</small></div>
+          <div><dt>Díj után</dt><dd className={tot.net >= 0 ? "up" : "dn"}>{usd(tot.net)}</dd><small>lezárt kötések</small></div>
+        </dl>
+      </section>
+
+      <section className="panel" aria-label="Stratégiák">
+        <div className="ph"><h2>Stratégiák</h2>
+          <div className="seg sm" role="group" aria-label="Idősík">
+            {([["all", "Mind"], ["15m", "15 perc"], ["1h", "1 óra"], ["4h", "4 óra"], ["1d", "Napi"]] as const).map(([k, l]) => <button key={k} className={tf === k ? "on" : ""} aria-pressed={tf === k} onClick={() => setTf(k)}>{l}</button>)}
           </div>
-        ))}
-      </div>
-      <h3 style={{ marginTop: 18 }}>Legutóbbi mikro-kötések</h3>
-      {!shown.length && <p className="empty">Az első kötések pár percen belül megjelennek: minden stratégia percenként nézi a lezárt gyertyát.</p>}
-      <ul className="tests lab-feed">{shown.slice(0, 14).map((r) => (
-        <li key={r.id}><div><b>{r.side === "buy" ? "Long" : "Short"} {r.symbol} · {r.timeframe} · {SCALPS.find((s) => s.key === r.strategy)?.name}</b>
-          <small>{new Date(r.opened_at).toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit" })} · belépő {r.entry} · stop {r.stop} · cél {r.target}{r.exit_reason ? ` · ${r.exit_reason}` : ""}</small></div>
-          <div className="tr">{r.status === "nyitott" ? (() => { const l = live(r, px[r.symbol]); return <span className="livepos">{l ? <b className={l.pnl >= 0 ? "up" : "dn"}>{usd(l.pnl)} · {l.r >= 0 ? "+" : ""}{l.r.toFixed(2)}R</b> : <b className="mut">fut</b>}<small>most {l ? l.px.toLocaleString("hu-HU") : "—"} · max. {until(r)}</small></span>; })() : <b className={Number(r.pnl) >= 0 ? "up" : "dn"}>{usd(Number(r.pnl))} · {Number(r.r).toFixed(2)} R</b>}</div></li>))}</ul>
-    </section>
+        </div>
+        <div className="sl" role="list">
+          <div className="sl-h" aria-hidden="true"><span>Stratégia</span><span>Kötés</span><span>Nyerő</span><span>Átlag</span><span>Díj</span><span>Díj után</span></div>
+          {live.map((s) => (
+            <details key={s.key} role="listitem">
+              <summary>
+                <span className="nm"><b>{s.name}</b>{tf === "all" && (s.n >= 4 && s.avgR >= 0.08 ? <em className="go">Alpacán is</em> : RETIRED.has(s.key) ? <em>kivezetve</em> : null)}<small className="sm-only">{s.n} kötés, {(s.win * 100).toFixed(0)}% nyerő{s.open ? `, ${s.open} nyitott` : ""}</small><small className="lg-only">{s.open ? `${s.open} nyitott` : ""}</small></span>
+                <span className="c">{s.n}</span><span className="c">{(s.win * 100).toFixed(0)}%</span>
+                <span className={`a ${s.avgR >= 0 ? "up" : "dn"}`}>{rTxt(s.avgR)}</span>
+                <span className="c">{n2(s.fee, 0)} $</span>
+                <span className={`net ${s.net >= 0 ? "up" : "dn"}`}><i aria-hidden="true"><s style={s.net >= 0 ? { left: "50%", width: `${(s.net / mx) * 50}%` } : { right: "50%", width: `${(-s.net / mx) * 50}%` }} /></i><b>{usd(s.net)}</b></span>
+              </summary>
+              <p>{s.idea[0].toUpperCase() + s.idea.slice(1)}. Díj előtt {usd(s.gross)}, díj {n2(s.fee, 0)} $.</p>
+            </details>
+          ))}
+          {!live.length && <p className="empty">Ezen az idősíkon még nem zárult kötés.</p>}
+        </div>
+        {idle.length > 0 && <details className="idle"><summary>Még nem zárt kötést: {idle.length} stratégia</summary>
+          <ul>{idle.map((s) => <li key={s.key}><b>{s.name}</b>{s.open ? <em>{s.open} nyitott</em> : null}<p>{s.idea[0].toUpperCase() + s.idea.slice(1)}.</p></li>)}</ul></details>}
+      </section>
+
+      <section className="panel" aria-label="Legutóbbi kötések">
+        <div className="ph"><h2>Legutóbbi kötések</h2></div>
+        {!shown.length && <p className="empty">Az első kötések pár percen belül megjelennek.</p>}
+        <ul className="tr-list flat">{shown.slice(0, 14).map((r) => { const o = r.status === "nyitott", l = o ? liveOf(r, px) : { px: r.exit, pnl: Number(r.pnl), r: Number(r.r) }; return (
+          <li key={r.id}><div>
+            <span className="nm"><em className={`side ${r.side === "buy" ? "b" : "s"}`}>{r.side === "buy" ? "Long" : "Short"}</em><b>{mkt(r.symbol)}</b> {r.timeframe}<small>{NAMES[r.strategy] ?? r.strategy}{o ? ", nyitott" : r.exit_reason ? `, ${r.exit_reason}` : ""}</small></span>
+            <span className="px">{fpx(r.symbol, Number(r.entry))} → {l.px != null ? fpx(r.symbol, Number(l.px)) : "—"}<small>{o ? `legkésőbb ${until(r)}` : r.closed_at ? when(r.closed_at) : ""}</small></span>
+            <span className={`res ${l.r >= 0 ? "up" : "dn"}`}><b>{rTxt(l.r)}</b><small>{usd(l.pnl)}</small></span>
+          </div></li>); })}</ul>
+      </section>
+    </>
   );
 }

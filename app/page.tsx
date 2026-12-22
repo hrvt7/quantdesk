@@ -68,7 +68,7 @@ export default function Page() {
   const [trades, setTrades] = useState<Trade[]>([]);
   const [paper, setPaper] = useState<PaperTrade[]>([]);
   const [alerts, setAlerts] = useState<Alert[]>([]);
-  const [acct, setAcct] = useState<"ai" | "eur500" | "eur500x">("eur500x");
+  const [acct, setAcct] = useState<"ai" | "eur500" | "eur500x" | "alpaca">("eur500x");
   const [labTrades, setLabTrades] = useState<LabTrade[]>([]);
   useEffect(() => {
     if (acct === "ai") { setLabTrades([]); return; }
@@ -231,7 +231,7 @@ export default function Page() {
               {wins.slice(0, layout).map((w, i) => (
                 <Chart key={i} idx={i} cfg={w} compact={layout === 4}
                   onCfg={(c) => { setWins((ws) => ws.map((x, k) => (k === i ? c : x))); setDrawings((d) => d.map((arr, k) => (k === i ? [] : arr))); }}
-                  overlays={overlays} drawings={drawings[i]} signals={signals} paper={paper} lab={labTrades} labName={acct === "eur500x" ? "500€ agr." : acct === "eur500" ? "500€" : ""} alerts={alerts} onContext={onContext} setOverlays={setOverlays} />
+                  overlays={overlays} drawings={drawings[i]} signals={signals} paper={paper} lab={labTrades} labName={acct === "eur500x" ? "500€ agr." : acct === "eur500" ? "500€" : acct === "alpaca" ? "Alpaca" : ""} alerts={alerts} onContext={onContext} setOverlays={setOverlays} />
               ))}
             </div>
             {layout === 1 && <Watchlist active={wins[0].instrument} onPick={(k) => { setWins((ws) => ws.map((x, i) => (i === 0 ? { ...x, instrument: k } : x))); setDrawings((d) => d.map((arr, i) => (i === 0 ? [] : arr))); }} />}
@@ -241,31 +241,16 @@ export default function Page() {
           </>}
 
           {view === "szamlak" && <>
-          <section id="paper" className="panel paper">
-            <div className="ph"><h2>Demószámla</h2>
-              <div className="seg acct" role="group" aria-label="Számla">
-                <button className={acct === "eur500x" ? "on" : ""} onClick={() => setAcct("eur500x")}>Agresszív 500 €</button>
-                <button className={acct === "eur500" ? "on" : ""} onClick={() => setAcct("eur500")}>500 € számla</button>
-                <button className={acct === "ai" ? "on" : ""} onClick={() => setAcct("ai")}>AI-demó</button>
-              </div>
-              <span className="sub">{acct === "ai" ? "AI + szabályrendszerek · 2% kockázat · 15 percenként" : acct === "eur500x" ? "2% kockázat · 3 célár lépcsőzetesen · 15p–napi" : "Minden rendszer · 0,5% kockázat · egy célár"}</span></div>
-            {acct !== "ai" ? <><Eur500 key={acct} px={px} account={acct} onShow={showOnChart} /><RiskPanel key={`r-${acct}`} account={acct} /></> : <>
-            <div className="paper-top">
-              <div className="eq"><span>Tőke most</span><b>{paperEq.toLocaleString("hu-HU", { maximumFractionDigits: 0 })} $</b>
-                <small className={paperRet >= 0 ? "up" : "dn"}>{paperRet >= 0 ? "+" : ""}{paperRet.toFixed(2)}% indulás óta · nyitott: {unreal >= 0 ? "+" : ""}{unreal.toFixed(0)} $</small></div>
-              <div><span>Lezárt kötés</span><b>{closedPaper.length}</b><small>{closedPaper.filter((p) => Number(p.pnl) > 0).length} nyerő</small></div>
-              <div><span>Átlag R</span><b className={(closedPaper.reduce((a, p) => a + Number(p.r), 0) / (closedPaper.length || 1)) >= 0 ? "up" : "dn"}>{closedPaper.length ? (closedPaper.reduce((a, p) => a + Number(p.r), 0) / closedPaper.length).toFixed(2) : "—"}</b><small>kötésenként</small></div>
-            </div>
+          <div className="seg pick" role="group" aria-label="Számla">
+            {([["eur500x", "Agresszív 500 €"], ["alpaca", "Alpaca 100 000 $"], ["eur500", "500 € számla"], ["ai", "AI-demó"]] as const).map(([k, l]) => <button key={k} className={acct === k ? "on" : ""} aria-pressed={acct === k} onClick={() => setAcct(k)}>{l}</button>)}
+          </div>
+          <Performance key={`p-${acct}`} account={acct} px={px} onShow={showOnChart} />
+          {acct !== "ai" ? <><Eur500 key={acct} account={acct} onShow={showOnChart} /><RiskPanel key={`r-${acct}`} account={acct} /></> :
+          <section id="paper" className="panel">
+            <div className="ph"><h2>Az AI munkája</h2><span className="sub">2% kockázat, 15 percenként nézi a piacokat</span></div>
             <div className="paper-grid">
               <div>
-                <h3>Nyitott AI-pozíciók</h3>
-                {!openPaper.length && <p className="empty">Most nincs nyitott pozíció. Az AI 15 percenként átnézi a piacokat.</p>}
-                <ul className="feed">{openPaper.map((p) => { const u = px[p.symbol] ? (p.side === "buy" ? 1 : -1) * (px[p.symbol] - p.entry) * p.qty : 0; return (
-                  <li key={p.id} className={p.side === "buy" ? "b" : "s"}>
-                    <div className="fh"><b>{p.side === "buy" ? "LONG" : "SHORT"} · {p.symbol} · {p.timeframe}</b><b className={u >= 0 ? "up" : "dn"}>{u >= 0 ? "+" : ""}{u.toFixed(0)} $</b></div>
-                    <div className="fl"><span>Belépő<b>{p.entry}</b></span><span>Stop<b className="dn">{p.stop}</b></span><span>Célok<b className="up">{(p.targets && p.targets.length ? p.targets : [p.target]).map((x, k) => `${k < (p.tp_hit ?? 0) ? "✓" : ""}${x}`).join(" · ")}</b></span><span>Most<b>{px[p.symbol]?.toFixed(2) ?? "—"}</b></span></div>
-                    <div className="fm">{p.reason}</div></li>); })}</ul>
-                <h3 style={{ marginTop: 16 }}>Setupok eredménye</h3>
+                <h3>Setupok eredménye</h3>
                 {!setupStats.length && <p className="empty">Az első lezárt kötések után itt látod, melyik setup hoz pénzt.</p>}
                 <ul className="tests">{setupStats.map((s) => <li key={s.k}><div><b>{s.k}</b><small>{s.n} kötés</small></div><div className="tr"><b className={s.r >= 0 ? "up" : "dn"}>{s.r >= 0 ? "+" : ""}{s.r.toFixed(2)} R</b></div></li>)}</ul>
               </div>
@@ -281,10 +266,7 @@ export default function Page() {
                 </>)}
               </div>
             </div>
-            </>}
-          </section>
-
-          <Performance initial="eur500" px={px} />
+          </section>}
           </>}
           {view === "labor" && <ScalpLab px={px} />}
           {view === "jelzesek" && <>
@@ -293,8 +275,8 @@ export default function Page() {
               <div className="ph"><h2>Jelzésfolyam</h2><span className="sub">4 órás minták · AI döntés · utólag mérve</span></div>
               <div className="scorecard">
                 <div><span>Lezárt jel</span><b>{closedSig.length}</b></div>
-                <div><span>AI szerint köthető</span><b className={(avgR(aiYes) ?? 0) >= 0 ? "up" : "dn"}>{avgR(aiYes) == null ? "—" : `${avgR(aiYes)!.toFixed(2)} R`}</b></div>
-                <div><span>AI szerint kihagyandó</span><b className={(avgR(aiNo) ?? 0) >= 0 ? "up" : "dn"}>{avgR(aiNo) == null ? "—" : `${avgR(aiNo)!.toFixed(2)} R`}</b></div>
+                <div><span>AI szerint köthető</span><b className={(avgR(aiYes) ?? 0) >= 0 ? "up" : "dn"}>{avgR(aiYes) == null ? "—" : `${avgR(aiYes)!.toFixed(2).replace(".", ",").replace("-", "−")} R`}</b></div>
+                <div><span>AI szerint kihagyandó</span><b className={(avgR(aiNo) ?? 0) >= 0 ? "up" : "dn"}>{avgR(aiNo) == null ? "—" : `${avgR(aiNo)!.toFixed(2).replace(".", ",").replace("-", "−")} R`}</b></div>
               </div>
               {!signals.length && <p className="empty">Még nincs jelzés. A jelfigyelő 15 percenként átnézi az aranyat, a bitcoint és az ethereumot (4 órás minták, napi IBS); ha új jelet talál, az AI elbírálja, és ide kerül. Minden jel kimenetelét automatikusan méri.</p>}
               <ul className="feed">
@@ -302,7 +284,7 @@ export default function Page() {
                   <li key={s.id} className={s.side === "buy" ? "b" : "s"}>
                     <div className="fh"><b>{s.side === "buy" ? "VÉTEL" : s.side === "sell" ? "ELADÁS" : "—"} · {s.symbol}</b><span className={`pill ${s.tested ? "pass" : "mid"}`}>{s.tested ? "Tesztelt" : "Teszteletlen"}</span></div>
                     <div className="fl">
-                      <span>Belépő<b>{s.entry ?? "—"}</b></span><span>Stop<b className="dn">{s.stop ?? "—"}</b></span><span>Cél<b className="up">{s.target ?? "—"}</b></span>
+                      <span>Belépő<b>{s.entry == null ? "—" : fnum(s.entry)}</b></span><span>Stop<b className="dn">{s.stop == null ? "—" : fnum(s.stop)}</b></span><span>Cél<b className="up">{s.target == null ? "—" : fnum(s.target)}</b></span>
                     </div>
                     {s.ai_decision && <div className={`ai ${s.ai_decision === "kihagy" ? "skip" : "go"}`}><b>AI: {s.ai_decision}{s.ai_confidence ? ` · ${s.ai_confidence}%` : ""}</b>{s.ai_reason}</div>}
                     {s.outcome && <div className="out">Eredmény: <b className={(s.result_r ?? 0) >= 0 ? "up" : "dn"}>{s.outcome} · {Number(s.result_r) >= 0 ? "+" : ""}{Number(s.result_r).toFixed(2)} R</b></div>}
@@ -331,13 +313,13 @@ export default function Page() {
                   <div key={a.id} className="acct">
                     <span>{a.name}</span>
                     <b>{Number(a.equity).toLocaleString("hu-HU", { maximumFractionDigits: 0 })} {a.currency}</b>
-                    <small className={Number(a.profit) >= 0 ? "up" : "dn"}>{Number(a.profit) >= 0 ? "+" : ""}{Number(a.profit).toFixed(2)} nyitott/napi · {ago(a.updated_at)}</small>
+                    <small className={Number(a.profit) >= 0 ? "up" : "dn"}>{Number(a.profit) >= 0 ? "+" : "−"}{fnum(Math.abs(Number(a.profit)))} · frissült: {ago(a.updated_at)}</small>
                   </div>))}
                 </div>
               )}
               {!positions.length && <p className="empty">{accounts.length ? "Most nincs nyitott pozíció." : "A számlák adatait a Mac tölti fel percenként, amint fut a szinkron."}</p>}
               {!!positions.length && (
-                <table className="tbl"><thead><tr><th>Szimbólum</th><th>Irány</th><th className="num">Belépő</th><th className="num">Stop</th><th className="num">Cél</th><th className="num">P/L</th></tr></thead>
+                <table className="tbl pos"><thead><tr><th>Szimbólum</th><th>Irány</th><th className="num">Belépő</th><th className="num">Stop</th><th className="num">Cél</th><th className="num">P/L</th></tr></thead>
                   <tbody>{positions.map((p) => (
                     <tr key={p.id}><td><b>{p.symbol}</b><small>{p.account === "alpaca-paper" ? "Alpaca papír" : p.account.startsWith("mt5") ? "MT5 demó" : p.account}</small></td><td>{String(p.side).toLowerCase() === "buy" ? "Long" : "Short"}</td><td className="num">{fnum(p.entry)}</td><td className="num">{p.sl == null ? "—" : fnum(p.sl)}</td><td className="num">{p.tp == null ? "—" : fnum(p.tp)}</td><td className={`num ${(p.pnl ?? 0) >= 0 ? "up" : "dn"}`}>{p.pnl == null ? "—" : `${Number(p.pnl) >= 0 ? "+" : "−"}${Math.abs(Number(p.pnl)).toLocaleString("hu-HU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</td></tr>
                   ))}</tbody></table>

@@ -1,0 +1,24 @@
+import { SCALPS } from "@/lib/scalp";
+
+export const NAMES: Record<string, string> = { ...Object.fromEntries(SCALPS.map((s) => [s.key, s.name])), liq_cascade: "Likvidációs hullám", oi_follow: "OI-emelkedés eséskor", oi_capit: "OI-kapituláció", crowd_long: "Tömeg túl longban", ai_demo: "AI elemző", orderflow: "Orderflow", szerkezet: "Szerkezet-kitörés", funding: "Finanszírozási ráta", toptrader: "Nagy traderek túl longban", orb_ny: "NY nyitási sáv (QQQ)", orb_ny5: "NY nyitási sáv, 5p (QQQ)" };
+const MKT: Record<string, string> = { GOLD: "Arany", SILVER: "Ezüst", EURUSD: "EUR/USD", BTC: "Bitcoin", ETH: "Ethereum", NVDA: "Nvidia", V: "Visa", ANT: "Anthropic", QQQ: "Nasdaq-100" };
+export const mkt = (s: string) => MKT[s] ?? s.replace(/^(...)(...)$/, "$1/$2");
+
+// fixed decimals per market, so a column never mixes 1,4407 with 1,439
+const DIG: Record<string, number> = { BTC: 0, ETH: 2, GOLD: 1, SILVER: 2, NVDA: 2, V: 2, ANT: 2, QQQ: 2 };
+export const dig = (s: string) => DIG[s] ?? (s.includes("JPY") ? 3 : s === "USDMXN" ? 4 : 5);
+export const n2 = (x: number, d = 2) => x.toLocaleString("hu-HU", { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: "always" } as Intl.NumberFormatOptions);
+export const fpx = (s: string, v: number) => n2(v, dig(s));
+export const sgn = (x: number) => (x > 0 ? "+" : x < 0 ? "−" : "");
+export const money = (x: number, cur: string, d?: number) => `${sgn(x)}${n2(Math.abs(x), d ?? (Math.abs(x) >= 1000 ? 0 : 2))} ${cur}`;
+export const rTxt = (x: number, d = 2) => `${sgn(x)}${n2(Math.abs(x), d)}R`;
+export const when = (iso: string) => new Date(iso).toLocaleString("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+
+/** Live result of an open trade: the browser's price when there is one, otherwise the server's last mark (shares, forex). */
+export function liveOf(r: { symbol: string; side: string; entry: number; stop?: number; init_stop?: number | null; qty: number; remaining?: number | null; realized?: number | null; mark?: number | null; upnl?: number | null; upnl_r?: number | null }, px: Record<string, number>) {
+  const p = px[r.symbol];
+  if (!p) return { px: r.mark != null ? Number(r.mark) : null, pnl: Number(r.upnl ?? 0), r: Number(r.upnl_r ?? 0) };
+  const side = r.side === "buy" ? 1 : -1, risk = Math.abs(Number(r.entry) - Number(r.init_stop ?? r.stop ?? r.entry)) || 1, rem = r.remaining == null ? 1 : Number(r.remaining);
+  const pnl = Number(r.realized ?? 0) + side * (p - Number(r.entry)) * Number(r.qty) * rem;
+  return { px: p, pnl, r: Number(r.qty) ? pnl / (risk * Number(r.qty)) : 0 };
+}

@@ -1,46 +1,45 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { SCALPS } from "@/lib/scalp";
+import { fetchAll } from "@/lib/all";
+import { NAMES, fpx, liveOf, mkt, n2, rTxt, sgn } from "@/lib/names";
 
-type T = { regime?: string | null; closed_at: string; opened_at: string; pnl: number; r: number; symbol: string; strategy?: string; reason?: string };
+type T = { regime?: string | null; closed_at: string; opened_at: string; pnl: number; r: number; fee?: number | null; symbol: string; strategy?: string; reason?: string };
 const ACCTS = [
-  { id: "ai", label: "AI demó · 100 000 $", cur: "$", start: 100000, fx: false },
-  { id: "lab", label: "Stratégia-labor · 100 000 $", cur: "$", start: 100000, fx: false },
-  { id: "eur500", label: "500 €", cur: "€", start: 500, fx: true },
-  { id: "eur500x", label: "500 € · agresszív", cur: "€", start: 500, fx: true },
+  { id: "ai", cur: "$", start: 100000, fx: false },
+  { id: "alpaca", cur: "$", start: 100000, fx: false },
+  { id: "eur500", cur: "€", start: 500, fx: true },
+  { id: "eur500x", cur: "€", start: 500, fx: true },
 ];
-const NAMES: Record<string, string> = { ...Object.fromEntries(SCALPS.map((s) => [s.key, s.name])), liq_cascade: "Likvidációs hullám", oi_follow: "OI-emelkedés eséskor", oi_capit: "OI-kapituláció", crowd_long: "Tömeg túl longban", ai_demo: "AI elemző", orderflow: "Orderflow", szerkezet: "Szerkezet-kitörés", funding: "Finanszírozási ráta", toptrader: "Nagy traderek túl longban" };
-const COLORS = ["#3ddc97", "#5ab0ff", "#e9b44c", "#b98cff", "#ff8a5c", "#7f8c98"];
+const START_USD = 533.25;
 const MONTHS = ["január", "február", "március", "április", "május", "június", "július", "augusztus", "szeptember", "október", "november", "december"];
 const DOW = ["H", "K", "Sze", "Cs", "P", "Szo", "V"];
 
 /** Calendar day in Vienna time, as YYYY-MM-DD. */
 const dayKey = (iso: string) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Europe/Vienna" });
 
-type O = { symbol: string; side: string; entry: number; qty: number; remaining?: number | null; realized?: number | null; strategy?: string; reason?: string; timeframe: string };
+type O = { symbol: string; side: string; entry: number; qty: number; remaining?: number | null; realized?: number | null; stop: number; init_stop?: number | null; mark?: number | null; upnl?: number | null; upnl_r?: number | null; strategy?: string; reason?: string; timeframe: string };
 
-export default function Performance({ initial = "eur500", px = {} }: { initial?: string; px?: Record<string, number> }) {
-  const [acct, setAcct] = useState(initial);
+export default function Performance({ account: acct, px = {}, onShow }: { account: string; px?: Record<string, number>; onShow?: (symbol: string, tf: string) => void }) {
   const [rows, setRows] = useState<T[]>([]);
   const [open, setOpen] = useState<O[]>([]);
   const [fx, setFx] = useState(1.0673);
+  const [broker, setBroker] = useState<number | null>(null);   // Alpaca: the equity the broker reports
   const now = new Date();
   const [ym, setYm] = useState({ y: now.getFullYear(), m: now.getMonth() });
-  const A = ACCTS.find((a) => a.id === acct)!;
+  const A0 = ACCTS.find((a) => a.id === acct)!, A = { ...A0, start: A0.fx ? START_USD / fx : A0.start };   // €500 accounts trade in USD, shown at the live rate
 
   useEffect(() => {
     fetch("https://data-api.binance.vision/api/v3/ticker/price?symbol=EURUSDT").then((r) => r.json()).then((j) => j.price && setFx(+j.price)).catch(() => {});
   }, []);
   useEffect(() => {
-    const load = () => (acct === "ai"
+    const load = () => fetchAll<T>((f, t) => (acct === "ai"
       ? supabase.from("paper_trades").select("closed_at,opened_at,pnl,r,symbol,reason").eq("status", "lezárt")
-      : supabase.from("scalp_trades").select("closed_at,opened_at,pnl,r,symbol,strategy,regime").eq("account", acct).eq("status", "lezárt"))
-      .order("closed_at", { ascending: true }).limit(5000)
-      .then(({ data }) => data && setRows((data as T[]).filter((d) => d.closed_at).map((d) => ({ ...d, pnl: Number(d.pnl), r: Number(d.r) }))));
-    const loadOpen = () => (acct === "ai"
-      ? supabase.from("paper_trades").select("symbol,side,entry,qty,remaining,realized,reason,timeframe").eq("status", "nyitott")
-      : supabase.from("scalp_trades").select("symbol,side,entry,qty,remaining,realized,strategy,timeframe").eq("account", acct).eq("status", "nyitott"))
+      : supabase.from("scalp_trades").select("closed_at,opened_at,pnl,r,fee,symbol,strategy,regime").eq("account", acct).eq("status", "lezárt"))
+      .order("closed_at", { ascending: true }).order("id").range(f, t))
+      .then((data) => setRows(data.filter((d) => d.closed_at).map((d) => ({ ...d, pnl: Number(d.pnl), r: Number(d.r), regime: acct === "alpaca" ? null : d.regime }))));
+    if (acct === "alpaca") supabase.from("accounts").select("equity").eq("id", "alpaca-paper").maybeSingle().then(({ data }) => data && setBroker(Number(data.equity)));
+    const loadOpen = () => supabase.from(acct === "ai" ? "paper_trades" : "scalp_trades").select("*").eq("status", "nyitott").match(acct === "ai" ? {} : { account: acct })
       .then(({ data }) => data && setOpen(data as O[]));
     load(); loadOpen();
     const iv = setInterval(loadOpen, 30000);
@@ -50,7 +49,8 @@ export default function Performance({ initial = "eur500", px = {} }: { initial?:
   }, [acct]);
 
   const conv = (usd: number) => (A.fx ? usd / fx : usd);
-  const money = (x: number, sign = false) => `${sign ? (x >= 0 ? "+" : "−") : x < 0 ? "−" : ""}${Math.abs(x).toLocaleString("hu-HU", { maximumFractionDigits: Math.abs(x) >= 1000 ? 0 : 2, minimumFractionDigits: Math.abs(x) >= 1000 ? 0 : 2 })} ${A.cur}`;
+  const money = (x: number, sign = false) => `${sign ? sgn(x) : x < 0 ? "−" : ""}${n2(Math.abs(x), Math.abs(x) >= 1000 ? 0 : 2)} ${A.cur}`;
+  const pc = (x: number, d = 2) => `${sgn(x)}${n2(Math.abs(x) * 100, d)}%`;
 
   const s = useMemo(() => {
     const p = rows.map((r) => conv(r.pnl));
@@ -65,12 +65,12 @@ export default function Performance({ initial = "eur500", px = {} }: { initial?:
     const bySym = new Map<string, number>(), byStrat = new Map<string, number>(), byReg = new Map<string, number>();
     const RG: Record<string, string> = { trend_fel: "Emelkedő trend", trend_le: "Csökkenő trend", "oldalazás": "Oldalazás", "átmeneti": "Átmeneti" };
     rows.forEach((r, i) => { if (r.regime) byReg.set(RG[r.regime] ?? r.regime, (byReg.get(RG[r.regime] ?? r.regime) ?? 0) + p[i]); });
-    rows.forEach((r, i) => { bySym.set(r.symbol, (bySym.get(r.symbol) ?? 0) + p[i]); byStrat.set(groupKey(r), (byStrat.get(groupKey(r)) ?? 0) + p[i]); });
+    rows.forEach((r, i) => { bySym.set(mkt(r.symbol), (bySym.get(mkt(r.symbol)) ?? 0) + p[i]); byStrat.set(groupKey(r), (byStrat.get(groupKey(r)) ?? 0) + p[i]); });
     const hours = Array.from({ length: 24 }, () => ({ pnl: 0, n: 0, w: 0 }));
     rows.forEach((r, i) => { const h = Number(new Date(r.opened_at || r.closed_at).toLocaleString("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", hour12: false })) % 24; hours[h].pnl += p[i]; hours[h].n++; if (p[i] > 0) hours[h].w++; });
-    const net = gp + gl;
+    const net = gp + gl, fee = rows.reduce((a, r) => a + conv(Number(r.fee ?? 0)), 0);
     return {
-      n: rows.length, wins: wins.length, losses: losses.length, net, gp, gl, pf: gl ? gp / -gl : wins.length ? Infinity : 0,
+      n: rows.length, wins: wins.length, losses: losses.length, net, fee, gp, gl, pf: gl ? gp / -gl : wins.length ? Infinity : 0,
       win: rows.length ? wins.length / rows.length : 0, avgW: wins.length ? gp / wins.length : 0, avgL: losses.length ? gl / losses.length : 0,
       best: p.length ? Math.max(...p) : 0, worst: p.length ? Math.min(...p) : 0, avgR: rows.length ? rows.reduce((a, r) => a + r.r, 0) / rows.length : 0,
       eq, ret: eq / A.start - 1, dd, curve, days, hours, bySym: [...bySym.entries()].sort((a, b) => b[1] - a[1]), byStrat: [...byStrat.entries()].sort((a, b) => b[1] - a[1]), byReg: [...byReg.entries()].sort((a, b) => b[1] - a[1]),
@@ -78,12 +78,8 @@ export default function Performance({ initial = "eur500", px = {} }: { initial?:
   }, [rows, fx, acct]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // live result of the open positions (price now, partial exits counted)
-  const live = open.map((o) => {
-    const p = px[o.symbol], rem = o.remaining == null ? 1 : Number(o.remaining);
-    const u = p ? Number(o.realized ?? 0) + (o.side === "buy" ? 1 : -1) * (p - Number(o.entry)) * Number(o.qty) * rem : 0;
-    return { ...o, u: conv(u), p };
-  });
-  const unreal = live.reduce((a, o) => a + o.u, 0), liveEq = s.eq + unreal;
+  const live = open.map((o) => { const l = liveOf(o, px); return { ...o, u: conv(l.pnl), p: l.px, lr: l.r }; }).sort((x, y) => y.lr - x.lr);
+  const unreal = live.reduce((a, o) => a + o.u, 0), liveEq = acct === "alpaca" && broker ? broker : s.eq + unreal;
 
   // running series for the KPI sparklines
   const cum = (f: (i: number) => number) => rows.map((_, i) => f(i));
@@ -93,40 +89,40 @@ export default function Performance({ initial = "eur500", px = {} }: { initial?:
 
   return (
     <section id="perf" className="perf panel">
-      <div className="perf-h">
-        <div><div className="eyebrow">Díjak után</div><h2>Hogyan teljesít a rendszer</h2></div>
-        <div className="seg" role="group" aria-label="Számla">{ACCTS.map((a) => <button key={a.id} className={acct === a.id ? "on" : ""} onClick={() => setAcct(a.id)}>{a.label}</button>)}</div>
+      <div className="pf-top">
+        <div className="pf-eq"><span>Tőke most</span><b>{money(liveEq)}</b><em className={liveEq >= A.start ? "up" : "dn"}>{pc(liveEq / A.start - 1)} indulás óta</em></div>
+        <dl>
+          <div><dt>Lezárt eredmény</dt><dd className={s.net >= 0 ? "up" : "dn"}>{money(s.net, true)}</dd></div>
+          <div><dt>Nyitott most</dt><dd className={unreal >= 0 ? "up" : "dn"}>{open.length ? money(unreal, true) : "—"}</dd></div>
+          {acct !== "ai" && <div><dt>Díj eddig</dt><dd>{money(s.fee)}</dd></div>}
+        </dl>
       </div>
-
-      <div className="livebar">
-        <div><span className="dot ok live" /> <b>Élő tőke {money(liveEq)}</b><small className={liveEq >= A.start ? "up" : "dn"}>{liveEq >= A.start ? "+" : ""}{((liveEq / A.start - 1) * 100).toFixed(2)}% indulás óta</small></div>
-        <div><span>Nyitott pozíciók</span><b>{open.length}</b></div>
-        <div><span>Nyitott eredmény most</span><b className={unreal >= 0 ? "up" : "dn"}>{money(unreal, true)}</b></div>
-        <div><span>Lezárt eredmény</span><b className={s.net >= 0 ? "up" : "dn"}>{money(s.net, true)}</b></div>
-      </div>
-      {live.length > 0 && <ul className="livepos-list">{live.map((o, i) => (
-        <li key={i}><b>{o.side === "buy" ? "Long" : "Short"} {o.symbol === "GOLD" ? "arany" : o.symbol === "SILVER" ? "ezüst" : o.symbol === "EURUSD" ? "EUR/USD" : o.symbol} · {o.timeframe}</b><span>{acct === "ai" ? (o.reason || "").split(":")[0] : NAMES[o.strategy ?? ""] ?? o.strategy}</span><span className="mut">belépő {o.entry} · most {o.p ? o.p.toLocaleString("hu-HU") : "—"}</span><em className={o.u >= 0 ? "up" : "dn"}>{money(o.u, true)}</em></li>))}</ul>}
+      <Equity pts={s.curve} start={A.start} fmt={money} />
 
       <div className="kpis">
-        <Kpi label="Nettó eredmény" value={money(s.net, true)} sub={`${s.ret >= 0 ? "+" : ""}${(s.ret * 100).toFixed(2)}% · tőke ${money(s.eq)}`} tone={s.net >= 0 ? "up" : "dn"} spark={sparkNet} />
         <Kpi label="Nyerési arány" value={s.n ? `${(s.win * 100).toFixed(0)}%` : "—"} sub={`${s.wins} nyerő · ${s.losses} vesztes`} spark={sparkWin} />
-        <Kpi label="Profit factor" value={s.n ? (s.pf === Infinity ? "∞" : s.pf.toFixed(2)) : "—"} sub={s.pf >= 1.5 ? "erős" : s.pf >= 1 ? "pozitív" : s.n ? "negatív" : "nincs adat"} tone={s.pf >= 1 ? "up" : s.n ? "dn" : undefined} />
-        <Kpi label="Átlag R / kötés" value={s.n ? `${s.avgR >= 0 ? "+" : ""}${s.avgR.toFixed(2)}R` : "—"} sub={`${s.n} lezárt kötés`} tone={s.avgR >= 0 ? "up" : "dn"} spark={sparkR} />
-        <Kpi label="Max. visszaesés" value={s.n ? `−${(s.dd * 100).toFixed(1)}%` : "—"} sub="csúcstól mélypontig" tone="dn" />
+        <Kpi label="Nyereség / veszteség" value={s.n ? (s.pf === Infinity ? "∞" : n2(s.pf)) : "—"} sub="1 fölött nyereséges" tone={s.pf >= 1 ? "up" : s.n ? "dn" : undefined} />
+        <Kpi label="Átlag R / kötés" value={s.n ? rTxt(s.avgR) : "—"} sub={`${s.n} lezárt kötés`} tone={s.avgR >= 0 ? "up" : "dn"} spark={sparkR} />
+        <Kpi label="Max. visszaesés" value={s.n ? `−${n2(s.dd * 100, 1)}%` : "—"} sub="csúcstól mélypontig" tone="dn" />
       </div>
 
-      <div className="perf-grid">
-        <div className="card eqcard"><div className="card-h"><h3>Tőkegörbe</h3><span className="mut">lezárt kötések után</span></div><Equity pts={s.curve} start={A.start} fmt={money} /></div>
-        <div className="card"><div className="card-h"><h3>Nyerő / vesztes</h3></div>
-          <Donut parts={[{ k: "Nyerő", v: s.wins, c: "#3ddc97" }, { k: "Vesztes", v: s.losses, c: "#ff5e57" }]} center={`${s.n}`} sub="kötés" />
-          <ul className="leg">{[["Nyerő", s.wins, "#3ddc97"], ["Vesztes", s.losses, "#ff5e57"]].map(([k, v, c]) => <li key={String(k)}><i style={{ background: String(c) }} />{k}<b>{String(v)} ({s.n ? ((Number(v) / s.n) * 100).toFixed(0) : 0}%)</b></li>)}</ul>
-        </div>
-      </div>
+      {live.length > 0 && <div className="card pf-open"><div className="card-h"><h3>Nyitott pozíciók</h3><span className="mut">{live.length} db</span></div>
+        <ul>{live.map((o, i) => (
+          <li key={i}><button onClick={() => onShow?.(o.symbol, o.timeframe)} aria-label={`${mkt(o.symbol)} megnyitása a grafikonon`}>
+            <span className="nm"><em className={`side ${o.side === "buy" ? "b" : "s"}`}>{o.side === "buy" ? "Long" : "Short"}</em><b>{mkt(o.symbol)}</b> {o.timeframe}<small>{acct === "ai" ? (o.reason || "").split(":")[0] : NAMES[o.strategy ?? ""] ?? o.strategy}</small></span>
+            <span className="px">{fpx(o.symbol, Number(o.entry))} → {o.p != null ? fpx(o.symbol, o.p) : "—"}</span>
+            <span className={`res ${o.lr >= 0 ? "up" : "dn"}`}><b>{rTxt(o.lr)}</b><small>{money(o.u, true)}</small></span>
+          </button></li>))}</ul></div>}
 
       <div className="perf-grid">
+        <div className="pf-col">
         <div className="card"><div className="card-h"><h3>Napi eredmény</h3>
           <div className="mnav"><button aria-label="Előző hónap" onClick={() => setYm(({ y, m }) => (m ? { y, m: m - 1 } : { y: y - 1, m: 11 }))}>‹</button><b>{ym.y}. {MONTHS[ym.m]}</b><button aria-label="Következő hónap" onClick={() => setYm(({ y, m }) => (m < 11 ? { y, m: m + 1 } : { y: y + 1, m: 0 }))}>›</button></div></div>
           <Calendar y={ym.y} m={ym.m} days={s.days} fmt={money} />
+        </div>
+        <div className="card"><div className="card-h"><h3>Melyik órában nyitott kötések nyernek</h3><span className="mut">bécsi idő</span></div>
+          <Hours h={s.hours} fmt={money} />
+        </div>
         </div>
         <div className="card"><div className="card-h"><h3>Bontás</h3></div>
           <dl className="brk">
@@ -141,13 +137,9 @@ export default function Performance({ initial = "eur500", px = {} }: { initial?:
           <Bars items={s.bySym} fmt={money} />
           <h4>Stratégiánként</h4>
           <Bars items={s.byStrat.slice(0, 8)} fmt={money} />
-          {acct !== "ai" && <><h4>Piaci állapot szerint <span className="mut">(dec. 20-tól mérve)</span></h4>{s.byReg.length ? <Bars items={s.byReg} fmt={money} /> : <p className="empty">Az első, állapottal rögzített kötések zárása után jelenik meg.</p>}</>}
+          {acct !== "ai" && acct !== "alpaca" && <><h4>Piaci állapot szerint</h4>{s.byReg.length ? <Bars items={s.byReg} fmt={money} /> : <p className="empty">Az első, állapottal rögzített kötések zárása után jelenik meg.</p>}</>}
         </div>
       </div>
-      <div className="card"><div className="card-h"><h3>Melyik órában nyitott kötések nyernek</h3><span className="mut">belépés ideje, bécsi idő</span></div>
-        <Hours h={s.hours} fmt={money} />
-      </div>
-      <p className="legend-note">A felső sor élő; a többi a lezárt kötésekből. Nem befektetési tanács.</p>
     </section>
   );
 }
@@ -180,26 +172,13 @@ function Equity({ pts, start, fmt }: { pts: { t: number; v: number }[]; start: n
         onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setHover(Math.max(0, Math.min(pts.length - 1, Math.round(((e.clientX - r.left) / r.width) * (pts.length - 1))))); }}
         onMouseLeave={() => setHover(null)}>
         <defs><linearGradient id="eqg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={c} stopOpacity=".32" /><stop offset="1" stopColor={c} stopOpacity="0" /></linearGradient></defs>
-        <line x1={P} x2={W - P} y1={y(start)} y2={y(start)} stroke="#27323d" strokeDasharray="4 4" />
+        <line x1={P} x2={W - P} y1={y(start)} y2={y(start)} stroke="#33457f" strokeDasharray="4 4" />
         <path d={`${line}L${x(pts.length - 1)},${H - P}L${x(0)},${H - P}Z`} fill="url(#eqg)" />
         <path d={line} fill="none" stroke={c} strokeWidth="2" vectorEffect="non-scaling-stroke" />
-        <line x1={x(h)} x2={x(h)} y1={P} y2={H - P} stroke="#3a4652" vectorEffect="non-scaling-stroke" />
-        <circle cx={x(h)} cy={y(pts[h].v)} r="4" fill={c} />
+        <line x1={x(h)} x2={x(h)} y1={P} y2={H - P} stroke="#33457f" vectorEffect="non-scaling-stroke" />
       </svg>
       <div className="eq-tip"><b>{fmt(pts[h].v)}</b><span>{new Date(pts[h].t).toLocaleString("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span></div>
     </div>
-  );
-}
-
-function Donut({ parts, center, sub }: { parts: { k: string; v: number; c: string }[]; center: string; sub: string }) {
-  const tot = parts.reduce((a, p) => a + p.v, 0), R = 52, C = 2 * Math.PI * R;
-  let off = 0;
-  return (
-    <svg viewBox="0 0 140 140" className="donut" role="img" aria-label={parts.map((p) => `${p.k}: ${p.v}`).join(", ")}>
-      <circle cx="70" cy="70" r={R} fill="none" stroke="#1c252e" strokeWidth="14" />
-      {tot > 0 && parts.map((p) => { const len = (p.v / tot) * C; const el = <circle key={p.k} cx="70" cy="70" r={R} fill="none" stroke={p.c} strokeWidth="14" strokeDasharray={`${len} ${C - len}`} strokeDashoffset={-off} transform="rotate(-90 70 70)" />; off += len; return el; })}
-      <text x="70" y="68" textAnchor="middle" className="dn-c">{center}</text><text x="70" y="86" textAnchor="middle" className="dn-s">{sub}</text>
-    </svg>
   );
 }
 
@@ -234,8 +213,8 @@ function Bars({ items, fmt }: { items: [string, number][]; fmt: (x: number, s?: 
   if (!items.length) return <p className="empty">Még nincs lezárt kötés.</p>;
   const mx = Math.max(...items.map(([, v]) => Math.abs(v))) || 1;
   return (
-    <ul className="bars">{items.map(([k, v], i) => (
-      <li key={k}><span>{k}</span><div className="bar"><i style={{ width: `${(Math.abs(v) / mx) * 100}%`, background: v >= 0 ? COLORS[i % 3 === 2 ? 0 : 0] : "#ff5e57" }} /></div><b className={v >= 0 ? "up" : "dn"}>{fmt(v, true)}</b></li>))}</ul>
+    <ul className="bars">{items.map(([k, v]) => (
+      <li key={k}><span>{k}</span><div className="bar"><i style={{ width: `${(Math.abs(v) / mx) * 100}%`, background: v >= 0 ? "#3ddc97" : "#ff5e57" }} /></div><b className={v >= 0 ? "up" : "dn"}>{fmt(v, true)}</b></li>))}</ul>
   );
 }
 
