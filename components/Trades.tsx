@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { fetchAll } from "@/lib/all";
+import { useLivePositions } from "@/lib/ticks";
 import { NAMES, fpx, liveOf, mkt, n2, sgn, when } from "@/lib/names";
 
 type Row = { id: string; account?: string; strategy?: string; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; init_stop: number | null; target: number | null; targets?: number[] | null;
@@ -65,6 +66,15 @@ export default function Trades({ account, px, onShow }: { account: string; px: R
     return () => { supabase.removeChannel(ch); clearInterval(iv); if (tm) clearTimeout(tm); };
   }, [account, ai]);
 
+  // what the broker holds beyond our own rows was opened by hand: shown live, but kept out of the account's strategy sums
+  const lp = useLivePositions(account === "alpaca");
+  const hand = open ? (lp ?? []).flatMap((p) => {
+    const ours = open.filter((t) => t.symbol === p.symbol || (t.symbol === "GOLD" && p.symbol === "GLD") || (t.symbol === "SILVER" && p.symbol === "SLV"));
+    const q = p.qty - (ours.some((t) => t.symbol !== p.symbol) ? p.qty : ours.reduce((a, t) => a + (t.side === "buy" ? 1 : -1) * Number(t.qty), 0));
+    if (Math.abs(q) < 1e-6) return [];
+    const now = px[p.symbol] || p.price; return [{ s: p.symbol, q, entry: p.entry, now, v: q * (now - p.entry), mixed: ours.length > 0 }];
+  }) : [];
+
   const conv = (usd: number) => (eur ? usd / fx : usd), cur = eur ? "€" : "$";
   const amt = (x: number) => `${Math.abs(x) < 0.005 ? "" : sgn(x)}${n2(Math.abs(x), Math.abs(x) >= 1000 ? 0 : 2)} ${cur}`;
   // positions of practically zero size (no margin was free) carry no result: counted in a note, not listed
@@ -92,6 +102,13 @@ export default function Trades({ account, px, onShow }: { account: string; px: R
 
   return (
     <section className="panel trd" aria-label="Kötések">
+      {hand.length > 0 && <div className="trd-h">
+        <h3>Kézi kötéseid <small>élő ár, a lenti összegekben nincsenek benne</small></h3>
+        <ul className="tr-list">{hand.map((h) => <li key={h.s}><button onClick={() => onShow?.(h.s, "5m")} aria-label={`${mkt(h.s)} megnyitása a grafikonon`}>
+          <span className="nm"><em className={`side ${h.q > 0 ? "b" : "s"}`}>{h.q > 0 ? "Long" : "Short"}</em><b>{mkt(h.s)}</b><small>{n2(Math.abs(h.q), Number.isInteger(h.q) ? 0 : 2)} db{h.mixed ? ", közös átlagár a rendszerével" : ""}</small></span>
+          <span className="px">{fpx(h.s, h.entry)} → <b>{fpx(h.s, h.now)}</b><small>belépő és mostani ár</small></span>
+          <span className={`res ${tone(h.v)}`}><b>{amt(h.v)}</b><small>1 $ mozgás: {n2(Math.abs(h.q), 0)} $</small></span>
+        </button></li>)}</ul></div>}
       <div className="trd-tabs" role="group" aria-label="Nyitott vagy lezárt kötések">
         {([["nyitott", "Nyitott", O, open], ["zart", "Lezárt", C, closed]] as const).map(([k, l, a, raw]) => (
           <button key={k} className={tab === k ? "on" : ""} aria-pressed={tab === k} onClick={() => pick(k)}>

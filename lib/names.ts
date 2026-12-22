@@ -1,3 +1,4 @@
+import { kindOf, marketOpen } from "@/lib/hours";
 import { SCALPS } from "@/lib/scalp";
 
 export const NAMES: Record<string, string> = { ...Object.fromEntries(SCALPS.map((s) => [s.key, s.name])), liq_cascade: "Likvidációs hullám", oi_follow: "OI-emelkedés eséskor", oi_capit: "OI-kapituláció", crowd_long: "Tömeg túl longban", ai_demo: "AI elemző", orderflow: "Orderflow", szerkezet: "Szerkezet-kitörés", funding: "Finanszírozási ráta", toptrader: "Nagy traderek túl longban", orb_ny: "NY nyitási sáv (QQQ)", orb_ny5: "NY nyitási sáv, 5p (QQQ)" };
@@ -16,7 +17,7 @@ export const when = (iso: string) => new Date(iso).toLocaleString("hu-HU", { mon
 
 /** Live result of an open trade: the browser's price when there is one, otherwise the server's last mark (shares, forex). */
 export function liveOf(r: { account?: string; symbol: string; side: string; entry: number; stop?: number; init_stop?: number | null; qty: number; remaining?: number | null; realized?: number | null; mark?: number | null; upnl?: number | null; upnl_r?: number | null }, px: Record<string, number>) {
-  const p = r.account === "alpaca" ? 0 : px[r.symbol];   // Alpaca rows carry the broker's own price and P/L, also overnight
+  const p = r.account === "alpaca" && !(kindOf(r.symbol) === "stock" && marketOpen(r.symbol, Date.now() / 1000)) ? 0 : px[r.symbol];   // Alpaca rows: live price in the session, else the broker's own price and P/L
   if (!p) return { px: r.mark != null ? Number(r.mark) : null, pnl: Number(r.upnl ?? 0), r: Number(r.upnl_r ?? 0) };
   const side = r.side === "buy" ? 1 : -1, risk = Math.abs(Number(r.entry) - Number(r.init_stop ?? r.stop ?? r.entry)) || 1, rem = r.remaining == null ? 1 : Number(r.remaining);
   const pnl = Number(r.realized ?? 0) + side * (p - Number(r.entry)) * Number(r.qty) * rem;

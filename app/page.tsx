@@ -21,6 +21,7 @@ const NAV: [View, string, string, string][] = [
   ["rendszer", "Rendszer", "Gépek, tesztek, napló", "M4 6h16M4 12h16M4 18h10"],
 ];
 const Ico = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
+import { freshTick, onTicks } from "@/lib/ticks";
 import MacroStrip from "@/components/MacroStrip";
 import Agent, { type AgentAction } from "@/components/Agent";
 import { PHONE_CLEAN_KEYS } from "@/lib/phone";
@@ -140,14 +141,17 @@ export default function Page() {
       .on("postgres_changes", { event: "*", schema: "public", table: "alerts" }, load)
       .subscribe();
     const t = setInterval(() => tick((x) => x + 1), 30000);
+    // live stream first; the slower polls below only fill in what the stream has not sent lately
+    const slow = (o: Record<string, number>) => setPx((p) => ({ ...p, ...Object.fromEntries(Object.entries(o).filter(([k]) => freshTick(k) == null)) }));
+    const stopTicks = onTicks((o) => setPx((p) => ({ ...p, ...o })));
     const getPx = () => fetch("https://data-api.binance.vision/api/v3/ticker/price?symbols=%5B%22BTCUSDT%22,%22ETHUSDT%22,%22EURUSDT%22%5D")
-      .then((r) => r.json()).then((rows: { symbol: string; price: string }[]) => setPx((p) => ({ ...p, ...Object.fromEntries(rows.map((r) => [({ PAXGUSDT: "GOLD", BTCUSDT: "BTC", ETHUSDT: "ETH", EURUSDT: "EURUSD" } as Record<string, string>)[r.symbol], +r.price]))}))).catch(() => {});
-    const getOkx = () => [["XAG-USDT-SWAP", "SILVER"], ["XAU-USDT-SWAP", "GOLD"]].forEach(([id, k]) => fetch(`https://www.okx.com/api/v5/market/ticker?instId=${id}`).then((r) => r.json()).then((j) => { const v = +j?.data?.[0]?.last; if (v) setPx((p) => ({ ...p, [k]: v })); }).catch(() => {}));
+      .then((r) => r.json()).then((rows: { symbol: string; price: string }[]) => slow(Object.fromEntries(rows.map((r) => [({ PAXGUSDT: "GOLD", BTCUSDT: "BTC", ETHUSDT: "ETH", EURUSDT: "EURUSD" } as Record<string, string>)[r.symbol], +r.price])))).catch(() => {});
+    const getOkx = () => [["XAG-USDT-SWAP", "SILVER"], ["XAU-USDT-SWAP", "GOLD"]].forEach(([id, k]) => fetch(`https://www.okx.com/api/v5/market/ticker?instId=${id}`).then((r) => r.json()).then((j) => { const v = +j?.data?.[0]?.last; if (v) slow({ [k]: v }); }).catch(() => {}));
     getOkx(); const to = setInterval(getOkx, 10000);
     const getStockPx = () => Promise.all(["NVDA", "V", "ANT"].map((k) => fetch(`/api/stock?symbol=${k}&tf=15m&limit=1`).then((r) => r.json()).then((b: { close: number }[]) => [k, b.at(-1)?.close] as const).catch(() => [k, undefined] as const)))
-      .then((rows) => setPx((p) => ({ ...p, ...Object.fromEntries(rows.filter((r) => r[1] !== undefined)) as Record<string, number> })));
+      .then((rows) => slow(Object.fromEntries(rows.filter((r) => r[1] !== undefined)) as Record<string, number>));
     getPx(); getStockPx(); const tp = setInterval(getPx, 10000); const ts = setInterval(getStockPx, 60000);
-    return () => { supabase.removeChannel(ch); clearInterval(t); clearInterval(tp); clearInterval(ts); clearInterval(to); };
+    return () => { stopTicks(); supabase.removeChannel(ch); clearInterval(t); clearInterval(tp); clearInterval(ts); clearInterval(to); };
   }, [load]);
 
   const onContext = useCallback((i: number, c: unknown) => { ctx.current[i] = c; }, []);

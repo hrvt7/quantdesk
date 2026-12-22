@@ -9,6 +9,7 @@ import { SCALPS, prepare, signal, type ScalpKey } from "@/lib/scalp";
 import { weeklyZones, type Zone } from "@/lib/zones";
 import { supabase, type Alert, type PaperTrade, type Signal } from "@/lib/supabase";
 import { tradeLimit } from "@/lib/hours";
+import { freshTick, onTicks } from "@/lib/ticks";
 
 export type WinCfg = { instrument: string; tf: TF };
 export type AgentLine = { kind: "line"; t1: number; p1: number; t2: number; p2: number; label: string; color?: string };
@@ -233,6 +234,21 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
     return () => { cancelled = true; stop(); };
   }, [inst.key, cfg.tf]);
 
+  // price ticks go straight to the last candle, several times a second, without recomputing the indicators
+  const [tick, setTick] = useState<number | null>(null);
+  const dispRef = useRef<Bar[]>([]);
+  useEffect(() => {
+    setTick(null);
+    if (rp !== null) return;
+    return onTicks((o) => {
+      const p = o[inst.key], b = dispRef.current[dispRef.current.length - 1];
+      if (!p || !b) return;
+      setTick(p);
+      if (Date.now() / 1000 >= b.time + (TF_SEC[cfg.tf] ?? 60) && TF_SEC[cfg.tf] <= 14400) return;   // the next bar comes with the bar feed
+      if (ctype !== "ha") candle.current?.update({ time: b.time as UTCTimestamp, open: b.open, high: Math.max(b.high, p), low: Math.min(b.low, p), close: p });
+      lineS.current?.update({ time: b.time as UTCTimestamp, value: p });
+    });
+  }, [inst.key, cfg.tf, ctype, rp]);
   barsRef.current = bars;
   const view = useMemo(() => (rp === null ? bars : bars.slice(0, rp)), [bars, rp]);
   // the lab's indicator set on the chart's own bars, to redraw the pattern behind each lab trade
@@ -248,6 +264,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
   viewRef.current = view;
   // push bars to the chart in the chosen style; full redraw only when the series changes shape, else update the last bar
   const disp = useMemo(() => (ctype === "ha" ? heikinAshi(view) : view), [view, ctype]);
+  dispRef.current = disp;
   const lastShape = useRef("");
   useEffect(() => {
     const cs = candle.current; if (!cs || !disp.length) return;
@@ -263,7 +280,8 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
       if (first || rp !== null) chartRef.current?.timeScale().scrollToRealTime();
       if (first && pendingRange.current) { const d = pendingRange.current; pendingRange.current = null; setTimeout(() => showDays(d), 0); }
     } else {
-      const b = disp[disp.length - 1], r = view[view.length - 1];
+      const r = view[view.length - 1], b0 = disp[disp.length - 1], f = ctype === "ha" ? null : freshTick(inst.key);
+      const b = f == null || Date.now() / 1000 >= b0.time + (TF_SEC[cfg.tf] ?? 60) ? b0 : { ...b0, close: f, high: Math.max(b0.high, f), low: Math.min(b0.low, f) };
       cs.update(toC(b));
       lineS.current?.update({ time: b.time as UTCTimestamp, value: b.close });
       volS.current?.update({ time: r.time as UTCTimestamp, value: r.volume, color: vcol(r) });
@@ -644,7 +662,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
           )}
         </div>
         {mob && last && (
-          <div className="mpxh"><b>{fmtN(last.close, inst.digits)}</b>
+          <div className="mpxh"><b>{fmtN(tick ?? last.close, inst.digits)}</b>
             {day && <span className={day.d >= 0 ? "up" : "dn"}>{day.d >= 0 ? "+" : "−"}{fmtN(Math.abs(day.d), inst.digits)} ({fmtN(Math.abs(day.pct), 2)}%) <i>{day.label}</i></span>}
           </div>
         )}
@@ -758,7 +776,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
         <div className="mpos">
           <h3>{positions.length} nyitott pozíció</h3>
           {positions.map((p) => {
-            const risk = Math.abs(p.entry - p.init), d = (p.buy ? 1 : -1) * (last.close - p.entry), rr = risk > 0 ? d / risk : 0;
+            const risk = Math.abs(p.entry - p.init), d = (p.buy ? 1 : -1) * ((tick ?? last.close) - p.entry), rr = risk > 0 ? d / risk : 0;
             const tgt = p.targets[p.hit] ?? p.targets[p.targets.length - 1];
             return (
               <button key={p.id} className={p === shownPos ? "on" : ""} aria-pressed={p === shownPos} onClick={() => setSelPos(p.id)}>

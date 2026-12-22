@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { CHART_INSTRUMENTS, loadBars } from "@/lib/market";
+import { onTicks } from "@/lib/ticks";
 
 type Row = { price?: number; chg?: number; spark?: number[] };
 
@@ -55,9 +56,10 @@ export default function Watchlist({ active, onPick }: { active: string; onPick: 
         } catch { /* ignore */ }
       }));
     };
+    const live = onTicks((o) => setRows((r) => { const n = { ...r }; for (const [k, p] of Object.entries(o)) { const x = n[k]; if (x) n[k] = { ...x, price: p, chg: x.price && x.chg != null ? ((1 + x.chg / 100) * (p / x.price) - 1) * 100 : x.chg }; } return n; }));
     tick(); slow();
     const a = setInterval(tick, 5000), b = setInterval(slow, 60000);
-    return () => { stop = true; clearInterval(a); clearInterval(b); };
+    return () => { stop = true; live(); clearInterval(a); clearInterval(b); };
   }, []);
 
   return (
@@ -74,7 +76,7 @@ export default function Watchlist({ active, onPick }: { active: string; onPick: 
           </button>
         );
       })}
-      <p className="wf">Kriptó: Binance, 5 mp · Részvény: IEX, 1 perc</p>
+      <p className="wf">Élő árak: Binance, OKX, részvény IEX · deviza óránként</p>
     </aside>
   );
 }
