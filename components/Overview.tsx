@@ -15,6 +15,8 @@ const ACCS: Acc[] = [
   { id: "ai", label: "AI-demó", sub: "az AI elemző döntései", cur: "$" },
 ];
 const BAL_ID: Record<string, string> = { lab: "scalp", eur500: "eur500", eur500x: "eur500x", ai: "ai" };
+// the AI demo account also runs two rule systems, marked by the id prefix
+const aiSys = (id: string) => (id.startsWith("OF-") ? "orderflow" : id.startsWith("SB-") ? "szerkezet" : "ai_demo");
 const ALP_START = 100000;
 
 type Row = { id: string; account: string; symbol: string; strategy: string; timeframe: string; side: string; entry: number; stop: number; init_stop?: number | null; qty: number; remaining?: number | null; realized?: number | null; status: string; pnl: number | null; r: number | null; closed_at: string | null; opened_at: string; mark?: number | null; upnl?: number | null; upnl_r?: number | null };
@@ -49,11 +51,11 @@ export default function Overview({ px, onShow, status }: { px: Record<string, nu
       supabase.from("paper_trades").select("*").eq("status", "nyitott"),
       supabase.from("accounts").select("id,name,equity,currency,profit,updated_at"),
       fetchAll<Closed>((f, t) => supabase.from("scalp_trades").select("account,strategy,symbol,pnl,r,fee,closed_at").eq("status", "lezárt").in("account", acct).order("closed_at", { ascending: false }).order("id").range(f, t)),
-      fetchAll<Closed>((f, t) => supabase.from("paper_trades").select("symbol,pnl,r,closed_at").eq("status", "lezárt").order("closed_at", { ascending: false }).order("id").range(f, t)),
+      fetchAll<Closed>((f, t) => supabase.from("paper_trades").select("id,symbol,pnl,r,closed_at").eq("status", "lezárt").order("closed_at", { ascending: false }).order("id").range(f, t)),
     ]);
     if (b.data) setBal(Object.fromEntries((b.data as { id: string; balance: number; start_balance: number }[]).map((x) => [x.id, x])));
-    if (o.data) setRows([...(o.data as Row[]), ...((p.data ?? []) as Row[]).map((r) => ({ ...r, account: "ai", strategy: "ai_demo" }))]);
-    setHist([...h, ...ph.map((r) => ({ ...r, account: "ai", strategy: "ai_demo", fee: null }))]);
+    if (o.data) setRows([...(o.data as Row[]), ...((p.data ?? []) as Row[]).map((r) => ({ ...r, account: "ai", strategy: aiSys(r.id) }))]);
+    setHist([...h, ...ph.map((r) => ({ ...r, account: "ai", strategy: aiSys((r as Closed & { id: string }).id), fee: null }))]);
     if (e.data) setExt(e.data as typeof ext);
   }, []);
   useEffect(() => {
