@@ -878,3 +878,26 @@ summary::-webkit-details-marker{display:none}
 .sl .btv.up{color:var(--ok)}.sl .btv.dn{color:var(--bad)}
 .sl details p.fitp{margin-top:-6px}.sl details p.fitp b{color:var(--fg);font-weight:500}.sl details p.fitp.bad{color:var(--bad)}
 .sl-n b{color:var(--fg);font-weight:500}
+
+/* accounts page: account switch with results, open / closed trades */
+.atabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.atabs button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:baseline;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
+.atabs span{grid-column:1/-1;font-size:13px;color:var(--mut)}
+.atabs b{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap}
+.atabs em{font-style:normal;font-size:13.5px;font-weight:500;font-variant-numeric:tabular-nums}
+.atabs button.on{background:var(--line2);border-color:var(--gold)}.atabs button.on span{color:var(--fg)}
+.atabs button:focus-visible,.trd-tabs button:focus-visible,.trd-f button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.trd-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--line2);border-radius:12px;max-width:560px}
+.trd-tabs button{all:unset;box-sizing:border-box;cursor:pointer;padding:10px 14px;border-radius:9px;min-width:0}
+.trd-tabs button.on{background:var(--line2)}
+.trd-tabs span{display:block;font-size:14px;font-weight:500}.trd-tabs i,.trd-f i{font-style:normal;color:var(--mut);font-weight:400}
+.trd-tabs b{display:block;margin-top:2px;font-size:21px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.trd-f{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 6px}
+.trd-f button{all:unset;cursor:pointer;padding:9px 13px;border:1px solid var(--line2);border-radius:10px;font-size:13.5px;font-variant-numeric:tabular-nums}
+.trd-f button.on{background:var(--line2)}.trd-f b{font-weight:600}
+.trd-d h3{display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 2px;padding-bottom:7px;border-bottom:1px solid var(--line2);font-size:14.5px;font-weight:600}
+.trd-d h3 span{font-weight:400;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}.trd-d h3 b{margin-left:6px;font-size:14px}
+.trd .res b{font-size:16px;white-space:nowrap}.trd-n{margin:12px 0 0;font-size:12.5px;line-height:1.5;color:var(--mut)}
+@media (min-width:1001px){.trd .tr-list button{grid-template-columns:minmax(0,1.5fr) minmax(0,1.2fr) 130px}}
+@media (max-width:1000px){.atabs{grid-template-columns:1fr 1fr;gap:8px}.trd-tabs{max-width:none}}
+@media (max-width:420px){.atabs button{padding:11px 12px}.atabs b{font-size:16px}.atabs em{font-size:13px}.trd-f{gap:6px}.trd-f button{padding:9px 10px;font-size:13px}.trd-tabs button{padding:9px 11px}.trd-tabs b{font-size:19px}}

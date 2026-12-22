@@ -1,8 +1,8 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { supabase } from "@/lib/supabase";
 import { fetchAll } from "@/lib/all";
-import { NAMES, fpx, liveOf, mkt, n2, rTxt, sgn } from "@/lib/names";
+import { NAMES, liveOf, mkt, n2, rTxt, sgn } from "@/lib/names";
 
 type T = { regime?: string | null; closed_at: string; opened_at: string; pnl: number; r: number; fee?: number | null; symbol: string; strategy?: string; reason?: string };
 const ACCTS = [
@@ -20,7 +20,7 @@ const dayKey = (iso: string) => new Date(iso).toLocaleDateString("sv-SE", { time
 
 type O = { account?: string; symbol: string; side: string; entry: number; qty: number; remaining?: number | null; realized?: number | null; stop: number; init_stop?: number | null; mark?: number | null; upnl?: number | null; upnl_r?: number | null; strategy?: string; reason?: string; timeframe: string };
 
-export default function Performance({ account: acct, px = {}, onShow }: { account: string; px?: Record<string, number>; onShow?: (symbol: string, tf: string) => void }) {
+export default function Performance({ account: acct, px = {}, children }: { account: string; px?: Record<string, number>; children?: ReactNode }) {
   const [rows, setRows] = useState<T[]>([]);
   const [open, setOpen] = useState<O[]>([]);
   const [fx, setFx] = useState(1.0673);
@@ -87,7 +87,7 @@ export default function Performance({ account: acct, px = {}, onShow }: { accoun
   const sparkWin = cum((i) => rows.slice(0, i + 1).filter((r) => r.pnl > 0).length / (i + 1));
   const sparkR = cum((i) => rows.slice(0, i + 1).reduce((a, r) => a + r.r, 0) / (i + 1));
 
-  return (
+  return (<>
     <section id="perf" className="perf panel">
       <div className="pf-top">
         <div className="pf-eq"><span>Tőke most</span><b>{money(liveEq)}</b><em className={liveEq >= A.start ? "up" : "dn"}>{pc(liveEq / A.start - 1)} indulás óta</em></div>
@@ -97,6 +97,9 @@ export default function Performance({ account: acct, px = {}, onShow }: { accoun
           {acct !== "ai" && <div><dt>Díj eddig</dt><dd>{money(s.fee)}</dd></div>}
         </dl>
       </div>
+    </section>
+    {children}
+    <section className="perf panel" aria-label="Statisztika">
       <Equity pts={s.curve} start={A.start} fmt={money} />
 
       <div className="kpis">
@@ -129,7 +132,7 @@ export default function Performance({ account: acct, px = {}, onShow }: { accoun
         </div>
       </div>
     </section>
-  );
+  </>);
 }
 
 function Kpi({ label, value, sub, tone, spark }: { label: string; value: string; sub: string; tone?: string; spark?: number[] }) {

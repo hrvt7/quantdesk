@@ -7,6 +7,7 @@ import WeeklyScanner from "@/components/WeeklyScanner";
 import Eur500 from "@/components/Eur500";
 import RiskPanel from "@/components/RiskPanel";
 import Performance from "@/components/Performance";
+import Trades, { AccountTabs } from "@/components/Trades";
 import Overview from "@/components/Overview";
 
 const TAPE = ["BTC", "ETH", "GOLD", "SILVER", "EURUSD", "NVDA", "V", "SPY", "QQQ", "AAPL", "MSFT", "TSLA"];
@@ -246,11 +247,9 @@ export default function Page() {
           </div>}
 
           {view === "szamlak" && <>
-          <div className="seg pick" role="group" aria-label="Számla">
-            {([["eur500x", "Agresszív 500 €"], ["alpaca", "Alpaca 100 000 $"], ["eur500", "500 € számla"], ["ai", "AI-demó"]] as const).map(([k, l]) => <button key={k} className={acct === k ? "on" : ""} aria-pressed={acct === k} onClick={() => setAcct(k)}>{l}</button>)}
-          </div>
-          <Performance key={`p-${acct}`} account={acct} px={px} onShow={showOnChart} />
-          {acct !== "ai" ? <><Eur500 key={acct} account={acct} onShow={showOnChart} /><RiskPanel key={`r-${acct}`} account={acct} /></> :
+          <AccountTabs value={acct} px={px} onPick={setAcct} />
+          <Performance key={`p-${acct}`} account={acct} px={px}><Trades key={`t-${acct}`} account={acct} px={px} onShow={showOnChart} /></Performance>
+          {acct !== "ai" ? <><Eur500 key={acct} account={acct} /><RiskPanel key={`r-${acct}`} account={acct} /></> :
           <section id="paper" className="panel">
             <div className="ph"><h2>Az AI munkája</h2><span className="sub">2% kockázat, 15 percenként nézi a piacokat</span></div>
             <div className="paper-grid">
@@ -263,12 +262,6 @@ export default function Page() {
                 <h3>Az AI legutóbbi döntései</h3>
                 <ul className="tests">{decisions.map((d) => (
                   <li key={d.id}><div><b>{d.symbol} · {d.action}</b><small>{new Date(d.ts).toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit" })} · {d.confidence}% · {d.reason}</small></div></li>))}</ul>
-                {!!closedPaper.length && (<>
-                  <h3 style={{ marginTop: 16 }}>Lezárt AI-kötések</h3>
-                  <ul className="tests">{closedPaper.slice(0, 15).map((p) => (
-                    <li key={p.id}><div><b>{p.side === "buy" ? "Long" : "Short"} {p.symbol} · {p.timeframe}</b><small>{p.exit_reason} · {(p.reason || "").split(":")[0]}</small></div>
-                      <div className="tr"><b className={Number(p.pnl) >= 0 ? "up" : "dn"}>{Number(p.pnl) >= 0 ? "+" : ""}{Number(p.pnl).toFixed(0)} $ · {Number(p.r).toFixed(2)} R</b></div></li>))}</ul>
-                </>)}
               </div>
             </div>
           </section>}
