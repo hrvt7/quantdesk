@@ -14,7 +14,7 @@ import { chochBreakout, history } from "@/lib/backtest";
 import { absorptionSignals, volumeProfile } from "@/lib/orderflow";
 import { telegram } from "@/lib/alerts";
 import { blackout, offHours, upcoming } from "@/lib/macro";
-import { riskFor, tradeCost, usedMargin } from "@/lib/costs";
+import { riskFor, slipCost, tradeCost, usedMargin } from "@/lib/costs";
 import { sizePosition } from "@/lib/broker";
 import { marketOpen, realRules, stopFill } from "@/lib/hours";
 
@@ -137,30 +137,30 @@ export async function GET(req: Request) {
       // deterministic replay from the entry on every run (never re-apply the breakeven stop to bars before the first target)
       let stop = Number(t.init_stop ?? t.stop), hit = 0, rem = 1, realized = 0, exitPx = price;
       const part = 1 / tg.length;
-      let closedWhy = "";
+      let closedWhy = "", mktRem = 1;   // mktRem: the part that left by a market order (stop, time limit)
       const real1 = realRules(t.opened_at);   // newer trades: only bars of the open market, gaps through the stop fill at the open
       for (const b of c15.filter((x) => x.time >= since && (!real1 || marketOpen(t.symbol, x.time)))) {
-        if (side > 0 ? b.low <= stop : b.high >= stop) { const px = real1 ? stopFill(side, stop, b.open) : stop; realized += side * (px - t.entry) * t.qty * rem; rem = 0; exitPx = px; closedWhy = hit ? `stop belépőn (${hit}/${tg.length} cél után)` : "stop"; break; }
+        if (side > 0 ? b.low <= stop : b.high >= stop) { const px = real1 ? stopFill(side, stop, b.open) : stop; realized += side * (px - t.entry) * t.qty * rem; mktRem = rem; rem = 0; exitPx = px; closedWhy = hit ? `stop belépőn (${hit}/${tg.length} cél után)` : "stop"; break; }
         while (hit < tg.length && (side > 0 ? b.high >= tg[hit] : b.low <= tg[hit])) {
           const f = hit === tg.length - 1 ? rem : part;
           realized += side * (tg[hit] - t.entry) * t.qty * f; rem -= f; hit++;
           stop = t.entry;                                   // breakeven after the first target
         }
-        if (rem <= 1e-9) { exitPx = tg[tg.length - 1]; closedWhy = `mind a ${tg.length} cél`; break; }
+        if (rem <= 1e-9) { mktRem = 0; exitPx = tg[tg.length - 1]; closedWhy = `mind a ${tg.length} cél`; break; }
       }
       if (!closedWhy && rem > 0 && Date.now() / 1000 - since > MAX_HOLD[t.timeframe] && (!real1 || marketOpen(t.symbol, Date.now() / 1000))) {
-        realized += side * (price - t.entry) * t.qty * rem; rem = 0; closedWhy = `időkorlát (${hit}/${tg.length} cél)`;
+        realized += side * (price - t.entry) * t.qty * rem; mktRem = rem; rem = 0; closedWhy = `időkorlát (${hit}/${tg.length} cél)`;
       }
       if (!closedWhy && rem > 0) {
         // live mark on the newest 15m price (unrealized incl. estimated costs) so open trades are visible in the database
-        const up = realized + side * (price - t.entry) * t.qty * rem - tradeCost(t.symbol, Number(t.entry), Number(t.qty), since, Math.floor(Date.now() / 1000), side).total;
+        const up = realized + side * (price - t.entry) * t.qty * rem - tradeCost(t.symbol, Number(t.entry), Number(t.qty), since, Math.floor(Date.now() / 1000), side).total - (real1 ? slipCost(t.symbol, Number(t.entry), Number(t.qty), 1 + rem) : 0);
         marks.push({ id: t.id, mark: +price.toFixed(inst.digits), upnl: +up.toFixed(2), upnl_r: +(up / (risk0 * t.qty)).toFixed(3) });
       }
       const changed = closedWhy || hit !== (Number(t.tp_hit) || 0);
       if (!changed) continue;
       const done = rem <= 1e-9;
       // costs as at the broker (spread, commission, overnight financing), booked when the trade is closed
-      const cost = done ? tradeCost(t.symbol, Number(t.entry), Number(t.qty), since, Math.floor(Date.now() / 1000), side).total : 0;
+      const cost = done ? tradeCost(t.symbol, Number(t.entry), Number(t.qty), since, Math.floor(Date.now() / 1000), side).total + (real1 ? slipCost(t.symbol, Number(t.entry), Number(t.qty), 1 + mktRem) : 0) : 0;
       const prevRealized = Number(t.realized) || 0;
       balance += realized - prevRealized - cost;
       if (done) usedAI -= usedMargin([{ symbol: t.symbol, qty: t.qty, entry: t.entry }]);

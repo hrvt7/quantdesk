@@ -10,3 +10,5 @@ test("gold: weekend and daily break do not count", () => { assert.equal(iso(limi
 test("forex: weekend, summer time", () => { assert.equal(marketOpen("EURUSD", T("2026-12-20T21:59Z")), false); assert.equal(marketOpen("EURUSD", T("2026-12-20T22:00Z")), true); assert.equal(marketOpen("NVDA", T("2026-07-01T13:30Z")), true); assert.equal(marketOpen("NVDA", T("2026-12-22T13:30Z")), false); });
 test("trades opened earlier keep the clock", () => assert.equal(tradeLimit({ symbol: "NVDA", strategy: "flag", entry_bar: 0, max_bars: 40, opened_at: "2026-12-22T15:00:00Z" }, 3600), 41 * 3600));
 test("gap fills", () => { assert.equal(stopFill(1, 100, 97), 97); assert.equal(stopFill(1, 100, 101), 100); assert.equal(stopFill(-1, 100, 103), 103); });
+import { slipCost } from "../lib/costs";
+test("slippage: per market fill, at least one spread", () => { assert.ok(Math.abs(slipCost("GOLD", 3600, 1, 2) - 0.216) < 1e-9); assert.ok(Math.abs(slipCost("BTC", 45000, 1, 1) - 12.05) < 1e-9); });

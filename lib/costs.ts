@@ -1,5 +1,5 @@
 // Trading costs as on the planned live account: IC Markets (EU entity, Raw Spread, MT5), retail client under ESMA rules.
-// Commission 3.5 USD per lot per side, forex and metals only. Not included: slippage beyond the average spread.
+// Commission 3.5 USD per lot per side, forex and metals only. Slippage: slipCost, on trades opened from Dec 22, 2026, 18:15 Vienna.
 
 export const BROKER = "IC Markets (Raw Spread, EU)";
 
@@ -58,6 +58,13 @@ export function tradeCost(symbol: string, entry: number, qty: number, openS: num
   const swap = -(side > 0 ? s.swapL : s.swapS) * entry * qty * rollovers(openS, closeS, !!s.fx);
   return { total: spread + comm + swap, spread, comm, swap };
 }
+
+/** Slippage per market fill (entry, stop, time or rule exit) as a share of the price. ESTIMATES until the live account gives real fills:
+ *  0.003 % on metals and forex, 0.02 % on shares, 0.05 % on ANT (8 Alpaca demo entries on Dec 21: V ~0.01 %, NVDA 0.02 %, ANT ~0.15 %),
+ *  and never less than one average spread. A target is a limit order, so it does not slip. */
+const SLIP: Record<string, number> = { NVDA: 0.0002, QQQ: 0.0002, V: 0.0002, ANT: 0.0005 };
+/** fills: market fills counted by size, 1 = entry only, 2 = entry and the whole exit. In the quote currency, like tradeCost. */
+export const slipCost = (symbol: string, entry: number, qty: number, fills: number) => Math.max((SPEC[symbol] ?? DEF).spread, (SLIP[symbol] ?? 0.00003) * entry) * qty * fills;
 
 /** Max position size allowed by the broker's leverage for a given balance. */
 export const maxQty = (symbol: string, balance: number, price: number) => (balance * (SPEC[symbol] ?? DEF).maxLev) / price;

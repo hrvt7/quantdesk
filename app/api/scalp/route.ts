@@ -16,7 +16,7 @@ import { MACRO, blackout, fmtHu, offHours } from "@/lib/macro";
 import { regimeSeries } from "@/lib/regime";
 import { UNIVERSE } from "@/lib/universe";
 import { lastPrices, loadWeekly, refreshStocks, scanWeekly, settleWeekly } from "@/lib/weekly";
-import { freeQty, riskFor, tradeCost, usedMargin } from "@/lib/costs";
+import { freeQty, riskFor, slipCost, tradeCost, usedMargin } from "@/lib/costs";
 import { sizePosition } from "@/lib/broker";
 import { barOpen, marketOpen, realRules, stopFill, tradeLimit } from "@/lib/hours";
 import { FX_MAX_AGE_S, convActive, quoteUsd, type Rates } from "@/lib/fx";
@@ -188,6 +188,8 @@ export async function GET(req: Request) {
     for (const r of (fr ?? []) as { symbol: string; t: number; c: number }[]) { const k = r.symbol.replace("/", ""); if (!rates[k]) rates[k] = { rate: Number(r.c), t: Math.min(t, Number(r.t) + 3600) }; } }
   /** Quote → USD factor of a trade row: 1 for trades opened before the conversion went live (they keep their old booking). */
   const cvOf = (o: { symbol: string; opened_at?: string }, px: number) => (convActive(Date.parse(String(o.opened_at ?? 0))) ? quoteUsd(o.symbol, px, rates, Math.floor(Date.now() / 1000)) : 1);
+  /** Slippage of a trade; the Alpaca rows already carry the broker's real fills. */
+  const slip = (o: Open, fills: number) => (o.account !== "alpaca" && realRules(o.opened_at) ? slipCost(o.symbol, Number(o.entry), Number(o.qty), fills) : 0);
   // only the live accounts are managed; archived experiments stay frozen as they were
   const LIVE = new Set(["lab", "eur500", "eur500x", "alpaca"]);
   // margin in use per account, kept up to date as this run opens trades (a broker refuses orders beyond free margin)
@@ -305,12 +307,12 @@ export async function GET(req: Request) {
       if (exit === null && b.time + 60 + (real1 && SYMS.find((x) => x.key === o.symbol)?.stock ? 180 : 0) >= tradeLimit(o, sec)) { exit = b.close; why = parts ? `időkorlát (${hit}/${parts} cél)` : "időkorlát"; }
       if (exit === null) {
         // live mark (unrealized result incl. estimated costs) so open positions are visible in the database
-        const up = real + cv * (side * (b.close - entry) * qty * Math.max(rem, 0) - tradeCost(o.symbol, entry, qty, openT(o), b.time + 60, side, o.account === "alpaca" ? "alpaca" : "ic").total);
+        const up = real + cv * (side * (b.close - entry) * qty * Math.max(rem, 0) - tradeCost(o.symbol, entry, qty, openT(o), b.time + 60, side, o.account === "alpaca" ? "alpaca" : "ic").total - slip(o, 1 + Math.max(rem, 0)));
         marks.push({ id: o.id, mark: +b.close.toFixed(d), upnl: +up.toFixed(2), upnl_r: +(up / (risk * qty * cv)).toFixed(3) });
         if (hit !== Number(o.tp_hit ?? 0)) progress.push({ id: o.id, stop: +stop.toFixed(d), tp_hit: hit, remaining: +rem.toFixed(4), realized: +real.toFixed(2) });
         continue;
       }
-      const gross = real + cv * side * (exit - entry) * qty * Math.max(rem, 0), fee = cv * tradeCost(o.symbol, entry, qty, openT(o), b.time + 60, side, o.account === "alpaca" ? "alpaca" : "ic").total, pnl = gross - fee;
+      const gross = real + cv * side * (exit - entry) * qty * Math.max(rem, 0), fee = cv * (tradeCost(o.symbol, entry, qty, openT(o), b.time + 60, side, o.account === "alpaca" ? "alpaca" : "ic").total + slip(o, 1 + (/^(cél|mind a)/.test(why) ? 0 : Math.max(rem, 0)))), pnl = gross - fee;
       closes.push({ id: o.id, exit: +exit.toFixed(d), gross: +gross.toFixed(2), fee: +fee.toFixed(2), pnl: +pnl.toFixed(2), r: +(pnl / (risk * qty * cv)).toFixed(3), exit_reason: why, ...(parts ? { tp_hit: hit } : {}) });
     }
     // Alpaca rows: show the broker's own live price and P/L (24/5 overnight quotes), not our IEX bars, which stand still outside market hours
@@ -348,7 +350,7 @@ export async function GET(req: Request) {
       if (bars[j].time <= Number(o.entry_bar) || !earlyExit(o.strategy, p, j, side as 1 | -1)) continue;
       const qty = Number(o.qty), entry = Number(o.entry), risk = Math.abs(entry - Number(o.stop)), exit = bars[j].close;
       const cv = cvOf(o, exit); if (cv === null) { no("manage:no_fx_rate"); continue; }
-      const gross = cv * side * (exit - entry) * qty * Number(o.remaining ?? 1) + Number(o.realized ?? 0), fee = cv * tradeCost(s.key, entry, qty, openT(o), nowS, side, o.account === "alpaca" ? "alpaca" : "ic").total, pnl = gross - fee;
+      const gross = cv * side * (exit - entry) * qty * Number(o.remaining ?? 1) + Number(o.realized ?? 0), fee = cv * (tradeCost(s.key, entry, qty, openT(o), nowS, side, o.account === "alpaca" ? "alpaca" : "ic").total + slip(o, 1 + Number(o.remaining ?? 1))), pnl = gross - fee;
       closes.push({ id: o.id, exit: +exit.toFixed(s.d), gross: +gross.toFixed(2), fee: +fee.toFixed(2), pnl: +pnl.toFixed(2), r: +(pnl / (risk * qty * cv)).toFixed(3), exit_reason: "szabály-kilépés" });
     }
     // open: signal on the last closed bar, one position per strategy/market/timeframe
