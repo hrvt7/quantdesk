@@ -15,8 +15,8 @@ export const rTxt = (x: number, d = 2) => `${sgn(x)}${n2(Math.abs(x), d)}R`;
 export const when = (iso: string) => new Date(iso).toLocaleString("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
 /** Live result of an open trade: the browser's price when there is one, otherwise the server's last mark (shares, forex). */
-export function liveOf(r: { symbol: string; side: string; entry: number; stop?: number; init_stop?: number | null; qty: number; remaining?: number | null; realized?: number | null; mark?: number | null; upnl?: number | null; upnl_r?: number | null }, px: Record<string, number>) {
-  const p = px[r.symbol];
+export function liveOf(r: { account?: string; symbol: string; side: string; entry: number; stop?: number; init_stop?: number | null; qty: number; remaining?: number | null; realized?: number | null; mark?: number | null; upnl?: number | null; upnl_r?: number | null }, px: Record<string, number>) {
+  const p = r.account === "alpaca" ? 0 : px[r.symbol];   // Alpaca rows carry the broker's own price and P/L, also overnight
   if (!p) return { px: r.mark != null ? Number(r.mark) : null, pnl: Number(r.upnl ?? 0), r: Number(r.upnl_r ?? 0) };
   const side = r.side === "buy" ? 1 : -1, risk = Math.abs(Number(r.entry) - Number(r.init_stop ?? r.stop ?? r.entry)) || 1, rem = r.remaining == null ? 1 : Number(r.remaining);
   const pnl = Number(r.realized ?? 0) + side * (p - Number(r.entry)) * Number(r.qty) * rem;

@@ -18,7 +18,7 @@ const DOW = ["H", "K", "Sze", "Cs", "P", "Szo", "V"];
 /** Calendar day in Vienna time, as YYYY-MM-DD. */
 const dayKey = (iso: string) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Europe/Vienna" });
 
-type O = { symbol: string; side: string; entry: number; qty: number; remaining?: number | null; realized?: number | null; stop: number; init_stop?: number | null; mark?: number | null; upnl?: number | null; upnl_r?: number | null; strategy?: string; reason?: string; timeframe: string };
+type O = { account?: string; symbol: string; side: string; entry: number; qty: number; remaining?: number | null; realized?: number | null; stop: number; init_stop?: number | null; mark?: number | null; upnl?: number | null; upnl_r?: number | null; strategy?: string; reason?: string; timeframe: string };
 
 export default function Performance({ account: acct, px = {}, onShow }: { account: string; px?: Record<string, number>; onShow?: (symbol: string, tf: string) => void }) {
   const [rows, setRows] = useState<T[]>([]);
