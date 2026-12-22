@@ -175,7 +175,10 @@ export async function GET(req: Request) {
   if (new URL(req.url).searchParams.get("alpaca")) {
     const r = await fetch("https://paper-api.alpaca.markets/v2/account", { headers: { "APCA-API-KEY-ID": process.env.ALPACA_API_KEY_ID ?? "", "APCA-API-SECRET-KEY": process.env.ALPACA_API_SECRET_KEY ?? "" }, cache: "no-store" });
     const j = r.ok ? ((await r.json()) as { status?: string; currency?: string; equity?: string; shorting_enabled?: boolean; fractional_trading?: boolean }) : null;
-    return Response.json({ paper: r.status, status: j?.status, equity: j?.equity, shorting: j?.shorting_enabled, fractional: j?.fractional_trading });
+    const pr = await fetch("https://paper-api.alpaca.markets/v2/positions", { headers: { "APCA-API-KEY-ID": process.env.ALPACA_API_KEY_ID ?? "", "APCA-API-SECRET-KEY": process.env.ALPACA_API_SECRET_KEY ?? "" }, cache: "no-store" }).catch(() => null);
+    const pos = pr?.ok ? ((await pr.json()) as { symbol: string; qty: string; side: string; avg_entry_price: string; current_price: string; unrealized_pl: string; market_value: string }[]).map((x) => ({ s: x.symbol, q: x.qty, side: x.side, entry: x.avg_entry_price, px: x.current_price, upl: x.unrealized_pl, mv: x.market_value })) : null;
+    const jj = j as { cash?: string; last_equity?: string; buying_power?: string } | null;
+    return Response.json({ paper: r.status, status: j?.status, equity: j?.equity, last_equity: jj?.last_equity, cash: jj?.cash, bp: jj?.buying_power, shorting: j?.shorting_enabled, fractional: j?.fractional_trading, positions: pos });
   }
   // one-off backfill: page back through everything OKX still has (about a day)
   if (new URL(req.url).searchParams.get("liqfill")) {
