@@ -1,0 +1,37 @@
+missing ['SPLK 2023-12-18', 'WBD 2022-12-19', 'ANSS 2019-12-23', 'SGEN 2019-12-23', 'SPLK 2019-12-23', 'HOLX 2016-12-19', 'SHPG 2016-10-19', 'ENDP 2015-12-21', 'MXIM 2015-12-21', 'WBA 2015-03-23']
+
+ALL: 100 events, 54 dates
+   1d vs QQQ mean -0.50% median -0.24% fell 58% t -1.58
+   5d vs QQQ mean -1.24% median -0.97% fell 62% t -1.05
+  10d vs QQQ mean -1.34% median -1.33% fell 60% t -0.80
+  20d vs QQQ mean -1.49% median -1.56% fell 59% t -0.27
+  short +0.071R win 52% t +0.47
+
+first half 2015-07-27..2020-12-21: 50 events, 30 dates
+   1d vs QQQ mean -0.43% median -0.32% fell 64% t -1.25
+   5d vs QQQ mean -0.60% median -0.84% fell 64% t -0.20
+  10d vs QQQ mean -0.81% median -1.33% fell 60% t -0.81
+  20d vs QQQ mean +0.03% median -1.07% fell 54% t +0.02
+  short +0.017R win 52% t +0.28
+
+second half: 50 events, 25 dates
+   1d vs QQQ mean -0.56% median -0.18% fell 52% t -0.83
+   5d vs QQQ mean -1.89% median -1.38% fell 60% t -1.61
+  10d vs QQQ mean -1.87% median -1.32% fell 60% t -0.36
+  20d vs QQQ mean -3.00% median -2.32% fell 64% t -0.41
+  short +0.124R win 52% t +0.37
+
+UP >=15% BEFORE: 8 events, 8 dates
+   1d vs QQQ mean -0.65% median +1.41% fell 38% t -0.27
+   5d vs QQQ mean +2.55% median +4.32% fell 25% t +0.67
+  10d vs QQQ mean +7.05% median +9.22% fell 12% t +1.41
+  20d vs QQQ mean +6.43% median +8.38% fell 25% t +0.76
+  short -0.620R win 12% t -2.25
+    DXCM 2020-04-20 pre +21% 1d +1.1 10d +6.8 20d +25.5 R -0.51
+    DOCU 2020-06-22 pre +16% 1d +3.2 10d +12.3 20d +15.9 R -1.01
+    MRNA 2020-07-20 pre +62% 1d -15.7 10d -24.3 20d -32.0 R +1.05
+    PTON 2020-12-21 pre +22% 1d +3.6 10d +5.6 20d +7.0 R -1.37
+    ARM 2024-06-24 pre +17% 1d -4.5 10d +11.6 20d +1.6 R -1.01
+    APP 2024-11-18 pre +78% 1d +1.7 10d +13.2 20d +9.8 R -1.01
+    SNDK 2026-04-20 pre +31% 1d -0.5 10d +25.0 20d +43.6 R -1.01
+    ALAB 2026-06-22 pre +16% 1d +5.8 10d +6.2 20d -19.9 R -0.10
