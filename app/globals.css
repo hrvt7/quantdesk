@@ -789,3 +789,5 @@ summary::-webkit-details-marker{display:none}
 .hr span{font-family:var(--disp);font-size:11px}
 @media (max-width:640px){.tbl.pos th:nth-child(4),.tbl.pos td:nth-child(4),.tbl.pos th:nth-child(5),.tbl.pos td:nth-child(5){display:none}
   .panel .tbl.pos{display:table}.acc-p dl small{white-space:normal}}
+.sl-n{margin:0 0 14px;font-size:13px;line-height:1.5;color:var(--mut);max-width:75ch}.sl-n em{font-style:normal;color:var(--gold)}
+@media (max-width:640px){.ov-tbl td.st{white-space:normal}.mpx{display:block!important;font-variant-numeric:tabular-nums}.acc-p dd{font-size:15px}}

@@ -8,10 +8,10 @@ import Earn, { type Closed } from "@/components/Earn";
 
 type Acc = { id: string; label: string; sub: string; cur: "€" | "$"; primary?: boolean };
 const ACCS: Acc[] = [
-  { id: "eur500x", label: "Agresszív 500 €", sub: "csak bevált párosok, 2% kockázat", cur: "€", primary: true },
+  { id: "lab", label: "Stratégia-labor", sub: "minden stratégia mérése, 100 000 $", cur: "$", primary: true },
   { id: "alpaca", label: "Alpaca 100 000 $", sub: "a labor működő stratégiái, 0,7% kockázat", cur: "$", primary: true },
+  { id: "eur500x", label: "Agresszív 500 €", sub: "csak bevált párosok", cur: "€" },
   { id: "eur500", label: "500 € számla", sub: "minden rendszer", cur: "€" },
-  { id: "lab", label: "Stratégia-labor", sub: "minden stratégia mérése", cur: "$" },
   { id: "ai", label: "AI-demó", sub: "az AI elemző döntései", cur: "$" },
 ];
 const BAL_ID: Record<string, string> = { lab: "scalp", eur500: "eur500", eur500x: "eur500x", ai: "ai" };
@@ -107,7 +107,7 @@ export default function Overview({ px, onShow, status }: { px: Record<string, nu
           </article>
         ))}
         <table className="acc-t">
-          <caption>Mérő számlák</caption>
+          <caption>Többi számla</caption>
           <thead><tr><th>Számla</th><th>Érték</th><th>Ma</th><th>Nyitott</th></tr></thead>
           <tbody>{rest.map((c) => (
             <tr key={c.id}>
@@ -142,7 +142,7 @@ export default function Overview({ px, onShow, status }: { px: Record<string, nu
                 <tbody>{(all || shown.length <= 12 ? shown : sort === "r" ? [...shown.slice(0, 7), ...shown.slice(-5)] : shown.slice(0, 12)).map(({ r, l }) => (
                   <tr key={r.id} className={`${r.account === "eur500x" ? "pin" : ""}`} onClick={() => onShow(r.symbol, r.timeframe)} tabIndex={0} onKeyDown={(e) => e.key === "Enter" && onShow(r.symbol, r.timeframe)} title="Megnyitás a grafikonon" aria-label={`${mkt(r.symbol)} ${r.timeframe} megnyitása a grafikonon`}>
                     <td><span className={`side ${r.side === "buy" ? "b" : "s"}`}>{r.side === "buy" ? "Long" : "Short"}</span><b>{mkt(r.symbol)}</b><small>{r.timeframe}</small></td>
-                    <td className="st">{NAMES[r.strategy] ?? r.strategy}<span className="mob"> · {accName(r.account).replace(" számla", "").replace(" 100 000 $", "")} · most {l.px != null ? fpx(r.symbol, l.px) : "—"}</span></td>
+                    <td className="st">{NAMES[r.strategy] ?? r.strategy}{flt === "all" && <span className="mob">, {accName(r.account).replace(" számla", "").replace(" 100 000 $", "").replace("Stratégia-l", "l").replace(" 500 €", "")}</span>}<span className="mob mpx">{fpx(r.symbol, Number(r.entry))} → {l.px != null ? fpx(r.symbol, l.px) : "—"}</span></td>
                     <td className="hide-s ac">{accName(r.account).replace(" számla", "").replace(" 100 000 $", "")}</td>
                     <td className="num hide-s">{fpx(r.symbol, Number(r.entry))}</td>
                     <td className="num nowpx">{l.px != null ? fpx(r.symbol, l.px) : "—"}</td>

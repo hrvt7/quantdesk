@@ -71,12 +71,13 @@ export default function ScalpLab({ px = {} }: { px?: Record<string, number> }) {
             {([["all", "Mind"], ["15m", "15 perc"], ["1h", "1 óra"], ["4h", "4 óra"], ["1d", "Napi"]] as const).map(([k, l]) => <button key={k} className={tf === k ? "on" : ""} aria-pressed={tf === k} onClick={() => setTf(k)}>{l}</button>)}
           </div>
         </div>
+        <p className="sl-n"><em>Alpacán nyithat</em>: a stratégia következő új jele az Alpaca-számlára is kimehet. Nem azt jelenti, hogy ott most van nyitott kötése.</p>
         <div className="sl" role="list">
           <div className="sl-h" aria-hidden="true"><span>Stratégia</span><span>Kötés</span><span>Nyerő</span><span>Átlag</span><span>Díj</span><span>Díj után</span></div>
           {live.map((s) => (
             <details key={s.key} role="listitem">
               <summary>
-                <span className="nm"><b>{s.name}</b>{tf === "all" && (s.n >= 4 && s.avgR >= 0.08 ? <em className="go">Alpacán is</em> : RETIRED.has(s.key) ? <em>kivezetve</em> : null)}<small className="sm-only">{s.n} kötés, {(s.win * 100).toFixed(0)}% nyerő{s.open ? `, ${s.open} nyitott` : ""}</small><small className="lg-only">{s.open ? `${s.open} nyitott` : ""}</small></span>
+                <span className="nm"><b>{s.name}</b>{tf === "all" && (s.n >= 4 && s.avgR >= 0.08 ? <em className="go">Alpacán nyithat</em> : RETIRED.has(s.key) ? <em>kivezetve</em> : null)}<small className="sm-only">{s.n} kötés, {(s.win * 100).toFixed(0)}% nyerő{s.open ? `, ${s.open} nyitott` : ""}</small><small className="lg-only">{s.open ? `${s.open} nyitott` : ""}</small></span>
                 <span className="c">{s.n}</span><span className="c">{(s.win * 100).toFixed(0)}%</span>
                 <span className={`a ${s.avgR >= 0 ? "up" : "dn"}`}>{rTxt(s.avgR)}</span>
                 <span className="c">{n2(s.fee, 0)} $</span>
