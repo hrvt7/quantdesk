@@ -74,7 +74,7 @@ export default function ScalpLab({ px = {} }: { px?: Record<string, number> }) {
           </div>
         </div>
         <p className="sl-n"><b>Visszateszt</b>: mit hozott ugyanez a szabály ugyanezeken a piacokon 2022–2026 adatain, a bróker díjaival (131 ezer kötés). A 663 stratégia–piac–idősík párosból 4 ment át a szűrőn, ennyi véletlenül is kijön. Ahol az élő eredmény jobb a visszatesztnél, ott egyelőre a szerencse a valószínűbb magyarázat.</p>
-        <p className="sl-n"><em>jelölt</em>: a visszateszten átment, de csak egy piacon: napi sáv, nyitási sáv (arany, 15p), zászló (arany, 1ó), dupla csúcs (BTC, 15p), QQQ nyitási sáv (15p). Az agresszív 500 €-s számla csak ezeket köti, az Alpaca csak a QQQ-t.</p>
+        <p className="sl-n"><em>jelölt</em>: a visszateszten átment, de csak egy piacon: napi sáv, nyitási sáv (arany, 15p), zászló (arany, 1ó), dupla csúcs (BTC, 15p), QQQ nyitási sáv (15p). Az agresszív 500 €-s számla csak ezeket köti, az Alpaca a QQQ-t, és próbára öt nem bizonyított 1 órás részvényszabályt.</p>
         <div className="sl" role="list">
           <div className="sl-h" aria-hidden="true"><span>Stratégia</span><span>Kötés</span><span>Nyerő</span><span>Élő átlag</span><span>Visszateszt</span><span>Díj után</span></div>
           {live.map((s) => (

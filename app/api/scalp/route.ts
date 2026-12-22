@@ -535,16 +535,19 @@ export async function GET(req: Request) {
     // forex has no Alpaca market; one exit at the final target (Alpaca brackets cannot split).
     const ALP_RISK = 700, AMAP: Record<string, string> = { GOLD: "GLD", SILVER: "SLV" };
     const aSym = (k: string) => AMAP[k] ?? k, isCrypto = (k: string) => k === "BTC" || k === "ETH";
-    const A_ALLOW = new Set(["orb_ny:QQQ"]);
+    // Dec 22 14:20 (Ádám): on trial, NOT proven: the five share rules with 80+ backtest trades and the best averages after costs (all |t| < 0.8):
+    // flag NVDA 1h +0.12R (81), turtle55 QQQ 1h +0.11R (115), inside_bar NVDA 1h +0.06R (146), macd_cross NVDA 1h +0.05R (131),
+    // inside_bar QQQ 1h +0.05R (142). Review each after 30 closed trades.
+    const A_ALLOW = new Set(["orb_ny:QQQ:15m", "flag:NVDA:1h", "turtle55:QQQ:1h", "inside_bar:NVDA:1h", "macd_cross:NVDA:1h", "inside_bar:QQQ:1h"]);
     let aStop = false;
-    if (opens.some((x) => x.account === "lab" && A_ALLOW.has(`${x.strategy}:${x.symbol}`))) {
+    if (opens.some((x) => x.account === "lab" && A_ALLOW.has(`${x.strategy}:${x.symbol}:${x.timeframe}`))) {
       const v0 = new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Vienna" })); v0.setHours(0, 0, 0, 0);
       const since = new Date(Date.now() - (new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Vienna" })).getTime() - v0.getTime())).toISOString();
       const { data: td } = await sb.from("scalp_trades").select("r,closed_at").eq("account", "alpaca").eq("status", "lezárt").gte("closed_at", since).order("closed_at");
       const rs = ((td ?? []) as { r: number }[]).map((t) => Number(t.r)); let streak = 0; for (const r of rs) streak = r < 0 ? streak + 1 : 0;
       aStop = rs.reduce((a2, b2) => a2 + b2, 0) <= -3 || streak >= 3;
     }
-    const want = aStop ? [] : opens.filter((x) => x.account === "lab" && A_ALLOW.has(`${x.strategy}:${x.symbol}`));
+    const want = aStop ? [] : opens.filter((x) => x.account === "lab" && A_ALLOW.has(`${x.strategy}:${x.symbol}:${x.timeframe}`));
     const etf = want.some((x) => AMAP[String(x.symbol)]) ? await lastPrices(["GLD", "SLV"]) : {};
     for (const o of want) {
       const sym = String(o.symbol), as = aSym(sym); if (held.has(sym) || held.has(as)) continue;   // one position per market, never an opposite one
