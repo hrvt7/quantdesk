@@ -22,6 +22,7 @@ const NAV: [View, string, string, string][] = [
 const Ico = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 import MacroStrip from "@/components/MacroStrip";
 import Agent, { type AgentAction } from "@/components/Agent";
+import { PHONE_CLEAN_KEYS } from "@/lib/phone";
 import type { AgentDrawing, LabTrade, Overlays, WinCfg } from "@/components/Chart";
 import { supabase, type Account, type Trade, type PaperTrade, type PaperDecision, type Alert, type Channel, type Heartbeat, type Position, type Signal, type System, type Test } from "@/lib/supabase";
 
@@ -53,6 +54,8 @@ export default function Page() {
   const setView = (v: View) => { setViewS(v); if (window.location.hash !== `#${v}`) history.pushState(null, "", `#${v}`); window.scrollTo({ top: 0 }); };
   const [wins, setWins] = useState<WinCfg[]>(DEFAULT_WINS);
   const [overlays, setOverlays] = useState<Overlays>({ patterns: true, sma: true, ibs: true, ind: true, sig: true, of: true, ema: false, bb: false, vwap: false, vol: true, liq: true, wz: false });
+  // phone: start with a clean chart (price, 200 average, volume); the rest can be switched on in its settings
+  useEffect(() => { if (window.matchMedia("(max-width:860px)").matches) setOverlays((o) => ({ ...o, ...PHONE_CLEAN_KEYS })); }, []);
   const [drawings, setDrawings] = useState<AgentDrawing[][]>([[], [], [], []]);
   const [agentOpen, setAgentOpen] = useState(false);
   const ctx = useRef<Record<number, unknown>>({});
@@ -212,15 +215,15 @@ export default function Page() {
 
       <main className={`main${agentOpen ? " with-agent" : ""}`}>
         <div className="col">
-          <header className="vhead"><h1>{NAV.find(([k]) => k === view)?.[1]}</h1><p>{NAV.find(([k]) => k === view)?.[2]}</p></header>
+          <header className={`vhead v-${view}`}><h1>{NAV.find(([k]) => k === view)?.[1]}</h1><p>{NAV.find(([k]) => k === view)?.[2]}</p></header>
           {view === "attekintes" && <Overview px={px} onShow={showOnChart} status={[
             { label: "Jelfigyelő", ok: !!scanFresh, note: ago(scan?.last_seen) },
             { label: "Mac és MT5", ok: !!macFresh, note: macFresh ? "online" : "offline" },
           ]} />}
-          {view === "grafikon" && <>
+          {view === "grafikon" && <div className="gv">
           <MacroStrip />
           <section id="charts" className="charts-sec">
-            <div className="toolbar">
+            <div className="toolbar lay">
               <div className="seg" role="group" aria-label="Elrendezés">
                 <button className={layout === 1 ? "on" : ""} onClick={() => setLayout(1)}>1 ablak</button>
                 <button className={layout === 4 ? "on" : ""} onClick={() => setLayout(4)}>4 ablak</button>
@@ -238,7 +241,7 @@ export default function Page() {
             </div>
             <p className="legend-note"><i style={{ background: "#b6f23d" }} />Trendvonal, CHoCH, BOS: gépi felismerés <i style={{ background: "#5ab0ff" }} />Háromszög <i style={{ background: "#e9b44c" }} />200-as átlag · Az arany az OKX XAU/USDT árából jön (a spot aranyárat kb. 0,1%-on belül követi), nem közvetlenül a brókertől.</p>
           </section>
-          </>}
+          </div>}
 
           {view === "szamlak" && <>
           <div className="seg pick" role="group" aria-label="Számla">

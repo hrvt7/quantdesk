@@ -791,3 +791,65 @@ summary::-webkit-details-marker{display:none}
   .panel .tbl.pos{display:table}.acc-p dl small{white-space:normal}}
 .sl-n{margin:0 0 14px;font-size:13px;line-height:1.5;color:var(--mut);max-width:75ch}.sl-n em{font-style:normal;color:var(--gold)}
 @media (max-width:640px){.ov-tbl td.st{white-space:normal}.mpx{display:block!important;font-variant-numeric:tabular-nums}.acc-p dd{font-size:15px}}
+
+/* ===== 2026-12-22: chart on the phone — price on top, clean plot, timeframes and positions below ===== */
+.mrow{display:contents}
+.gv{display:flex;flex-direction:column}
+@media (max-width:860px){
+  .gv>.macro{order:2;margin:16px 0 0}
+  .toolbar.lay{display:none}
+  .win.phone{border:0;border-radius:0;background:transparent;overflow:visible;margin:0 -12px}
+  .phone .body{display:contents}
+  .phone .stack{order:2;min-width:0}
+  .phone .wbar{display:contents}
+  .phone .wbar>.dd{order:0;padding:0 14px;align-self:flex-start}
+  .phone .symbtn{min-height:44px;padding:0 14px!important;box-sizing:border-box;border-radius:12px}
+  .phone .symbtn b{font-size:17px}.phone .symbtn span{font-size:12px;color:var(--mut)}
+  .phone .ddm.sym{left:14px;width:min(320px,calc(100vw - 28px));box-sizing:border-box;max-height:60vh;overflow:auto;background:var(--panel)}
+  .phone .ddm.sym button{min-height:44px;box-sizing:border-box}
+  .phone .ddm.sym button span{font-size:12px}
+  .phone .mpxh{order:1;padding:10px 16px 6px;display:flex;flex-direction:column;gap:2px}
+  .phone .mpxh>b{font-size:34px;line-height:1.1;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .phone .mpxh span{font-size:15px;font-variant-numeric:tabular-nums}.phone .mpxh i{font-style:normal;color:var(--mut)}
+  .phone .up{color:var(--ok)}.phone .dn{color:var(--bad)}
+  .phone .plot{height:clamp(320px,50svh,460px)}
+  .phone .legend{display:none}
+  .phone .mohl{position:absolute;top:4px;left:12px;right:64px;z-index:5;font-family:var(--mono);font-size:11px;line-height:1.5;color:var(--mut);background:rgba(5,10,28,.88);border-radius:8px;padding:5px 8px;pointer-events:none}
+  .phone .pane{height:92px}.phone .pane-l{left:14px;font-size:11px}
+  .phone .replay{order:3}
+  /* one row under the plot: timeframes, settings, full screen */
+  .phone .mrow{order:3;flex:none;display:flex;align-items:center;gap:2px;padding:8px 10px 0}
+  .phone .mrow .tfs{flex:1;min-width:0;display:flex;overflow-x:auto;scrollbar-width:none;gap:0;justify-content:space-between}
+  .phone .mrow button{box-sizing:border-box;min-width:38px;height:44px;justify-content:center;font-family:var(--disp);font-size:14px;padding:0 5px!important;border:0!important;border-radius:12px;flex:none}
+  .phone .mrow .morebtn,.phone .mrow .mfs{width:44px}
+  .phone .mrow>button svg{width:20px;height:20px}
+  .phone .wmore{order:5}
+  .phone .wmore.open{position:static;margin:10px 14px 0;padding:12px;border-radius:16px;background:var(--panel);box-shadow:none;gap:6px}
+  .phone .wmore .vsep,.phone .indbtn{display:none}
+  .phone .wmore button{min-width:44px;min-height:44px;box-sizing:border-box;justify-content:center;font-size:13px}
+  .phone .wmore .ib:last-child{display:none}
+  .phone .wmore .ranges{flex-wrap:wrap}
+  .phone .wmore .dd{order:9;width:100%}
+  .phone .ddm.ind{position:static;min-width:0;border:0;padding:0;box-shadow:none;background:none;animation:none}
+  .phone .chk{min-height:44px;box-sizing:border-box;font-family:var(--disp);font-size:14px;grid-template-columns:22px 1fr;padding:6px 4px}
+  .phone .chk span{font-size:12.5px;color:var(--mut)}.phone .chk input{width:18px;height:18px}
+  .phone .side{display:none}
+  .phone .mdraw{display:flex;flex-wrap:wrap;gap:4px;width:100%;order:8}
+  .phone .mdraw button{font-family:var(--disp);padding:0 10px;box-shadow:inset 0 0 0 1px var(--line2)}
+  .vhead.v-grafikon{display:none}
+  /* positions */
+  .mpos{order:7;padding:22px 16px 0;display:flex;flex-direction:column;gap:8px}
+  .mpos h3{margin:0 0 4px;font-size:18px;font-weight:600}
+  .mpos button{all:unset;cursor:pointer;box-sizing:border-box;display:grid;grid-template-columns:repeat(3,1fr);gap:10px 8px;padding:14px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+  .mpos button.on{border-color:var(--gold)}
+  .mpos button:focus-visible{outline:2px solid var(--gold)}
+  .mpos .a{grid-column:1/3;font-size:14px;display:flex;gap:8px;align-items:baseline}.mpos em{font-style:normal;font-weight:600}
+  .mpos button>b{text-align:right;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+  .mpos .l{font-size:12.5px;color:var(--mut)}.mpos .l i{display:block;font-style:normal;font-size:14.5px;color:var(--fg);font-variant-numeric:tabular-nums}
+  .mpos p{margin:2px 0 0;font-size:12.5px;color:var(--mut)}
+  .phone.big{position:fixed;inset:0;z-index:200;margin:0;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 0 calc(12px + env(safe-area-inset-bottom));overflow:auto}
+  .phone.big .stack{flex:1;display:flex;flex-direction:column;min-height:300px}.phone.big .plot{flex:1;height:auto;min-height:280px}
+}
+
+@media (max-width:860px){body:has(.phone.big) .mnav,body:has(.phone.big) .mnav-bar,body:has(.phone.big) .topbar{display:none!important}body:has(.phone.big){overflow:hidden}}
+@media (max-width:860px){.gv,.charts-sec,.gv .grid,.gv .win,.gv .chartrow{min-width:0}.gv .chartrow,.gv .chartrow.withwatch,.gv .grid.g1,.gv .grid.g4{grid-template-columns:minmax(0,1fr)}.phone .wmore{min-width:0}}

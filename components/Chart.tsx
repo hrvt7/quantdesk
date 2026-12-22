@@ -13,7 +13,7 @@ export type WinCfg = { instrument: string; tf: TF };
 export type AgentLine = { kind: "line"; t1: number; p1: number; t2: number; p2: number; label: string; color?: string };
 export type AgentLevel = { kind: "level"; price: number; label: string; color?: string };
 export type AgentDrawing = AgentLine | AgentLevel;
-export type Overlays = { patterns: boolean; sma: boolean; ibs: boolean; ind: boolean; sig: boolean; of: boolean; ema: boolean; bb: boolean; vwap: boolean; vol: boolean; liq?: boolean; wz?: boolean };
+export type Overlays = { patterns: boolean; sma: boolean; ibs: boolean; ind: boolean; sig: boolean; of: boolean; ema: boolean; bb: boolean; vwap: boolean; vol: boolean; liq?: boolean; wz?: boolean; trades?: boolean };
 type CType = "candle" | "ha" | "line";
 export type LabTrade = { id: string; strategy: string; symbol: string; timeframe: string; side: string; entry: number; stop: number; target: number;
   opened_at: string; closed_at: string | null; exit: number | null; pnl: number | null; r: number | null; status: string;
@@ -29,6 +29,13 @@ const COLORS: Record<string, string> = { gold: "#e9b44c", green: "#3ddc97", red:
 
 const fmtN = (x: number, d: number) => x.toLocaleString("hu-HU", { minimumFractionDigits: d, maximumFractionDigits: d });
 const fmtVol = (v: number) => (Math.abs(v) >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : Math.abs(v) >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : Math.abs(v) >= 1e3 ? `${(v / 1e3).toFixed(1)}K` : v.toFixed(v < 10 ? 2 : 0));
+/** true on phone-sized screens; the chart gets its own layout there */
+function usePhone() {
+  const [m, set] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width:860px)").matches);
+  useEffect(() => { const q = window.matchMedia("(max-width:860px)"); const f = () => set(q.matches); f(); q.addEventListener("change", f); return () => q.removeEventListener("change", f); }, []);
+  return m;
+}
+type Pos = { id: string; who: string; buy: boolean; entry: number; stop: number; init: number; targets: number[]; hit: number };
 const INDS: { k: keyof Overlays; label: string; note: string }[] = [
   { k: "vol", label: "Volumen", note: "forgalom a grafikon alján" },
   { k: "sma", label: "SMA 200", note: "hosszú távú trend" },
@@ -42,6 +49,7 @@ const INDS: { k: keyof Overlays; label: string; note: string }[] = [
   { k: "patterns", label: "Minták", note: "trendvonal, CHoCH, BOS, háromszög" },
   { k: "ibs", label: "IBS (napi)", note: "csak napi gyertyán" },
   { k: "sig", label: "Jelzésvonalak", note: "a jelfigyelő nyitott jelei" },
+  { k: "trades", label: "Kötések nyomai", note: "belépők és lezárt eredmények" },
 ];
 
 export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings, signals, paper = [], lab = [], labName = "", alerts = [], onContext, compact }: {
@@ -66,6 +74,10 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
   const rsiS = useRef<ISeriesApi<"Line"> | null>(null);
   const macdS = useRef<{ h: ISeriesApi<"Histogram">; l: ISeriesApi<"Line">; s: ISeriesApi<"Line"> } | null>(null);
   const pendingRange = useRef<number | null>(null);
+  const mob = usePhone();
+  const [big, setBig] = useState(false);            // phone full screen (iPhone Safari has no element fullscreen)
+  const [selPos, setSelPos] = useState<string | null>(null);
+  const lvRef = useRef<number[]>([]);               // levels of the shown position, kept inside the visible price range
   const winRef = useRef<HTMLDivElement>(null);
   const lineS = useRef<ISeriesApi<"Line"> | null>(null);
   const volS = useRef<ISeriesApi<"Histogram"> | null>(null);
@@ -103,8 +115,9 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
     const base = {
       autoSize: true,
       layout: { background: { color: "transparent" }, textColor: "#7f8c98", fontFamily: "IBM Plex Mono, ui-monospace, monospace", fontSize: 11 },
-      grid: { vertLines: { color: "rgba(39,50,61,.35)" }, horzLines: { color: "rgba(39,50,61,.35)" } },
-      rightPriceScale: { borderColor: "#1c252e", minimumWidth: 78 }, timeScale: { borderColor: "#1c252e", timeVisible: true, secondsVisible: false },
+      ...(mob ? { handleScroll: { vertTouchDrag: false } } : {}),   // a vertical swipe scrolls the page, not the price axis
+      grid: { vertLines: { color: mob ? "transparent" : "rgba(39,50,61,.35)" }, horzLines: { color: "rgba(39,50,61,.35)" } },
+      rightPriceScale: { borderColor: "#1c252e", minimumWidth: mob ? 58 : 78, ...(mob ? { borderVisible: false } : {}) }, timeScale: { borderColor: "#1c252e", ...(mob ? { barSpacing: 4.4, rightOffset: 4 } : {}), timeVisible: true, secondsVisible: false },
       crosshair: { mode: CrosshairMode.Normal, vertLine: { color: "#4b5763", labelBackgroundColor: "#141b22" }, horzLine: { color: "#4b5763", labelBackgroundColor: "#141b22" } },
     };
     const ch = createChart(box.current, base);
@@ -156,7 +169,13 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
     });
     volS.current = ch.addHistogramSeries({ priceScaleId: "vol", priceFormat: { type: "volume" }, priceLineVisible: false, lastValueVisible: false });
     ch.priceScale("vol").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 }, visible: false });
-    candle.current = ch.addCandlestickSeries({ upColor: "#3ddc97", downColor: "#ff5e57", borderVisible: false, wickUpColor: "#3ddc97", wickDownColor: "#ff5e57", priceFormat: { type: "price", precision: inst.digits, minMove: 1 / 10 ** inst.digits } });
+    candle.current = ch.addCandlestickSeries({ upColor: "#3ddc97", downColor: "#ff5e57", borderVisible: false, wickUpColor: "#3ddc97", wickDownColor: "#ff5e57", priceFormat: { type: "price", precision: inst.digits, minMove: 1 / 10 ** inst.digits },
+      autoscaleInfoProvider: (orig: () => { priceRange: { minValue: number; maxValue: number } } | null) => {
+        const o = orig(); if (!o || !lvRef.current.length) return o;
+        const { minValue: a, maxValue: b } = o.priceRange, room = (b - a) * 0.5;   // far-away levels must not flatten the candles
+        const lv = lvRef.current.filter((x) => x > a - room && x < b + room);
+        return { ...o, priceRange: { minValue: Math.min(a, ...lv), maxValue: Math.max(b, ...lv) } };
+      } });
     lineS.current = ch.addLineSeries({ color: "#5ab0ff", lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: true, visible: false });
     candle.current.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.2 } });
     shownLen.current = 0;
@@ -188,7 +207,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
     const ro = new ResizeObserver(() => drawVP.current());
     if (box.current) ro.observe(box.current);
     return () => { ro.disconnect(); dc?.remove(); dChart.current = null; dS.current = null; lc?.remove(); lChart.current = null; lS.current = null; ch.remove(); rc?.remove(); mc?.remove(); chartRef.current = null; rsiChart.current = null; macdChart.current = null; rsiS.current = null; macdS.current = null; candle.current = null; lineS.current = null; volS.current = null; extra.current = []; plines.current = []; };
-  }, [inst.digits]);
+  }, [inst.digits, mob]);
 
   // data + live stream
   useEffect(() => {
@@ -250,7 +269,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
     }
     lastShape.current = shape; shownLen.current = disp.length;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [disp]);
+  }, [disp, mob]);
   // chart style, log scale, volume visibility
   useEffect(() => {
     const cs = candle.current; if (!cs) return;
@@ -260,7 +279,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
     lineS.current?.applyOptions({ visible: line });
     volS.current?.applyOptions({ visible: overlays.vol });
     cs.priceScale().applyOptions({ mode: logScale ? PriceScaleMode.Logarithmic : PriceScaleMode.Normal, scaleMargins: { top: 0.08, bottom: overlays.vol ? 0.2 : 0.06 } });
-  }, [ctype, logScale, overlays.vol]);
+  }, [ctype, logScale, overlays.vol, mob]);
   // bar-close countdown
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
   useEffect(() => {
@@ -269,6 +288,15 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
     const t = setTimeout(() => setRp((x) => (x === null ? x : Math.min(x + 1, bars.length))), SPEEDS[speed].ms);
     return () => clearTimeout(t);
   }, [playing, rp, speed, bars.length]);
+
+  // open positions on this market (AI demo + the selected account); the phone draws one of them at a time
+  const positions = useMemo<Pos[]>(() => [
+    ...lab.filter((t) => t.symbol === cfg.instrument && t.status === "nyitott").map((t) => ({ id: t.id, who: `${labName} · ${LAB_SHORT[t.strategy] ?? t.strategy} · ${TIMEFRAMES.find((x) => x.key === t.timeframe)?.label ?? t.timeframe}`,
+      buy: t.side === "buy", entry: Number(t.entry), stop: Number(t.stop), init: Number(t.init_stop ?? t.stop), targets: (t.targets?.length ? t.targets : [t.target]).map(Number), hit: Number(t.tp_hit ?? 0) })),
+    ...paper.filter((t) => t.symbol === cfg.instrument && t.status === "nyitott").map((t) => ({ id: t.id, who: `${t.id.startsWith("OF-") ? "Orderflow" : t.id.startsWith("SB-") ? "Szerkezet" : "AI-demó"} · ${TIMEFRAMES.find((x) => x.key === t.timeframe)?.label ?? t.timeframe}`,
+      buy: t.side === "buy", entry: Number(t.entry), stop: Number(t.stop), init: Number(t.init_stop ?? t.stop), targets: (t.targets?.length ? t.targets : [t.target]).map(Number), hit: Number(t.tp_hit ?? 0) })),
+  ], [lab, paper, labName, cfg.instrument]);
+  const shownPos = positions.find((x) => x.id === selPos) ?? positions[0];
 
   const analysis = useMemo(() => {
     if (view.length < 30) return null;
@@ -311,6 +339,17 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
     if (overlays.bb) { addLine(series(analysis.bb.up), "rgba(127,140,152,.6)", 1); addLine(series(analysis.bb.mid), "rgba(127,140,152,.35)", 1, LineStyle.Dashed); addLine(series(analysis.bb.dn), "rgba(127,140,152,.6)", 1); }
     if (overlays.vwap && TF_SEC[cfg.tf] < 86400) addLine(series(analysis.vw), "#ff8ad8", 1, LineStyle.Solid);
     const markers: SeriesMarker<Time>[] = [];
+    const trades = overlays.trades !== false;
+    lvRef.current = [];
+    if (mob && shownPos && rp === null) {
+      const next = shownPos.targets.slice(shownPos.hit);
+      const pl = (price: number, color: string, title: string, style = LineStyle.Dashed) => plines.current.push(cs.createPriceLine({ price, color, lineWidth: 1, lineStyle: style, axisLabelVisible: true, title }));
+      const be = Math.abs(shownPos.stop - shownPos.entry) < 1e-9;
+      pl(shownPos.entry, "#e9b44c", be ? "belépő = stop" : "belépő", LineStyle.Solid);
+      if (!be) pl(shownPos.stop, "#ff5e57", "stop");
+      next.slice(0, 2).forEach((x, k) => pl(x, "#3ddc97", next.length > 1 ? `${shownPos.hit + k + 1}. cél` : "cél"));
+      lvRef.current = [shownPos.entry, shownPos.stop, ...next.slice(0, 1)];
+    }
     if (overlays.wz && wzones.length && view.length) {
       // the three nearest untouched zones on each side of the price; their entry is the zone edge, the stop just beyond it
       const px = view[view.length - 1].close, t0 = view[0].time, t1 = view[view.length - 1].time;
@@ -364,7 +403,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
     const first = view[0]?.time ?? 0;
     const vis = (iso: string) => { const t = new Date(iso).getTime() / 1000; return t >= first && t <= (rp === null ? Infinity : lastT); };
     // trades of the selected 500 € account: this market and this timeframe
-    const mineLab = lab.filter((t) => t.symbol === cfg.instrument && t.timeframe === cfg.tf);
+    const mineLab = !trades ? [] : lab.filter((t) => t.symbol === cfg.instrument && t.timeframe === cfg.tf);
     mineLab.forEach((t) => {
       const buy = t.side === "buy", tag = LAB_SHORT[t.strategy] ?? t.strategy;
       if (vis(t.opened_at)) markers.push({ time: snap(t.opened_at), position: buy ? "belowBar" : "aboveBar", color: "#5ab0ff", shape: buy ? "arrowUp" : "arrowDown", text: `${tag} ${buy ? "vesz" : "elad"}` });
@@ -387,7 +426,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
       if (Number(t.stop) !== init) seg(Number(t.stop), "rgba(255,184,107,.8)", LineStyle.Dotted);   // stop pulled to the entry
       tg.forEach((x, k) => seg(x, k < hit ? "rgba(61,220,151,.35)" : "rgba(61,220,151,.8)"));
       if (!open && t.exit != null && t.closed_at) addLine([{ time: a, value: entry }, { time: snap(t.closed_at), value: Number(t.exit) }], Number(t.pnl) >= 0 ? "rgba(61,220,151,.9)" : "rgba(255,94,87,.9)", 2, LineStyle.Dotted);
-      if (open && rp === null) {
+      if (open && rp === null && !mob) {
         const tag = `${labName} ${LAB_SHORT[t.strategy] ?? t.strategy}`;
         plines.current.push(cs.createPriceLine({ price: entry, color: "rgba(90,176,255,.85)", lineWidth: 1, lineStyle: LineStyle.Solid, axisLabelVisible: true, title: `${tag} ${t.side === "buy" ? "long" : "short"}${limit ? ` · időkorlát ${hhmm(limit)}` : ""}` }));
         plines.current.push(cs.createPriceLine({ price: Number(t.stop), color: Number(t.stop) !== init ? "rgba(255,184,107,.8)" : "rgba(255,94,87,.7)", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: `${tag} ${Number(t.stop) !== init ? "stop a belépőn" : "stop"}` }));
@@ -422,11 +461,11 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
     const who = (id: string) => (id.startsWith("OF-") ? "OF" : id.startsWith("SB-") ? "SZK" : "AI");
     paper.filter((p) => p.symbol === cfg.instrument).forEach((p) => {
       const buy = p.side === "buy";
-      if (vis(p.opened_at))
+      if (trades && vis(p.opened_at))
         markers.push({ time: snap(p.opened_at), position: buy ? "belowBar" : "aboveBar", color: "#e9b44c", shape: buy ? "arrowUp" : "arrowDown", text: `${who(p.id)} ${buy ? "vesz" : "elad"}` });
-      if (p.closed_at && vis(p.closed_at))
+      if (trades && p.closed_at && vis(p.closed_at))
         markers.push({ time: snap(p.closed_at), position: buy ? "aboveBar" : "belowBar", color: Number(p.pnl) >= 0 ? "#3ddc97" : "#ff5e57", shape: "circle", text: `${Number(p.r) >= 0 ? "+" : ""}${Number(p.r).toFixed(1)}R` });
-      if (p.status === "nyitott" && rp === null) {
+      if (p.status === "nyitott" && rp === null && !mob) {
         plines.current.push(cs.createPriceLine({ price: p.entry, color: "#e9b44c", lineWidth: 2, lineStyle: LineStyle.Solid, axisLabelVisible: true, title: `${who(p.id)} ${buy ? "long" : "short"} · belépő` }));
         plines.current.push(cs.createPriceLine({ price: p.stop, color: "#ff5e57", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: `${who(p.id)} · stop` }));
         const tg = p.targets && p.targets.length ? p.targets : [p.target];
@@ -434,8 +473,9 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
       }
     });
     markers.sort((a, b) => (a.time as number) - (b.time as number));
-    cs.setMarkers(markers);
-  }, [analysis, overlays, drawings, user, alerts, signals, paper, lab, labName, cfg.instrument, cfg.tf, compact, rp, ctype, labPrep, wzones]);
+    // narrow screen: shapes only, the words would cover the candles
+    cs.setMarkers(mob ? markers.map((m) => ({ ...m, text: "" })) : markers);
+  }, [analysis, overlays, drawings, user, alerts, signals, paper, lab, labName, cfg.instrument, cfg.tf, compact, rp, ctype, labPrep, wzones, mob, shownPos]);
 
   // indicator panes data (whitespace points keep bar indexes aligned with the main chart)
   useEffect(() => {
@@ -448,8 +488,11 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
     macdS.current.s.setData(view.map((_, i) => (m.signal[i] === null ? { time: t(i) } : { time: t(i), value: m.signal[i] as number })));
     const r = chartRef.current?.timeScale().getVisibleLogicalRange();
     if (r) { rsiChart.current?.timeScale().setVisibleLogicalRange(r); macdChart.current?.timeScale().setVisibleLogicalRange(r); }
+    // a pane that was just switched on gets its size a moment later, and only then keeps the range
+    const again = setTimeout(() => { const q = chartRef.current?.timeScale().getVisibleLogicalRange(); if (q) [rsiChart, macdChart, dChart, lChart].forEach((c) => c.current?.timeScale().setVisibleLogicalRange(q)); }, 120);
+    return () => clearTimeout(again);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [analysis, overlays.ind]);
+  }, [analysis, overlays.ind, overlays.of, overlays.liq, mob]);
 
   // liquidations (OKX, collected every minute since Dec 21): liquidated longs down in red, liquidated shorts up in green
   const liqOk = ["BTC", "ETH", "GOLD", "SILVER"].includes(inst.key);
@@ -470,7 +513,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
     get(); const t = setInterval(get, 60000);
     return () => { dead = true; clearInterval(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [overlays.liq, liqOk, inst.key, cfg.tf, view.length, view[0]?.time]);
+  }, [overlays.liq, liqOk, inst.key, cfg.tf, view.length, view[0]?.time, mob]);
 
   // orderflow: delta pane + volume profile drawn on a canvas over the price chart (visible bars)
   useEffect(() => {
@@ -506,7 +549,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
     };
     drawVP.current();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [analysis, overlays.of]);
+  }, [analysis, overlays.of, mob]);
 
   // context for the analyst
   useEffect(() => {
@@ -555,6 +598,14 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
   const clearUser = () => { setUser([]); saveUser(inst.key, []); };
   const undoUser = () => setUser((u) => { const n = u.slice(0, -1); saveUser(inst.key, n); return n; });
   const cancelAlert = (id: number) => fetch(`/api/alerts?id=${id}`, { method: "DELETE" }).catch(() => {});
+  // phone header: change over 24 hours; on daily and longer candles the change of the current candle
+  const day = (() => {
+    if (!last || view.length < 2) return null;
+    const long = TF_SEC[cfg.tf] >= 86400;
+    let ref = view[view.length - 2].close;
+    if (!long) { const t = last.time - 86400; for (let i = view.length - 1; i >= 0; i--) if (view[i].time <= t) { ref = view[i].close; break; } }
+    return { d: last.close - ref, pct: (last.close / ref - 1) * 100, label: !long ? "24 óra" : cfg.tf === "1d" ? "ma" : cfg.tf === "1w" ? "ezen a héten" : "ebben a hónapban" };
+  })();
   const fmtT = (t: number) => new Date(t * 1000).toLocaleString("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
   const chg = last && first ? (last.close / first.open - 1) * 100 : null;
 
@@ -567,7 +618,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
   const cd = left >= 86400 ? `${Math.floor(left / 86400)}n ${Math.floor((left % 86400) / 3600)}ó` : `${left >= 3600 ? `${Math.floor(left / 3600)}:` : ""}${String(Math.floor((left % 3600) / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`;
   const tfLabel = TIMEFRAMES.find((t) => t.key === cfg.tf)?.label ?? cfg.tf;
   const toggle = (k: keyof Overlays) => setOverlays?.((o) => ({ ...o, [k]: !o[k] }));
-  const fullscreen = () => { const el = winRef.current; if (!el) return; if (document.fullscreenElement) document.exitFullscreen(); else el.requestFullscreen?.(); };
+  const fullscreen = () => { if (mob) { setBig((v) => !v); return; } const el = winRef.current; if (!el) return; if (document.fullscreenElement) document.exitFullscreen(); else el.requestFullscreen?.(); };
   const snapshot = () => {
     const c = chartRef.current?.takeScreenshot(); if (!c) return;
     const a = document.createElement("a"); a.href = c.toDataURL("image/png"); a.download = `quantdesk-${inst.key}-${cfg.tf}-${new Date().toISOString().slice(0, 16).replace(":", "")}.png`; a.click();
@@ -576,7 +627,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
   const [more, setMore] = useState(false);
 
   return (
-    <div ref={winRef} className={`win pro${compact ? " compact" : ""}`} onKeyDown={(e) => { if (e.key === "Escape") { setMenu(null); setTool("none"); setToast(null); pend.current = null; } }}>
+    <div ref={winRef} className={`win pro${compact ? " compact" : ""}${mob ? " phone" : ""}${mob && big ? " big" : ""}`} onKeyDown={(e) => { if (e.key === "Escape") { setMenu(null); setTool("none"); setToast(null); pend.current = null; } }}>
       <div className="wbar" role="toolbar" aria-label="Grafikon eszköztár">
         <div className="dd">
           <button className="symbtn" onClick={() => setMenu(menu === "sym" ? null : "sym")} aria-expanded={menu === "sym"}>
@@ -591,11 +642,19 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
             </div>
           )}
         </div>
+        {mob && last && (
+          <div className="mpxh"><b>{fmtN(last.close, inst.digits)}</b>
+            {day && <span className={day.d >= 0 ? "up" : "dn"}>{day.d >= 0 ? "+" : "−"}{fmtN(Math.abs(day.d), inst.digits)} ({fmtN(Math.abs(day.pct), 2)}%) <i>{day.label}</i></span>}
+          </div>
+        )}
         <span className="vsep" />
+        <div className="mrow">
         <div className="tfs">
           {TIMEFRAMES.map((t) => <button key={t.key} title={t.title} className={t.key === cfg.tf ? "on" : ""} onClick={() => { setRange(null); onCfg({ ...cfg, tf: t.key }); }}>{t.label}</button>)}
         </div>
-        <button className={`morebtn${more ? " on" : ""}`} onClick={() => setMore((v) => !v)} aria-expanded={more} aria-label="További eszközök">⋯</button>
+        <button className={`morebtn${more ? " on" : ""}`} onClick={() => setMore((v) => !v)} aria-expanded={more} aria-label="További eszközök">{mob ? <svg viewBox="0 0 16 16" aria-hidden><path d="M1 4.5h8M13 4.5h2M1 11.5h2M7 11.5h8" stroke="currentColor" strokeWidth="1.4"/><circle cx="11" cy="4.5" r="1.8" fill="none" stroke="currentColor" strokeWidth="1.4"/><circle cx="5" cy="11.5" r="1.8" fill="none" stroke="currentColor" strokeWidth="1.4"/></svg> : "⋯"}</button>
+        {mob && <button className="ib mfs" onClick={fullscreen} aria-label={big ? "Kilépés a teljes képernyőből" : "Teljes képernyő"}><svg viewBox="0 0 16 16" aria-hidden><path d={big ? "M6 2v4H2M10 2v4h4M14 10h-4v4M2 10h4v4" : "M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"} fill="none" stroke="currentColor" strokeWidth="1.4"/></svg></button>}
+        </div>
         <div className={`wmore${more ? " open" : ""}`}>
         <span className="vsep" />
         <div className="ctypes" role="group" aria-label="Grafikon típusa">
@@ -606,7 +665,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
         <span className="vsep" />
         <div className="dd">
           <button className={`indbtn${menu === "ind" ? " on" : ""}`} onClick={() => setMenu(menu === "ind" ? null : "ind")} aria-expanded={menu === "ind"}>ƒx Indikátorok</button>
-          {menu === "ind" && (
+          {(menu === "ind" || mob) && (
             <div className="ddm ind" role="menu">
               {INDS.map((x) => (
                 <label key={x.k} className="chk"><input type="checkbox" checked={isOn(x.k)} onChange={() => toggle(x.k)} /><b>{x.label}</b><span>{x.note}</span></label>
@@ -614,6 +673,12 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
             </div>
           )}
         </div>
+        {mob && (
+          <div className="mdraw" role="group" aria-label="Rajzeszközök">
+            {([["level", "Szint"], ["trend", "Trendvonal"], ["alert", "Riasztás"]] as const).map(([k, l]) => <button key={k} className={tool === k ? "on" : ""} onClick={() => { pick(k); setMore(false); }}>{l}</button>)}
+            <button onClick={undoUser} disabled={!user.length}>Vissza</button><button onClick={clearUser} disabled={!user.length}>Törlés</button>
+          </div>
+        )}
         <span className="sp" />
         <div className="ranges" role="group" aria-label="Időtáv">
           {RANGES.map((r) => <button key={r.key} className={range === r.key ? "on" : ""} onClick={() => pickRange(r.key)} title={`Utolsó ${r.label.toLowerCase()}`}>{r.label}</button>)}
@@ -649,6 +714,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
         <div className="stack">
           <div className={`plot${tool !== "none" ? " drawing" : ""}`} ref={box} onClick={() => menu && setMenu(null)}>
             {err && <div className="err">{err}</div>}{toast && <div className="toast">{toast}</div>}<canvas className="vp" ref={vpCanvas} />
+            {mob && hover !== null && hb && <div className="mohl">{fmtT(hb.time)} · Ny {fmtN(hb.open, inst.digits)} · Max {fmtN(hb.high, inst.digits)} · Min {fmtN(hb.low, inst.digits)} · Zár <b className={hb.close >= hb.open ? "up" : "dn"}>{fmtN(hb.close, inst.digits)}</b></div>}
             <div className="legend" aria-live="off">
               <div className="l1">
                 <b className="sym">{inst.label}</b><span className="mut">· {tfLabel} · {inst.sub.split(" · ")[0]}</span><i className={`dot ${live ? "ok live" : "idle"}`} />
@@ -687,6 +753,23 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
           <div className="pane" ref={dBox} hidden={!overlays.of || !!inst.stock}><span className="pane-l">Delta · CVD {analysis?.flow && hi >= 0 && analysis.flow[hi] && <b className={analysis.flow[hi].d >= 0 ? "up" : "dn"}>{fmtVol(analysis.flow[hi].d)}</b>}</span></div>
         </div>
       </div>
+      {mob && !big && positions.length > 0 && last && (
+        <div className="mpos">
+          <h3>{positions.length} nyitott pozíció</h3>
+          {positions.map((p) => {
+            const risk = Math.abs(p.entry - p.init), d = (p.buy ? 1 : -1) * (last.close - p.entry), rr = risk > 0 ? d / risk : 0;
+            const tgt = p.targets[p.hit] ?? p.targets[p.targets.length - 1];
+            return (
+              <button key={p.id} className={p === shownPos ? "on" : ""} aria-pressed={p === shownPos} onClick={() => setSelPos(p.id)}>
+                <span className="a"><em className={p.buy ? "up" : "dn"}>{p.buy ? "Long" : "Short"}</em>{p.who}</span>
+                <b className={rr >= 0 ? "up" : "dn"}>{rr >= 0 ? "+" : "−"}{fmtN(Math.abs(rr), 2)}R</b>
+                <span className="l">Belépő <i>{fmtN(p.entry, inst.digits)}</i></span><span className="l">Stop <i>{fmtN(p.stop, inst.digits)}</i></span><span className="l">Cél <i>{fmtN(tgt, inst.digits)}</i></span>
+              </button>
+            );
+          })}
+          <p>Az árak elmozdulása a belépőtől, díj nélkül. A kiválasztott pozíció szintjei látszanak a grafikonon.</p>
+        </div>
+      )}
     </div>
   );
 }
