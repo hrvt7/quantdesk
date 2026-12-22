@@ -529,7 +529,7 @@ export async function GET(req: Request) {
     // strategies that work in the lab's own live record (at least 4 closed trades and +0.08R or better per trade, recomputed every run),
     // plus the QQQ opening-range breakout. Rules as on a live account: one position per market, never an opposite one,
     // daily stop at −3R or 3 losses in a row, 0.7 % risk per trade (≈$700), max $50k notional.
-    // Gold and silver go through the GLD / SLV ETFs (levels scaled by the price ratio); crypto is long only (no crypto shorts at Alpaca);
+    // Gold and silver go through the GLD / SLV ETFs (levels scaled by the price ratio); no crypto (Dec 22: 0.25 % fee per side is 70–100 % of our risk, and no shorts);
     // forex has no Alpaca market; one exit at the final target (Alpaca brackets cannot split).
     const ALP_RISK = 700, AMAP: Record<string, string> = { GOLD: "GLD", SILVER: "SLV" };
     const aSym = (k: string) => AMAP[k] ?? k, isCrypto = (k: string) => k === "BTC" || k === "ETH";
@@ -545,7 +545,7 @@ export async function GET(req: Request) {
       const rs = ((td ?? []) as { r: number }[]).map((t) => Number(t.r)); let streak = 0; for (const r of rs) streak = r < 0 ? streak + 1 : 0;
       aStop = rs.reduce((a2, b2) => a2 + b2, 0) <= -3 || streak >= 3;
     }
-    const want = aStop ? [] : opens.filter((x) => x.account === "lab" && ["BTC", "ETH", "GOLD", "SILVER", "NVDA", "V", "ANT", "QQQ"].includes(String(x.symbol)) &&
+    const want = aStop ? [] : opens.filter((x) => x.account === "lab" && ["GOLD", "SILVER", "NVDA", "V", "ANT", "QQQ"].includes(String(x.symbol)) &&
       ((x.symbol === "QQQ" && x.strategy === "orb_ny") || (x.symbol !== "QQQ" || x.strategy !== "orb_ny5") && good.has(String(x.strategy))) && (!isCrypto(String(x.symbol)) || x.side === "buy"));
     const etf = want.some((x) => AMAP[String(x.symbol)]) ? await lastPrices(["GLD", "SLV"]) : {};
     for (const o of want) {

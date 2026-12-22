@@ -71,7 +71,7 @@ export default function ScalpLab({ px = {} }: { px?: Record<string, number> }) {
             {([["all", "Mind"], ["15m", "15 perc"], ["1h", "1 óra"], ["4h", "4 óra"], ["1d", "Napi"]] as const).map(([k, l]) => <button key={k} className={tf === k ? "on" : ""} aria-pressed={tf === k} onClick={() => setTf(k)}>{l}</button>)}
           </div>
         </div>
-        <p className="sl-n"><em>Alpacán nyithat</em>: a stratégia következő új jele az Alpaca-számlára is kimehet. Nem azt jelenti, hogy ott most van nyitott kötése.</p>
+        <p className="sl-n"><em>Alpacán nyithat</em>: a stratégia következő új jele az Alpaca-számlára is kimehet, ha részvény, QQQ, arany vagy ezüst. Nem azt jelenti, hogy ott most van nyitott kötése.</p>
         <div className="sl" role="list">
           <div className="sl-h" aria-hidden="true"><span>Stratégia</span><span>Kötés</span><span>Nyerő</span><span>Átlag</span><span>Díj</span><span>Díj után</span></div>
           {live.map((s) => (
