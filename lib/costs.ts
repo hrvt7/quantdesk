@@ -63,8 +63,14 @@ export function tradeCost(symbol: string, entry: number, qty: number, openS: num
 export const maxQty = (symbol: string, balance: number, price: number) => (balance * (SPEC[symbol] ?? DEF).maxLev) / price;
 
 /** Margin already tied up by open positions (notional / allowed leverage), as a broker counts it. */
+/** Position value in USD. Pairs not quoted in USD are worth their base currency: 1000 USDJPY is 1000 dollars, not 160 000. */
+export function notionalUsd(symbol: string, qty: number, entry: number) {
+  if (!/^[A-Z]{6}$/.test(symbol) || symbol.endsWith("USD")) return qty * entry;
+  const BASE: Record<string, number> = { USD: 1, EUR: 1.07, GBP: 1.28, AUD: 0.65, NZD: 0.54 };   // Dec 2026, close enough for margin
+  return qty * (BASE[symbol.slice(0, 3)] ?? 1);
+}
 export function usedMargin(open: { symbol: string; qty: number | string; entry: number | string; remaining?: number | string | null }[]) {
-  return open.reduce((a, o) => a + (Number(o.qty) * Number(o.entry) * Number(o.remaining ?? 1)) / ((SPEC[o.symbol] ?? DEF).maxLev), 0);
+  return open.reduce((a, o) => a + (notionalUsd(o.symbol, Number(o.qty), Number(o.entry)) * Number(o.remaining ?? 1)) / ((SPEC[o.symbol] ?? DEF).maxLev), 0);
 }
 
 /** Largest size the broker would still accept: the free margin (equity minus margin in use) times the leverage. */

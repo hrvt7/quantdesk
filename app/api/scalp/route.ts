@@ -17,6 +17,8 @@ import { regimeSeries } from "@/lib/regime";
 import { UNIVERSE } from "@/lib/universe";
 import { lastPrices, loadWeekly, refreshStocks, scanWeekly, settleWeekly } from "@/lib/weekly";
 import { freeQty, riskFor, tradeCost, usedMargin } from "@/lib/costs";
+import { sizePosition } from "@/lib/broker";
+import { FX_MAX_AGE_S, convActive, quoteUsd, type Rates } from "@/lib/fx";
 
 export const runtime = "nodejs";
 export const preferredRegion = "fra1";
@@ -56,7 +58,6 @@ function goldClosed(now = new Date()) {
 
 // Demo only: the 500 € accounts may use up to 2× the margin a broker would allow, so trades are not skipped
 // while other positions are open (more data). Live trading must use 1.
-const MARGIN_SLACK = 2;
 // The aggressive 500 € account is run "as if live" since Dec 21: only the systems that held up in the tests,
 // never two opposite positions on one market, and one position per system per market.
 //  toptrader BTC/ETH short (+0.45R / +0.37R), funding BTC (+0.20R long, +0.11R short),
@@ -177,14 +178,24 @@ export async function GET(req: Request) {
   ]);
   const bal = Number(acc?.balance ?? 100000), balE = Number(accE?.balance ?? 533.25), balX = Number(accX?.balance ?? 533.25);
   const opens: Record<string, unknown>[] = [], closes: Record<string, unknown>[] = [], progress: Record<string, unknown>[] = [], marks: Record<string, unknown>[] = [];
+  // quote-currency rates (USD/JPY …) from the hourly forex table, for sizing and booking pairs not quoted in USD
+  const rates: Rates = {}, rejected: Record<string, number> = {};
+  const no = (why: string) => { rejected[why] = (rejected[why] ?? 0) + 1; return 0; };
+  { const t = Math.floor(Date.now() / 1000);
+    const { data: fr } = await sb.from("fx_bars").select("symbol,t,c").eq("tf", "1h").in("symbol", ["USD/JPY", "USD/CAD", "USD/CHF", "USD/MXN"]).gte("t", t - 2 * FX_MAX_AGE_S).order("t", { ascending: false }).limit(60);
+    for (const r of (fr ?? []) as { symbol: string; t: number; c: number }[]) { const k = r.symbol.replace("/", ""); if (!rates[k]) rates[k] = { rate: Number(r.c), t: Math.min(t, Number(r.t) + 3600) }; } }
+  /** Quote → USD factor of a trade row: 1 for trades opened before the conversion went live (they keep their old booking). */
+  const cvOf = (o: { symbol: string; opened_at?: string }, px: number) => (convActive(Date.parse(String(o.opened_at ?? 0))) ? quoteUsd(o.symbol, px, rates, Math.floor(Date.now() / 1000)) : 1);
   // only the live accounts are managed; archived experiments stay frozen as they were
   const LIVE = new Set(["lab", "eur500", "eur500x", "alpaca"]);
   // margin in use per account, kept up to date as this run opens trades (a broker refuses orders beyond free margin)
   const used: Record<string, number> = Object.fromEntries([...LIVE].map((a) => [a, usedMargin(((open ?? []) as Open[]).filter((o) => o.account === a))]));
-  const take = (acc: string, sym: string, bal: number, price: number, want: number) => {
-    const q = Math.min(want, freeQty(sym, bal * MARGIN_SLACK, price, used[acc] ?? 0));
-    if (q > 0) used[acc] = (used[acc] ?? 0) + usedMargin([{ symbol: sym, qty: q, entry: price }]);
-    return q;
+  // the 500 € accounts take only what the broker would: valid lots, at most 30 % of the account as margin per trade, no crumbs (lib/broker.ts)
+  const take = (acc: string, sym: string, bal: number, price: number, riskPct: number, dist: number) => {
+    const z = sizePosition({ symbol: sym, equity: bal, riskPct, entry: price, stop: price - dist, usedMargin: used[acc] ?? 0, rates, convert: convActive() });
+    if (!z.ok) return no(`${acc}:${z.reason}`);
+    used[acc] = (used[acc] ?? 0) + usedMargin([{ symbol: sym, qty: z.volume, entry: price }]);
+    return z.volume;
   };
   const nowS = Math.floor(Date.now() / 1000);
   // eur500x positions (open now plus opened in this run): no opposite trade on a market, one per system per market
@@ -278,23 +289,24 @@ export async function GET(req: Request) {
       const b = last.get(o.symbol === "GOLD" && Date.parse(String((o as unknown as { opened_at: string }).opened_at)) < GOLD_OKX_FROM ? "GOLD_PAXG" : o.symbol), sec = SEC[o.timeframe], d = SYMS.find((x) => x.key === o.symbol)?.d ?? 2;
       if (!b || !sec || b.time < Number(o.entry_bar) + sec) continue;            // the trade opened at the signal bar's close
       const side = o.side === "buy" ? 1 : -1, qty = Number(o.qty), entry = Number(o.entry), init = Number(o.init_stop ?? o.stop);
+      const cv = cvOf(o, b.close); if (cv === null) { no("manage:no_fx_rate"); continue; }
       const risk = Math.abs(entry - init) || 1, T = (o.targets ?? []).map(Number), parts = T.length;
       let stop = Number(o.stop), hit = Number(o.tp_hit ?? 0), rem = Number(o.remaining ?? 1), real = Number(o.realized ?? 0), exit: number | null = null, why = "";
       if (side > 0 ? b.low <= stop : b.high >= stop) { exit = stop; why = hit ? `stop belépőn (${hit}/${parts} cél után)` : "stop"; }
       else if (parts) {
-        while (hit < parts && (side > 0 ? b.high >= T[hit] : b.low <= T[hit])) { const fr = splitOf(o, parts)[hit]; real += side * (T[hit] - entry) * qty * fr; rem -= fr; hit++; if (hit === 1) stop = entry; }
+        while (hit < parts && (side > 0 ? b.high >= T[hit] : b.low <= T[hit])) { const fr = splitOf(o, parts)[hit]; real += cv * side * (T[hit] - entry) * qty * fr; rem -= fr; hit++; if (hit === 1) stop = entry; }
         if (hit >= parts) { exit = T[parts - 1]; why = `mind a ${parts} cél`; rem = 0; }
       } else if (side > 0 ? b.high >= Number(o.target) : b.low <= Number(o.target)) { exit = Number(o.target); why = "cél"; }
       if (exit === null && b.time + 60 >= Number(o.entry_bar) + (Number(o.max_bars) + 1) * sec) { exit = b.close; why = parts ? `időkorlát (${hit}/${parts} cél)` : "időkorlát"; }
       if (exit === null) {
         // live mark (unrealized result incl. estimated costs) so open positions are visible in the database
-        const up = real + side * (b.close - entry) * qty * Math.max(rem, 0) - tradeCost(o.symbol, entry, qty, openT(o), b.time + 60, side, o.account === "alpaca" ? "alpaca" : "ic").total;
-        marks.push({ id: o.id, mark: +b.close.toFixed(d), upnl: +up.toFixed(2), upnl_r: +(up / (risk * qty)).toFixed(3) });
+        const up = real + cv * (side * (b.close - entry) * qty * Math.max(rem, 0) - tradeCost(o.symbol, entry, qty, openT(o), b.time + 60, side, o.account === "alpaca" ? "alpaca" : "ic").total);
+        marks.push({ id: o.id, mark: +b.close.toFixed(d), upnl: +up.toFixed(2), upnl_r: +(up / (risk * qty * cv)).toFixed(3) });
         if (hit !== Number(o.tp_hit ?? 0)) progress.push({ id: o.id, stop: +stop.toFixed(d), tp_hit: hit, remaining: +rem.toFixed(4), realized: +real.toFixed(2) });
         continue;
       }
-      const gross = real + side * (exit - entry) * qty * Math.max(rem, 0), fee = tradeCost(o.symbol, entry, qty, openT(o), b.time + 60, side, o.account === "alpaca" ? "alpaca" : "ic").total, pnl = gross - fee;
-      closes.push({ id: o.id, exit: +exit.toFixed(d), gross: +gross.toFixed(2), fee: +fee.toFixed(2), pnl: +pnl.toFixed(2), r: +(pnl / (risk * qty)).toFixed(3), exit_reason: why, ...(parts ? { tp_hit: hit } : {}) });
+      const gross = real + cv * side * (exit - entry) * qty * Math.max(rem, 0), fee = cv * tradeCost(o.symbol, entry, qty, openT(o), b.time + 60, side, o.account === "alpaca" ? "alpaca" : "ic").total, pnl = gross - fee;
+      closes.push({ id: o.id, exit: +exit.toFixed(d), gross: +gross.toFixed(2), fee: +fee.toFixed(2), pnl: +pnl.toFixed(2), r: +(pnl / (risk * qty * cv)).toFixed(3), exit_reason: why, ...(parts ? { tp_hit: hit } : {}) });
     }
     // Alpaca rows: show the broker's own live price and P/L (24/5 overnight quotes), not our IEX bars, which stand still outside market hours
     if (marks.some((m) => String(m.id).startsWith("ALP-"))) {
@@ -330,8 +342,9 @@ export async function GET(req: Request) {
       const side = o.side === "buy" ? 1 : -1, j = bars.length - 1;
       if (bars[j].time <= Number(o.entry_bar) || !earlyExit(o.strategy, p, j, side as 1 | -1)) continue;
       const qty = Number(o.qty), entry = Number(o.entry), risk = Math.abs(entry - Number(o.stop)), exit = bars[j].close;
-      const gross = side * (exit - entry) * qty * Number(o.remaining ?? 1) + Number(o.realized ?? 0), fee = tradeCost(s.key, entry, qty, openT(o), nowS, side, o.account === "alpaca" ? "alpaca" : "ic").total, pnl = gross - fee;
-      closes.push({ id: o.id, exit: +exit.toFixed(s.d), gross: +gross.toFixed(2), fee: +fee.toFixed(2), pnl: +pnl.toFixed(2), r: +(pnl / (risk * qty)).toFixed(3), exit_reason: "szabály-kilépés" });
+      const cv = cvOf(o, exit); if (cv === null) { no("manage:no_fx_rate"); continue; }
+      const gross = cv * side * (exit - entry) * qty * Number(o.remaining ?? 1) + Number(o.realized ?? 0), fee = cv * tradeCost(s.key, entry, qty, openT(o), nowS, side, o.account === "alpaca" ? "alpaca" : "ic").total, pnl = gross - fee;
+      closes.push({ id: o.id, exit: +exit.toFixed(s.d), gross: +gross.toFixed(2), fee: +fee.toFixed(2), pnl: +pnl.toFixed(2), r: +(pnl / (risk * qty * cv)).toFixed(3), exit_reason: "szabály-kilépés" });
     }
     // open: signal on the last closed bar, one position per strategy/market/timeframe
     const i = bars.length - 1;
@@ -363,17 +376,18 @@ export async function GET(req: Request) {
       const entry = bars[i].close, risk = Math.abs(entry - sig.stop);
       if (!(risk > 0.0003 * entry)) continue;   // stop inside the spread/noise (e.g. quiet weekend PAXG): not a tradable setup
       // the lab measures every signal, so it is only capped per trade; the 500 € accounts below respect total free margin
-      const qty = Math.min((bal * RISK) / risk, (bal * MAX_LEV) / entry, freeQty(s.key, bal, entry, 0));
+      const cvL = convActive() ? quoteUsd(s.key, entry, rates, nowS) : 1; if (cvL === null) { no("lab:no_fx_rate"); continue; }
+      const qty = Math.min((bal * RISK) / (risk * cvL), (bal * MAX_LEV) / (entry * cvL), freeQty(s.key, bal, entry * cvL, 0));
       opens.push({ id: `${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sig.side > 0 ? "buy" : "sell",
         qty: +qty.toFixed(6), entry, stop: +sig.stop.toFixed(s.d), target: +sig.target.toFixed(s.d), max_bars: sig.maxBars, entry_bar: bars[i].time, account: "lab", regime });
       if (blackout(s.key)) continue;   // the "as if live" accounts sit out high-impact macro events (the lab above keeps measuring)
       // mirror on the 500 € account (sized from its own balance)
-      const qE = take("eur500", s.key, balE, entry, (balE * RISK_E) / risk);
+      const qE = take("eur500", s.key, balE, entry, RISK_E, risk);
       if (qE > 0) opens.push({ id: `E5-${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sig.side > 0 ? "buy" : "sell",
         qty: +qE.toFixed(8), entry, stop: +sig.stop.toFixed(s.d), target: +sig.target.toFixed(s.d), max_bars: sig.maxBars, entry_bar: bars[i].time, account: "eur500", regime });
       // aggressive 500 € account: 15m, 1h, 4h and daily strategies, 2 % risk per trade, broker leverage limits, scaled exits
       if (balX > 20 && xAllowed(st.key, s.key, tf) && !((s.key === "GOLD" || s.key === "SILVER") && goldFresh()) && (st.key !== "double_top" || (await htTrend(s.bin)) === sig.side) && xOk(st.key, s.key, sig.side > 0 ? "buy" : "sell")) {
-        const qX = take("eur500x", s.key, balX, entry, (balX * riskFor(s.key, 0.02)) / risk);   // 2 % on gold, capped on crypto
+        const qX = take("eur500x", s.key, balX, entry, riskFor(s.key, 0.02), risk);   // 2 % on gold, capped on crypto
         // three targets, scaled exit (see splitOf)
         const sd = sig.side, oR = Math.abs(sig.target - entry) / risk;
         // from Dec 21 17:45: a quarter at 0.7R (stop to entry), 3/8 at 2R, 3/8 at 3R (or the strategy's own target if further)
@@ -401,9 +415,9 @@ export async function GET(req: Request) {
       const base = { strategy: "funding", symbol: f.key, timeframe: "1h", side: side > 0 ? "buy" : "sell", entry, stop: +stop.toFixed(d), target: +target.toFixed(d), max_bars: 72, entry_bar: bar };
       const qL = Math.min((bal * RISK) / atr, freeQty(f.key, bal, entry, 0));
       opens.push({ ...base, id: `FR-${f.key}-${fr.time}`, qty: +qL.toFixed(6), account: "lab", regime: `funding ${(fr.rate * 100).toFixed(4)}%` });
-      const qE = take("eur500", f.key, balE, entry, (balE * RISK_E) / atr);
+      const qE = take("eur500", f.key, balE, entry, RISK_E, atr);
       if (qE > 0) opens.push({ ...base, id: `E5-FR-${f.key}-${fr.time}`, qty: +qE.toFixed(8), account: "eur500" });
-      const qX = xAllowed("funding", f.key, "1h") && xOk("funding", f.key, base.side) ? take("eur500x", f.key, balX, entry, (balX * riskFor(f.key, 0.02)) / atr) : 0;
+      const qX = xAllowed("funding", f.key, "1h") && xOk("funding", f.key, base.side) ? take("eur500x", f.key, balX, entry, riskFor(f.key, 0.02), atr) : 0;
       const T = [1, 1.5, 2].map((k) => +(entry + side * k * atr).toFixed(d));
       if (qX > 0) opens.push({ ...base, id: `E5X-FR-${f.key}-${fr.time}`, qty: +qX.toFixed(8), account: "eur500x", targets: T, target: T[2] });
     }
@@ -452,9 +466,9 @@ export async function GET(req: Request) {
       const atr = (h1.slice(-24).reduce((a, b) => a + (b.high - b.low), 0) / 24) * 3, entry = h1[h1.length - 1].close, d = k === "BTC" ? 1 : 2, bar = h1[h1.length - 1].time;
       const base = { strategy: "toptrader", symbol: k, timeframe: "1h", side: "sell", entry, stop: +(entry + atr).toFixed(d), target: +(entry - 2 * atr).toFixed(d), max_bars: 72, entry_bar: bar };
       opens.push({ ...base, id: `TT-${k}-${bar}`, qty: +Math.min((bal * RISK) / atr, freeQty(k, bal, entry, 0)).toFixed(6), account: "lab", regime: `top-trader arány ${now.toFixed(2)} (30 napos 90%: ${p90.toFixed(2)})` });
-      const qE = take("eur500", k, balE, entry, (balE * RISK_E) / atr);
+      const qE = take("eur500", k, balE, entry, RISK_E, atr);
       if (qE > 0) opens.push({ ...base, id: `E5-TT-${k}-${bar}`, qty: +qE.toFixed(8), account: "eur500" });
-      const qX = xAllowed("toptrader", k, "1h") && xOk("toptrader", k, "sell") ? take("eur500x", k, balX, entry, (balX * riskFor(k, 0.02)) / atr) : 0;
+      const qX = xAllowed("toptrader", k, "1h") && xOk("toptrader", k, "sell") ? take("eur500x", k, balX, entry, riskFor(k, 0.02), atr) : 0;
       const T = [1, 1.5, 2].map((m) => +(entry - m * atr).toFixed(d));
       if (qX > 0) opens.push({ ...base, id: `E5X-TT-${k}-${bar}`, qty: +qX.toFixed(8), account: "eur500x", targets: T, target: T[2] });
     }
@@ -489,7 +503,7 @@ export async function GET(req: Request) {
         regime: `sáv ${lo.toFixed(2)}–${hi.toFixed(2)}, napi trend ${up ? "fel" : "le"} (20 napos átlag ${sma.toFixed(2)})` });
       // aggressive 500 € account: the 15m variant only, one exit at 2R and out at 16:00 New York, as tested
       if (balX > 20 && xAllowed(V.key, "QQQ", V.tf) && !blackout("QQQ") && xOk(V.key, "QQQ", side > 0 ? "buy" : "sell")) {
-        const qX = take("eur500x", "QQQ", balX, entry, (balX * riskFor("QQQ", 0.02)) / risk);
+        const qX = take("eur500x", "QQQ", balX, entry, riskFor("QQQ", 0.02), risk);
         if (qX > 0) opens.push({ ...opens[opens.length - 1], id: `E5X-${V.id}-QQQ-${n.day}`, qty: +qX.toFixed(8), account: "eur500x" });
       }
     }
@@ -587,5 +601,5 @@ export async function GET(req: Request) {
       }
     }
   }
-  return Response.json({ opens: opens.length, closes: closes.length, alerts, error: error?.message ?? null, ms: Date.now() - t0 });
+  return Response.json({ opens: opens.length, closes: closes.length, alerts, error: error?.message ?? null, rejected, ms: Date.now() - t0 });
 }

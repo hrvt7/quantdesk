@@ -14,7 +14,8 @@ import { chochBreakout, history } from "@/lib/backtest";
 import { absorptionSignals, volumeProfile } from "@/lib/orderflow";
 import { telegram } from "@/lib/alerts";
 import { blackout, offHours, upcoming } from "@/lib/macro";
-import { freeQty, riskFor, tradeCost, usedMargin } from "@/lib/costs";
+import { riskFor, tradeCost, usedMargin } from "@/lib/costs";
+import { sizePosition } from "@/lib/broker";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -93,10 +94,13 @@ export async function GET(req: Request) {
   let balance = Number(acc?.balance ?? 100000);
   // margin in use on the AI account; a broker would refuse a new order beyond the free margin
   let usedAI = usedMargin(((open ?? []) as PTrade[]).map((t) => ({ symbol: t.symbol, qty: t.qty, entry: t.entry, remaining: t.remaining })));
+  // broker-valid lots, at most 30 % of the account as margin per trade, and no trade when half the planned size does not fit (lib/broker.ts)
+  const refused: Record<string, number> = {};
   const size = (sym: string, risk: number, price: number) => {
-    const q = Math.min((balance * riskFor(sym, RISK)) / risk, freeQty(sym, balance, price, usedAI));
-    usedAI += usedMargin([{ symbol: sym, qty: q, entry: price }]);
-    return q;
+    const z = sizePosition({ symbol: sym, equity: balance, riskPct: riskFor(sym, RISK), entry: price, stop: price - risk, usedMargin: usedAI });
+    if (!z.ok) { refused[`${sym}:${z.reason}`] = (refused[`${sym}:${z.reason}`] ?? 0) + 1; return 0; }
+    usedAI += usedMargin([{ symbol: sym, qty: z.volume, entry: price }]);
+    return z.volume;
   };
   const writes: Record<string, unknown>[] = [], marks: Record<string, unknown>[] = [];
   const decisions: Record<string, unknown>[] = [];
@@ -266,11 +270,11 @@ export async function GET(req: Request) {
     const balE = Number(e5?.balance ?? 533.25);
     const { data: openE } = await sb.from("scalp_trades").select("account,symbol,qty,entry,remaining").in("account", ["eur500", "eur500x"]).eq("status", "nyitott");
     const usedE: Record<string, number> = { eur500: usedMargin((openE ?? []).filter((o) => o.account === "eur500")), eur500x: usedMargin((openE ?? []).filter((o) => o.account === "eur500x")) };
-    const takeE = (acc: string, sym: string, bal: number, price: number, want: number) => { const q = Math.min(want, freeQty(sym, bal * 2, price, usedE[acc])); usedE[acc] += usedMargin([{ symbol: sym, qty: q, entry: price }]); return q; };   // demo: up to 2× broker margin, same as the scalp route
+    const takeE = (acc: string, sym: string, bal: number, price: number, riskPct: number, dist: number) => { const z = sizePosition({ symbol: sym, equity: bal, riskPct, entry: price, stop: price - dist, usedMargin: usedE[acc] }); if (!z.ok) return 0; usedE[acc] += usedMargin([{ symbol: sym, qty: z.volume, entry: price }]); return z.volume; };
     const secs: Record<string, number> = { "15m": 900, "1h": 3600, "4h": 14400 };
     const mirror = (writes as Record<string, unknown>[]).filter((w) => !before.has(String(w.id)) && ["BTC", "ETH", "GOLD"].includes(String(w.symbol)) && secs[String(w.timeframe)]).map((w) => {
       const id = String(w.id), entry = Number(w.entry), stop = Number(w.stop), tf = String(w.timeframe), risk = Math.abs(entry - stop);
-      const qty = takeE("eur500", String(w.symbol), balE, entry, (balE * 0.005) / risk);
+      const qty = takeE("eur500", String(w.symbol), balE, entry, 0.005, risk);
       return { id: `E5-${id}`, strategy: id.startsWith("OF-") ? "orderflow" : id.startsWith("SB-") ? "szerkezet" : "ai_demo", symbol: w.symbol, timeframe: tf, side: w.side,
         qty: +qty.toFixed(8), entry, stop, target: (w.targets as number[])[0], max_bars: Math.round((MAX_HOLD[tf] ?? 4 * 3600) / secs[tf]),
         entry_bar: Math.floor(Date.now() / 1000 / secs[tf]) * secs[tf] - secs[tf], account: "eur500" };
@@ -282,7 +286,7 @@ export async function GET(req: Request) {
       const w = (writes as Record<string, unknown>[]).find((x) => `E5-${String(x.id)}` === m.id)!;
       const risk = Math.abs(Number(m.entry) - Number(m.stop));
       const T = ((w.targets as number[]) ?? []).slice(0, 3);
-      return { ...m, id: `E5X-${String(w.id)}`, account: "eur500x", qty: +takeE("eur500x", String(m.symbol), balX, Number(m.entry), (balX * riskFor(String(m.symbol), 0.02)) / risk).toFixed(8), targets: T.length ? T : [m.target], target: T.length ? T[T.length - 1] : m.target, max_bars: Math.max(Number(m.max_bars), 60) };
+      return { ...m, id: `E5X-${String(w.id)}`, account: "eur500x", qty: +takeE("eur500x", String(m.symbol), balX, Number(m.entry), riskFor(String(m.symbol), 0.02), risk).toFixed(8), targets: T.length ? T : [m.target], target: T.length ? T[T.length - 1] : m.target, max_bars: Math.max(Number(m.max_bars), 60) };
     });
     void mirrorX;   // since Dec 21 the aggressive account only takes the tested systems (see the scalp route), not the AI demo trades
     const mo = [...mirror].filter((m) => Number(m.qty) > 0);
@@ -307,5 +311,5 @@ export async function GET(req: Request) {
       if (msg) await telegram(`${msg}\n— HRVT Trading demó (virtuális pénz)`).catch(() => false);
     }
   }
-  return Response.json({ trades: writes.length, decisions: decisions.length, quiet, balance: Math.round(balance), error: error?.message ?? null, ms: Date.now() - t0 });
+  return Response.json({ trades: writes.length, decisions: decisions.length, quiet, refused, balance: Math.round(balance), error: error?.message ?? null, ms: Date.now() - t0 });
 }
