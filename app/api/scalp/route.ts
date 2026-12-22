@@ -7,7 +7,7 @@ import { stockBars } from "@/lib/stocks";
 import { LIQ, latestLiq } from "@/lib/liq";
 import { fundingRate, okxPositioning, topTrader } from "@/lib/deriv";
 import { bybitOI, bybitRatio } from "@/lib/bybit";
-import { paperCryptoBuy, paperBracket, paperClose, paperFlatten, paperOrder, paperOrders } from "@/lib/alpaca";
+import { paperCryptoBuy, paperBracket, paperClose, paperFlatten, paperOrder, paperOrders, realExit } from "@/lib/alpaca";
 import { FX, tdSeries } from "@/lib/twelvedata";
 import { FX_PAIRS } from "@/lib/market";
 import { SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
@@ -550,6 +550,17 @@ export async function GET(req: Request) {
     // Dec 22: `targets: null` made this insert fail silently since that morning, so real paper positions had no row. The key is left out now, and a failure is reported.
     if (ap.length) { const { error: ae } = await sb.rpc("scalp_write", { token, payload: { opens: ap } });
       if (ae) await telegram(`⚠️ Alpaca papír: ${ap.length} megbízás kiment, de a naplózás nem sikerült (${ae.message.slice(0, 120)}). Nézd meg az Alpacán.`).catch(() => false); }
+  }
+  // Alpaca paper: a closed row gets the broker's real exit price and time (a close sent outside market hours fills at the open)
+  {
+    const { data: pend } = await sb.from("scalp_trades").select("id,symbol,side,qty,closed_at,regime").eq("account", "alpaca").eq("status", "lezárt").not("regime", "ilike", "%valódi zárás%").not("regime", "ilike", "%pótolva a bróker%").order("closed_at", { ascending: false }).limit(10);
+    for (const t of (pend ?? []) as { id: string; symbol: string; side: string; qty: number; closed_at: string }[]) {
+      if (["GOLD", "SILVER", "BTC", "ETH"].includes(t.symbol)) continue;   // the row is kept in the underlying's price there
+      try {
+        const legs = (await paperOrder(t.id))?.legs ?? [], x = realExit(t, legs, []) ?? realExit(t, [], await paperOrders("all", [t.symbol]));
+        if (x) await sb.rpc("alpaca_exit", { token, trade_id: t.id, fill: x.fill, filled_at: x.at });
+      } catch { /* next minute */ }
+    }
   }
   // Trading212 follow alerts (real CFD account, entered by hand): a ticket on Telegram for every lab trade of the chosen strategies
   if (!error && (opens.length || closes.length)) {

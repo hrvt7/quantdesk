@@ -10,7 +10,7 @@ export async function paperBracket(id: string, symbol: string, side: "buy" | "se
   return { ok: r.ok, status: r.status, body: await r.text() };
 }
 
-type Ord = { id: string; status: string; filled_avg_price: string | null; legs?: Ord[] | null };
+type Ord = { id: string; status: string; filled_avg_price: string | null; legs?: POrder[] | null };
 export async function paperOrder(id: string): Promise<Ord | null> {
   const r = await fetch(`${BASE}/orders:by_client_order_id?client_order_id=${encodeURIComponent(id)}&nested=true`, { headers: H(), cache: "no-store" });
   return r.ok ? ((await r.json()) as Ord) : null;
@@ -54,4 +54,14 @@ export async function paperCryptoBuy(id: string, coin: string, qty: number) {
   const r = await fetch(`${BASE}/orders`, { method: "POST", headers: H(), cache: "no-store", body: JSON.stringify({
     symbol: `${coin}/USD`, qty: qty.toFixed(4), side: "buy", type: "market", time_in_force: "gtc", client_order_id: id }) });
   return { ok: r.ok, status: r.status, body: await r.text() };
+}
+
+type Exit = Pick<POrder, "side" | "type" | "status" | "filled_qty" | "filled_avg_price" | "filled_at" | "submitted_at" | "client_order_id">;
+/** The broker's real exit of one of our trades: its own filled stop / target leg, else the market order our manager sent at closing. */
+export function realExit(t: { side: string; qty: number; closed_at: string }, legs: Exit[], all: Exit[]) {
+  const out = t.side === "buy" ? "sell" : "buy", done = (o: Exit) => o.side === out && o.status === "filled" && Number(o.filled_qty) === Number(t.qty) && Number(o.filled_avg_price) > 0 && !!o.filled_at;
+  const from = Date.parse(t.closed_at) - 120e3;
+  const x = legs.find(done) ?? all.filter((o) => done(o) && o.type === "market" && !o.client_order_id.startsWith("ALP-") && Date.parse(o.submitted_at) >= from)
+    .sort((a, b) => Date.parse(a.submitted_at) - Date.parse(b.submitted_at))[0];
+  return x ? { fill: Number(x.filled_avg_price), at: x.filled_at as string } : null;
 }
