@@ -332,10 +332,10 @@ export async function GET(req: Request) {
       const pos = pr?.ok ? ((await pr.json()) as { symbol: string; current_price: string; unrealized_pl: string }[]) : [];
       for (const m of marks) {
         if (!String(m.id).startsWith("ALP-")) continue;
-        const o = ((open ?? []) as Open[]).find((x) => x.id === m.id), p = o && pos.find((x) => x.symbol === o.symbol || x.symbol === `${o.symbol}USD`);
+        const o = ((open ?? []) as Open[]).find((x) => x.id === m.id), ps = o && (o.symbol === "GOLD" ? "GLD" : o.symbol === "SILVER" ? "SLV" : o.symbol), p = o && pos.find((x) => x.symbol === ps || x.symbol === `${o.symbol}USD`);
         if (!o || !p) continue;
         const risk = Math.abs(Number(o.entry) - Number(o.init_stop ?? o.stop)) || 1, up = Number(p.unrealized_pl);
-        m.mark = Number(p.current_price); m.upnl = +up.toFixed(2); m.upnl_r = +(up / (risk * Number(o.qty))).toFixed(3);
+        if (ps === o.symbol) m.mark = Number(p.current_price); m.upnl = +up.toFixed(2); m.upnl_r = +(up / (risk * Number(o.qty))).toFixed(3);
       }
     }
   }
@@ -522,26 +522,36 @@ export async function GET(req: Request) {
   if (marks.length) await sb.rpc("mark_write", { token, payload: { table: "scalp_trades", marks } }).then(() => null, () => null);   // best effort, never blocks trading
   // Alpaca paper: the lab's share trades as real paper bracket orders (one position per share, whole shares), our manager mirrors them
   if (!error) {
-    const held = new Set(((open ?? []) as Open[]).filter((o) => o.account === "alpaca" && !closes.some((c) => c.id === o.id)).map((o) => o.symbol));
+    const held = new Set(((open ?? []) as Open[]).filter((o) => o.account === "alpaca" && !closes.some((c) => c.id === o.id)).flatMap((o) => [o.symbol, o.symbol === "GOLD" ? "GLD" : o.symbol === "SILVER" ? "SLV" : o.symbol]));
     const ap: Record<string, unknown>[] = [];
-    // Dec 22: Alpaca now runs only the proven cells — QQQ opening-range breakout, plus the crypto trades the as-if-live account
-    // (eur500x) takes after all its filters (tested pairs, trend filter, session, daily stop). Crypto: long only (Alpaca has no crypto shorts),
-    // one exit at the final target. Dec 22 (Ádám): 0.7 % risk per trade (≈$700 of the $100k paper account), max $50k notional.
-    const ALP_RISK = 700;
-    for (const o of opens.filter((x) => (x.account === "lab" && x.symbol === "QQQ" && x.strategy === "orb_ny") || (x.account === "eur500x" && (x.symbol === "BTC" || x.symbol === "ETH") && x.side === "buy"))) {
-      const sym = String(o.symbol), entry = Number(o.entry), dist = Math.abs(entry - Number(o.stop)); if (held.has(sym) || !dist) continue;
-      const crypto = sym === "BTC" || sym === "ETH", T = ((o.targets as number[] | null) ?? []).map(Number), target = T.length ? T[T.length - 1] : Number(o.target);
-      const q = crypto ? Math.floor(Math.min(ALP_RISK / dist, 50000 / entry) * 1e4) / 1e4 : Math.floor(Math.min(ALP_RISK / dist, 50000 / entry)); if (q <= 0) continue;
-      const id = `ALP-${o.id}`, res = await (crypto ? paperCryptoBuy(id, sym, q) : paperBracket(id, sym, o.side as "buy" | "sell", q, Number(o.stop), target)).catch(() => null);
-      if (res?.ok) { held.add(sym); ap.push({ ...o, id, qty: q, target, targets: null, tp_hit: 0, remaining: 1, realized: 0, account: "alpaca", regime: "Alpaca papír: teljesítésre vár" }); }
+    // Dec 22 (Ádám): the Alpaca paper account is run as if it were his own live $100k account. It takes exactly what the as-if-live
+    // account (eur500x) takes after all its rules — tested strategy×market cells, trend filter, sessions, no opposite positions,
+    // one position per market, daily stop at −3R / 3 losses — plus the QQQ opening-range breakout. 0.7 % risk per trade (≈$700), max $50k notional.
+    // Gold and silver go through the GLD / SLV ETFs (levels scaled by the price ratio); crypto is long only (no crypto shorts at Alpaca);
+    // one exit at the final target (Alpaca brackets cannot split).
+    const ALP_RISK = 700, AMAP: Record<string, string> = { GOLD: "GLD", SILVER: "SLV" };
+    const aSym = (k: string) => AMAP[k] ?? k, isCrypto = (k: string) => k === "BTC" || k === "ETH";
+    const want = opens.filter((x) => (x.account === "lab" && x.symbol === "QQQ" && x.strategy === "orb_ny") ||
+      (x.account === "eur500x" && ["BTC", "ETH", "GOLD", "SILVER", "NVDA", "V", "ANT", "QQQ"].includes(String(x.symbol)) && (!isCrypto(String(x.symbol)) || x.side === "buy")));
+    const etf = want.some((x) => AMAP[String(x.symbol)]) ? await lastPrices(["GLD", "SLV"]) : {};
+    for (const o of want) {
+      const sym = String(o.symbol), as = aSym(sym); if (held.has(sym) || held.has(as)) continue;   // one position per market, never an opposite one
+      const k = AMAP[sym] ? (etf[as] ?? 0) / Number(o.entry) : 1; if (!k) continue;
+      const entry = Number(o.entry) * k, stop = Number(o.stop) * k, dist = Math.abs(entry - stop); if (!dist) continue;
+      const T = ((o.targets as number[] | null) ?? []).map(Number), target = T.length ? T[T.length - 1] : Number(o.target);
+      const raw = Math.min(ALP_RISK / dist, 50000 / entry), q = isCrypto(sym) ? Math.floor(raw * 1e4) / 1e4 : Math.floor(raw); if (q <= 0) continue;
+      const id = `ALP-${o.id}`, res = await (isCrypto(sym) ? paperCryptoBuy(id, sym, q) : paperBracket(id, as, o.side as "buy" | "sell", q, stop, target * k)).catch(() => null);
+      // the row keeps the underlying's levels (our manager runs it on gold/silver bars); qty is in the Alpaca instrument
+      if (res?.ok) { held.add(sym); held.add(as); ap.push({ ...o, id, qty: k === 1 ? q : q * k, target, targets: null, tp_hit: 0, remaining: 1, realized: 0, account: "alpaca", regime: `Alpaca papír: teljesítésre vár${as !== sym ? ` (${q} db ${as})` : ""}` }); }
     }
     for (const o of ((open ?? []) as Open[]).filter((x) => x.account === "alpaca" && String(x.regime ?? "").includes("vár"))) {
       const ord = await paperOrder(o.id).catch(() => null), f = Number(ord?.filled_avg_price);
+      if (f > 0 && AMAP[o.symbol]) { await sb.rpc("alpaca_fill", { token, trade_id: o.id, fill: Number(o.entry), note: `Alpaca papír teljesítés: ${AMAP[o.symbol]} ${f}` }); continue; }
       if (f > 0) { const slip = ((f - Number(o.entry)) / Number(o.entry)) * 100 * (o.side === "buy" ? 1 : -1);
         await sb.rpc("alpaca_fill", { token, trade_id: o.id, fill: f, note: `Alpaca papír teljesítés ${f} (labor ${o.entry}, csúszás ${slip >= 0 ? "+" : ""}${slip.toFixed(3)}% a kárunkra)` }); }
     }
     for (const c of closes.filter((x) => String(x.id).startsWith("ALP-"))) {
-      const o = ((open ?? []) as Open[]).find((x) => x.id === c.id); if (o) await paperClose(o.id, o.symbol === "BTC" || o.symbol === "ETH" ? `${o.symbol}USD` : o.symbol).catch(() => null);
+      const o = ((open ?? []) as Open[]).find((x) => x.id === c.id); if (o) await paperClose(o.id, isCrypto(o.symbol) ? `${o.symbol}USD` : aSym(o.symbol)).catch(() => null);
     }
     if (ap.length) await sb.rpc("scalp_write", { token, payload: { opens: ap } });
   }
