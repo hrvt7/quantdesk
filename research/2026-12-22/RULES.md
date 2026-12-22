@@ -24,3 +24,8 @@ G) Fibonacci + időpont: londoni idő szerint 6:00-tól a belépési időig a na
 G2) Rögzítve az első futás UTÁN, a második ELŐTT: a G szabály a videó három példájából csak egyet adott vissza (EURUSD −0,198R, t −2,83, elutasítva), mert a trader az utolsó szerkezettörő lökést méri, nem a napi szélsőértékeket.
    Láb: londoni 0:00-tól k gyertyás fordulópontok; az utolsó megerősített fordulópont áttörése adja az irányt; a láb eleje a fordulópont óta elért ellenoldali szélsőérték, a vége az azóta elért szélső. A k értékét (2, 3, 4) KIZÁRÓLAG az dönti el, melyik adja vissza a legtöbb példát (irány és belépés), az eredményt nem nézve. Minden más változatlan (13:30 / 14:00 / 14:30, 61,8% / 70%, ellenőrzés 10:30 és 16:30). Fő változat: 13:30, 61,8%.
    Eredmény: k = 2 adta vissza mindhárom példát (irány és belépés). EURUSD 13:30, 61,8%: 788 kötés, −0,291R, t −4,98, nyerő 20% (nullához kb. 28% kellene). ELUTASÍTVA. EURUSD mind a 6 fő cella negatív; arany −0,10…+0,03R, |t| < 1,7.
+
+H) Rögzítve 2026-12-22 15:55, a futtatás ELŐTT (Ádám kérdése: miért nem kapunk el egy 1 óra alatti 45 $-os aranyfordulatot). Arany 15p, MT5 2022-09-től, belépés 8–22 óra (Bécs).
+   Gyors fordulat: az elmúlt 6 gyertyán belül 96 gyertyás (egynapos) mélypont, és a záró legalább X ATR(14, a mélypontnál mérve) magasabb nála; belépés long a zárón, stop a mélypont, cél 1,5R, max. 24 gyertya; tükörben short. X = 3 / 4 / 5, fő: 4. Mélypontonként egy belépés, egyszerre egy kötés.
+   Elfogadás: > +0.05R, 100+ kötés, két időfél +, t >= 2.
+   Eredmény: X=4: 218 kötés, −0,084R, t −1,51; X=3 −0,061R (496); X=5 −0,102R (112). ELUTASÍTVA.

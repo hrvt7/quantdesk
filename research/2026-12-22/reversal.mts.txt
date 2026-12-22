@@ -1,0 +1,9 @@
+import {csv,uniq,walk,line,inHours,stat} from "/tmp/bt.ts"; import {tradeCost} from "/home/claude/quantdesk/lib/costs.ts";
+const G="/mnt/user-data/uploads/projects/mt5-quant-engine/research/",b=uniq([...csv(G+"gold_entries/data/XAUUSD_M15.csv"),...csv(G+"ideas_dec22/XAUUSD_M15.csv")]);
+const n=b.length,atr=new Array(n).fill(NaN);for(let i=14;i<n;i++){let s=0;for(let k=i-13;k<=i;k++)s+=Math.max(b[k].high-b[k].low,Math.abs(b[k].high-b[k-1].close),Math.abs(b[k].low-b[k-1].close));atr[i]=s/14}
+for(const X of [3,4,5]){const all:any[]=[];for(const side of [1,-1]){let busy=-1,used=-1;const o:any[]=[];
+ for(let i=120;i<n-1;i++){if(i<=busy||!inHours(b[i].time+900))continue;let e=i;for(let j=i;j>i-6;j--)if(side>0?b[j].low<b[e].low:b[j].high>b[e].high)e=j;if(e===used||e===i)continue;
+  const w=b.slice(e-95,e+1);if(side>0?Math.min(...w.map(x=>x.low))<b[e].low:Math.max(...w.map(x=>x.high))>b[e].high)continue;
+  const x0=side>0?b[e].low:b[e].high,px=b[i].close,risk=side*(px-x0);if(risk<X*atr[e])continue;used=e;
+  const {ex,j}=walk(b as any,i,side,x0,px+side*1.5*risk,i+24);busy=j;o.push({t:b[i].time,side,r:(side*(ex-px)-tradeCost("GOLD",px,1,b[i].time+900,b[j].time+900,side).total)/risk});}
+ line(`X=${X} ${side>0?"long":"short"}`,o);all.push(...o)}all.sort((a,c)=>a.t-c.t);line(`X=${X} együtt`,all)}
