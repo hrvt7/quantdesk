@@ -51,7 +51,7 @@ export default function Elo() {
 
   // bars: load, then ticks between two reloads
   useEffect(() => {
-    if (!ready) return; let off = false; const sec = TF_SEC[tf]; setState("load"); setSc(null); setLiveEv([]); setSel(null); setToasts([]); setUnread(0); known.current = null; lastPx.current = null; hit.current = {};
+    if (!ready) return; let off = false; const sec = TF_SEC[tf]; setState("load"); setSc(null); setLiveEv([]); setSel(null); setToasts([]); setUnread(0); known.current = null; bars.current = []; lastPx.current = null; hit.current = {};
     try { localStorage.setItem("elo:m", key); } catch { /* private mode */ }
     const day = inst.binance.startsWith("OKX:") ? ("1Dutc" as TF) : ("1d" as TF);
     const load = async () => {
@@ -70,6 +70,7 @@ export default function Elo() {
     const un = onTicks((o) => { if (o[key]) tick(o[key]); });
     const iv = setInterval(async () => {
       if (document.hidden) return;
+      if (bars.current.length < 80) { load().catch(() => { if (!off) setState("err"); }); return; }   // the first load failed: try again
       try { const [n, b15] = await Promise.all([loadBars(inst.binance, tf, 4), loadBars(inst.binance, "15m", 100)]); if (off) return; const b = bars.current; for (const x of n) { const i = b.findIndex((q) => q.time === x.time); if (i >= 0) b[i] = x; else if (x.time > b[b.length - 1].time) b.push(x); } side.current.b15 = b15; scene.current?.data(b, sec, false); setPx(b[b.length - 1].close); compute(key, tf); setState("ok"); } catch { /* the next round tries again */ }
     }, 20000);
     return () => { off = true; un(); clearInterval(iv); };
