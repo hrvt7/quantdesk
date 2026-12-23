@@ -8,17 +8,20 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
+    "@fontsource-variable/geologica": "^5.3.1",
+    "@fontsource-variable/outfit": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
     "@supabase/supabase-js": "^2.120.1",
     "lightweight-charts": "4.2.3",
     "next": "15.5.31",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "@fontsource-variable/outfit": "^5.3.1",
-    "@fontsource/ibm-plex-mono": "^5.3.2"
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@types/node": "^22",
     "@types/react": "^19",
+    "@types/three": "^0.188.0",
     "typescript": "^5"
   }
 }
