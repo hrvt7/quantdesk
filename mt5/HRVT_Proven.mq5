@@ -53,6 +53,23 @@ datetime ToServer(long utc) { return (datetime)(utc+(long)NyOffset(utc)*3600+(lo
 string Key(ulong ticket,string what) { return "HRVT."+IntegerToString((long)ticket)+"."+what; }
 bool Ours(long magic) { return magic>=InpMagic && magic<InpMagic+RULES; }
 
+bool CanTrade(string sym) { return SymbolInfoInteger(sym,SYMBOL_TRADE_MODE)==SYMBOL_TRADE_MODE_FULL; }
+
+//--- help for the settings: every symbol on this server that looks like the Nasdaq 100 and can be traded
+void ListNasdaq()
+  {
+   int found=0;
+   for(int i=0;i<SymbolsTotal(false) && found<40;i++)
+     {
+      string n=SymbolName(i,false),t=n+" "+SymbolInfoString(n,SYMBOL_DESCRIPTION); StringToUpper(t);
+      if(StringFind(t,"NASDAQ 100")<0 && StringFind(t,"NASDAQ-100")<0 && StringFind(t,"NASDAQ100")<0 && StringFind(t,"NAS100")<0 && StringFind(t,"US100")<0 && StringFind(t,"USTEC")<0 && StringFind(t,"US TECH")<0) continue;
+      if(!CanTrade(n)) continue;
+      found++;
+      Print("  ",n," | ",SymbolInfoString(n,SYMBOL_DESCRIPTION)," | ",SymbolInfoString(n,SYMBOL_PATH)," | bid ",SymbolInfoDouble(n,SYMBOL_BID)," | ",SymbolInfoString(n,SYMBOL_CURRENCY_PROFIT)," | contract ",SymbolInfoDouble(n,SYMBOL_TRADE_CONTRACT_SIZE));
+     }
+   if(found==0) Print("  none");
+  }
+
 int OnInit()
   {
    bool tester=(bool)MQLInfoInteger(MQL_TESTER);
@@ -73,7 +90,14 @@ int OnInit()
      }
    if(!SymbolSelect(InpGold,true)) { Alert("HRVT Proven: gold symbol not found: ",InpGold); return INIT_PARAMETERS_INCORRECT; }
    gNasdaq=InpOrbNy && InpNasdaq!="" && SymbolSelect(InpNasdaq,true);
-   if(InpOrbNy && !gNasdaq) Print("HRVT Proven: Nasdaq symbol not found (",InpNasdaq,"), its rule is off.");
+   if(!CanTrade(InpGold)) Alert("HRVT Proven: this server does not allow trading ",InpGold,", the gold rules cannot open anything here.");
+   if(gNasdaq && !CanTrade(InpNasdaq))
+     {
+      gNasdaq=false;
+      Print("HRVT Proven: this server shows ",InpNasdaq," but does not allow trading it, its rule is off. Tradable Nasdaq 100 symbols here:");
+      ListNasdaq();
+     }
+   else if(InpOrbNy && !gNasdaq) Print("HRVT Proven: Nasdaq symbol not found (",InpNasdaq,"), its rule is off.");
    if(InpRiskPct<=0 || InpRiskPct>2.0) { Alert("HRVT Proven: risk per trade must be above 0 and at most 2 %."); return INIT_PARAMETERS_INCORRECT; }
    for(int i=GlobalVariablesTotal()-1;i>=0;i--)
      {
@@ -81,7 +105,7 @@ int OnInit()
       if(StringFind(n,"HRVT.")==0 && TimeCurrent()-GlobalVariableTime(n)>10*86400) GlobalVariableDel(n);
      }
    EventSetTimer(2);
-   Print("HRVT Proven started on a demo account. Risk per trade ",DoubleToString(InpRiskPct,2)," %.");
+   Print("HRVT Proven started on a demo account. Risk per trade ",DoubleToString(InpRiskPct,2)," %. Gold: ",CanTrade(InpGold) ? "can trade" : "NOT tradable here",". Nasdaq: ",gNasdaq ? "can trade" : "off",".");
    return INIT_SUCCEEDED;
   }
 void OnDeinit(const int reason) { EventKillTimer(); Comment(""); }
