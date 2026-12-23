@@ -58,12 +58,19 @@ export async function telegram(text: string): Promise<boolean> {
   return r.ok;
 }
 
-/** To the public channel, if the owner has connected one. null = no channel. */
-export async function channel(text: string): Promise<boolean | null> {
+/** To the public channel, if the owner has connected one, with a picture when there is one. null = no channel. */
+export async function channel(text: string, png?: ArrayBuffer | null): Promise<boolean | null> {
   const { data } = await sb.rpc("get_notify_config", { token: token() }), c = (data ?? {}) as { bot?: string; channel?: string }, bot = process.env.TELEGRAM_BOT_TOKEN || c.bot;
   if (!bot || !c.channel) return null;
+  if (png) {
+    const f = new FormData(); f.set("chat_id", c.channel); f.set("caption", text); f.set("parse_mode", "HTML"); f.set("photo", new Blob([png], { type: "image/png" }), "trade.png");
+    const r = await fetch(`https://api.telegram.org/bot${bot}/sendPhoto`, { method: "POST", body: f }).catch(() => null);
+    if (r?.ok) return true;
+    if (!r) return false;   // unknown outcome: not sent a second time right away
+  }
   return (await fetch(`https://api.telegram.org/bot${bot}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: c.channel, text, parse_mode: "HTML", disable_web_page_preview: true }) })).ok;
 }
+export const hasChannel = async () => !!((await sb.rpc("get_notify_config", { token: token() })).data as { channel?: string } | null)?.channel;
 
 export async function addAlert(symbol: string, price: number, note: string, source = "kézi") {
   if (!CHART_INSTRUMENTS.some((i) => i.key === symbol)) throw new Error("Ismeretlen instrumentum");

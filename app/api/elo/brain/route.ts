@@ -6,7 +6,7 @@ import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
 import { loadBars, type Bar, type TF } from "@/lib/market";
 import { stockBars } from "@/lib/stocks";
 import { barOpen, marketOpen } from "@/lib/hours";
-import { channel, telegram } from "@/lib/alerts";
+import { channel, hasChannel, telegram } from "@/lib/alerts";
 import { blackout, offHours } from "@/lib/macro";
 import { sizePosition } from "@/lib/broker";
 import { riskFor, usedMargin } from "@/lib/costs";
@@ -14,6 +14,7 @@ import { fpx, mkt, setGap } from "@/lib/elo/en";
 import { goldGap } from "@/lib/elo/spot";
 import { ALL_RULES, SHOW_EUR, SHOW_ID, SHOW_RISK, TEST_RISK, dayStopped, isTest, placeOf, type ShowTrade } from "@/lib/elo/show";
 import { readCandle } from "@/lib/elo/candle";
+import { card } from "@/lib/elo/card";
 import { closePost, openPost, type PostTrade } from "@/lib/elo/post";
 import { newsFor } from "@/lib/elo/events";
 import { DECIDER, NARRATOR, PERSONA, WEIGHT, accountView, chase, clean, holdView, marketView, parseChoice, withPosition, type Bars, type Signal } from "@/lib/elo/brain";
@@ -49,14 +50,15 @@ async function announce() {
   const due = ((data ?? []) as PostTrade[]).flatMap((t) => [{ id: `ch-o-${t.id}`, t, close: false }, ...(t.closed_at ? [{ id: `ch-c-${t.id}`, t, close: true }] : [])]);
   if (!due.length) return out;
   const { data: was } = await sb.from("elo_notes").select("id").in("id", due.map((x) => x.id)), left = due.filter((x) => !was?.some((w) => w.id === x.id));
-  if (!left.length) return out;
+  if (!left.length || !(await hasChannel())) return out;
   setGap("GOLD", await goldGap());
   const [{ data: acc }, { data: all }] = await Promise.all([sb.from("paper_account").select("start_balance,balance").eq("id", SHOW_ID).single(), sb.from("scalp_trades").select("*").eq("account", SHOW_ID)]);
   if (!acc) return out;
-  const fx = Number(acc.start_balance) / SHOW_EUR;
   for (const x of left) {
     const { data: n } = x.close ? { data: null } : await sb.from("elo_notes").select("body").eq("id", `d-${x.t.id.replace(/^ELO-/, "")}`).maybeSingle();
-    const ok = await channel(x.close ? closePost(x.t, fx, (all ?? []) as PostTrade[], Number(acc.balance)) : openPost(x.t, fx, n?.body));
+    const tf = x.t.timeframe as "15m" | "1h" | "4h", old = Math.ceil((Date.now() - Date.parse(x.t.opened_at)) / 1000 / SEC[tf]);
+    const png = await bars(x.t.symbol, tf, Math.min(140, Math.max(60, old + 25))).then((b) => (b.length > 20 ? card(x.close ? x.t : { ...x.t, closed_at: null }, b) : null)).catch(() => null);
+    const ok = await channel(x.close ? closePost(x.t, (all ?? []) as PostTrade[], Number(acc.start_balance), Number(acc.balance)) : openPost(x.t, n?.body), png);
     if (ok === null) return out;   // no channel connected
     if (!ok) throw new Error("a Telegram nem fogadta a posztot");
     await sb.rpc("elo_write", { token: process.env.SCAN_TOKEN, payload: { notes: [{ id: x.id, kind: "jel", title: "channel", done: true }] } });
