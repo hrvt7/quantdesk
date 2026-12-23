@@ -6,6 +6,7 @@ import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
 import { loadBars, type Bar, type TF } from "@/lib/market";
 import { stockBars } from "@/lib/stocks";
 import { barOpen, marketOpen } from "@/lib/hours";
+import { telegram } from "@/lib/alerts";
 import { blackout, offHours } from "@/lib/macro";
 import { sizePosition } from "@/lib/broker";
 import { riskFor, usedMargin } from "@/lib/costs";
@@ -19,7 +20,7 @@ import { DECIDER, NARRATOR, PERSONA, WEIGHT, accountView, chase, clean, marketVi
 export const runtime = "nodejs";
 export const preferredRegion = "fra1";
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 120;
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
 const SRC: Record<string, string> = { GOLD: "OKX:XAU-USDT-SWAP", BTC: "BTCUSDT", EURUSD: "EURUSDT" };
 const SEC = { "1m": 60, "15m": 900, "1h": 3600, "4h": 14400 } as const;
@@ -36,10 +37,13 @@ const all = async (k: string): Promise<Bars> => { const [m15, h1, h4, d1] = awai
 const vienna = (d = new Date()) => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Vienna", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(d).map((x) => [x.type, x.value])); return { day: `${p.year}-${p.month}-${p.day}`, h: +p.hour, m: +p.minute }; };
 type Note = { id: string; ts: string; kind: string; symbol: string | null; title: string; body: string; data: Record<string, unknown> };
 
+/** Subjects of the spoken lines, taken in turn, so that a day does not repeat itself. */
+const THEMES = ["what moves gold, in plain words", "what I would need to see before I act", "a common beginner mistake", "how today's news could matter", "how two of my markets relate right now", "what a losing trade teaches", "a term from the chart explained", "why I often do nothing", "how position size protects an account", "what the higher timeframe says", "a short piece of trading history", "what volatility means today", "why most breakouts fail", "how the session clock shapes the day", "the difference between luck and skill", "what an AI can and cannot do in trading", "how costs eat small profits", "what the last few candles tell", "the psychology of a losing streak", "how I test a rule before I use it", "what moves Bitcoin", "what moves the euro against the dollar", "what moves the Nasdaq and Nvidia", "why a stop belongs where the idea is wrong"];
+
 export async function GET(req: Request) {
   const token = process.env.SCAN_TOKEN || ""; if (!token || req.headers.get("x-scan-token") !== token) return new Response("unauthorized", { status: 401 });
   const q = new URL(req.url).searchParams, force = q.get("do"), dry = q.get("dry") === "1" || force === "decide", key = process.env.ANTHROPIC_API_KEY, ai = key ? new Anthropic({ apiKey: key, timeout: 40000, maxRetries: 1 }) : null;
-  const nowS = Math.floor(Date.now() / 1000), v = vienna(), did: string[] = [], out: unknown[] = [];
+  const nowS = Math.floor(Date.now() / 1000), v = vienna(), did: string[] = ai ? [] : ["hiba: nincs AI-kulcs"], out: unknown[] = [];
   const write = async (p: Record<string, unknown>) => { for (const n of (p.notes ?? []) as { data?: Record<string, unknown> }[]) n.data = { ...n.data, lang: "en" }; if (dry) { out.push(p); return 1; } const { data, error } = await sb.rpc("elo_write", { token, payload: p }); if (error) throw new Error(error.message); return Number(data); };
   let { data: wait } = await sb.from("elo_notes").select("id,ts,data").eq("kind", "jel").eq("done", false).order("ts").limit(5);
   if (force === "decide") {   // rehearsal: the last real signal moved to the current price; writes nothing
@@ -81,7 +85,7 @@ ACCOUNT: ${JSON.stringify(account)}
 NEWS: ${news.length ? news.join(" | ") : "no recent summary"}
 MY JOURNAL: ${lessons.length ? lessons.join(" | ") : "empty"}` }] });
       usage = r.usage; d = parseChoice((r.content.find((x) => x.type === "tool_use") as Anthropic.ToolUseBlock | undefined)?.input);
-    } catch (e) { err = String(e).slice(0, 160); }
+    } catch (e) { err = String(e).slice(0, 160); did.push(`AI-döntés hiba, teljes mérettel ment tovább: ${err}`); }
     const choice = d?.choice ?? "full", weight = WEIGHT[choice], why = d?.why ?? "I could not review this one in time, so I followed the strategy at full size.";
     // the checks are repeated here: another trade may have opened since the signal
     const mine = trades.filter((t) => !t.closed_at), today = trades.filter((t) => t.closed_at && vienna(new Date(t.closed_at)).day === v.day && isTest(t) === !!rule.test).reverse().map((t) => Number(t.r));
@@ -107,14 +111,17 @@ MY JOURNAL: ${lessons.length ? lessons.join(" | ") : "empty"}` }] });
     const k = pick.sort((a, b) => b.z - a.z)[0]?.k;
     if (k) try {
       const b = await all(k), px = b.m15[b.m15.length - 1].close, t = trades.find((x) => !x.closed_at && x.symbol === k);
-      const r = await ai.messages.create({ model: NARRATOR, max_tokens: 2500, system: PERSONA, messages: [{ role: "user", content: `Say in 1-2 short sentences (200 characters at most, one or two price levels only) what you see on this market right now and what you are waiting for. Do not repeat your earlier comments. A 15-minute candle has just closed: ${JSON.stringify((({ name, text, facts }) => ({ name, text, facts }))(readCandle(b.m15)!))}. If its shape or size matters, say what it tells you. Never name my strategies. Write only the text.
+      const r = await ai.messages.create({ model: NARRATOR, max_tokens: 5000, system: PERSONA, tools: [{ name: "speak", description: "Record the comment and the spoken lines. Always answer with this tool.", input_schema: { type: "object", properties: { comment: { type: "string", description: "the 1-2 sentence comment" }, lines: { type: "array", maxItems: 8, items: { type: "object", properties: { title: { type: "string", description: "2-4 words" }, text: { type: "string", description: "2-4 spoken sentences, 160-320 characters" } }, required: ["title", "text"] } } }, required: ["comment", "lines"] } }],
+        messages: [{ role: "user", content: `COMMENT: say in 1-2 short sentences (200 characters at most, one or two price levels only) what you see on this market right now and what you are waiting for. Do not repeat your earlier comments. A 15-minute candle has just closed: ${JSON.stringify((({ name, text, facts }) => ({ name, text, facts }))(readCandle(b.m15)!))}. If its shape or size matters, say what it tells you. Never name my strategies in the comment.
+LINES: also write eight different things to say aloud on the live stream in the next fifteen minutes. Use these subjects, one line each, in this order: ${THEMES.map((_, i) => THEMES[(slot * 8 + i) % THEMES.length]).slice(0, 8).join("; ")}. Tie a line to today's numbers below only when it fits, and then use exactly those numbers. Do not mention prices that will be old in a few minutes. Every line must stand on its own, sound like a person talking, and open differently. Explain any term in plain words. No greetings, no questions to a named viewer, no call to follow or buy.
 MARKET: ${JSON.stringify(marketView(k, b, px, nowS))}
 MY OPEN POSITION HERE: ${t ? `${t.side === "buy" ? "long" : "short"} from ${fpx(k, Number(t.entry))}, stop ${fpx(k, Number(t.stop))}, target ${fpx(k, Number(t.target))}` : "none"}
 MY STRATEGIES ON THIS MARKET: ${ALL_RULES.filter((x) => x.symbol === k).map((x) => `${x.name}${x.test ? " (test)" : ""}: ${x.how}`).join(" ") || "none, I only watch this market and do not trade it"}
 NEWS: ${news[0] ?? "none"}
 MY EARLIER COMMENTS: ${N.filter((n) => n.kind === "gondolat").slice(0, 5).map((n) => n.body).join(" | ") || "none"}` }] });
-      const text = clean(r.content.filter((x): x is Anthropic.TextBlock => x.type === "text").map((x) => x.text).join(" "), 320);
-      if (text) { await write({ notes: [{ id: `t-${force ? nowS : slot}`, kind: "gondolat", symbol: k, title: mkt(k), body: text, data: { usage: r.usage } }] }); did.push("gondolat"); }
+      const sp = (r.content.find((x) => x.type === "tool_use") as Anthropic.ToolUseBlock | undefined)?.input as { comment?: string; lines?: { title?: string; text?: string }[] } | undefined, text = clean(sp?.comment ?? "", 320), talkLines = (Array.isArray(sp?.lines) ? sp.lines : []).filter((x) => x?.title && x.text).slice(0, 8).map((x) => ({ title: clean(x.title!, 40), text: clean(x.text!, 420) }));
+      if (!text) throw new Error("üres válasz");
+      if (text) { await write({ notes: [{ id: `t-${force ? nowS : slot}`, kind: "gondolat", symbol: k, title: mkt(k), body: text, data: { usage: r.usage, talk: talkLines } }] }); did.push(`gondolat, ${talkLines.length} mondanivaló`); }
     } catch (e) { did.push(`gondolat hiba: ${String(e).slice(0, 160)}`); }
   }
 
@@ -139,5 +146,7 @@ JOURNAL: ${lessons.join(" | ") || "empty"}` }] });
     const o = (r.content.find((x) => x.type === "tool_use") as Anthropic.ToolUseBlock | undefined)?.input as { summary?: string; lessons?: string[] } | undefined;
     if (o?.summary) { await write({ notes: [{ id: `l-${v.day}${force ? `-${nowS}` : ""}`, kind: "tanulság", title: "End-of-Day Review", body: clean(o.summary, 500), data: { lessons: (o.lessons ?? []).slice(0, 6).map((x) => clean(x, 220)), usage: r.usage } }] }); did.push("tanulság"); }
   } catch (e) { did.push(`tanulság hiba: ${String(e).slice(0, 160)}`); }
+  // trouble goes to Ádám's phone, once an hour at most
+  const bad = did.filter((x) => x.includes("hiba")); if (bad.length && !dry) { const id = `alarm-${Math.floor(nowS / 3600)}`, { data: was } = await sb.from("elo_notes").select("id").eq("id", id).maybeSingle(); if (!was) { await write({ notes: [{ id, kind: "jel", title: "alarm", done: true }] }).catch(() => 0); await telegram(`⚠️ Élő AI-kereskedő: ${bad.join(" | ").replace(/[<>&]/g, " ").slice(0, 400)}`).catch(() => false); } }
   return Response.json({ did, ...(dry ? { out } : {}) });
 }

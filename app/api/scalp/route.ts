@@ -551,6 +551,8 @@ export async function GET(req: Request) {
     }
   }
   opens.splice(0, opens.length, ...opens.filter((o) => !offHours(String(o.symbol))));   // no new positions 22:00–8:00 Vienna on any account, except BTC (open ones are still managed)
+  // a signal that the AI trader has not picked up for five minutes means that it is down
+  { const { data: late } = await sb.from("elo_notes").select("id,symbol").eq("kind", "jel").eq("done", false).lt("ts", new Date(Date.now() - 5 * 60e3).toISOString()).gt("ts", new Date(Date.now() - 6.5 * 60e3).toISOString()); if (late?.length) await telegram(`⚠️ Élő AI-kereskedő: ${late.map((x) => x.symbol).join(", ")} jelre 5 perce nem döntött, lehet, hogy leállt.`).then(() => null, () => null); }
   // the public account (lib/elo/show.ts): signals of its rules, proven and test, are handed to its AI trader (/api/elo/brain), which decides within a minute
   if (opens.some((o) => o.account === "lab" && ALL_RULES.some((q) => q.strategy === o.strategy && q.symbol === o.symbol && q.tf === o.timeframe))) {
     const held = ((open ?? []) as Open[]).filter((o) => o.account === SHOW_ID && !closes.some((c) => c.id === o.id)).map(placeOf);

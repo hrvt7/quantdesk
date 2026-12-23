@@ -14,7 +14,7 @@ export function Talk({ seen, auto, at }: { seen: Seen; auto: boolean; at: (w: Sa
       while (!off) {
         const s = cur.current, x = s.d && s.px != null ? pick(sayings(s), said, Date.now(), run) : null; if (!x) { at(null); await Promise.race([zz(2000), new Promise<void>((r) => { wake.current = r; })]); continue; }
         const snd = await voice.say(spoken(x.text)).catch(() => null); if (off) return; if (cur.current.pop?.id !== s.pop?.id) continue;   // something happened meanwhile: that comes first
-        said.set(x.id, Date.now()); run = /^(tip|rule)-/.test(x.id) ? 0 : run + 1; setLine(x); setN(0); at(x.where);
+        said.set(x.id, Date.now()); run = /^(tip|rule|fresh)-/.test(x.id) ? 0 : run + 1; setLine(x); setN(0); at(x.where);
         const ms = snd ? snd.sec * 940 : x.text.length * 42, t0 = performance.now(), type = setInterval(() => setN(Math.min(x.text.length, Math.ceil(((performance.now() - t0) / ms) * x.text.length))), 50); let skip = false;
         await Promise.race([snd ? snd.play() : zz(ms + 5500), new Promise<void>((r) => { wake.current = () => { skip = true; r(); }; })]); clearInterval(type); if (skip) voice.stop(); setN(x.text.length); if (!skip) await zz(snd ? 1100 : 500);
       }

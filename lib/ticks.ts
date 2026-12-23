@@ -38,7 +38,7 @@ function shares() {
   return () => { dead = true; clearInterval(iv); es?.close(); };
 }
 function run() {
-  if (off.length || document.hidden || !(priceSubs.size || posSubs.size)) return;
+  if (off.length || (document.hidden && !always) || !(priceSubs.size || posSubs.size)) return;
   off = [
     socket(`wss://data-stream.binance.vision/stream?streams=${Object.keys(BIN).map((s) => `${s}@aggTrade`).join("/")}`, null, null, (d) => { const m = JSON.parse(d).data; if (m?.p) put(BIN[m.s.toLowerCase()], +m.p); }),
     socket("wss://ws.okx.com:8443/ws/v5/public", JSON.stringify({ op: "subscribe", args: Object.keys(OKX).map((instId) => ({ channel: "tickers", instId })) }), "ping",
@@ -48,7 +48,10 @@ function run() {
   timer = setInterval(() => { if (!dirty.size) return; const o = Object.fromEntries([...dirty].map((k) => [k, last[k].p])); dirty = new Set(); priceSubs.forEach((f) => f(o)); }, 250);
 }
 function halt() { off.forEach((f) => f()); off = []; if (timer) clearInterval(timer); timer = null; }
-const vis = () => (document.hidden ? halt() : run());
+let always = false;
+/** The stream page keeps running when its window is covered. */
+export const keepAwake = () => { always = true; };
+const vis = () => (document.hidden && !always ? halt() : run());
 let hooked = false;
 function add<T>(set: Set<T>, f: T) {
   set.add(f); if (!hooked) { hooked = true; document.addEventListener("visibilitychange", vis); } run();

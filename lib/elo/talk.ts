@@ -61,6 +61,8 @@ export function sayings(s: Seen): Say[] {
   for (const t of (s.d?.trades ?? []).filter((x) => !x.closed_at)) { const r = ruleOf(t), up = s.key === t.symbol && px != null ? openPnl(t, px, s.d!.fx) : Number(t.upnl ?? 0); add(`trade-${t.id}`, "Open position", `I have an open ${isTest(t) ? "test trade" : "position"}: ${mkt(t.symbol)} ${t.side === "buy" ? "long" : "short"} from ${fpx(t.symbol, t.entry)}. The stop is at ${fpx(t.symbol, t.stop)} and the target is ${fpx(t.symbol, t.target)}. It is ${up < 0 ? "down" : "up"} ${eur(Math.abs(up))} right now.${r ? ` The rule behind it is the ${r.name}. ${r.how}` : ""}`, "account", 12); }
   const soon = s.news.find((n) => n.at > s.now); if (soon && soon.at - s.now < 24 * 3600e3) add(`news-${soon.key}-${soon.at - s.now < 3600e3 ? "h" : "d"}`, soon.name, `On the calendar: ${soon.name}, ${until(soon.at - s.now)}. ${NEWS.find((n) => n[0].test(soon.name))?.[1] ?? "Expect faster moves around the release."}`, "calendar", 40);
   for (const n of (s.d?.notes ?? []).slice(0, 8)) if (n.kind !== "tanulság" && s.now - Date.parse(n.ts) < 3 * 3600e3 && n.symbol !== "ANT") add(`note-${n.id}`, n.title, n.kind === "döntés" ? `${n.title}. ${n.body}` : n.body, "ai", 1e6);
+  // freshly written every fifteen minutes; each line is said once, the newest first
+  for (const n of s.d?.notes ?? []) (n.talk ?? []).forEach((q, i) => add(`fresh-${n.id}-${i}`, q.title, q.text, "ai", 1e6));
   if (!ant && !s.grid) {
     if (s.read && !s.shut) add(`candle-${s.key}-${s.tf}-${s.read.t}`, s.read.name, `The last ${tf} candle on ${m} is ${an(s.read.name.toLowerCase())}. ${s.read.text} ${CANDLE[s.read.name] ?? ""}`, "candle", 1e6);
     if (s.regime) add(`regime-${s.key}-${s.tf}-${s.regime}`, "Market state", `${m} on the ${tf} chart is ${s.regime === "átmeneti" ? "in transition" : s.regime === "oldalazás" ? "in a range" : s.regime === "trend_fel" ? "in an uptrend" : "in a downtrend"}. ${REGIME[s.regime]}`, "chart", 30);
@@ -75,9 +77,9 @@ export function sayings(s: Seen): Say[] {
   gen.sort((a, b) => hash(a.id + h) - hash(b.id + h)); return [...o, ...gen];
 }
 const hash = (s: string) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return ((h ^ (h >>> 13)) * 2654435761) >>> 0; };
-/** The next line that has rested long enough. `said` holds when each was last said (ms). View first, then general talk mixed in: after three lines about the chart comes one that explains something. */
+/** The next line that has rested long enough. `said` holds when each was last said (ms). View first, then general talk mixed in: after two lines about the chart comes one that explains something. */
 export function pick(all: Say[], said: Map<string, number>, now: number, run: number): Say | null {
-  const ok = all.filter((x) => now - (said.get(x.id) ?? -1e15) > x.rest * 60e3), tip = ok.find((x) => /^(tip|rule)-/.test(x.id)); return (run >= 3 && !ok[0]?.id.startsWith("pop") && tip) || ok[0] || null;
+  const ok = all.filter((x) => now - (said.get(x.id) ?? -1e15) > x.rest * 60e3), gen = /^(tip|rule|fresh)-/, tip = ok.find((x) => gen.test(x.id)), own = ok.find((x) => !gen.test(x.id)); return (run >= 2 && !ok[0]?.id.startsWith("pop") && tip) || own || tip || null;
 }
 /** Written text turned into words the voice reads well. */
 export function spoken(t: string) {

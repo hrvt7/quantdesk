@@ -2,18 +2,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CHART_INSTRUMENTS, TF_SEC, loadBars, type Bar, type TF } from "@/lib/market";
 import { barOpen, marketOpen } from "@/lib/hours";
-import { onTicks } from "@/lib/ticks";
+import { keepAwake, onTicks } from "@/lib/ticks";
 import { readCandle, type Read } from "@/lib/elo/candle";
 import { CODE, eur, fpx, gapOf, mkt, setGap } from "@/lib/elo/en";
 import { STATE, dayRef, newsEvents, newsFor, read, showEvents, until, type Ev, type Scene } from "@/lib/elo/events";
 import { rate, type Rating } from "@/lib/elo/rating";
+import { FOUR, GOLD4, shot, type Cell } from "@/lib/elo/plan";
 import type { Lines } from "@/lib/elo/talk";
 import type { Stars } from "@/lib/elo/stars";
 import { openPnl, type ShowData } from "@/lib/elo/show";
 import type { Ind, TvChart } from "@/lib/elo/tvchart";
 import { Alert, popClose, popNews, popOpen, popsOf, type Pop } from "./Alert";
 import { Bubbles } from "./Bubbles";
-import Grid, { type Cell } from "./Grid";
+import Grid from "./Grid";
 import { Badge, Side, Tape } from "./Side";
 
 const MARKETS = [["GOLD", "Gold"], ["QQQ", "Nasdaq"], ["NVDA", "Nvidia"], ["ANT", "Anthropic"], ["BTC", "Bitcoin"], ["EURUSD", "EUR/USD"]] as const;
@@ -28,10 +29,6 @@ async function barsOf(i: (typeof CHART_INSTRUMENTS)[number], tf: TF, n: number):
 }
 const load15 = (k: string) => barsOf(CHART_INSTRUMENTS.find((x) => x.key === k)!, "15m", 300);
 const loadAny = (k: string, tf: TF, n: number) => barsOf(CHART_INSTRUMENTS.find((x) => x.key === k)!, tf, n);
-/** The two four-chart views, and what the stream shows one after the other, three minutes each (one minute while a market is closed). */
-const FOUR: Cell[] = [{ k: "GOLD", tf: "15m" }, { k: "NVDA", tf: "15m" }, { k: "ANT", tf: "15m" }, { k: "BTC", tf: "15m" }], GOLD4: Cell[] = [{ k: "GOLD", tf: "5m" }, { k: "GOLD", tf: "15m" }, { k: "GOLD", tf: "1h" }, { k: "GOLD", tf: "4h" }];
-const FOUR1H: Cell[] = [{ k: "GOLD", tf: "1h" }, { k: "QQQ", tf: "1h" }, { k: "BTC", tf: "1h" }, { k: "EURUSD", tf: "1h" }], BTC4: Cell[] = [{ k: "BTC", tf: "5m" }, { k: "BTC", tf: "15m" }, { k: "BTC", tf: "1h" }, { k: "BTC", tf: "4h" }];
-const PLAN: ([Key, TF] | Cell[])[] = [["GOLD", "15m"], FOUR, ["NVDA", "1h"], ["ANT", "1h"], ["GOLD", "1h"], GOLD4, ["BTC", "1h"], ["QQQ", "15m"], FOUR1H, ["GOLD", "4h"], BTC4, ["EURUSD", "1h"]];
 const TV: Record<string, string> = { GOLD: "OANDA-XAUUSD", QQQ: "NASDAQ-QQQ", BTC: "BINANCE-BTCUSDT", NVDA: "NASDAQ-NVDA", ANT: "ANT", EURUSD: "OANDA-EURUSD" };
 const saved = <T,>(k: string, ok: (v: unknown) => v is T, d: T): T => { try { const v = JSON.parse(localStorage.getItem(k) ?? "null"); return ok(v) ? v : d; } catch { return d; } };
 const save = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
@@ -39,7 +36,7 @@ const save = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.str
 export default function Elo({ air, test, hang }: { air: boolean; test: boolean; hang: boolean }) {
   const [key, setKey] = useState<Key>("GOLD"), [tf, setTf] = useState<TF>("15m"), [open, setOpen] = useState(air), [inds, setInds] = useState<Ind[]>(air ? [...START, "levels"] : START), [menu, setMenu] = useState(false);
   const [sc, setSc] = useState<Scene | null>(null), [cn, setCn] = useState<Read | null>(null), [rt, setRt] = useState<Rating | null>(null), [d, setD] = useState<ShowData | null>(null), [liveEv, setLiveEv] = useState<Ev[]>([]), [px, setPx] = useState<number | null>(null), [ref0, setRef0] = useState<number | null>(null), [now, setNow] = useState(0), [state, setState] = useState<"load" | "ok" | "err">("load"), [ready, setReady] = useState(false);
-  const [grid, setGrid] = useState<Cell[] | null>(null), [step, setStep] = useState(0), [pin, setPin] = useState(0), [pops, setPops] = useState<Pop[]>([]), [ln, setLn] = useState<Lines | null>(null);
+  const [grid, setGrid] = useState<Cell[] | null>(null), [step, setStep] = useState(0), [pin, setPin] = useState(0), [pops, setPops] = useState<Pop[]>([]), [ln, setLn] = useState<Lines | null>(null), good = useRef({ px: 0, acc: 0 }), [cut, setCut] = useState<number | null>(null);
   const box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), tv = useRef<TvChart | null>(null), sky = useRef<Stars | null>(null), bars = useRef<Bar[]>([]), side = useRef<{ b15: Bar[]; d1: Bar[] }>({ b15: [], d1: [] }), hit = useRef<Record<string, number>>({}), lastPx = useRef<number | null>(null), lv = useRef<Scene["levels"]>([]), indRef = useRef(inds), dRef = useRef(d);
   indRef.current = inds; dRef.current = d; const inst = CHART_INSTRUMENTS.find((x) => x.key === key)!, sec = TF_SEC[tf];
 
@@ -68,28 +65,28 @@ export default function Elo({ air, test, hang }: { air: boolean; test: boolean; 
     const day = inst.binance.startsWith("OKX:") ? ("1Dutc" as TF) : ("1d" as TF);
     const load = async () => {
       const [b, b15, d1] = await Promise.all([barsOf(inst, tf, 500), barsOf(inst, "15m", 300), barsOf(inst, day, 40)]); if (off) return;
-      bars.current = b; side.current = { b15, d1 }; setRef0(dayRef(key, b15, Date.now() / 1000)); setPx(b[b.length - 1].close); tv.current?.set(b, key, sec, true); compute(key, tf); setState("ok");
+      bars.current = b; side.current = { b15, d1 }; setRef0(dayRef(key, b15, Date.now() / 1000)); setPx(b[b.length - 1].close); tv.current?.set(b, key, sec, true); compute(key, tf); setState("ok"); good.current.px = Date.now();
     };
     load().catch(() => { if (!off) setState("err"); });
     const tick = (p: number) => {
       const b = bars.current; if (!b.length) return; const slot = Math.floor(Date.now() / 1000 / sec) * sec, L = b[b.length - 1]; if (slot > L.time && inst.stock) return;
       if (slot > L.time) { b.push({ time: slot, open: p, high: p, low: p, close: p, volume: 0 }); tv.current?.tick(); setTimeout(() => !off && compute(key, tf), 400); } else { L.close = p; L.high = Math.max(L.high, p); L.low = Math.min(L.low, p); tv.current?.tick(); }
-      setPx(p); const was = lastPx.current; lastPx.current = p; if (was == null) return;
+      good.current.px = Date.now(); setPx(p); const was = lastPx.current; lastPx.current = p; if (was == null) return;
       for (const l of lv.current) if ((was - l.price) * (p - l.price) < 0 && Date.now() - (hit.current[l.name] ?? 0) > 15 * 60e3) { hit.current[l.name] = Date.now(); const t = Date.now() / 1000; setLiveEv((e) => [...e, { id: `live-${l.name}-${Math.round(t)}`, t, kind: "szint", side: 0, title: `Testing ${l.name}`, text: `Price reached ${fpx(key, l.price)} from ${p > l.price ? "below" : "above"}. Only a candle close beyond it confirms a break.`, price: l.price }]); }
     };
     const un = onTicks((o) => { if (o[key]) tick(o[key]); });
     const iv = setInterval(async () => {
-      if (document.hidden) return; if (bars.current.length < 80) { load().catch(() => { if (!off) setState("err"); }); return; }   // the first load failed: try again
+      if (document.hidden && !air) return; if (bars.current.length < 80) { load().catch(() => { if (!off) setState("err"); }); return; }   // the first load failed: try again
       try {
         const [n, b15] = await Promise.all([barsOf(inst, tf, 4), barsOf(inst, "15m", 100)]); if (off) return; const b = bars.current; for (const x of n) { const i = b.findIndex((q) => q.time === x.time); if (i >= 0) b[i] = x; else if (x.time > b[b.length - 1].time) b.push(x); } if (b.length > 640) b.splice(0, b.length - 560);
-        side.current.b15 = [...side.current.b15.filter((x) => x.time < b15[0].time), ...b15].slice(-400); setRef0(dayRef(key, side.current.b15, Date.now() / 1000)); setPx(b[b.length - 1].close); tv.current?.set(b, key, sec, false); compute(key, tf); setState("ok");
+        side.current.b15 = [...side.current.b15.filter((x) => x.time < b15[0].time), ...b15].slice(-400); setRef0(dayRef(key, side.current.b15, Date.now() / 1000)); setPx(b[b.length - 1].close); tv.current?.set(b, key, sec, false); compute(key, tf); setState("ok"); good.current.px = Date.now();
       } catch { /* the next round tries again */ }
     }, 20000);
     return () => { off = true; un(); clearInterval(iv); };
   }, [key, tf, sec, ready, inst, air, compute]);
 
   // the account and its AI trader
-  useEffect(() => { let off = false; const get = () => fetch("/api/elo").then((r) => (r.ok ? r.json() : null)).then((x: ShowData | null) => { if (!off && x?.trades) { setGap("GOLD", x.gap); setD(x); } }).catch(() => null); get(); const iv = setInterval(() => { if (!document.hidden) get(); }, 15000); return () => { off = true; clearInterval(iv); }; }, []);
+  useEffect(() => { let off = false; const get = () => fetch("/api/elo").then((r) => (r.ok ? r.json() : null)).then((x: ShowData | null) => { if (!off && x?.trades) { setGap("GOLD", x.gap); setD(x); good.current.acc = Date.now(); } }).catch(() => null); get(); const iv = setInterval(() => { if (!document.hidden || air) get(); }, 15000); return () => { off = true; clearInterval(iv); }; }, [air]);
   const known = d != null; useEffect(() => { if (known && bars.current.length) tv.current?.set(bars.current, key, sec, false); }, [known, key, sec]);   // the spot gap has arrived
   useEffect(() => { tv.current?.show(inds, lv.current); }, [inds]);
   useEffect(() => { tv.current?.trades(d?.trades ?? [], d?.fx ?? 1); }, [d]);
@@ -97,9 +94,14 @@ export default function Elo({ air, test, hang }: { air: boolean; test: boolean; 
   const held = useMemo(() => (d?.trades ?? []).filter((t) => !t.closed_at), [d]), news = now ? newsFor(key, now, 4) : [], pop = pops[0];
   // on air the picture changes by itself; an alert takes over and its market then stays for five minutes
   useEffect(() => {
-    if (!air || pop) return; const s = PLAN[step % PLAN.length], live = typeof s[0] !== "string" || marketOpen(s[0] as string, Date.now() / 1000);
-    const iv = setTimeout(() => { const n = PLAN[(step + 1) % PLAN.length]; if (typeof n[0] === "string") { setGrid(null); setKey(n[0] as Key); setTf(n[1] as TF); } else { setGrid(n as Cell[]); setKey("GOLD"); setTf("15m"); } setPin(0); setStep(step + 1); }, test ? 14e3 : pin ? 300e3 : live ? 180e3 : 60e3); return () => clearTimeout(iv);
+    if (!air || pop) return; const iv = setTimeout(() => { const c = shot(step + 1, Date.now() / 1000).cells; if (c.length > 1) { const m = c.find((x) => marketOpen(x.k, Date.now() / 1000)) ?? c[0]; setGrid(c); setKey(m.k as Key); setTf("15m"); } else { setGrid(null); setKey(c[0].k as Key); setTf(c[0].tf); } setPin(0); setStep(step + 1); }, test ? 14e3 : pin ? 300e3 : shot(step, Date.now() / 1000).ms); return () => clearTimeout(iv);
   }, [air, test, step, pin, pop]);
+  // on air: keep the computer awake, start with a market that is open, and say so when prices stop coming; after five minutes load the page anew, but only if our server answers
+  useEffect(() => {
+    if (!air) return; keepAwake(); if (!marketOpen("GOLD", Date.now() / 1000)) { setKey("BTC"); setStep(0); }
+    type Lock = { released: boolean }; let lock: Lock | null = null; const born = Date.now(), wl = (navigator as { wakeLock?: { request: (t: string) => Promise<Lock> } }).wakeLock, hold = () => { if (wl && (!lock || lock.released) && !document.hidden) wl.request("screen").then((l) => { lock = l; }, () => null); }; hold();
+    const iv = setInterval(() => { hold(); const g = good.current, t = Math.min(g.px || born, g.acc || born), old = Date.now() - t; setCut(old > 75e3 ? t : null); if (old > 300e3 && Date.now() - born > 300e3) fetch("/api/elo", { cache: "no-store" }).then((r) => { if (r.ok) location.reload(); }).catch(() => null); }, 5000); return () => clearInterval(iv);
+  }, [air]);
   const seen = useRef<Set<string> | null>(null), push = useCallback((x: Pop[]) => { if (x.length) setPops((q) => [...q, ...x]); }, []);
   useEffect(() => { if (!d || !air) return; const first = !seen.current; seen.current ??= new Set(); push(popsOf(d, seen.current, first)); }, [d, air, push]);
   useEffect(() => { if (!air || !seen.current) return; const n = news.find((x) => x.high && x.at > now && x.at - now < 5 * 60e3 && !seen.current!.has(x.key)); if (n) { seen.current.add(n.key); push([popNews(n, key)]); } }, [now]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -118,7 +120,7 @@ export default function Elo({ air, test, hang }: { air: boolean; test: boolean; 
   const equity = d ? d.balance + held.reduce((a, t) => a + (t.symbol === key && px != null ? openPnl(t, px, d.fx) : Number(t.upnl ?? 0)), 0) : null;
   const flip = (k: Ind) => { const n = inds.includes(k) ? inds.filter((x) => x !== k) : [...inds, k]; setInds(n); save("elo:ind", n); };
   return (
-    <div className="elo" ref={root} data-tall={tall || undefined} data-open={open} data-air={air || undefined} data-r={sc?.regime}>
+    <div className="elo" ref={root} data-tall={tall || undefined} data-open={open} data-air={air || undefined} data-r={sc?.regime} data-cut={cut != null || undefined}>
       <canvas ref={cv} className="stars" aria-hidden="true" />
       <main>
         <header className="el-head">
@@ -133,6 +135,7 @@ export default function Elo({ air, test, hang }: { air: boolean; test: boolean; 
           <div className="tv-wrap"><div className="tv-box" ref={box} />{air && key === "BTC" && !grid && <Bubbles yOf={yOf} />}</div>
           {grid && <div className="tv-grid">{!air && <p><b>{grid === FOUR ? "Four markets" : "Gold on four timeframes"}</b><button onClick={() => setGrid(null)}>Back to one chart</button></p>}<Grid cells={grid} d={d} load={loadAny} open={air ? undefined : (c) => { setKey(c.k as Key); setTf(c.tf); setGrid(null); }} /></div>}
           {pop && <Alert p={pop} />}
+          {cut != null && !pop && <p className="cut" role="status"><i aria-hidden="true" />Reconnecting. Last data at {new Date(cut).toLocaleTimeString("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" })}</p>}
         </div>
         {air && <Tape market={key} names={MARKETS} load={load15} />}
       </main>

@@ -6,10 +6,11 @@ import { marketOpen } from "@/lib/hours";
 import { onTicks } from "@/lib/ticks";
 import { fpx, gapOf, mkt } from "@/lib/elo/en";
 import { dayRef } from "@/lib/elo/events";
+import type { Cell } from "@/lib/elo/plan";
 import type { ShowData } from "@/lib/elo/show";
 import type { TvChart } from "@/lib/elo/tvchart";
 
-export type Cell = { k: string; tf: TF };
+export type { Cell };
 export type Load = (k: string, tf: TF, n: number) => Promise<Bar[]>;
 const US = new Set(["QQQ", "NVDA", "ANT"]), label = (tf: TF) => (tf === "1h" ? "1H" : tf === "4h" ? "4H" : tf);
 
@@ -19,7 +20,7 @@ function Mini({ c, i, d, load, open }: { c: Cell; i: number; d: ShowData | null;
     let off = false, first = true; const paint = (fresh: boolean) => { tv.current?.set(bars.current, c.k, sec, fresh); tv.current?.trades(dr.current?.trades ?? [], dr.current?.fx ?? 1); };
     const get = async () => { const [b, b15] = await Promise.all([load(c.k, c.tf, 300), load(c.k, "15m", 300)]); if (off || !b.length) return; bars.current = b; setRef0(dayRef(c.k, b15, Date.now() / 1000)); setPx(b[b.length - 1].close); setBad(false); paint(first); first = false; };
     import("@/lib/elo/tvchart").then(({ TvChart: C }) => { if (off || !box.current) return; tv.current = new C(box.current, false, i + 1); tv.current.show(["sma200", "dc55"], []); get().catch(() => !off && setBad(true)); });
-    const iv = setInterval(() => { if (!document.hidden) get().catch(() => null); }, 30000);
+    const iv = setInterval(() => { if (!document.hidden || !open) get().catch(() => null); }, 30000);
     const un = onTicks((o) => { const p = o[c.k], b = bars.current; if (!p || !b.length) return; const slot = Math.floor(Date.now() / 1000 / sec) * sec, L = b[b.length - 1]; if (slot > L.time) { if (US.has(c.k)) return; b.push({ time: slot, open: p, high: p, low: p, close: p, volume: 0 }); } else { L.close = p; L.high = Math.max(L.high, p); L.low = Math.min(L.low, p); } setPx(p); tv.current?.tick(); });
     return () => { off = true; clearInterval(iv); un(); tv.current?.dispose(); tv.current = null; };
   }, [c.k, c.tf, sec, i, load]);
