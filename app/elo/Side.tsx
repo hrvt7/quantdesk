@@ -13,7 +13,7 @@ const hm = (t: string | number) => new Date(t).toLocaleTimeString("en-GB", { tim
 const dm = (t: string) => new Date(t).toLocaleDateString("en-GB", { timeZone: "Europe/Vienna", day: "numeric", month: "short" });
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const dir = (t: ShowTrade) => (t.side === "buy" ? "Long" : "Short");
-export type SideProps = { air: boolean; d: ShowData | null; equity: number | null; px: number | null; market: string; now: number; read: Read | null; rating: Rating | null; sec: number; levels: { name: string; price: number }[]; news: News[]; events: Ev[]; pick: (e: Ev) => void; go: (k: string) => void };
+export type SideProps = { air: boolean; d: ShowData | null; equity: number | null; px: number | null; market: string; now: number; read: Read | null; rating: Rating | null; sec: number; shut: boolean; levels: { name: string; price: number }[]; news: News[]; events: Ev[]; pick: (e: Ev) => void; go: (k: string) => void };
 
 function Position({ t, d, px, market }: { t: ShowTrade; d: ShowData; px: number | null; market: string }) {
   const here = t.symbol === market && px != null, p = here ? openPnl(t, px, d.fx) : Number(t.upnl ?? 0), at = here ? px : t.entry + ((t.side === "buy" ? 1 : -1) * p * d.fx) / t.qty, w = (x: number) => Math.max(0, Math.min(100, ((x - t.stop) / (t.target - t.stop)) * 100)), a = w(t.entry), b = w(at);
@@ -27,26 +27,27 @@ function AccountCard({ d, equity, px, market, go, air }: SideProps) {
     {o.length ? o.slice(0, 2).map((t) => (air ? <Position key={t.id} t={t} d={d!} px={px} market={market} /> : <button key={t.id} onClick={() => go(t.symbol)}><Position t={t} d={d!} px={px} market={market} /></button>)) : <p className="mute">No open position. Waiting for the next setup.</p>}</section>;
 }
 /** The candle that has just closed, drawn and named, with the time left of the current one. */
-function CandleCard({ read, sec, market }: SideProps) {
+function CandleCard({ read, sec, market, shut }: SideProps) {
   const [left, setLeft] = useState(0); useEffect(() => { const f = () => setLeft(sec - (Math.floor(Date.now() / 1000) % sec)); f(); const iv = setInterval(f, 1000); return () => clearInterval(iv); }, [sec]);
   const q = read?.bar, y = (p: number) => (q ? 4 + ((q.high - p) / (q.high - q.low || 1)) * 64 : 0), up = !!q && q.close >= q.open;
-  return <section className="win c-can"><h2>Last {sec >= 3600 ? `${sec / 3600}H` : `${sec / 60}m`} candle<time>next in {String(Math.floor(left / 60)).padStart(2, "0")}:{String(left % 60).padStart(2, "0")}</time></h2>
+  return <section className="win c-can"><h2>Last {sec >= 3600 ? `${sec / 3600}H` : `${sec / 60}m`} candle<time>{shut ? "market closed" : `next in ${left >= 3600 ? `${Math.floor(left / 3600)}:` : ""}${String(Math.floor(left / 60) % 60).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`}</time></h2>
     {read && q ? <div key={`${market}${read.t}`} className="cnd"><svg viewBox="0 0 34 72" aria-hidden="true" data-up={up}><path d={`M17 4V68`} /><rect x="7" width="20" rx="2.5" y={y(Math.max(q.open, q.close))} height={Math.max(2.5, Math.abs(y(q.open) - y(q.close)))} /></svg><div><b className={read.tone > 0 ? "up" : read.tone < 0 ? "dn" : ""}>{read.name}</b><p>{read.text}</p><small>{read.facts}</small></div></div> : <p className="mute">Waiting for the candle to close.</p>}</section>;
 }
 function Closed({ d, n }: { d: ShowData | null; n: number }) {
   const c = (d?.trades ?? []).filter((t) => t.closed_at).sort((a, b) => b.closed_at!.localeCompare(a.closed_at!)).slice(0, n);
-  return <><h2>Last {n} closed trades</h2>{c.length ? <ul className="cl">{c.map((t) => <li key={t.id} title={reason(t)}><time>{dm(t.closed_at!)}</time><b>{mkt(t.symbol)} {dir(t).toLowerCase()}</b><span>{String(t.exit_reason).startsWith("stop") ? "stop loss" : String(t.exit_reason).startsWith("cél") ? "take profit" : "rule exit"}</span><strong className={Number(t.pnl) > 0 ? "up" : "dn"}>{eur(Number(t.pnl), true)}</strong></li>)}</ul> : <p className="mute">None yet. Every trade will be listed here, losers included.</p>}</>;
+  return <><h2>Last {n} closed trades</h2>{c.length ? <ul className="cl">{c.map((t) => <li key={t.id} title={reason(t)}><time>{dm(t.closed_at!)}</time><b>{mkt(t.symbol)} {dir(t).toLowerCase()}</b><span>{String(t.exit_reason).startsWith("stop") ? "SL" : String(t.exit_reason).startsWith("cél") ? "TP" : "Exit"}</span><strong className={Number(t.pnl) > 0 ? "up" : "dn"}>{eur(Number(t.pnl), true)}</strong></li>)}</ul> : <p className="mute">None yet. Every trade will be listed here, losers included.</p>}</>;
 }
 const Levels = ({ levels, px, market }: SideProps) => <><h2>Key levels, {mkt(market)}</h2><ul className="cl lv">{[...levels].sort((a, b) => Math.abs(a.price - (px ?? 0)) - Math.abs(b.price - (px ?? 0))).slice(0, 5).sort((a, b) => b.price - a.price).map((l) => <li key={l.name}><b>{l.name}</b><strong>{fpx(market, l.price)}</strong><span>{px ? `${l.price >= px ? "+" : "−"}${Math.abs((l.price / px - 1) * 100).toFixed(2)}%` : ""}</span></li>)}</ul></>;
 const Calendar = ({ news, now }: SideProps) => <><h2>Economic calendar</h2><ul className="cl ca">{news.map((n) => <li key={n.key}><b>{n.name}</b><span>{n.when}</span><strong>{until(n.at - now)}</strong></li>)}</ul></>;
 const Journal = ({ d }: SideProps) => <><h2>AI trading journal</h2><ul className="jo">{d!.lessons.slice(0, 3).map((x) => <li key={x}>{x}</li>)}</ul></>;
 
-/** A needle between bearish and bullish. */
-function Dial({ c, name, big }: { c: Count; name: string; big?: boolean }) {
-  const a = Math.max(-1, Math.min(1, c.score)) * 82, arc = (f: number, t: number) => { const p = (g: number) => { const r = ((g - 90) * Math.PI) / 180; return `${(60 + 50 * Math.cos(r)).toFixed(1)} ${(58 + 50 * Math.sin(r)).toFixed(1)}`; }; return `M${p(f)}A50 50 0 0 1 ${p(t)}`; }, l = labelOf(c.score);
-  return <figure className={big ? "dial big" : "dial"}><svg viewBox="0 0 120 66" aria-hidden="true">{[["#b3363a", -88, -57], ["#ff6b6b", -51, -20], ["#8b9496", -14, 14], ["#2fbfae", 20, 51], ["#1c8f82", 57, 88]].map(([k, f, t]) => <path key={String(f)} d={arc(Number(f), Number(t))} stroke={String(k)} />)}<g style={{ transform: `rotate(${a}deg)` }}><path className="ndl" d="M60 58V20" /></g><circle cx="60" cy="58" r="4.5" /></svg><figcaption><span>{name}</span><b className={c.score > 0.1 ? "up" : c.score < -0.1 ? "dn" : ""}>{l}</b></figcaption></figure>;
+const tone = (x: number) => (x > 0.1 ? "up" : x < -0.1 ? "dn" : "");
+/** One thin arc with a bright mark for the verdict, and two rails for what it is made of. */
+function Gauge({ rating, market, sec }: SideProps) {
+  const r = rating!, a = Math.max(-1, Math.min(1, r.all.score)) * 82, pt = (g: number, R: number) => { const q = ((g - 90) * Math.PI) / 180; return `${(60 + R * Math.cos(q)).toFixed(1)} ${(60 + R * Math.sin(q)).toFixed(1)}`; };
+  const Rail = ({ c, name }: { c: Count; name: string }) => <li><p><span>{name}</span><b className={tone(c.score)}>{labelOf(c.score)}</b></p><i><u style={{ left: `${50 + Math.max(-1, Math.min(1, c.score)) * 47}%` }} /></i></li>;
+  return <><h2>Technical gauge<time>{mkt(market)} {sec >= 3600 ? `${sec / 3600}H` : `${sec / 60}m`}</time></h2><div className="gg"><figure><svg viewBox="0 0 120 66" aria-hidden="true"><defs><linearGradient id="gg"><stop offset="0" stopColor="#ff6b6b" /><stop offset=".5" stopColor="#59637f" /><stop offset="1" stopColor="#2fbfae" /></linearGradient></defs><path d={`M${pt(-88, 54)}A54 54 0 0 1 ${pt(88, 54)}`} stroke="url(#gg)" /><g style={{ transform: `rotate(${a}deg)` }}><path className="ndl" d="M60 16V1" /></g></svg><figcaption><b className={tone(r.all.score)}>{labelOf(r.all.score)}</b><span>{r.all.up} up, {r.all.down} down</span></figcaption></figure><ul><Rail c={r.osc} name="Oscillators" /><Rail c={r.ma} name="Averages" /></ul></div></>;
 }
-const Gauge = ({ rating: r, market, sec }: SideProps) => <><h2>Technical gauge, {mkt(market)} {sec >= 3600 ? `${sec / 3600}H` : `${sec / 60}m`}</h2><div className="dials"><Dial c={r!.osc} name="Oscillators" /><Dial c={r!.all} name="Summary" big /><Dial c={r!.ma} name="Averages" /></div><p className="tally"><span className="dn">{r!.all.down} down</span><span>{r!.all.flat} neutral</span><span className="up">{r!.all.up} up</span></p></>;
 
 /** What the AI says, typed out; on the stream the newest first, then the others in turn. */
 function Thinking({ d }: SideProps) {
@@ -67,7 +68,7 @@ function Feed({ events, pick }: SideProps) {
 function Turning(p: SideProps) {
   const has = (p.d?.trades ?? []).some((t) => t.closed_at), pages = [p.rating && "gauge", has && "closed", p.levels.length && "levels", p.news.length && "calendar", (p.d?.lessons.length ?? 0) > 0 && "journal", !has && "closed"].filter(Boolean) as string[], [i, setI] = useState(0), k = pages[i % pages.length];
   useEffect(() => { const iv = setInterval(() => setI((x) => x + 1), 14000); return () => clearInterval(iv); }, []);
-  return <section className="win c-tu"><div key={k}>{k === "gauge" ? <Gauge {...p} /> : k === "closed" ? <Closed d={p.d} n={5} /> : k === "levels" ? <Levels {...p} /> : k === "calendar" ? <Calendar {...p} /> : k === "journal" ? <Journal {...p} /> : null}</div></section>;
+  return <section className="win c-tu"><s key={i} aria-hidden="true" /><div key={k}>{k === "gauge" ? <Gauge {...p} /> : k === "closed" ? <Closed d={p.d} n={5} /> : k === "levels" ? <Levels {...p} /> : k === "calendar" ? <Calendar {...p} /> : k === "journal" ? <Journal {...p} /> : null}</div></section>;
 }
 export function Side(p: SideProps) {
   if (p.air) return <><AccountCard {...p} /><Thinking {...p} /><CandleCard {...p} /><Turning {...p} /></>;
