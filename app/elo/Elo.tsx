@@ -48,7 +48,7 @@ export default function Elo({ air }: { air: boolean }) {
   const compute = useCallback((k: Key, t: TF) => {
     const n = Date.now() / 1000, s = TF_SEC[t], closed = bars.current.filter((b) => b.time + s <= n && (k !== "GOLD" || marketOpen(k, b.time + s / 2))); if (closed.length < 80) return;
     const r = read(closed, s, side.current.b15, side.current.d1, k, n); lv.current = r.levels; setSc(r); setCn(readCandle(closed)); tv.current?.show(indRef.current, r.levels); tv.current?.trades(dRef.current?.trades ?? [], dRef.current?.fx ?? 1);
-    const a = (m: number) => closed.slice(-m).reduce((q, x) => q + x.high - x.low, 0) / m; rain.current?.feed(closed, (p) => fpx(k, p), Math.max(0, Math.min(1, a(8) / a(60) - 0.5)));
+    const a = (m: number) => closed.slice(-m).reduce((q, x) => q + x.high - x.low, 0) / m; rain.current?.feed(k, closed[closed.length - 1].close >= (dayRef(k, side.current.b15, n) ?? 0), Math.max(0, Math.min(1, a(8) / a(60) - 0.5)));
   }, []);
 
   // bars: load, then ticks between two reloads
