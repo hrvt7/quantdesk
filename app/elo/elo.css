@@ -155,3 +155,8 @@
 
 /* seven markets in one row on the tall picture */
 .elo[data-tall] .mkts div{padding:8px 7px 5px}.elo[data-tall] .mkts p u{font-size:12px;letter-spacing:-.02em}.elo[data-tall] .mkts strong{font-size:18px}.elo[data-tall] .mkts p u,.elo[data-tall] .mkts p{white-space:nowrap}
+
+/* "Strong bullish" stands in two lines, inside the arc */
+.gg figcaption u{display:block;text-decoration:none}.gg figcaption[data-two=true]{margin-top:-46px}.gg figcaption[data-two=true] b{line-height:1.12;margin-bottom:2px}
+.elo[data-tall] .gg figcaption[data-two=true]{margin-top:-37px}.elo[data-tall] .gg figcaption[data-two=true] b{font-size:12px;line-height:1.08}
+.elo[data-tall] .gg figcaption span{font-size:11px}
