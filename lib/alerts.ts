@@ -70,6 +70,13 @@ export async function channel(text: string, png?: ArrayBuffer | null): Promise<b
   }
   return (await fetch(`https://api.telegram.org/bot${bot}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: c.channel, text, parse_mode: "HTML", disable_web_page_preview: true }) })).ok;
 }
+/** A picture to the owner's own chat, as a file: a photo would be shrunk. */
+export async function ownerFile(png: ArrayBuffer, name: string, caption: string): Promise<boolean> {
+  const { data } = await sb.rpc("get_notify_config", { token: token() }), c = (data ?? {}) as { bot?: string; chat?: string }, bot = process.env.TELEGRAM_BOT_TOKEN || c.bot, chat = process.env.TELEGRAM_CHAT_ID || c.chat;
+  if (!bot || !chat) return false;
+  const f = new FormData(); f.set("chat_id", chat); f.set("caption", caption); f.set("document", new Blob([png], { type: "image/png" }), name);
+  return (await fetch(`https://api.telegram.org/bot${bot}/sendDocument`, { method: "POST", body: f })).ok;
+}
 export const hasChannel = async () => !!((await sb.rpc("get_notify_config", { token: token() })).data as { channel?: string } | null)?.channel;
 
 export async function addAlert(symbol: string, price: number, note: string, source = "kézi") {
