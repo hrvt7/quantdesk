@@ -1,0 +1,24 @@
+15m zóna A hangulattal 2R | új n=46 -0.03R t=-0.2 nyerő 41% felek -0.366,0.167 | régi n=0 0R t=0 felek 0,0
+15m zóna A hangulattal 3R | új n=46 -0.011R t=-0.1 nyerő 39% felek -0.419,0.228 | régi n=0 0R t=0 felek 0,0
+15m zóna A hangulat nélk 2R | új n=337 -0.122R t=-1.8 nyerő 35% felek -0.199,-0.038 | régi n=0 0R t=0 felek 0,0
+15m zóna A hangulat nélk 3R | új n=334 -0.115R t=-1.4 nyerő 32% felek -0.271,0.053 | régi n=0 0R t=0 felek 0,0
+15m zóna B hangulattal 2R | új n=36 -0.207R t=-1.1 nyerő 33% felek -0.586,0.095 | régi n=0 0R t=0 felek 0,0
+15m zóna B hangulattal 3R | új n=36 -0.19R t=-0.9 nyerő 31% felek -0.461,0.026 | régi n=0 0R t=0 felek 0,0
+15m zóna B hangulat nélk 2R | új n=295 -0.214R t=-3.4 nyerő 32% felek -0.281,-0.139 | régi n=0 0R t=0 felek 0,0
+15m zóna B hangulat nélk 3R | új n=291 -0.246R t=-3.5 nyerő 27% felek -0.327,-0.153 | régi n=0 0R t=0 felek 0,0
+1h  zóna A hangulattal 2R | új n=16 0.077R t=0.3 nyerő 50% felek -0.623,0.497 | régi n=32 -0.341R t=-1.9 felek -0.513,-0.169
+1h  zóna A hangulattal 3R | új n=16 0.016R t=0 nyerő 44% felek -0.623,0.399 | régi n=32 -0.309R t=-1.6 felek -0.563,-0.055
+1h  zóna A hangulat nélk 2R | új n=152 -0.097R t=-1.2 nyerő 39% felek -0.195,0.016 | régi n=298 -0.016R t=-0.2 felek -0.159,0.13
+1h  zóna A hangulat nélk 3R | új n=152 -0.086R t=-0.9 nyerő 38% felek -0.19,0.035 | régi n=296 0.045R t=0.6 felek -0.119,0.211
+1h  zóna B hangulattal 2R | új n=11 -0.043R t=-0.1 nyerő 45% felek -0.82,0.605 | régi n=16 -0.559R t=-2.8 felek -0.406,-0.756
+1h  zóna B hangulattal 3R | új n=11 -0.223R t=-0.6 nyerő 36% felek -0.82,0.275 | régi n=16 -0.609R t=-3.7 felek -0.494,-0.756
+1h  zóna B hangulat nélk 2R | új n=115 -0.19R t=-2.1 nyerő 35% felek -0.272,-0.096 | régi n=211 -0.095R t=-1.2 felek -0.198,0.007
+1h  zóna B hangulat nélk 3R | új n=115 -0.208R t=-2.2 nyerő 34% felek -0.325,-0.07 | régi n=211 -0.042R t=-0.5 felek -0.18,0.095
+4h  zóna A hangulattal 2R | új n=9 -0.405R t=-1.6 nyerő 33% felek -0.776,0.059 | régi n=12 -0.304R t=-1.1 felek -0.64,-0.065
+4h  zóna A hangulattal 3R | új n=9 -0.405R t=-1.6 nyerő 33% felek -0.776,0.059 | régi n=12 -0.224R t=-0.7 felek -0.64,0.073
+4h  zóna A hangulat nélk 2R | új n=56 0.154R t=1.1 nyerő 54% felek 0.024,0.356 | régi n=115 -0.072R t=-0.9 felek -0.188,0.042
+4h  zóna A hangulat nélk 3R | új n=56 0.108R t=0.8 nyerő 52% felek -0.045,0.344 | régi n=115 -0.027R t=-0.3 felek -0.17,0.114
+4h  zóna B hangulattal 2R | új n=9 -0.405R t=-1.6 nyerő 33% felek -0.776,0.059 | régi n=10 -0.157R t=-0.5 felek -0.536,0.096
+4h  zóna B hangulattal 3R | új n=9 -0.405R t=-1.6 nyerő 33% felek -0.776,0.059 | régi n=10 -0.06R t=-0.2 felek -0.536,0.257
+4h  zóna B hangulat nélk 2R | új n=45 0.113R t=0.7 nyerő 53% felek 0.047,0.259 | régi n=91 -0.018R t=-0.2 felek -0.087,0.044
+4h  zóna B hangulat nélk 3R | új n=45 0.094R t=0.6 nyerő 53% felek 0.017,0.265 | régi n=91 0.026R t=0.2 felek -0.069,0.111
