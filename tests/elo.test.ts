@@ -32,3 +32,9 @@ test("AI trader: late entries, invalid answers and its own value", () => {
   // skipping a loser earns, halving a winner costs, open signals do not count
   assert.deepEqual(aiValue([{ lab: "a", weight: 0, symbol: "GOLD" }, { lab: "b", weight: 0.5, symbol: "GOLD" }, { lab: "c", weight: 0, symbol: "GOLD" }, { lab: "d", weight: 1, symbol: "GOLD" }], { a: -1, b: 2, d: 1 }), { judged: 3, changed: 2, r: 0 });
 });
+import { dayRef } from "../lib/elo/events";
+test("today's change starts where brokers start it", () => {
+  const T = Date.parse("2026-12-23T10:00Z") / 1000, b: Bar[] = Array.from({ length: 300 }, (_, i) => { const t = T - (300 - i) * 900; return { time: t, open: t, high: t, low: t, close: t, volume: 1 }; });
+  assert.equal(dayRef("GOLD", b, T), Date.parse("2026-12-22T21:45Z") / 1000, "17:00 New York is 22:00 UTC in winter"); assert.equal(dayRef("BTC", b, T), Date.parse("2026-12-22T23:45Z") / 1000);
+  const q = b.filter((x) => { const h = (x.time % 86400) / 3600; return h >= 14.5 && h < 21; }); assert.equal(dayRef("QQQ", q, T), Date.parse("2026-12-21T20:45Z") / 1000);
+});

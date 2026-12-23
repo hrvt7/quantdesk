@@ -20,6 +20,45 @@ export class EloScene {
   private now = { yaw: 0.42, pitch: 0.2, count: 90, end: 0, mid: 0, span: 0, close: 0, dyaw: 0, dpitch: 0 }; private to = { yaw: 0.42, pitch: 0.2, count: 90, end: 0, dyaw: 0, dpitch: 0 };
   private ticks: HTMLDivElement[] = []; private times: HTMLDivElement[] = []; private tag: HTMLDivElement; private tip: HTMLDivElement; private hover = -1;
   private box = new THREE.BoxGeometry(1, 1, 1); private mats = new Map<string, THREE.MeshBasicMaterial>(); private intro = 0; private clear: (() => void)[] = [];
+  /** The stream view: numbers raining behind the chart, a slow camera, a ripple on every price change. Always rendering.
+   *  Every column of the rain is one real candle of the market on screen: its close, high, low and change, rose if it fell. */
+  private air: { u: { [k: string]: { value: unknown } }; txt: THREE.DataTexture; ring: THREE.Mesh; at: number; was: number; kick: number; fed: number } | null = null;
+  onAir() {
+    const G = "0123456789.,%+-$ ", c = document.createElement("canvas"); c.width = 16 * 48; c.height = 64; const x = c.getContext("2d")!; x.fillStyle = "#fff"; x.font = '600 46px "Geist Mono Variable", ui-monospace, monospace'; x.textAlign = "center"; x.textBaseline = "middle"; [...G].slice(0, 16).forEach((g, i) => x.fillText(g, i * 48 + 24, 34));
+    const atlas = new THREE.CanvasTexture(c); atlas.generateMipmaps = false; atlas.minFilter = THREE.LinearFilter;
+    const txt = new THREE.DataTexture(new Uint8Array(128 * 64 * 4), 128, 64); txt.magFilter = txt.minFilter = THREE.NearestFilter; txt.wrapS = txt.wrapT = THREE.RepeatWrapping;
+    const u = { t: { value: 0 }, res: { value: new THREE.Vector2(1, 1) }, kick: { value: 0 }, speed: { value: 1 }, atlas: { value: atlas }, txt: { value: txt } };
+    const m = new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, vertexShader: "varying vec2 q; void main(){ q = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.999, 1.0); }",
+      fragmentShader: `uniform float t, kick, speed; uniform vec2 res; uniform sampler2D atlas, txt; varying vec2 q;
+        float h(float n){ return fract(sin(n * 91.345) * 47453.5453); }
+        vec3 rain(float cw, float seed, float gain){ vec2 p = vec2(q.x, 1.0 - q.y) * res / vec2(cw, cw * 1.36); vec2 id = floor(p), f = fract(p); float k = h(id.x + seed), rows = res.y / (cw * 1.36), len = 9.0 + 15.0 * h(id.x * 1.7 + seed);
+          float cyc = rows + len + 8.0, head = mod(t * (2.4 + 4.6 * k) * speed + k * 173.0, cyc), d = head - id.y; if (d < 0.0 || d > len || h(id.x * 3.1 + seed) > 0.8) return vec3(0.0);
+          vec4 g = texture2D(txt, (vec2(mod(id.x + seed * 13.0, 128.0), mod(id.y, 64.0)) + 0.5) / vec2(128.0, 64.0)); float n = floor(g.r * 255.0 + 0.5); if (n > 15.5) return vec3(0.0);
+          float ink = texture2D(atlas, vec2((n + clamp((f.x - 0.5) * 0.86 + 0.5, 0.02, 0.98)) / 16.0, 1.0 - f.y)).a, fade = pow(1.0 - d / len, 1.6), hot = smoothstep(1.4, 0.0, d);
+          vec3 col = mix(vec3(0.55, 0.62, 0.95), vec3(1.0, 0.24, 0.38), step(0.5, g.g)); return mix(col, vec3(1.0), hot * 0.75) * ink * (fade * 0.5 + hot * 0.65) * gain; }
+        void main(){ vec3 c = rain(13.0, 1.0, 0.42) + rain(21.0, 7.0, 0.8); float w = smoothstep(0.0, 0.5, abs(q.y - 0.42)) * 0.45 + 0.55; c *= w * (1.0 + kick * 0.9) * mix(0.3, 1.0, max(smoothstep(0.3, 0.46, q.x), smoothstep(0.74, 0.62, q.y))) * mix(0.3, 1.0, smoothstep(0.13, 0.2, q.y)); float a = max(max(c.r, c.g), max(c.b, 0.0001)); gl_FragColor = vec4(c / a, min(a, 1.0)); }` });
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); quad.frustumCulled = false; quad.renderOrder = -10; this.s.add(quad);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 64), new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0, depthWrite: false, fog: false, side: THREE.DoubleSide })); this.s.add(ring);
+    this.air = { u, txt, ring, at: -1e9, was: 0, kick: 0, fed: 0 }; this.wake();
+  }
+  /** Writes the candles into the rain, one per column. */
+  private feed() {
+    const A = this.air!, b = this.bars, d = A.txt.image.data as Uint8Array, G = "0123456789.,%+-$"; if (!b.length) return;
+    for (let c = 0; c < 128; c++) { const q = b[Math.max(0, b.length - 1 - ((c * 53) % Math.min(128, b.length)))], ch = (q.close / q.open - 1) * 100, s = `${this.fmt(q.close)} ${ch < 0 ? "-" : "+"}${Math.abs(ch).toFixed(2)}% ${this.fmt(q.high)} ${this.fmt(q.low)}  `;
+      for (let r = 0; r < 64; r++) { const g = G.indexOf(s[(r + c * 7) % s.length]), o = (r * 128 + c) * 4; d[o] = g < 0 ? 255 : g; d[o + 1] = q.close < q.open ? 255 : 0; d[o + 3] = 255; } }
+    A.txt.needsUpdate = true;
+  }
+  /** Volatility 0–1 of the market on screen: the rain falls faster when it is busy. */
+  mood(vol: number) { this.want = 0.6 + vol * 1.3; }
+  private want = 1; private get lw() { return this.air ? 8.8 : 6.8; }
+  private onStage(t: number, dt: number, x: number, y: number, col: THREE.Color) {
+    const A = this.air!, u = A.u as Record<string, { value: number }>; if (t - A.fed > 60000 || !A.fed) { A.fed = t; this.feed(); } if (this.calm) return;
+    const shots = [[0.4, 0.17, 1], [0.7, 0.11, 0.62], [0.1, 0.3, 0.8], [-0.42, 0.14, 0.6]], sh = shots[Math.floor(Math.max(0, t - this.intro) / 20000) % 4]; this.to.yaw = sh[0]; this.to.pitch = sh[1]; this.to.count = Math.round(this.home.count * sh[2]);
+    this.to.dyaw = Math.sin(t / 5200) * 0.07; this.to.dpitch = Math.sin(t / 7300) * 0.025;
+    const c = this.now.close; if (A.was && Math.abs(c - A.was) > 1e-9 && t - A.at > 900) { A.at = t; A.kick = 1; (A.ring.material as THREE.MeshBasicMaterial).color.copy(col); } A.was = c; A.kick *= Math.exp(-dt / 1100);
+    u.t.value += (dt / 1000) * this.want; u.kick.value = A.kick; (A.u.res.value as THREE.Vector2).set(this.W, this.H);
+    const q = Math.min(1, (t - A.at) / 1300); A.ring.position.set(x, y, 1.2); A.ring.quaternion.copy(this.cam.quaternion); A.ring.scale.setScalar(0.15 + 1.5 * (1 - Math.pow(1 - q, 3))); (A.ring.material as THREE.MeshBasicMaterial).opacity = 0.75 * (1 - q);
+  }
   stats = { frames: 0, ms: 0 }; onPan?: (away: boolean) => void;
 
   constructor(private canvas: HTMLCanvasElement, private over: HTMLDivElement, private fmt: (p: number) => string, private calm: boolean) {
@@ -35,10 +74,12 @@ export class EloScene {
       const size = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3); size.setUsage(THREE.DynamicDrawUsage); g.setAttribute("aSize", size);
       const m = new THREE.MeshStandardMaterial({ roughness: rough, metalness: 0.05 });
       // the rounding keeps its size however tall the candle is
-      m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 aCorner; attribute vec3 aOff; attribute vec3 aSize;").replace("#include <begin_vertex>", `vec3 hs = aSize * 0.5; vec3 rr = min(vec3(${rad.toFixed(3)}), hs); vec3 transformed = aCorner * (hs - rr) + aOff * rr;`); };
+      m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 aCorner; attribute vec3 aOff; attribute vec3 aSize; varying float vTop;").replace("#include <begin_vertex>", `vec3 hs = aSize * 0.5; vec3 rr = min(vec3(${rad.toFixed(3)}), hs); vec3 transformed = aCorner * (hs - rr) + aOff * rr; vTop = clamp(transformed.y / max(aSize.y, 0.001) + 0.5, 0.0, 1.0);`);
+        // lit from within towards the close of the light, with a bright rim, so a candle reads as glass rather than plastic
+        sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vTop;").replace("#include <tonemapping_fragment>", "float rim = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.2); gl_FragColor.rgb = gl_FragColor.rgb * mix(0.5, 1.08, vTop) + diffuseColor.rgb * (rim * 0.85 + 0.16 * vTop * vTop);\n#include <tonemapping_fragment>"); };
       const im = new THREE.InstancedMesh(g, m, MAX); im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.setColorAt(0, UP); im.count = 0; this.s.add(im); return [im, size] as const;
     };
-    [this.bodies, this.sizeB] = mk(0.045, 2, 0.3); [this.wicks, this.sizeW] = mk(0.02, 1, 0.5);
+    [this.bodies, this.sizeB] = mk(0.05, 2, 0.16); [this.wicks, this.sizeW] = mk(0.02, 1, 0.5);
     this.grid = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(90 * 3), 3)), new THREE.LineBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.075 })); this.grid.frustumCulled = false; this.s.add(this.grid);
     const cv = document.createElement("canvas"); cv.width = cv.height = 64; const x = cv.getContext("2d")!, gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(255,255,255,.9)"); gr.addColorStop(0.25, "rgba(255,255,255,.35)"); gr.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
     this.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.6, fog: false })); this.glow.scale.setScalar(1.8); this.s.add(this.glow);
@@ -62,7 +103,7 @@ export class EloScene {
 
   data(bars: Bar[], sec: number, fresh: boolean) {
     this.bars = bars; this.sec = sec; this.idx = new Map(bars.map((b, i) => [b.time, i])); const c = bars[bars.length - 1]?.close ?? 0;
-    if (fresh) { this.to.end = this.now.end = 0; this.now.span = 0; this.now.close = c; this.intro = this.calm ? 1 : performance.now(); for (const k of [...this.items.keys()]) this.drop(k, true); this.order = 0; this.hover = -1; this.tip.hidden = true; this.onPan?.(false); }
+    if (fresh) { this.to.end = this.now.end = 0; this.now.span = 0; this.now.close = c; this.intro = this.calm ? 1 : performance.now(); for (const k of [...this.items.keys()]) this.drop(k, true); this.order = 0; this.hover = -1; this.tip.hidden = true; this.onPan?.(false); if (this.air) this.air.fed = 0; }
     this.wake();
   }
   /** What the machine draws. New items are drawn in one after the other. */
@@ -101,7 +142,7 @@ export class EloScene {
   };
 
   private step(t: number, dt: number): boolean {
-    const n = this.now, o = this.to, b = this.bars, k = this.calm ? 1 : 1 - Math.exp(-dt / 140); let mv = false;
+    const n = this.now, o = this.to, b = this.bars, k = this.calm ? 1 : 1 - Math.exp(-dt / (this.air ? 1500 : 140)); let mv = !!this.air && !this.calm;
     const go = (key: "yaw" | "pitch" | "count" | "end" | "dyaw" | "dpitch", eps: number) => { const d = o[key] - n[key]; if (Math.abs(d) > eps) { n[key] += d * k; mv = true; } else n[key] = o[key]; };
     go("yaw", 1e-4); go("pitch", 1e-4); go("count", 0.01); go("end", 0.002); go("dyaw", 1e-4); go("dpitch", 1e-4);
     if (!b.length) return false; const L = b.length - 1, lb = b[L], eps = (n.span || 1) * 2e-4;
@@ -138,6 +179,8 @@ const fill = Math.min(1.3, Math.max(0.75, Math.min(sh0 / Math.max(1, box[3] - bo
     const lx = this.x(L), ly = this.y(n.close), col = n.close >= lb.open ? UP : DOWN, on = n.end < 1; this.glow.visible = this.lamp.visible = on; this.glow.position.set(lx, ly, 1); this.glow.material.color.copy(col); this.lamp.position.set(lx + 0.6, ly, 2.2); this.lamp.color.copy(col);
     this.price.scale.set(right - x0, 0.016, 0.016); this.price.position.set(cx, ly, 0); this.price.visible = Math.abs(ly) < this.hgt * 0.56;
 
+    if (this.air) this.onStage(t, dt, lx, ly, col);
+
     // grid and labels
     const G = this.grid.geometry.attributes.position.array as Float32Array; let gi = 0; const seg = (ax: number, ay: number, bx: number, by: number) => { if (gi < 88 * 3) { G.set([ax, ay, -0.02, bx, by, -0.02], gi); gi += 6; } }, taken: [number, number, number, number][] = [];
     const place = (d: HTMLElement, x: number, y: number, w: number, h: number, ax: number, force = false) => { const r: [number, number, number, number] = [x - w * ax, y - h / 2, x + w * (1 - ax), y + h / 2]; const bad = !force && (r[0] < 4 || r[2] > this.W - 4 || r[1] < this.safe.t - 26 || r[3] > this.H - this.safe.b + 26 || taken.some((q) => q[0] < r[2] && q[2] > r[0] && q[1] < r[3] && q[3] > r[1])); d.style.opacity = bad ? "0" : "1"; if (!bad) { taken.push(r); d.style.transform = `translate3d(${r[0].toFixed(1)}px,${r[1].toFixed(1)}px,0)`; } return !bad; };
@@ -156,13 +199,13 @@ const fill = Math.min(1.3, Math.max(0.75, Math.min(sh0 / Math.max(1, box[3] - bo
       if (d.kind === "line") {
         const ia = this.at(d.a.t), ib = this.at(d.b.t) + 2.5, sl = (d.b.p - d.a.p) / Math.max(1, this.at(d.b.t) - ia), s0 = Math.max(ia, e - n.count), s1 = Math.min(ib, e + 4.5), P = (i: number) => d.a.p + sl * (i - ia), en = s0 + (s1 - s0) * g; if (s1 <= s0) { it.g.visible = false; it.label!.style.opacity = "0"; continue; }
         bar(it.parts[0], this.x(s0), this.y(P(s0)), this.x(en), this.y(P(en)), 0.05, 0.85); bar(it.parts[1], this.x(s0), this.y(P(s0)), this.x(en), this.y(P(en)), 0.012, 0.85, 1.7);
-        const q = this.px(this.x(s0 + (en - s0) * 0.12), this.y(P(s0 + (en - s0) * 0.12)), 0.85); it.label!.textContent = d.label; place(it.label!, q[0], q[1] - 14, d.label.length * 6.8 + 6, 16, 0);
+        const q = this.px(this.x(s0 + (en - s0) * 0.12), this.y(P(s0 + (en - s0) * 0.12)), 0.85); it.label!.textContent = d.label; place(it.label!, q[0], q[1] - 14, d.label.length * this.lw + 6, 16, 0);
       } else if (d.kind === "shelf") {
         const y = this.y(d.p); if (Math.abs(y) > this.hgt * 0.54) { it.g.visible = false; it.label!.style.opacity = "0"; continue; } const en = right + (x0 - right) * g;
-        bar(it.parts[0], en, y, right, y, 0.014, 0); bar(it.parts[1], en, y, right, y, 0.01, 0.8, 1.6); const q = this.px(right - 0.1, y, 0), tx = d.label; it.label!.textContent = tx; place(it.label!, q[0] - 4, q[1] - 11, tx.length * 6.8 + 4, 16, 1);
+        bar(it.parts[0], en, y, right, y, 0.014, 0); bar(it.parts[1], en, y, right, y, 0.01, 0.8, 1.6); const q = this.px(right - 0.1, y, 0), tx = d.label; it.label!.textContent = tx; place(it.label!, q[0] - 4, q[1] - 11, tx.length * this.lw + 4, 16, 1);
       } else if (d.kind === "mark") {
         const i = this.at(d.t); if (i < e - n.count || i > e + 1) { it.g.visible = false; it.label!.style.opacity = "0"; continue; } const q0 = b[Math.min(L, Math.floor(i))], y = this.y(d.side > 0 ? q0.low : q0.high) - d.side * 0.42, m = it.parts[0]; m.position.set(this.x(i), y - d.side * (1 - g) * 1.2, 0.5); m.scale.setScalar(0.19 * g); m.rotation.set(0.7, t < it.born + 850 ? g * 6.28 + 0.78 : 0.78, 0.6);
-        const q = this.px(this.x(i), y - d.side * 0.3, 0.5); it.label!.textContent = d.label; place(it.label!, q[0], q[1] + d.side * 9, d.label.length * 6.8 + 6, 16, 0.5);
+        const q = this.px(this.x(i), y - d.side * 0.3, 0.5); it.label!.textContent = d.label; place(it.label!, q[0], q[1] + d.side * 9, d.label.length * this.lw + 6, 16, 0.5);
       } else {
         const a1 = Math.max(this.at(d.t), e - n.count), b1 = right, ax = this.x(a1), bx = ax + (b1 - ax) * g, lim = (p: number) => Math.max(-this.hgt * 0.53, Math.min(this.hgt * 0.53, this.y(p))), ye = lim(d.entry), ys = lim(d.stop), yt = d.target == null ? null : lim(d.target); if (a1 > e + 1) { it.g.visible = false; it.label!.style.opacity = "0"; continue; }
         const vol3 = (m: THREE.Mesh, y0: number, y1: number) => { m.scale.set(Math.max(0.001, bx - ax), Math.max(0.001, Math.abs(y1 - y0)), 0.01); m.position.set((ax + bx) / 2, (y0 + y1) / 2, -0.12); };
