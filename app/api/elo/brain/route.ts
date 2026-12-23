@@ -9,7 +9,8 @@ import { barOpen, marketOpen } from "@/lib/hours";
 import { blackout, offHours } from "@/lib/macro";
 import { sizePosition } from "@/lib/broker";
 import { riskFor, usedMargin } from "@/lib/costs";
-import { fpx, mkt } from "@/lib/elo/en";
+import { fpx, mkt, setGap } from "@/lib/elo/en";
+import { goldGap } from "@/lib/elo/spot";
 import { SHOW_EUR, SHOW_ID, SHOW_RISK, SHOW_RULES, dayStopped, type ShowTrade } from "@/lib/elo/show";
 import { newsFor } from "@/lib/elo/events";
 import { DECIDER, NARRATOR, PERSONA, WEIGHT, accountView, chase, clean, marketView, parseChoice, type Bars, type Signal } from "@/lib/elo/brain";
@@ -47,6 +48,7 @@ export async function GET(req: Request) {
   const slot = Math.floor(nowS / 900), talk = force === "talk" || (v.m % 15 === 3 && ((v.h >= 8 && v.h < 22) || v.m < 15)), brief = force === "news" || (v.m === 40 && (v.h === 7 || v.h === 12)), learn = force === "learn" || (v.h === 22 && v.m === 10);
   if (!wait?.length && !talk && !brief && !learn) return Response.json({ idle: true });
 
+  setGap("GOLD", await goldGap());   // the AI speaks in spot prices; its trades stay on the contract
   const [{ data: acc }, { data: tr }, { data: notes }] = await Promise.all([
     sb.from("paper_account").select("start_balance,balance").eq("id", SHOW_ID).single(),
     sb.from("scalp_trades").select("*").eq("account", SHOW_ID).order("opened_at", { ascending: false }).limit(200),
@@ -71,7 +73,7 @@ export async function GET(req: Request) {
       const r = await ai.messages.create({ model: DECIDER, max_tokens: 4000, system: PERSONA, tools: [{ name: "decide", description: "Record the decision. Always answer with this tool.", input_schema: { type: "object", properties: { decision: { type: "string", enum: ["full", "half", "skip"] }, reason: { type: "string", description: "2-3 short sentences in the first person: what you see, why you decide this way, what speaks against it." }, conviction: { type: "integer", description: "1 = very uncertain, 5 = everything lines up" } }, required: ["decision", "reason", "conviction"] } }],
         messages: [{ role: "user", content: `One of your measured strategies has signalled. Decide: full size (1% risk), half size, or skip. Call the decide tool.
 Principle: in the backtest the strategy made its edge by taking every signal. Skip or halve only for a concrete reason visible in the data (for example high-impact news shortly ahead, several trend timeframes against it, a strong level in front of the target). Without such a reason, take it.
-SIGNAL: ${JSON.stringify({ strategy: rule.name, logic: rule.how, timeframe: s.timeframe, "signal candle opened": `${vienna(new Date(s.entry_bar * 1000)).day} ${vienna(new Date(s.entry_bar * 1000)).h}:${String(vienna(new Date(s.entry_bar * 1000)).m).padStart(2, "0")} Vienna`, direction: dir, "signal price": s.entry, "current price": px, stop: s.stop, target: s.target, "backtest expectancy in R": rule.bt[1], "backtest trades": rule.bt[0] })}
+SIGNAL: ${JSON.stringify({ strategy: rule.name, logic: rule.how, timeframe: s.timeframe, "signal candle opened": `${vienna(new Date(s.entry_bar * 1000)).day} ${vienna(new Date(s.entry_bar * 1000)).h}:${String(vienna(new Date(s.entry_bar * 1000)).m).padStart(2, "0")} Vienna`, direction: dir, "signal price": fpx(s.symbol, s.entry), "current price": fpx(s.symbol, px), stop: fpx(s.symbol, s.stop), target: fpx(s.symbol, s.target), "backtest expectancy in R": rule.bt[1], "backtest trades": rule.bt[0] })}
 MARKET: ${JSON.stringify(marketView(s.symbol, b, px, nowS))}
 OPEN POSITIONS OF OTHER RULES ON THIS MARKET (mostly unproven): ${up} long, ${votes.length - up} short
 ACCOUNT: ${JSON.stringify(account)}

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { INSTRUMENTS, TF_SEC, loadBars, type Bar, type TF } from "@/lib/market";
 import { barOpen, marketOpen } from "@/lib/hours";
-import { CODE, eur, fpx, mkt } from "@/lib/elo/en";
+import { CODE, eur, fpx, gapOf, mkt, setGap } from "@/lib/elo/en";
 import { onTicks } from "@/lib/ticks";
 import { STATE, dayRef, newsEvents, newsFor, read, showEvents, until, type Ev, type Scene } from "@/lib/elo/events";
 import { SHOW_EUR, openPnl, type ShowData } from "@/lib/elo/show";
@@ -37,7 +37,7 @@ const load24 = (k: string) => barsOf(INSTRUMENTS.find((x) => x.key === k)!, "15m
 const AIR = ["GOLD", "BTC", "QQQ", "GOLD", "EURUSD", "ETH"] as Key[], TABS = [["elo", "Live"], ["szamla", "Account"], ["szabaly", "Strategies"]] as const;
 
 export default function Elo({ air }: { air: boolean }) {
-  const [key, setKey] = useState<Key>("GOLD"), [tf, setTf] = useState<TF>("15m"), [three, setThree] = useState(true), [open, setOpen] = useState(false), [tab, setTab] = useState<(typeof TABS)[number][0]>("elo"), [show_, setShow_] = useState<ShowData | null>(null), [away, setAway] = useState(false), [newsOpen, setNewsOpen] = useState(false), [tv, setTv] = useState(false);
+  const [key, setKey] = useState<Key>("GOLD"), [tf, setTf] = useState<TF>("15m"), [open, setOpen] = useState(false), [tab, setTab] = useState<(typeof TABS)[number][0]>("elo"), [show_, setShow_] = useState<ShowData | null>(null), [newsOpen, setNewsOpen] = useState(false);
   const [sc, setSc] = useState<Scene | null>(null), [liveEv, setLiveEv] = useState<Ev[]>([]), [sel, setSel] = useState<string | null>(null), [toasts, setToasts] = useState<Ev[]>([]), [unread, setUnread] = useState(0);
   const [px, setPx] = useState<number | null>(null), [ref0, setRef0] = useState<number | null>(null), [now, setNow] = useState(0), [state, setState] = useState<"load" | "ok" | "err">("load"), [no3d, setNo3d] = useState(false), [loadedFor, setLoadedFor] = useState("");
   const cv = useRef<HTMLCanvasElement>(null), over = useRef<HTMLDivElement>(null), root = useRef<HTMLDivElement>(null), head = useRef<HTMLElement>(null), panel = useRef<HTMLElement>(null), list = useRef<HTMLOListElement>(null), scene = useRef<EloScene | null>(null);
@@ -49,9 +49,10 @@ export default function Elo({ air }: { air: boolean }) {
   useEffect(() => {
     try { const m = localStorage.getItem("elo:m"); if (m && MARKETS.some((x) => x[0] === m)) setKey(m as Key); } catch { /* private mode */ }
     setOpen(air || window.innerWidth >= 1000); setNow(Date.now()); const iv = setInterval(() => setNow(Date.now()), 15000); let dead = false;
+    if (!air) { setReady(true); return () => clearInterval(iv); }   // this page shows TradingView's chart; the 3D one belongs to the stream
     import("@/lib/elo/scene").then(({ EloScene: S }) => {
       if (dead || !cv.current || !over.current) return;
-      try { scene.current = new S(cv.current, over.current, (p) => fpx(keyRef.current, p), matchMedia("(prefers-reduced-motion: reduce)").matches); scene.current.onPan = setAway; (window as unknown as { __elo?: EloScene }).__elo = scene.current; } catch { setNo3d(true); }
+      try { scene.current = new S(cv.current, over.current, (p) => fpx(keyRef.current, p), matchMedia("(prefers-reduced-motion: reduce)").matches); (window as unknown as { __elo?: EloScene }).__elo = scene.current; } catch { setNo3d(true); }
       setReady(true); if (air) document.fonts.load('600 46px "Geist Mono Variable"', "0123").catch(() => null).then(() => { if (!dead) scene.current?.onAir(); });
     }).catch(() => { setNo3d(true); setReady(true); });
     const again = air ? setTimeout(() => location.reload(), 6 * 3600e3) : null;   // a stream runs for days: start clean now and then
@@ -66,7 +67,6 @@ export default function Elo({ air }: { air: boolean }) {
     scene.current?.resize(W, H, phone ? { l: 6, t, r: axis, b: p ? H - p.offsetTop + 34 : 110 } : { l: 28, t, r: axis + 14 + (openRef.current && p ? W - p.offsetLeft : 0), b: air ? 158 : 62 });
   }, [air]);
   useEffect(() => { if (!ready) return; fit(); const o = new ResizeObserver(fit); if (root.current) o.observe(root.current); if (head.current) o.observe(head.current); return () => o.disconnect(); }, [ready, fit, open, key, newsOpen]);
-  useEffect(() => { scene.current?.view(three); }, [three, ready]);
 
   const compute = useCallback((k: Key, t: TF) => {
     const n = Date.now() / 1000, sec = TF_SEC[t], closed = bars.current.filter((b) => b.time + sec <= n && (k !== "GOLD" || marketOpen(k, b.time + sec / 2))); if (closed.length < 80) return;
@@ -102,7 +102,7 @@ export default function Elo({ air }: { air: boolean }) {
 
   // the public account and its AI trader
   useEffect(() => {
-    let off = false; const get = () => fetch("/api/elo").then((r) => (r.ok ? r.json() : null)).then((d: ShowData | null) => { if (!off && d?.trades) setShow_(d); }).catch(() => null);
+    let off = false; const get = () => fetch("/api/elo").then((r) => (r.ok ? r.json() : null)).then((d: ShowData | null) => { if (!off && d?.trades) { setGap("GOLD", d.gap); setShow_(d); } }).catch(() => null);
     get(); const iv = setInterval(() => { if (!document.hidden) get(); }, 15000); return () => { off = true; clearInterval(iv); };
   }, []);
   // on air the markets change by themselves; one with an open trade stays longer, a new trade is shown at once
@@ -128,19 +128,20 @@ export default function Elo({ air }: { air: boolean }) {
 
   const active = useMemo(() => { const e = sel ? events.find((x) => x.id === sel) : [...events].reverse().find((x) => x.entry && held.some((t) => `d-${t.id.replace(/^ELO-/, "")}` === x.id)); return e?.entry ? e : null; }, [events, sel, held]);
   useEffect(() => { if (!sc) return; scene.current?.draw([...sc.draws, ...(active?.entry ? [{ id: `z-${active.id}`, kind: "zone" as const, ...active.entry }] : [])]); }, [sc, active]);
+  useEffect(() => { if (scene.current) { scene.current.shift = gapOf(key); scene.current.wake(); } }, [key, show_, sc]);
   useEffect(() => { if (!air || !sc || bars.current.length < 60) return; const b = bars.current, r = (n: number) => b.slice(-n).reduce((a, x) => a + x.high - x.low, 0) / n; scene.current?.mood(Math.max(0, Math.min(1, r(8) / r(60) - 0.5))); }, [air, sc]);
   useEffect(() => { const l = list.current; if (!l || !open || !stick.current) return; const f = requestAnimationFrame(() => { l.scrollTop = l.scrollHeight; }); return () => cancelAnimationFrame(f); }, [events, open, tab]);
   const pick = (e: Ev) => { setSel(e.id === sel ? null : e.id); if (e.id !== sel) scene.current?.focus(e.t); if (window.innerWidth < 760) setOpen(false); };
   const show = (o: boolean) => { stick.current = true; setOpen(o); if (o) setUnread(0); };
 
-  const news = now ? newsFor(key, now) : [], chg = px != null && ref0 ? (px / ref0 - 1) * 100 : null, st = sc ? STATE[sc.regime] : null, last = events[events.length - 1], shut = !!now && !marketOpen(key, now / 1000);
+  const news = now ? newsFor(key, now) : [], chg = px != null && ref0 ? ((px - gapOf(key)) / (ref0 - gapOf(key)) - 1) * 100 : null, st = sc ? STATE[sc.regime] : null, last = events[events.length - 1], shut = !!now && !marketOpen(key, now / 1000);
   const equity = show_ ? show_.balance + held.reduce((a, t) => a + (t.symbol === key && px != null ? openPnl(t, px, show_.fx) : Number(t.upnl ?? 0)), 0) : null, gain = equity != null ? (equity / SHOW_EUR - 1) * 100 : 0;
   const pct = `${gain < 0 ? "−" : "+"}${Math.abs(gain).toFixed(2)}%`;
   let day = "";
   return (
     <div className="elo" ref={root} data-open={open} data-air={air || undefined} data-r={sc?.regime}>
       {air && <div className="air-sky" aria-hidden="true"><i /><i /></div>}
-      <canvas ref={cv} role="img" aria-label={`Live ${tf} candlestick chart: ${mkt(key)}. The Live panel lists the observations in text.`} />
+      {air && <canvas ref={cv} role="img" aria-label={`Live ${tf} candlestick chart: ${mkt(key)}. The Live panel lists the observations in text.`} />}
       <div className="el-over" ref={over} aria-hidden="true" />
 
       <header ref={head} className="el-head">
@@ -149,9 +150,9 @@ export default function Elo({ air }: { air: boolean }) {
           <div className="glass elseg sm" role="group" aria-label="Timeframe">{TFS.map(([k, n]) => <button key={k} aria-pressed={k === tf} onClick={() => setTf(k)}>{n}</button>)}</div>
         </div>}
         {air && <p className="el-mk">{mkt(key)} <span>{CODE[key]} · 15m</span></p>}
-        <div className="el-row el-now">
-          <div className="el-px"><h1><span className="vh">{mkt(key)} </span>{px != null ? fpx(key, px) : "…"}</h1>{chg != null && <span className={chg >= 0 ? "up" : "dn"}>{chg >= 0 ? "+" : "−"}{Math.abs(chg).toFixed(2)}% today</span>}</div>
-          {!air && <span className="el-vw">{!tv && <button className="glass el-3d" aria-pressed={three} onClick={() => setThree(!three)}>{three ? "Front" : "3D"}</button>}<button className="glass el-3d" aria-pressed={tv} onClick={() => setTv(!tv)}>{tv ? "AI chart" : "TradingView"}</button></span>}
+        <div className={air ? "el-row el-now" : "vh"}>
+          <div className="el-px"><h1><span className="vh">{mkt(key)} </span>{px != null && (key !== "GOLD" || show_) ? fpx(key, px) : "…"}</h1>{chg != null && <span className={chg >= 0 ? "up" : "dn"}>{chg >= 0 ? "+" : "−"}{Math.abs(chg).toFixed(2)}% today</span>}</div>
+          
         </div>
         <div className="el-facts">
           <p className="el-state" data-r={sc?.regime}><i aria-hidden="true" />{shut ? "Market closed" : st ? st.title : state === "err" ? "Prices unavailable" : "Reading the market…"}{st && !shut && <span>{st.text}</span>}</p>
@@ -160,9 +161,8 @@ export default function Elo({ air }: { air: boolean }) {
         </div>
       </header>
 
-      {tv && !air && <TradingView market={key} tf={tf} />}
+      {!air && <TradingView market={key} tf={tf} />}
       {air && <Tape market={key} names={MARKETS} load={load24} />}
-      {away && !air && !tv && <button className="glass el-live" onClick={() => scene.current?.live()}>Back to live</button>}
       <div className="el-toasts" role="status">{!open && !air && toasts.map((e) => <button key={e.id} className="glass el-toast" data-k={e.kind} data-s={e.side} onClick={() => { setToasts([]); pick(e); }}><b>{e.title}</b><span>{e.text}</span></button>)}</div>
 
       <aside ref={panel} className="glass el-panel" aria-label="The AI trader's account and commentary">

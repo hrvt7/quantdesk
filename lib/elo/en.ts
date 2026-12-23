@@ -4,7 +4,11 @@ const MKT: Record<string, string> = { GOLD: "Gold", SILVER: "Silver", EURUSD: "E
 export const mkt = (s: string) => MKT[s] ?? s;
 /** Exchange-style code shown next to the name. */
 export const CODE: Record<string, string> = { GOLD: "XAU/USD", BTC: "BTC/USD", ETH: "ETH/USD", EURUSD: "EUR/USD", QQQ: "QQQ" };
-export const fpx = (s: string, v: number) => v.toLocaleString("en-US", { minimumFractionDigits: dig(s), maximumFractionDigits: dig(s) });
+/** Gap between the contract our data comes from and the price people see (lib/elo/spot.ts). Every printed price goes through fpx, so it is taken off here. */
+const GAP: Record<string, number> = {};
+export const setGap = (s: string, v: number | null | undefined) => { if (v != null && Number.isFinite(v)) GAP[s] = v; };
+export const gapOf = (s: string) => GAP[s] ?? 0;
+export const fpx = (s: string, v: number) => (v - gapOf(s)).toLocaleString("en-US", { minimumFractionDigits: dig(s), maximumFractionDigits: dig(s) });
 export const eur = (x: number, sign = false) => `${x < 0 ? "−" : sign ? "+" : ""}€${Math.abs(Math.round(x)).toLocaleString("en-US")}`;
 export const TREND = ["1H", "4H", "Daily", "Weekly"];
 const A: Record<string, string> = { éjszakai: "Overnight", "előző napi": "Previous Day", "múlt heti": "Previous Week" };

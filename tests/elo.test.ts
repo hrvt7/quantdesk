@@ -38,3 +38,9 @@ test("today's change starts where brokers start it", () => {
   assert.equal(dayRef("GOLD", b, T), Date.parse("2026-12-22T21:45Z") / 1000, "17:00 New York is 22:00 UTC in winter"); assert.equal(dayRef("BTC", b, T), Date.parse("2026-12-22T23:45Z") / 1000);
   const q = b.filter((x) => { const h = (x.time % 86400) / 3600; return h >= 14.5 && h < 21; }); assert.equal(dayRef("QQQ", q, T), Date.parse("2026-12-21T20:45Z") / 1000);
 });
+import { fpx, setGap } from "../lib/elo/en";
+import { saneGap } from "../lib/elo/spot";
+test("gold is printed as spot, other markets untouched, and a broken quote is ignored", () => {
+  setGap("GOLD", 6.2); setGap("GOLD", null); assert.equal(fpx("GOLD", 3611.6), "3,605.4"); assert.equal(fpx("BTC", 47000), "47,000"); setGap("GOLD", 0);
+  assert.equal(saneGap(3611, 0), null); assert.equal(saneGap(3611, 3400), null); assert.equal(saneGap(3611, 3605), 6);
+});

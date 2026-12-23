@@ -49,6 +49,8 @@ export class EloScene {
     A.txt.needsUpdate = true;
   }
   /** Volatility 0–1 of the market on screen: the rain falls faster when it is busy. */
+  /** Distance between our data and the printed price, so the axis still shows round numbers. */
+  shift = 0;
   mood(vol: number) { this.want = 0.6 + vol * 1.3; }
   private want = 1; private get lw() { return this.air ? 8.8 : 6.8; }
   private onStage(t: number, dt: number, x: number, y: number, col: THREE.Color) {
@@ -186,7 +188,7 @@ const fill = Math.min(1.3, Math.max(0.75, Math.min(sh0 / Math.max(1, box[3] - bo
     const place = (d: HTMLElement, x: number, y: number, w: number, h: number, ax: number, force = false) => { const r: [number, number, number, number] = [x - w * ax, y - h / 2, x + w * (1 - ax), y + h / 2]; const bad = !force && (r[0] < 4 || r[2] > this.W - 4 || r[1] < this.safe.t - 26 || r[3] > this.H - this.safe.b + 26 || taken.some((q) => q[0] < r[2] && q[2] > r[0] && q[1] < r[3] && q[3] > r[1])); d.style.opacity = bad ? "0" : "1"; if (!bad) { taken.push(r); d.style.transform = `translate3d(${r[0].toFixed(1)}px,${r[1].toFixed(1)}px,0)`; } return !bad; };
     const cw = 7.4, pt = this.px(right, ly, 0); this.tag.textContent = this.fmt(n.close); this.tag.dataset.up = n.close >= lb.open ? "1" : "0"; if (this.price.visible) place(this.tag, Math.min(pt[0], this.W - 6 - this.tag.textContent.length * 8.2 - 18), pt[1], this.tag.textContent.length * 8.2 + 18, 26, 0, true); else this.tag.style.opacity = "0";
     const raw = n.span / 6, pow = Math.pow(10, Math.floor(Math.log10(raw))), st = [1, 2, 2.5, 5, 10].map((q) => q * pow).find((q) => q >= raw)!; let ti = 0;
-    for (let p = Math.ceil((n.mid - n.span / 2) / st) * st; p <= n.mid + n.span / 2 && ti < this.ticks.length; p += st) { const y = this.y(p); seg(x0, y, right, y); const d = this.ticks[ti++], q = this.px(right, y, 0); d.textContent = this.fmt(p); place(d, Math.min(q[0] + 6, this.W - 6 - d.textContent.length * cw), q[1], d.textContent.length * cw, 18, 0); }
+    for (let p = Math.ceil((n.mid - n.span / 2 - this.shift) / st) * st + this.shift; p <= n.mid + n.span / 2 && ti < this.ticks.length; p += st) { const y = this.y(p); seg(x0, y, right, y); const d = this.ticks[ti++], q = this.px(right, y, 0); d.textContent = this.fmt(p); place(d, Math.min(q[0] + 6, this.W - 6 - d.textContent.length * cw), q[1], d.textContent.length * cw, 18, 0); }
     for (; ti < this.ticks.length; ti++) this.ticks[ti].style.opacity = "0";
     const every = [6, 12, 24, 48, 96].find((q) => n.count / q <= (this.W < 760 ? 3 : 6)) ?? 96; let mi = 0;
     for (let i = Math.ceil(i0 / every) * every; i <= i1 && mi < this.times.length; i += every) { const x = this.x(i); seg(x, -this.hgt / 2, x, this.hgt / 2); const d = this.times[mi++], q = this.px(x, -this.hgt / 2, 0), dt0 = new Date(b[i].time * 1000), tx = this.sec * every >= 86400 ? dt0.toLocaleDateString("en-GB", { month: "short", day: "numeric" }) : dt0.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); d.textContent = tx; place(d, q[0], q[1] + 16, tx.length * cw, 18, 0.5); }
