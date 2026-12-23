@@ -12,8 +12,9 @@ import type { Stars } from "@/lib/elo/stars";
 import { openPnl, type ShowData } from "@/lib/elo/show";
 import type { Ind, TvChart } from "@/lib/elo/tvchart";
 import { Alert, popClose, popNews, popOpen, popsOf, type Pop } from "./Alert";
+import { Bubbles } from "./Bubbles";
 import Grid, { type Cell } from "./Grid";
-import { Side, Tape } from "./Side";
+import { Badge, Side, Tape } from "./Side";
 
 const MARKETS = [["GOLD", "Gold"], ["QQQ", "Nasdaq"], ["NVDA", "Nvidia"], ["ANT", "Anthropic"], ["BTC", "Bitcoin"], ["EURUSD", "EUR/USD"]] as const;
 const TFS = [["5m", "5m"], ["15m", "15m"], ["1h", "1H"], ["4h", "4H"]] as const;
@@ -113,22 +114,23 @@ export default function Elo({ air, test, hang }: { air: boolean; test: boolean; 
 
   const events = useMemo(() => { if (!sc) return []; const from = Date.now() / 1000 - 2 * 86400, m = new Map([...sc.events, ...(d ? showEvents(d, key) : []), ...newsEvents(key, now || Date.now()), ...liveEv].map((e) => [e.id, e])); return [...m.values()].filter((e) => e.t > from).sort((a, b) => a.t - b.t); }, [sc, d, key, now, liveEv]);
   const shown = px != null && (key !== "GOLD" || d) ? px : null, chg = shown != null && ref0 ? ((shown - gapOf(key)) / (ref0 - gapOf(key)) - 1) * 100 : null, st = sc ? STATE[sc.regime] : null, shut = !!now && !marketOpen(key, now / 1000), last = events[events.length - 1];
+  const yOf = useCallback((p: number) => tv.current?.yOf(p) ?? null, []);
   const equity = d ? d.balance + held.reduce((a, t) => a + (t.symbol === key && px != null ? openPnl(t, px, d.fx) : Number(t.upnl ?? 0)), 0) : null;
   const flip = (k: Ind) => { const n = inds.includes(k) ? inds.filter((x) => x !== k) : [...inds, k]; setInds(n); save("elo:ind", n); };
   return (
     <div className="elo" ref={root} data-tall={tall || undefined} data-open={open} data-air={air || undefined} data-r={sc?.regime}>
-      <div className="air-sky" aria-hidden="true"><i /><i /></div><canvas ref={cv} className="stars" aria-hidden="true" />
+      <canvas ref={cv} className="stars" aria-hidden="true" />
       <main>
         <header className="el-head">
-          {!air && <div className="el-row"><div className="glass elseg" role="group" aria-label="Market">{MARKETS.map(([k, n]) => <button key={k} aria-pressed={k === key} onClick={() => setKey(k)}>{n}</button>)}</div><div className="glass elseg sm" role="group" aria-label="Timeframe">{TFS.map(([k, n]) => <button key={k} aria-pressed={k === tf} onClick={() => setTf(k)}>{n}</button>)}</div></div>}
-          <div className="el-px"><h1><span>{mkt(key)}</span>{shown != null ? fpx(key, shown) : "…"}</h1>{chg != null && <em className={chg >= 0 ? "up" : "dn"}>{chg >= 0 ? "+" : "−"}{Math.abs(chg).toFixed(2)}% today</em>}
+          {!air && <div className="nav" role="group" aria-label="Market">{MARKETS.map(([k, n]) => <button key={k} aria-pressed={k === key} onClick={() => setKey(k)}><Badge k={k} />{n}</button>)}</div>}
+          <div className="el-px"><h1><Badge k={key} /><span>{mkt(key)}</span>{shown != null ? fpx(key, shown) : "…"}</h1>{chg != null && <em className={chg >= 0 ? "up" : "dn"}>{chg >= 0 ? "+" : "−"}{Math.abs(chg).toFixed(2)}% today</em>}
             <p className="el-state" data-r={sc?.regime}><i aria-hidden="true" />{shut ? "Market closed" : st ? st.title : state === "err" ? "Prices unavailable" : "Reading the market…"}</p>
             {news[0] && <p className="el-news" data-high={news[0].high && news[0].at - now < 24 * 3600e3}><b>{news[0].name}</b> {until(news[0].at - now)}</p>}</div>
         </header>
         <div className="tv" role="img" aria-label={`Live ${tf} candlestick chart: ${mkt(key)}. The live feed describes it in text.`}>
-          <div className="tv-top"><p><b>{CODE[key]}</b>{air ? <i className="tfs">{TFS.map(([k, n]) => <i key={k} data-on={k === tf}>{n}</i>)}</i> : ` ${TFS.find((t) => t[0] === tf)![1]}`}<span>{INDS.filter((i) => inds.includes(i[0]) && i[0] !== "vol").map((i) => i[1]).join(", ")}</span></p>
-            {!air && <div className="tv-menu"><button aria-expanded={menu} onClick={() => setMenu(!menu)}>Indicators</button><button onClick={() => tv.current?.live()}>Live</button><button className="wide" onClick={() => setGrid(FOUR)}>4 markets</button><button className="wide" onClick={() => setGrid(GOLD4)}>4 timeframes</button><a className="wide" href="/elo?adas" target="_blank">Stream view</a><a href={`https://www.tradingview.com/symbols/${TV[key]}/`} target="_blank" rel="noopener nofollow">TradingView</a>{menu && <ul>{INDS.map(([k, n]) => <li key={k}><label><input type="checkbox" checked={inds.includes(k)} onChange={() => flip(k)} />{n}</label></li>)}</ul>}</div>}</div>
-          <div className="tv-box" ref={box} />
+          <div className="tv-top"><p><b>{CODE[key]}</b>{air ? <i className="tfs">{TFS.map(([k, n]) => <i key={k} data-on={k === tf}>{n}</i>)}</i> : <span className="tfp"><select aria-label="Timeframe" value={tf} onChange={(e) => setTf(e.target.value as TF)}>{TFS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></span>}<span>{INDS.filter((i) => inds.includes(i[0]) && i[0] !== "vol").map((i) => i[1]).join(", ")}</span></p>
+            {!air && <div className="tv-menu"><button aria-expanded={menu} onClick={() => setMenu(!menu)}>Indicators</button><button onClick={() => tv.current?.live()}>Live</button><button className="wide" onClick={() => setGrid(FOUR)}>4 markets</button><button className="wide" onClick={() => setGrid(GOLD4)}>4 timeframes</button><a className="wide" href="/elo?adas" target="_blank">Stream view</a><a className="wide" href={`https://www.tradingview.com/symbols/${TV[key]}/`} target="_blank" rel="noopener nofollow">TradingView</a>{menu && <ul>{INDS.map(([k, n]) => <li key={k}><label><input type="checkbox" checked={inds.includes(k)} onChange={() => flip(k)} />{n}</label></li>)}</ul>}</div>}</div>
+          <div className="tv-wrap"><div className="tv-box" ref={box} />{air && key === "BTC" && !grid && <Bubbles yOf={yOf} />}</div>
           {grid && <div className="tv-grid">{!air && <p><b>{grid === FOUR ? "Four markets" : "Gold on four timeframes"}</b><button onClick={() => setGrid(null)}>Back to one chart</button></p>}<Grid cells={grid} d={d} load={loadAny} open={air ? undefined : (c) => { setKey(c.k as Key); setTf(c.tf); setGrid(null); }} /></div>}
           {pop && <Alert p={pop} />}
         </div>

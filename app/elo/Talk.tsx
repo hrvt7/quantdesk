@@ -22,9 +22,9 @@ export function Talk({ seen, auto, at }: { seen: Seen; auto: boolean; at: (w: Sa
     return () => { off = true; wake.current?.(); voice.dispose(); };
   }, [auto, at]);
   const pop = seen.pop?.id; useEffect(() => { if (pop) wake.current?.(); }, [pop]);   // an alert interrupts whatever is being said
-  useEffect(() => { if (box.current) box.current.scrollTop = box.current.scrollHeight; }, [n]);
-  const on = !!line && n < line.text.length;
-  return <section className="win c-ai"><h2>AI trader, live<span className="eq" data-on={on} aria-hidden="true">{Array.from({ length: 9 }, (_, j) => <i key={j} style={{ animationDelay: `${-j * 0.37}s` }} />)}</span></h2>
-    {line ? <div className="th-now" data-on={on} ref={box}><p><b>{line.title}</b></p><span>{line.text.slice(0, n)}</span></div> : <p className="mute">Reading the market.</p>}
-    {!vs.ready && <button className="vo" disabled={vs.on} onClick={() => v.current?.start()}>{vs.on ? `Loading voice ${vs.pct}%` : "Start voice"}</button>}</section>;
+  // the whole line stands there dimmed and lights up word by word; a long one moves up with the voice
+  const next = useRef<HTMLElement>(null), on = !!line && n < line.text.length, sp = line ? line.text.indexOf(" ", Math.max(0, n - 1)) : -1, cut = !line || !n ? 0 : sp < 0 || n >= line.text.length ? line.text.length : sp;
+  useEffect(() => { const b = box.current, r = next.current?.getClientRects()[0]; if (!b) return; if (!cut) { b.scrollTop = 0; return; } if (r) { const q = b.getBoundingClientRect(), z = q.height / (b.clientHeight || 1), low = (r.top - q.top) / z; if (low > b.clientHeight * 0.6) b.scrollBy({ top: low - b.clientHeight * 0.35, behavior: "smooth" }); } }, [cut, line?.id]);
+  return <section className="pn c-ai"><h2>AI trader{line && <b>{line.title}</b>}{!vs.ready && <button className="vo" disabled={vs.on} onClick={() => v.current?.start()}>{vs.on ? `Loading voice ${vs.pct}%` : "Start voice"}</button>}<span className="eq" style={vs.ready ? undefined : { display: "none" }} data-on={on} aria-hidden="true">{Array.from({ length: 9 }, (_, j) => <i key={j} style={{ animationDelay: `${-j * 0.37}s` }} />)}</span></h2>
+    {line ? <div className="th-now" data-on={on} ref={box}><span>{line.text.slice(0, cut)}<i ref={next}>{line.text.slice(cut)}</i></span></div> : <p className="mute">Reading the market.</p>}</section>;
 }

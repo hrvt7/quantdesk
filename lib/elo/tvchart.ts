@@ -52,7 +52,7 @@ export class TvChart {
   private bars: Bar[] = []; private key = ""; private inds: Ind[] = []; private sec = 900; private lv: { name: string; price: number }[] = [];
   constructor(private el: HTMLElement, public big: boolean, private mini = 0) {   // mini: 1-4, a cell of the four-chart view; the logo is shown once
     const mono = '"Geist Variable", system-ui, sans-serif';
-    this.chart = createChart(el, { autoSize: true, layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: "#b2b8ba", fontSize: big ? 15 : mini ? 13 : 12, fontFamily: mono, attributionLogo: mini < 2 }, grid: { vertLines: { color: "rgba(255,255,255,.045)" }, horzLines: { color: "rgba(255,255,255,.045)" } }, crosshair: { mode: CrosshairMode.Normal },
+    this.chart = createChart(el, { autoSize: true, layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: "#b2b8ba", fontSize: big ? 15 : mini ? 13 : 12, fontFamily: mono, attributionLogo: mini < 2 }, grid: { vertLines: { color: "rgba(255,255,255,.05)" }, horzLines: { color: "rgba(255,255,255,.05)" } }, crosshair: { mode: CrosshairMode.Normal },
       rightPriceScale: { borderVisible: false, scaleMargins: { top: big ? 0.06 : 0.12, bottom: 0.2 } }, timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: 6, tickMarkFormatter: (t: Time, k: number) => (k < 3 ? DM(t as number) : HM(t as number)) }, localization: { timeFormatter: (t: Time) => FULL(t as number) }, handleScroll: !big && !mini, handleScale: !big && !mini });
     this.main = this.chart.addCandlestickSeries({ upColor: UP, downColor: DOWN, wickUpColor: UP, wickDownColor: DOWN, borderVisible: false, priceLineStyle: LineStyle.Dotted });
     this.vol = this.chart.addHistogramSeries({ priceScaleId: "vol", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false }); this.chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.84, bottom: 0 } });
@@ -86,6 +86,8 @@ export class TvChart {
     if (was !== this.pos.t?.id && this.bars.length) this.live();
     this.main.setMarkers(m.sort((a, b) => (a.time as number) - (b.time as number)));
   }
+  /** Height of a market price on the chart. */
+  yOf = (p: number) => this.main.priceToCoordinate(p - gapOf(this.key));
   /** Keeps the breathing dot on the live price. */
   onPaint = () => { const L = this.bars[this.bars.length - 1]; if (!L || !this.dot) return; const x = this.chart.timeScale().timeToCoordinate(L.time as UTCTimestamp), y = this.main.priceToCoordinate(L.close - gapOf(this.key)), on = x != null && y != null && x > 0 && x < this.chart.timeScale().width(); this.dot.style.opacity = on ? "1" : "0"; if (on) { this.dot.style.transform = `translate(${x}px,${y}px)`; this.dot.dataset.up = L.close >= L.open ? "1" : "0"; } };
   dispose() { this.chart.remove(); this.dot.remove(); }

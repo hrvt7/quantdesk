@@ -48,6 +48,7 @@ const TIPS: [string, string][] = [
   ["Gold's day", "Gold is quiet overnight and wakes up with London. The busiest hours are the afternoon in Europe, when New York opens."],
   ["Overnight range", "The overnight range is the high and low of the quiet hours. When London comes in, one of those edges is often tested first."],
   ["Correlation", "Two trades on related markets are not two independent bets. If the dollar moves, gold and the euro often move together."],
+  ["Liquidations", "On the Bitcoin chart you may see bubbles. Each one is a leveraged position that the exchange closed by force: red for longs, green for shorts. Too much leverage is the usual reason."],
   ["Doing nothing", "Most of trading is waiting. A day without a trade is a normal day, not a broken system."],
   ["How I decide", "Fixed rules give the signal. Then I look at the trend, the levels and the news, and I may take it in full, take half, or skip it."],
 ];
