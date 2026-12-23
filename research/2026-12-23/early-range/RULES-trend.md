@@ -7,3 +7,6 @@ Elfogadás: mindkét időszakban > +0,05R, együtt 200+ kötés és a kettő egy
 EREDMÉNY (2026-12-23): egyik sem érte el a t >= 3,0-t. Legközelebb: korai 75% + TÖBBSÉG 3/4: +0,165R (268) és +0,108R (377), együtt +0,132R, 645 kötés, t 2,77 → NEM MENT ÁT, de mindkét időszakban > 0,05.
 KIS IGEN, NAGY NEM: −0,035R és −0,010R → nem működik.
 Utólagos stabilitás (nem új próba): küszöb 65–85% között mindkét időszakban pluszos (+0,05…+0,17R); 12 évből 10 pluszos; 52 hónapból 33; visszaesés 8,3R (2022-től). Vétel/eladás a két időszakban felcserélve erős (a nagy trend iránya szerint). A stop mediánja 2026-ban 47 $.
+
+Élő mérés 2026-12-23 9:00-tól a laborban (lib/earlyrange.ts), Ádám kérésére, NEM bizonyított szabályként. Az élő kód 483 napi eseményből 483-ban egyezik a kutatással; a 3/4 szűrőnél 213 közös a 216-ból.
+Felülvizsgálat: 100 lezárt kötésnél (kb. egy-másfél év), közben félévente; marad, ha az átlag > +0,05R.

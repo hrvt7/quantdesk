@@ -11,6 +11,7 @@ import { paperCryptoBuy, paperBracket, paperClose, paperFlatten, paperOrder, pap
 import { FX, tdSeries } from "@/lib/twelvedata";
 import { FX_PAIRS } from "@/lib/market";
 import { CANDLE_RISK, isCandle } from "@/lib/candles";
+import { EARLY, TREND_NAMES, agree, earlyRange, fourTrends } from "@/lib/earlyrange";
 import { CONF, CONF_MARKETS, confluence, trailStop } from "@/lib/confluence";
 import { SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
 import { checkAlerts, telegram } from "@/lib/alerts";
@@ -392,6 +393,19 @@ export async function GET(req: Request) {
         const risk = Math.abs(entry - g.stop), qty = Math.min((bal * RISK) / (risk * cvC), (bal * MAX_LEV) / (entry * cvC), freeQty(s.key, bal, entry * cvC, 0));
         opens.push({ id: `CF-${s.key}-${bars[i].time}`, strategy: CONF.key, symbol: s.key, timeframe: tf, side: g.side > 0 ? "buy" : "sell", qty: +qty.toFixed(6), entry, stop: +g.stop.toFixed(s.d),
           target: +g.target.toFixed(s.d), max_bars: g.maxBars, entry_bar: bars[i].time, account: "lab", regime: g.note });
+      }
+    }
+    // early entry inside gold's night range, with 3 of 4 trends (Dec 23, lab only: +0.13R in the backtest, not proven)
+    if (tf === "15m" && s.key === "GOLD" && !mine.some((o) => o.account === "lab" && (o.strategy as string) === EARLY.key && !closes.some((c) => c.id === o.id))) {
+      const e = earlyRange(bars);
+      if (e) {
+        const hist = await Promise.all([loadBars(s.bin, "1h" as TF, 600), loadBars(s.bin, "4h" as TF, 500), loadBars(s.bin, "1Dutc" as TF, 300)]).catch(() => null);
+        const tr = hist ? fourTrends(hist[0], hist[1], hist[2], bars[i].time + sec) : null, risk = Math.abs(e.entry - e.stop);
+        if (!tr) no("lab:early_range_no_trend_data");
+        else if (agree(tr, e.side) < 3) no("lab:early_range_trend");
+        else opens.push({ id: `ER-GOLD-${e.day}`, strategy: EARLY.key, symbol: s.key, timeframe: tf, side: e.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK) / risk, (bal * MAX_LEV) / e.entry, freeQty(s.key, bal, e.entry, 0)).toFixed(6),
+          entry: e.entry, stop: +e.stop.toFixed(s.d), target: +e.target.toFixed(s.d), max_bars: e.maxBars, entry_bar: bars[i].time, account: "lab",
+          regime: `éjszakai sáv ${e.lo.toFixed(1)}–${e.hi.toFixed(1)}, trend: ${TREND_NAMES.map((n, q) => `${n} ${tr[q] > 0 ? "fel" : tr[q] < 0 ? "le" : "–"}`).join(", ")}` });
       }
     }
     for (const st of SCALPS) {
