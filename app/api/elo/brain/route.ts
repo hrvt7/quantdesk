@@ -108,7 +108,8 @@ MY JOURNAL: ${lessons.length ? lessons.join(" | ") : "empty"}` }] });
   if (talk && ai) {
     const open = ["GOLD", "QQQ", "NVDA", "BTC", "EURUSD"].filter((k) => marketOpen(k, nowS) && (v.h >= 8 && v.h < 22 ? true : k === "BTC")), prev = N.find((n) => n.kind === "gondolat" && n.symbol)?.symbol, held = trades.find((t) => !t.closed_at)?.symbol;
     const pick = await Promise.all(open.map(async (k) => { const b = await bars(k, "15m", 40).catch(() => [] as Bar[]); if (b.length < 30) return { k, z: -1 }; const r = b.slice(-29, -1).reduce((a, x) => a + x.high - x.low, 0) / 28, L = b[b.length - 1]; return { k, z: (Math.abs(L.close - b[b.length - 4].close) / r) * (k === prev ? 0.4 : 1) * (k === held ? 1.8 : k === "GOLD" ? 1.2 : 1) }; }));
-    const k = pick.sort((a, b) => b.z - a.z)[0]?.k;
+    // with a trade open, every second comment is about that trade
+    const best = pick.sort((a, b) => b.z - a.z), k = held && held !== prev && best.some((x) => x.k === held && x.z >= 0) ? held : best[0]?.k;
     if (k) try {
       const b = await all(k), px = b.m15[b.m15.length - 1].close, t = trades.find((x) => !x.closed_at && x.symbol === k), hold = t ? holdView(t as never, px, fx, fpx) : null;
       const others = trades.filter((x) => !x.closed_at && x.symbol !== k).map((x) => `${mkt(x.symbol)} ${x.side === "buy" ? "long" : "short"} from ${fpx(x.symbol, Number(x.entry))}`);
@@ -119,7 +120,9 @@ MARKET: ${JSON.stringify(marketView(k, b, px, nowS))}
 MY OPEN POSITION HERE: ${hold ? JSON.stringify(hold) : "none"}
 MY OPEN POSITIONS ON OTHER MARKETS: ${others.join("; ") || "none"}. The spoken lines must not contradict any open position.
 MY STRATEGIES ON THIS MARKET: ${ALL_RULES.filter((x) => x.symbol === k).map((x) => `${x.name}${x.test ? " (test)" : ""}: ${x.how}`).join(" ") || "none, I only watch this market and do not trade it"}
-NEWS: ${news[0] ?? "none"}
+TIME NOW: ${v.h}:${String(v.m).padStart(2, "0")} in Vienna
+NEWS, written at ${news[0] ?? "none"}
+The news was written earlier today or yesterday. A release whose time has passed is already out: never announce it as still to come. If the news does not give its result, say it is out and do not guess the figure.
 MY EARLIER COMMENTS: ${N.filter((n) => n.kind === "gondolat").slice(0, 5).map((n) => n.body).join(" | ") || "none"}` }] });
       const sp = (r.content.find((x) => x.type === "tool_use") as Anthropic.ToolUseBlock | undefined)?.input as { comment?: string; lines?: { title?: string; text?: string }[] } | undefined, raw = clean(sp?.comment ?? "", 320), text = raw && withPosition(raw, hold), talkLines = (Array.isArray(sp?.lines) ? sp.lines : []).filter((x) => x?.title && x.text).slice(0, 5).map((x) => ({ title: clean(x.title!, 40), text: clean(x.text!, 420) }));
       if (!text) throw new Error("üres válasz");
