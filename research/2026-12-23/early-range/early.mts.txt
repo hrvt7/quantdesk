@@ -1,0 +1,30 @@
+import { readFileSync, readdirSync, writeFileSync } from "fs";
+import { walk, csv, uniq, agg, stat, inHours, type Bar } from "./bt";
+import { SCALPS, prepare, signal, earlyExit } from "/home/claude/quantdesk/lib/scalp";
+import { tradeCost, slipCost } from "/home/claude/quantdesk/lib/costs";
+const U="/mnt/user-data/uploads/projects/mt5-quant-engine/research/",K="/tmp/claude-0/s/837942895978/scratchpad/kl/",N="/home/claude/ideas/kl_old/";
+const J=JSON.parse(readFileSync(U+"ideas_dec22/bars2.json","utf8"));
+const yb=(k:string):Bar[]=>((J[k]??[]) as number[][]).map(([t,o,h,l,c,v])=>({time:t,open:o,high:h,low:l,close:c,volume:v||1})).filter(b=>b.high>b.low||b.volume>1);
+function kl(sym:string){const m=new Map<number,Bar>();for(const D of [N,K])for(const f of readdirSync(D).filter(x=>x.startsWith(`${sym}-15m-`)&&x.endsWith(".csv")).sort())for(const line of readFileSync(D+f,"utf8").split("\n")){const r=line.split(",");if(r.length<10||isNaN(+r[0]))continue;let t=+r[0];t=t>1e14?Math.floor(t/1e6):Math.floor(t/1000);m.set(t,{time:t,open:+r[1],high:+r[2],low:+r[3],close:+r[4],volume:+r[5],buy:+r[9]});}return [...m.values()].sort((a,b)=>a.time-b.time);}
+
+const old=uniq(csv(U+"gold_entries/data/XAUUSD_H1.csv")),m15=uniq([...csv(U+"gold_entries/data/XAUUSD_M15.csv"),...csv(U+"ideas_dec22/XAUUSD_M15.csv")]);
+const CUT=Date.parse("2022-09-14T17:00Z")/1000;
+type R={t:number;r:number;g:number};
+const st=(nm:string,x:R[])=>{const n=x.length;if(!n)return console.log(nm,"n=0");const m=x.reduce((a,q)=>a+q.r,0)/n,g=x.reduce((a,q)=>a+q.g,0)/n,w=new Map<number,number>();for(const q of x){const k=Math.floor(q.t/604800);w.set(k,(w.get(k)??0)+q.r-m);}let v=0;for(const z of w.values())v+=z*z;const yr:any={};for(const q of x){const y=new Date(q.t*1e3).getUTCFullYear();(yr[y]??=[]).push(q.r);}
+ console.log(nm.padEnd(44),"n",String(n).padStart(4),"átlag",(m>=0?"+":"")+m.toFixed(3),"t",(m/(Math.sqrt(v)/n)).toFixed(2),"díj előtt",(g>=0?"+":"")+g.toFixed(3),"|",Object.entries(yr).map(([y,z]:any)=>`${y}: ${(z.reduce((a:number,c:number)=>a+c,0)/z.length).toFixed(2)} (${z.length})`).join(" "));};
+
+const bf=new Intl.DateTimeFormat("en-US",{timeZone:"Europe/Berlin",hourCycle:"h23",hour:"2-digit"}),bc=new Map<number,number>();const bh=(t:number)=>{const h=Math.floor(t/3600)*3600;if(!bc.has(h))bc.set(h,+bf.format(new Date(h*1e3)));return bc.get(h)!;};
+type O={f:number;stop:"far"|"mid";trend:boolean};let dist:number[]=[];
+function run(b:any[],sec:number,o:O|null,trend=true){const per=sec===900?200:50,back=sec===900?10:3,E=[b[0].close];for(let i=1;i<b.length;i++)E.push(E[i-1]+(b[i].close-E[i-1])*2/(per+1));const out:any[]=[];dist=[];let up=0,mid=0;
+ for(let i=per+20;i<b.length-1;i++){if(bh(b[i].time)!==8||bh(b[i-1].time)===8||b[i].time-b[i-1].time>sec)continue;let hi=-1e9,lo=1e9,n=0;for(let j=i-1;b[i].time-b[j].time<=8*3600;j--){hi=Math.max(hi,b[j].high);lo=Math.min(lo,b[j].low);n++;}if(n<(sec===900?30:7))continue;const w=hi-lo,open=b[i-1].close,md=(hi+lo)/2;let below=(open-lo)/w<(o?.f??.75),above=(open-lo)/w>1-(o?.f??.75),stat=0;
+  let end=i;while(end+1<b.length&&b[end+1].time<b[i].time+13*3600)end++;
+  for(let j=i;j<end&&b[j].time<b[i].time+8*3600;j++){const c=b[j].close,p=(c-lo)/w;let s=0;if(!o){s=c>hi?1:c<lo?-1:0;}else{if(below&&p>=o.f&&c<=hi)s=1;else if(above&&p<=1-o.f&&c>=lo)s=-1;if(c>hi||c<lo)s=s||9;if(p<.5)below=true;if(p>.5)above=true;}
+   if(!s)continue;if(s===9)break;const t=o?o.trend:trend;if(t&&s*(E[j]-E[j-back])<=0)break;
+   const st=!o||o.stop==="far"?(s>0?lo:hi):md,k=Math.abs(c-st);if(!(k>.0003*c))break;dist.push(k);const tg=c+2*s*k,z=walk(b as never,j,s,st,tg,end),gr=s*(z.ex-c);
+   if(o){for(let q=j+1;q<=end;q++){const y=s*(b[q].close-(s>0?hi:lo));if(y>0){up++;break;}if(s*(b[q].close-md)<0){mid++;break;}}}
+   out.push({t:b[j].time,g:gr/k,r:(gr-tradeCost("GOLD",c,1,b[j].time+sec,b[z.j].time+sec,s).total-slipCost("GOLD",c,1,z.ex===tg?1:2))/k});break;}}
+ return{out,up,mid};}
+const half=(x:any[])=>{const m=(x[0].t+x.at(-1).t)/2,f=(z:any[])=>(z.reduce((a,q)=>a+q.r,0)/z.length).toFixed(3);return f(x.filter(q=>q.t<m))+" / "+f(x.filter(q=>q.t>=m));};
+const h1=old.filter(x=>x.time<CUT);
+for(const [nm,b,sec] of [["15p 2022-09→",m15,900],["H1 2015→2022-09",h1,3600]] as any){console.log("=== "+nm);for(const t of [true,false]){const x=run(b,sec,null,t);st(`kitörésre vár, ${t?"trenddel":"szűrő nélkül"}`,x.out);console.log("   félidők",half(x.out));}
+ for(const t of [true,false])for(const f of [.6,.75,.9])for(const sp of ["far","mid"] as const){const x=run(b,sec,{f,stop:sp,trend:t});const d=dist.sort((a,c)=>a-c);st(`korai ${f*100}%, stop ${sp==="far"?"túlsó szél":"közép"}, ${t?"trenddel":"szűrő nélkül"}`,x.out);console.log("   félidők",half(x.out),"| stop medián $",d[d.length>>1].toFixed(1),"| előbb kitör",x.up,"előbb közép alá",x.mid,(x.up/(x.up+x.mid)*100).toFixed(0)+"%");}}
