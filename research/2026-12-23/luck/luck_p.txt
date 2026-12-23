@@ -1,0 +1,24 @@
+cellák 100+ 291
+szerencse legjobb t: medián 2.76, 95% 3.47
+top 12:
+   orb_ny|QQQ|15m 582 +0.122 t 3.20 családi p 0.149
+   day_range|GOLD|15m 581 +0.109 t 2.83 családi p 0.430
+   flag|GOLD|1h 145 +0.320 t 2.65 családi p 0.623
+   orb|GOLD|15m 556 +0.103 t 2.59 családi p 0.686
+   double_top|BTC|15m 369 +0.150 t 2.43 családi p 0.844
+   donchian|GOLD|4h 309 +0.132 t 1.94 családi p 0.998
+   ema_pullback|USDCAD|4h 124 +0.178 t 1.74 családi p 1.000
+   fib_pullback|EURUSD|1h 233 +0.142 t 1.72 családi p 1.000
+   head_shoulders|USDJPY|1h 119 +0.183 t 1.67 családi p 1.000
+   inside_bar|EURUSD|15m 155 +0.167 t 1.61 családi p 1.000
+   ema_pullback|GOLD|4h 168 +0.141 t 1.58 családi p 1.000
+   macd_cross|GOLD|4h 141 +0.174 t 1.51 családi p 1.000
+t>=2 cellák valóságban 5 szerencséből várható (nulla előny) ~6.7
+JELÖLTEK
+  day_range|GOLD|15m     n 581 átlag +0.109 t 2.83 egyedi p 0.0010 családi p 0.430 | DSR (tanulmány) 0.000, DSR (nulla előny szórással) 0.431
+  orb|GOLD|15m           n 556 átlag +0.103 t 2.59 egyedi p 0.0066 családi p 0.686 | DSR (tanulmány) 0.000, DSR (nulla előny szórással) 0.308
+  flag|GOLD|1h           n 145 átlag +0.320 t 2.65 egyedi p 0.0032 családi p 0.623 | DSR (tanulmány) 0.307, DSR (nulla előny szórással) 0.375
+  double_top|BTC|15m     n 369 átlag +0.150 t 2.43 egyedi p 0.0070 családi p 0.844 | DSR (tanulmány) 0.004, DSR (nulla előny szórással) 0.269
+  orb_ny|QQQ|15m         n 582 átlag +0.122 t 3.20 egyedi p 0.0016 családi p 0.149 | DSR (tanulmány) 0.000, DSR (nulla előny szórással) 0.436
+PBO arany 2022-09-től: cellák 38, felosztás 12870, túlillesztés valószínűsége 11.3% | a legjobb átlaga kiválasztáskor +0.251R, utána +0.078R, utána mínuszos 17% | leggyakrabban [('day_range|GOLD|15m', 4209), ('flag|GOLD|1h', 3194), ('orb|GOLD|15m', 2493), ('macd_cross|GOLD|4h', 832)]
+PBO minden piac 2025-től: cellák 216, felosztás 12870, túlillesztés valószínűsége 15.1% | a legjobb átlaga kiválasztáskor +0.314R, utána +0.111R, utána mínuszos 27% | leggyakrabban [('donchian|GOLD|4h', 4737), ('double_top|BTC|15m', 2044), ('turtle55|GOLD|1h', 1994), ('rsi2|SILVER|1h', 1042)]
