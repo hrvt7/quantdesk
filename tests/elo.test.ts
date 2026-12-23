@@ -18,13 +18,13 @@ import { ALL_RULES, SHOW_RULES, dayStopped, pickShow, stat, type ShowTrade } fro
 import { aiValue, chase, parseChoice, type Signal } from "../lib/elo/brain";
 test("public account: listed rules only, one per market, daily stop", () => {
   const s = (strategy: string, symbol: string, timeframe: string) => ({ strategy, symbol, timeframe });
-  assert.deepEqual(pickShow([s("orb", "GOLD", "15m"), s("flag", "GOLD", "1h"), s("orb_ny", "QQQ", "15m"), s("rsi2", "GOLD", "1h")], [], () => false).map((x) => x.strategy), ["flag", "orb_ny"]);
+  assert.deepEqual(pickShow([s("orb", "GOLD", "15m"), s("flag", "GOLD", "1h"), s("orb_ny", "QQQ", "15m"), s("rsi2", "GOLD", "1h")], [], () => false).map((x) => x.strategy), ["flag"]);
   assert.equal(pickShow([s("orb", "GOLD", "15m")], ["GOLD"], () => false).length, 0);
   assert.equal(pickShow([s("orb", "GOLD", "15m")], [], () => true).length, 0);
   assert.ok(dayStopped([-1, -1, -1])); assert.ok(dayStopped([1, -2, -2])); assert.ok(!dayStopped([-1, 1, -1]));
   assert.deepEqual(pickShow([s("donchian", "GOLD", "4h"), s("orb", "GOLD", "15m"), s("macd_cross", "GOLD", "1h")], [], () => false).map((x) => x.strategy), ["orb"]);   // unproven rules are not taken
-  assert.ok(!dayStopped([-1, -1, -1], true)); assert.ok(dayStopped([-1, -1, -1, -1], true)); assert.equal(new Set(ALL_RULES.map((r) => r.key)).size, 6);
-  assert.equal(new Set(SHOW_RULES.map((r) => r.key)).size, 6);
+  assert.ok(!dayStopped([-1, -1, -1], true)); assert.ok(dayStopped([-1, -1, -1, -1], true)); assert.equal(new Set(ALL_RULES.map((r) => r.key)).size, 5);
+  assert.equal(new Set(SHOW_RULES.map((r) => r.key)).size, 5);
   assert.deepEqual(stat([{ closed_at: "x", pnl: 100, r: 1 }, { closed_at: "x", pnl: -50, r: -0.5 }, { closed_at: null }] as ShowTrade[]), { n: 2, wins: 1, pnl: 50, avgR: 0.25 });
 });
 test("AI trader: late entries, invalid answers and its own value", () => {

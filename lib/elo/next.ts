@@ -1,4 +1,4 @@
-// What the AI trader is waiting for (Dec 23, Ádám): the price at which one of its six rules would signal on the candle that is forming now.
+// What the AI trader is waiting for (Dec 23, Ádám): the price at which one of its rules would signal on the candle that is forming now.
 // Every level is confirmed by the rule itself: a made-up close just beyond it goes through the same code that trades (lib/scalp.ts, lib/earlyrange.ts),
 // so trend filters, time windows and "first breakout only" are never guessed here.
 import { agree, earlyRange } from "../earlyrange";
@@ -11,8 +11,6 @@ import type { NextView, Trigger } from "./near";
 import { SHOW_RULES } from "./show";
 
 type Facts = { held: boolean; stopped: boolean; busy: string[] };
-const NY = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hourCycle: "h23", hour: "2-digit", minute: "2-digit" });
-const nyMin = (t: number) => { const p = NY.formatToParts(new Date(t * 1000)); return +p.find((x) => x.type === "hour")!.value * 60 + +p.find((x) => x.type === "minute")!.value; };
 const hm = (t: number) => new Date(t * 1000).toLocaleTimeString("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" });
 const day0 = (t: number) => Math.floor(t / 86400) * 86400;
 
@@ -41,24 +39,15 @@ export function goldTriggers(b15: Bar[], b1h: Bar[], trends: number[] | null, no
   if (op.length === 2) { add("orb", "15m", 1, Math.max(...op.map((x) => x.high)), sig("orb")); add("orb", "15m", -1, Math.min(...op.map((x) => x.low)), sig("orb")); }
   return out;
 }
-/** The Nasdaq rule, as in app/api/scalp/route.ts: first 15-minute close outside 9:30–9:45, before noon, in the direction of the 20-day average. dc: daily closes before today, newest first. */
-export function nasdaqTriggers(b15: Bar[], dc: number[], now: number): Trigger[] {
-  const slot = Math.floor(now / 900) * 900, m = nyMin(slot); if (m < 585 || m >= 720 || dc.length < 20) return [];
-  const open = slot - (m - 570) * 60, first = b15.find((x) => x.time === open); if (!first || b15.some((x) => x.time > open && x.time < slot && (x.close > first.high || x.close < first.low))) return [];
-  const side = dc[0] > dc.slice(0, 20).reduce((a, x) => a + x, 0) / 20 ? 1 : -1;
-  return [{ rule: "orb_ny", name: SHOW_RULES.find((r) => r.strategy === "orb_ny")!.name, tf: "15m", side, price: side > 0 ? first.high : first.low, at: slot + 900 }];
-}
 /** What the account may still take of these levels, or the reason why nothing. */
-export function nextView(k: "GOLD" | "QQQ", all: Trigger[], f: Facts, now: number): NextView {
+export function nextView(k: "GOLD", all: Trigger[], f: Facts, now: number): NextView {
   const no = (note: string): NextView => ({ list: [], note }), open = marketOpen(k, now);
   if (f.held) return no("I already have a trade on this market. I take the next setup only after it has closed.");
-  if (k === "QQQ" && !open) { const m = nyMin(now), o = now - (now % 60) + (570 - m) * 60; return no(m < 570 && marketOpen("QQQ", o + 60) ? `Wall Street opens at ${hm(o)} Vienna time. I mark the first 15 minutes and wait for a close outside that range.` : "The stock market is closed. The next chance comes in the first hours of the next session."); }
   if (!open) return no("The market is closed. I wait for it to open again.");
   if (f.stopped) return no("My daily stop is reached. I take no new trades until tomorrow.");
   const e = blackout(k, now * 1000); if (e) return no(`${macro(e.key, e.name)} is close. I take no new trades until ${hm(Date.parse(e.at) / 1000 + 3600)} Vienna time.`);
   if (offHours(k, new Date(now * 1000))) return no("I open no new trades between 22:00 and 8:00 Vienna time. Open trades are still managed.");
   const list = all.filter((t) => !f.busy.includes(t.rule) && marketOpen(k, t.at - 1) && !offHours(k, new Date((t.at + 30) * 1000)) && !blackout(k, (t.at + 30) * 1000));
   if (list.length) return { list, note: null };
-  if (k === "QQQ") { const m = nyMin(now); return no(m < 585 ? "The opening range is forming. After the first 15 minutes I wait for a close outside it." : m < 720 ? "Today's first breakout is already behind us. One chance a day, so I wait for tomorrow." : "The breakout window is over for today. The next one opens with the next session."); }
   return no("None of my rules can signal on the current candle. I wait for the next one.");
 }

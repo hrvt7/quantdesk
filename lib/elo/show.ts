@@ -9,7 +9,6 @@ export const SHOW_RULES: ShowRule[] = [
   { key: "early_range:GOLD:15m", strategy: "early_range", symbol: "GOLD", tf: "15m", name: "Overnight Range Early Entry", how: "Enters as price approaches the edge of the overnight range, if at least three of four trend timeframes agree.", bt: [645, 0.132] },
   { key: "day_range:GOLD:15m", strategy: "day_range", symbol: "GOLD", tf: "15m", name: "Overnight Range Breakout", how: "First breakout of the overnight range, in the direction of the trend. Flat by 21:00 Vienna time.", bt: [581, 0.109] },
   { key: "orb:GOLD:15m", strategy: "orb", symbol: "GOLD", tf: "15m", name: "NY Opening Range Breakout", how: "Breakout of the first 30 minutes of the New York session, in the direction of the trend.", bt: [556, 0.103] },
-  { key: "orb_ny:QQQ:15m", strategy: "orb_ny", symbol: "QQQ", tf: "15m", name: "Nasdaq Opening Range Breakout", how: "Breakout of the first 15 minutes of the cash session, in the direction of the daily trend. Flat by the close.", bt: [601, 0.115] },
 ];
 /** The layer of unproven test rules (Dec 23) was taken out the same evening, before its first public trade (Ádám). The handling of `test` stays, the list is empty. */
 export const TEST_RULES: ShowRule[] = [];
