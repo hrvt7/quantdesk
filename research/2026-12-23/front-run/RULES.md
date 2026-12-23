@@ -1,4 +1,4 @@
-Rögzítve 2026-12-23 19:55, a futtatás ELŐTT (Ádám: „a szint elérése előtt már nyissa meg a pozíciót”, „állítson be több célárat is”, „külön saját stratégia”).
+Rögzítve 2026-12-23 19:46, a futtatás ELŐTT (Ádám: „a szint elérése előtt már nyissa meg a pozíciót”, „állítson be több célárat is”, „külön saját stratégia”).
 Kérdés: jobb-e a szint ELŐTT, ráhagyással belépni, mint megvárni a gyertyazárást?
 
 Szintek (arany): az élő szabályoké: turtle55 1ó (55 gyertyás szélső), flag 1ó, day_range 15p, orb 15p. A szint csak lezárt gyertyákból jön; a szabály szűrői (trend, időablak, 8–22 óra) az utolsó lezárt gyertyán.
@@ -11,7 +11,7 @@ Adat: 2022-09 → 2026-12 (15p); félretett: 2015-01 → 2022-09 (1ó, orb nélk
 5 belépés × 2 kilépés = 10 cella, több nem lesz.
 Elfogadás: átlag > +0,05R, t >= 2,5, mindkét időfél +, a félretett adaton > 0 ÉS mindkét adaton jobb az azonos kilépésű ZÁRÁS-nál.
 
-EREDMÉNY (2026-12-23 20:20): az előre leírt (szigorú) mércével NEM ment át; ígéretes, laborba kerül.
+EREDMÉNY (2026-12-23 19:48): az előre leírt (szigorú) mércével NEM ment át; ígéretes, laborba kerül.
 - Az órás adaton a szigorú olvasat (belépő gyertyában a stop mindig előbb) torz: ugyanazon az időszakon a Teknősnél 0,10–0,15R-rel rosszabbat mutat, mint 15 perces gyertyán (check.txt). Ezért utólag a kedvező olvasatot is kiszámoltuk (stop csak akkor, ha a gyertya azon túl zár). A valóság a kettő között van.
 - Legjobb: 0,25 ATR (ma kb. 2 $) + TÖBB (3R/5R): 2022–2026 +0,136 … +0,179R (ZÁRÁS +0,131R), 2015–2022 −0,037 … +0,077R (ZÁRÁS +0,047R). Kötés 1995 a mostani 1810 helyett.
 - 0,5 ATR (kb. 4 $) már rosszabb. A 0,25 ATR-es belépések 8%-a sosem éri el a szintet.
