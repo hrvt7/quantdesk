@@ -1,0 +1,13 @@
+ATR14 15p medián az utolsó 3 hónapban $ 7.9
+EGY  0 turtle55   15p-en +0.093 (714)  órás gyertyán -0.035 (737), stop a belépő gyertyában 157  | közös 636: +0.096 vs +0.002
+EGY  0 flag       15p-en +0.187 (242)  órás gyertyán +0.127 (244), stop a belépő gyertyában 22  | közös 239: +0.190 vs +0.105
+EGY  0 day_range  15p-en +0.115 (630)  órás gyertyán +0.090 (632), stop a belépő gyertyában 16  | közös 582: +0.118 vs +0.108
+EGY  0.25 turtle55   15p-en +0.118 (716)  órás gyertyán +0.001 (721), stop a belépő gyertyában 132  | közös 583: +0.175 vs +0.052
+EGY  0.25 flag       15p-en +0.127 (253)  órás gyertyán +0.051 (251), stop a belépő gyertyában 29  | közös 229: +0.151 vs +0.087
+EGY  0.25 day_range  15p-en +0.108 (627)  órás gyertyán +0.102 (625), stop a belépő gyertyában 12  | közös 535: +0.123 vs +0.120
+TÖBB 0 turtle55   15p-en +0.169 (492)  órás gyertyán +0.048 (518), stop a belépő gyertyában 118  | közös 436: +0.187 vs +0.044
+TÖBB 0 flag       15p-en +0.080 (231)  órás gyertyán +0.041 (233), stop a belépő gyertyában 21  | közös 228: +0.082 vs -0.001
+TÖBB 0 day_range  15p-en +0.133 (630)  órás gyertyán +0.102 (632), stop a belépő gyertyában 16  | közös 582: +0.135 vs +0.121
+TÖBB 0.25 turtle55   15p-en +0.259 (480)  órás gyertyán +0.107 (498), stop a belépő gyertyában 95  | közös 388: +0.335 vs +0.140
+TÖBB 0.25 flag       15p-en +0.073 (242)  órás gyertyán -0.002 (242), stop a belépő gyertyában 27  | közös 219: +0.090 vs -0.007
+TÖBB 0.25 day_range  15p-en +0.145 (627)  órás gyertyán +0.130 (625), stop a belépő gyertyában 12  | közös 535: +0.161 vs +0.155

@@ -1,0 +1,50 @@
+import { readFileSync } from "fs";
+import { csv, uniq, agg, inHours, type Bar } from "./bt";
+import { prepare, signal } from "/home/claude/quantdesk/lib/scalp";
+import { earlyRange, fourTrends, agree } from "/home/claude/quantdesk/lib/earlyrange";
+import { frontOrders } from "/home/claude/quantdesk/lib/frontrun";
+import { tradeCost, slipCost } from "/home/claude/quantdesk/lib/costs";
+const atr=(b:any[],n=14):number[]=>{const o:number[]=[];let s=0;const T=(i:number)=>i?Math.max(b[i].high,b[i-1].close)-Math.min(b[i].low,b[i-1].close):b[i].high-b[i].low;for(let i=0;i<b.length;i++){s+=T(i);if(i>=n)s-=T(i-n);o.push(i>=n-1?s/n:NaN);}return o;};
+const U="/mnt/user-data/uploads/projects/mt5-quant-engine/research/",old=uniq(csv(U+"gold_entries/data/XAUUSD_H1.csv")),m15=uniq([...csv(U+"gold_entries/data/XAUUSD_M15.csv"),...csv(U+"ideas_dec22/XAUUSD_M15.csv")]),CUT=Date.parse("2022-09-14T17:00Z")/1000;
+type E={rule:string;i:number;side:number;e:number;stop:number;own:number;end:number;t:number};
+type V={n:string;tp:[number|"own",number][];be?:number;beTo?:number;be2?:number;arm?:number;trail?:number};   // tp: level in R and share; be: after which target the stop moves to beTo (R)
+const T3=1/3,VS:V[]=[{n:"0 MOST: egy cél",tp:[["own",1]]},{n:"1 mostani 3 cél 0,7/2/3",tp:[[.7,.25],[2,.375],[3,.375]],be:1},{n:"2 harmadok 1/2/3, BE 1. után",tp:[[1,T3],[2,T3],[3,T3]],be:1},{n:"3 harmadok 1/2/3, stop marad",tp:[[1,T3],[2,T3],[3,T3]]},{n:"4 harmadok 1/2/3, BE 2. után",tp:[[1,T3],[2,T3],[3,T3]],be:2},{n:"5 1,5/2,5/4, stop −0,5 majd BE",tp:[[1.5,.25],[2.5,.25],[4,.5]],be:1,beTo:-.5,be2:2},{n:"6 fele 2R, fele 4R, BE",tp:[[2,.5],[4,.5]],be:1},{n:"7 egy cél, BE +1R-nél",tp:[["own",1]],arm:1},{n:"8 egy cél, BE +1,5R-nél",tp:[["own",1]],arm:1.5},{n:"9 egy cél 3R",tp:[[3,1]]},{n:"10 nincs cél, csak idő",tp:[]},{n:"11 fele célnál, fele követő 1R",tp:[["own",.5]],trail:1}];
+function sim(b:Bar[],x:E,v:V,sec:number):{r:number;j:number}{const k=Math.abs(x.e-x.stop),s=x.side,own=s*(x.own-x.e)/k,tp=v.tp.map(([a,f])=>[a==="own"?own:a,f]) as [number,number][];let st=-1,rem=1,hit=0,r=0,best=0,armed=false,j=x.i+1;const end=Math.min(x.end,b.length-1),R=(p:number)=>s*(p-x.e)/k;
+ const out=(lv:number,f:number,q:number,slip:boolean)=>{r+=f*lv-(tradeCost("GOLD",x.e,f,x.t,b[q].time+sec,s).total+slipCost("GOLD",x.e,f,slip?2:1))/k;rem-=f;};
+ for(;j<=end;j++){const lo=s>0?R(b[j].low):R(b[j].high),hi=s>0?R(b[j].high):R(b[j].low),o=R(b[j].open),c=R(b[j].close);
+  if(lo<=st){out(Math.min(st,o),rem,j,true);return{r,j};}
+  let ns=st;while(hit<tp.length&&hi>=tp[hit][0]){out(tp[hit][0],Math.min(rem,tp[hit][1]),j,false);hit++;if(v.be===hit)ns=Math.max(ns,v.beTo??0);if(v.be2===hit)ns=Math.max(ns,0);if(rem<1e-9)return{r,j};}
+  if(v.arm&&!armed&&hi>=v.arm){armed=true;ns=Math.max(ns,0);}
+  if(v.trail&&hit>0){best=Math.max(best,c);ns=Math.max(ns,best-v.trail);}
+  if(ns>st){if(c<=ns&&!(v.trail&&hit>0&&c>best-v.trail)){out(Math.min(ns,Math.max(ns,c)),rem,j,true);return{r,j};}st=ns;}
+ }
+ out(R(b[end].close),rem,end,true);return{r,j:end};}
+/** entries of a live rule on bars b; busy = the present single-target exit, walked on w (index mapping by time) */
+function live(b:Bar[],key:string,sec:number,w:Bar[],wsec:number,from=0,to=9e9):E[]{const ix=new Map(w.map((x,i)=>[x.time,i])),at=(t:number)=>{let l=0,r=w.length-1,z=w.length;while(l<=r){const m=(l+r)>>1;if(w[m].time>=t){z=m;r=m-1;}else l=m+1;}return z;};const out:E[]=[];let busy=0;
+ for(let a=0;a<b.length;a+=4000){const s0=Math.max(0,a-300),part=b.slice(s0,Math.min(b.length,a+4200)),p=prepare(part as never);for(let i=Math.max(220,a-s0);i<part.length-1&&i+s0<a+4000;i++){const t=part[i].time+sec;if(!inHours(t)||t<busy||t<from||t>=to)continue;const g=signal(key as never,p,i);if(!g)continue;const e=part[i].close;if(!(Math.abs(e-g.stop)>.0003*e))continue;
+  const lb=b[Math.min(b.length-1,i+s0+g.maxBars)].time+sec,x:E={rule:key,i:at(t)-1,side:g.side,e,stop:g.stop,own:g.target,end:at(lb)-1,t};if(x.end<=x.i)continue;busy=w[sim(w,x,VS[0],wsec).j].time+wsec;out.push(x);}}return out;}
+const h1=agg(m15,3600);
+const bf=new Intl.DateTimeFormat("en-US",{timeZone:"Europe/Berlin",hourCycle:"h23",hour:"2-digit"}),bc=new Map<number,number>();const bh=(t:number)=>{if(!bc.has(t))bc.set(t,+bf.format(new Date(t*1e3)));return bc.get(t)!;};
+function dayH1(b:Bar[]):E[]{const Q=[b[0].close];for(let i=1;i<b.length;i++)Q.push(Q[i-1]+(b[i].close-Q[i-1])*2/51);const out:E[]=[];for(let i=60;i<b.length-1;i++){if(b[i].time>=CUT)break;if(bh(b[i].time)!==8||b[i].time-b[i-1].time!==3600)continue;let hi=-1e9,lo=1e9,n=0;for(let j=i-1;j>=i-10&&b[i].time-b[j].time<=8*3600;j--){hi=Math.max(hi,b[j].high);lo=Math.min(lo,b[j].low);n++;}if(n<7)continue;for(let j=i;j<b.length&&b[j].time-b[i].time<8*3600;j++){const c=b[j].close,s=c>hi?1:c<lo?-1:0;if(!s)continue;if(s*(Q[j]-Q[j-5])<=0)break;const stp=s>0?lo:hi,k=Math.abs(c-stp);let end=j;while(end+1<b.length&&b[end+1].time<b[i].time+13*3600)end++;if(end===j)break;out.push({rule:"day_range",i:j,side:s,e:c,stop:stp,own:c+2*s*k,end,t:b[j].time+3600});break;}}return out;}
+const wk=(x:{t:number;d:number}[])=>{const n=x.length,m=x.reduce((a,q)=>a+q.d,0)/n,w=new Map<number,number>();for(const q of x){const k=Math.floor(q.t/604800);w.set(k,(w.get(k)??0)+q.d-m);}let v=0;for(const z of w.values())v+=z*z;return[m,v?m/(Math.sqrt(v)/n):0];},f3=(x:number)=>(x>=0?"+":"")+x.toFixed(3);
+
+const ONE=VS[0],MULTI:V={n:"TÖBB",tp:[[3,.5],[5,.5]],be:1};
+type X=E&{lv:number};
+const trendOf=(b:Bar[],per:number,back:number)=>{const q=[b[0].close];for(let i=1;i<b.length;i++)q.push(q[i-1]+(b[i].close-q[i-1])*2/(per+1));return (i:number)=>i>per?Math.sign(q[i]-q[i-back]):0;};
+/** w: bars that are walked; every level uses closed bars only */
+function front(w:Bar[],ws:number,H:Bar[],hs:number,rule:string,r:number,v:V,to:number):{x:X;r:number;j:number}[]{const out:any[]=[],aw=atr(w as never) as number[],aH=atr(H as never) as number[],tr=trendOf(w,ws===900?200:50,ws===900?10:5);let busy=0,hi=0;const used=new Set<string>();
+ for(let i=400;i<w.length-2;i++){const t=w[i].time;if(t>=to)break;while(hi<H.length&&H[hi].time+hs<=t)hi++;if(t<busy||!inHours(t))continue;const a=aw[i-1]*(ws===900?1:.5);if(!(a>0))continue;const c:[number,number,number,number,string][]=[];   // side, level, stop (NaN: 2 ATR), end index, key
+  if(rule==="turtle55"&&hi>80){let hh=-1e9,ll=1e9;for(let j=hi-55;j<hi;j++){hh=Math.max(hh,H[j].high);ll=Math.min(ll,H[j].low);}const e=i+Math.round(100*hs/ws)-1;c.push([1,hh,NaN,e,"T1"+hh],[-1,ll,NaN,e,"T-1"+ll]);}
+  if(rule==="flag"&&hi>80){const A=aH[hi-1];for(let n=4;n<=12;n++){const s0=hi-n;let fh=-1e9,fl=1e9;for(let j=s0;j<hi;j++){fh=Math.max(fh,H[j].high);fl=Math.min(fl,H[j].low);}const pole=H[s0-1].close-H[s0-9].close;if(Math.abs(pole)<3*A||fh-fl>.5*Math.abs(pole))continue;const s=Math.sign(pole),e=i+Math.round(40*hs/ws)-1;c.push([s,s>0?fh:fl,s>0?fl:fh,e,"F"+s+(s>0?fh:fl)+"|"+pole]);break;}}
+  if(rule==="day_range"){const h=new Date(t*1e3),m=bh(Math.floor(t/3600)*3600)*60+h.getUTCMinutes();if(m>=480&&m<960){const d0=t-m*60;let x=-1e9,l=1e9,n=0,brk=false;for(let j=i-1;j>=0&&w[j].time>=d0;j--){if(w[j].time<d0+28800){x=Math.max(x,w[j].high);l=Math.min(l,w[j].low);n++;}}for(let j=i-1;j>=0&&w[j].time>=d0+28800;j--)if(w[j].close>x||w[j].close<l)brk=true;const s=tr(i-1);if(n>=(ws===900?30:7)&&!brk&&s){let e=i;while(e+1<w.length&&w[e+1].time<d0+75600)e++;c.push([s,s>0?x:l,s>0?l:x,e,"D"+d0]);}}}
+  if(rule==="orb"){const d=Math.floor(t/86400)*86400,o=d+48600;if(t>=o+1800&&t<d+61200){let x=-1e9,l=1e9,n=0,brk=false;for(let j=i-1;j>=0&&w[j].time>=o;j--)if(w[j].time<o+1800){x=Math.max(x,w[j].high);l=Math.min(l,w[j].low);n++;}for(let j=i-1;j>=0&&w[j].time>=o+1800;j--)if(w[j].close>x||w[j].close<l)brk=true;const s=tr(i-1);if(n&&!brk&&s)c.push([s,s>0?x:l,s>0?l:x,i+23,"O"+d]);}}
+  for(const [s,lv,stp,end,key] of c){if(used.has(key))continue;const trg=lv-s*r*a;if(s*(w[i].open-trg)>=0)continue;if(s>0?w[i].high<trg:w[i].low>trg)continue;used.add(key);const e=trg,A=aH[Math.max(0,hi-1)],st=Number.isNaN(stp)?e-s*2*A:stp,k=Math.abs(e-st);if(!(k>.0003*e)||s*(e-st)<=0)continue;
+   const own=rule==="turtle55"?e+s*2*k:rule==="flag"?e+s*Math.abs(+key.split("|")[1]):e+s*2*k,x:X={rule,i,side:s,e,stop:st,own,end:Math.min(end,w.length-1),t:t,lv};
+   let q:{r:number;j:number};if(s>0?w[i].low<=st:w[i].high>=st)q={r:-1-(tradeCost("GOLD",e,1,t,t+ws,s).total+slipCost("GOLD",e,1,2))/k,j:i};else q=sim(w,x,v,ws);busy=w[q.j].time+ws;out.push({x,...q});break;}}
+ return out;}
+const st=(nm:string,o:{x:E;r:number}[],extra="")=>{o.sort((a,c)=>a.x.t-c.x.t);const r=o.map(q=>q.r),n=r.length,[m,t]=wk(o.map(q=>({t:q.x.t,d:q.r}))),mid=(o[0].x.t+o[n-1].x.t)/2,h=(a:boolean)=>{const z=o.filter(q=>(q.x.t<mid)===a);return f3(z.reduce((s,q)=>s+q.r,0)/z.length);};let eq=0,pk=0,dd=0;for(const q of r){eq+=q;pk=Math.max(pk,eq);dd=Math.max(dd,pk-eq);}
+ const by=["flag","turtle55","day_range","orb"].map(k=>{const z=o.filter(q=>q.x.rule===k);return z.length?`${k} ${f3(z.reduce((a,q)=>a+q.r,0)/z.length)} (${z.length})`:"";}).filter(Boolean).join("  ");console.log(nm.padEnd(26),`n ${n}  átlag ${f3(m)} t ${t.toFixed(2)}  félidők ${h(true)}/${h(false)}  nyerő ${(100*r.filter(q=>q>0).length/n).toFixed(0)}%  össz ${eq.toFixed(0)}R  visszaesés ${dd.toFixed(0)}R ${extra}| ${by}`);};
+const a15=atr(m15 as never) as number[];console.log("ATR14 15p medián az utolsó 3 hónapban $",a15.slice(-6000).filter(x=>x>0).sort((p,q)=>p-q)[3000].toFixed(1));
+
+let ok=0,bad=0;const ex:any[]=[];for(const q of ["turtle55","flag","day_range","orb"]){const o=front(m15,900,h1,3600,q,.25,ONE,9e9),z=o.filter((_,i)=>i%2===0);let a=0;for(const {x} of z){const s=m15[x.i].time,b=m15.slice(x.i-300,x.i);let l=0,r=h1.length;while(l<r){const m=(l+r)>>1;if(h1[m].time+3600<=s)l=m+1;else r=m;}const f=frontOrders(b,h1.slice(Math.max(0,l-300),l),s).find(f=>f.rule===q&&f.side===x.side);if(f&&Math.abs(f.trigger-x.e)<.02&&Math.abs(f.stop-x.stop)<.02){a++;}else ex.push([q,new Date(s*1e3).toISOString(),x.e,f?.trigger,x.stop,f?.stop]);}console.log(q,a,"/",z.length);}
+console.log(ex.slice(0,6));

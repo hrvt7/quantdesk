@@ -13,6 +13,7 @@ import { FX_PAIRS } from "@/lib/market";
 import { CANDLE_RISK, isCandle } from "@/lib/candles";
 import { EARLY, TREND_NAMES, agree, earlyRange, fourTrends } from "@/lib/earlyrange";
 import { CONF, CONF_MARKETS, confluence, trailStop } from "@/lib/confluence";
+import { FAR, FRONT, filled, frontOrders } from "@/lib/frontrun";
 import { ALL_RULES, SHOW_ID, pickShow, placeOf } from "@/lib/elo/show";
 import { SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
 import { checkAlerts, telegram } from "@/lib/alerts";
@@ -550,6 +551,25 @@ export async function GET(req: Request) {
       }
     }
   }
+  // two lab-only measurements on gold (Dec 23, Ádám): entries just before the level, and the gold rules with far targets (lib/frontrun.ts)
+  if (!goldClosed() && !offHours("GOLD")) try {
+    const g = SYMS.find((x) => x.key === "GOLD")!, slot = Math.floor(nowS / 60) * 60 - 60, c = Math.floor(slot / 900) * 900;   // the minute that has just closed, and the candle it belongs to
+    const [m1, b15, h1] = await Promise.all([barsOf(g, "1m", 5), barsOf(g, "15m", 300), barsOf(g, "1h", 300)]), b = m1.find((x) => x.time === slot), lab = ((open ?? []) as Open[]).filter((o) => o.account === "lab" && !closes.some((x) => x.id === o.id));
+    const hit = !b || !marketOpen("GOLD", slot) ? [] : frontOrders(b15.filter((x) => x.time < c), h1.filter((x) => x.time + 3600 <= c), c).filter((f) => filled(f, b) && !lab.some((o) => (o.strategy as string) === FRONT.key && o.id.startsWith(`FRT-${f.rule}-`)));
+    if (hit.length) {
+      const { data: was, error: e } = await sb.from("scalp_trades").select("id").in("id", hit.map((f) => f.id)); if (e) throw e;
+      for (const f of hit.filter((x) => !was!.some((w) => w.id === x.id))) {
+        const e0 = f.trigger, k = Math.abs(e0 - f.stop), T = [3, 5].map((n) => +(e0 + f.side * n * k).toFixed(g.d));
+        opens.push({ id: f.id, strategy: FRONT.key, symbol: "GOLD", timeframe: f.tf, side: f.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK) / k, (bal * MAX_LEV) / e0, freeQty("GOLD", bal, e0, 0)).toFixed(6), entry: +e0.toFixed(g.d), stop: +f.stop.toFixed(g.d), target: T[1], targets: T,
+          max_bars: f.maxBars, entry_bar: slot + 60 - SEC[f.tf], account: "lab", regime: `${f.rule}: szint ${f.level.toFixed(1)}, belépő előtte ${Math.abs(f.level - e0).toFixed(1)} $` });
+      }
+    }
+    for (const o of opens.filter((x) => x.account === "lab" && ALL_RULES.some((q) => q.symbol === "GOLD" && q.strategy === x.strategy && q.symbol === x.symbol && q.tf === x.timeframe))) {
+      const key = `${o.strategy}${FAR}`; if (lab.some((x) => (x.strategy as string) === key)) continue;
+      const e0 = Number(o.entry), k = Math.abs(e0 - Number(o.stop)), sd = o.side === "buy" ? 1 : -1, T = [3, 5].map((n) => +(e0 + sd * n * k).toFixed(g.d));
+      opens.push({ ...o, id: `X35-${o.id}`, strategy: key, target: T[1], targets: T });
+    }
+  } catch (e) { no(`lab:front_run ${String(e).slice(0, 80)}`); }
   opens.splice(0, opens.length, ...opens.filter((o) => !offHours(String(o.symbol))));   // no new positions 22:00–8:00 Vienna on any account, except BTC (open ones are still managed)
   // a signal that the AI trader has not picked up for five minutes means that it is down
   { const { data: late } = await sb.from("elo_notes").select("id,symbol").eq("kind", "jel").eq("done", false).lt("ts", new Date(Date.now() - 5 * 60e3).toISOString()).gt("ts", new Date(Date.now() - 6.5 * 60e3).toISOString()); if (late?.length) await telegram(`⚠️ Élő AI-kereskedő: ${late.map((x) => x.symbol).join(", ")} jelre 5 perce nem döntött, lehet, hogy leállt.`).then(() => null, () => null); }

@@ -1,0 +1,25 @@
+ATR14 15p medián az utolsó 3 hónapban $ 7.9
+
+=== 2022-09 → 2026-12
+EGY  ZÁRÁS (most)          n 1810  átlag +0.106 t 3.07  félidők +0.033/+0.184  nyerő 47%  össz 192R  visszaesés 38R | flag +0.331 (148)  turtle55 +0.074 (525)  day_range +0.098 (581)  orb +0.085 (556)
+EGY  előtte 0 ATR          n 2265  átlag +0.099 t 2.86  félidők +0.047/+0.155  nyerő 43%  össz 224R  visszaesés 43R sosem érte el a szintet 0% | flag +0.187 (242)  turtle55 +0.093 (714)  day_range +0.115 (630)  orb +0.059 (679)
+EGY  előtte 0.1 ATR        n 2253  átlag +0.096 t 2.66  félidők +0.045/+0.152  nyerő 43%  össz 216R  visszaesés 44R sosem érte el a szintet 3% | flag +0.137 (247)  turtle55 +0.121 (709)  day_range +0.125 (624)  orb +0.026 (673)
+EGY  előtte 0.25 ATR       n 2242  átlag +0.086 t 2.34  félidők +0.030/+0.149  nyerő 42%  össz 193R  visszaesés 48R sosem érte el a szintet 8% | flag +0.127 (253)  turtle55 +0.118 (716)  day_range +0.108 (627)  orb +0.014 (646)
+EGY  előtte 0.5 ATR        n 2234  átlag +0.050 t 1.34  félidők -0.014/+0.123  nyerő 40%  össz 112R  visszaesés 55R sosem érte el a szintet 16% | flag +0.098 (273)  turtle55 +0.123 (732)  day_range +0.079 (636)  orb -0.093 (593)
+TÖBB ZÁRÁS (most)          n 1810  átlag +0.131 t 2.75  félidők +0.072/+0.195  nyerő 44%  össz 238R  visszaesés 46R | flag +0.373 (148)  turtle55 +0.155 (525)  day_range +0.109 (581)  orb +0.069 (556)
+TÖBB előtte 0 ATR          n 2032  átlag +0.119 t 2.72  félidők +0.072/+0.170  nyerő 41%  össz 242R  visszaesés 51R sosem érte el a szintet 0% | flag +0.080 (231)  turtle55 +0.169 (492)  day_range +0.133 (630)  orb +0.084 (679)
+TÖBB előtte 0.1 ATR        n 2018  átlag +0.121 t 2.70  félidők +0.078/+0.167  nyerő 40%  össz 244R  visszaesés 51R sosem érte el a szintet 3% | flag +0.036 (236)  turtle55 +0.223 (485)  day_range +0.143 (624)  orb +0.056 (673)
+TÖBB előtte 0.25 ATR       n 1995  átlag +0.136 t 2.99  félidők +0.106/+0.170  nyerő 41%  össz 272R  visszaesés 55R sosem érte el a szintet 8% | flag +0.073 (242)  turtle55 +0.259 (480)  day_range +0.145 (627)  orb +0.061 (646)
+TÖBB előtte 0.5 ATR        n 1980  átlag +0.089 t 1.91  félidők +0.048/+0.133  nyerő 38%  össz 175R  visszaesés 57R sosem érte el a szintet 16% | flag +0.041 (264)  turtle55 +0.227 (487)  day_range +0.122 (636)  orb -0.040 (593)
+
+=== FÉLRETETT 2015 → 2022-09
+EGY  ZÁRÁS (most)          n 2298  átlag +0.024 t 0.72  félidők +0.039/+0.009  nyerő 41%  össz 56R  visszaesés 56R | flag +0.084 (285)  turtle55 +0.020 (943)  day_range +0.012 (1070)
+EGY  előtte 0 ATR          n 3045  átlag -0.081 t -2.54  félidők -0.079/-0.083  nyerő 35%  össz -245R  visszaesés 269R sosem érte el a szintet 0% | flag +0.097 (406)  turtle55 -0.190 (1414)  day_range -0.013 (1225)
+EGY  előtte 0.1 ATR        n 3057  átlag -0.064 t -2.02  félidők -0.061/-0.067  nyerő 35%  össz -196R  visszaesés 234R sosem érte el a szintet 2% | flag +0.140 (413)  turtle55 -0.175 (1412)  day_range -0.005 (1232)
+EGY  előtte 0.25 ATR       n 3067  átlag -0.057 t -1.77  félidők -0.048/-0.066  nyerő 35%  össz -175R  visszaesés 203R sosem érte el a szintet 5% | flag +0.090 (428)  turtle55 -0.156 (1416)  day_range +0.006 (1223)
+EGY  előtte 0.5 ATR        n 3083  átlag -0.053 t -1.63  félidők -0.042/-0.065  nyerő 35%  össz -165R  visszaesés 207R sosem érte el a szintet 10% | flag +0.093 (453)  turtle55 -0.148 (1424)  day_range +0.004 (1206)
+TÖBB ZÁRÁS (most)          n 2298  átlag +0.047 t 1.09  félidők +0.076/+0.018  nyerő 38%  össz 109R  visszaesés 81R | flag +0.072 (285)  turtle55 +0.067 (943)  day_range +0.023 (1070)
+TÖBB előtte 0 ATR          n 2630  átlag -0.052 t -1.29  félidők -0.027/-0.078  nyerő 33%  össz -137R  visszaesés 204R sosem érte el a szintet 0% | flag +0.055 (391)  turtle55 -0.178 (1014)  day_range +0.018 (1225)
+TÖBB előtte 0.1 ATR        n 2645  átlag -0.043 t -1.08  félidők -0.013/-0.073  nyerő 33%  össz -114R  visszaesés 196R sosem érte el a szintet 2% | flag +0.073 (397)  turtle55 -0.167 (1016)  day_range +0.022 (1232)
+TÖBB előtte 0.25 ATR       n 2654  átlag -0.037 t -0.91  félidők -0.001/-0.073  nyerő 33%  össz -98R  visszaesés 175R sosem érte el a szintet 5% | flag +0.043 (415)  turtle55 -0.150 (1016)  day_range +0.030 (1223)
+TÖBB előtte 0.5 ATR        n 2668  átlag -0.042 t -0.99  félidők -0.011/-0.073  nyerő 32%  össz -111R  visszaesés 179R sosem érte el a szintet 11% | flag +0.041 (440)  turtle55 -0.144 (1022)  day_range +0.015 (1206)
