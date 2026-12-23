@@ -23,3 +23,22 @@ test("news for the market, with a warning an hour ahead", () => {
   const at = Date.parse("2026-12-23T13:30Z"); assert.match(newsFor("GOLD", at - 4 * 3600e3)[0].name, /PCE/); assert.equal(newsEvents("GOLD", at - 2 * 3600e3).length, 0); assert.equal(newsEvents("GOLD", at - 1800e3).length, 1); assert.equal(newsEvents("GOLD", at + 60e3).length, 2);
   assert.equal(until(4 * 3600e3 + 12 * 60e3), "4 óra 12 perc múlva"); assert.equal(until(0), "most");
 });
+
+import { SHOW_RULES, dayStopped, pickShow, stat, type ShowTrade } from "../lib/elo/show";
+import { aiValue, chase, parseChoice, type Signal } from "../lib/elo/brain";
+test("public account: listed rules only, one per market, daily stop", () => {
+  const s = (strategy: string, symbol: string, timeframe: string) => ({ strategy, symbol, timeframe });
+  assert.deepEqual(pickShow([s("orb", "GOLD", "15m"), s("flag", "GOLD", "1h"), s("orb_ny", "QQQ", "15m"), s("rsi2", "GOLD", "1h")], [], () => false).map((x) => x.strategy), ["flag", "orb_ny"]);
+  assert.equal(pickShow([s("orb", "GOLD", "15m")], ["GOLD"], () => false).length, 0);
+  assert.equal(pickShow([s("orb", "GOLD", "15m")], [], () => true).length, 0);
+  assert.ok(dayStopped([-1, -1, -1])); assert.ok(dayStopped([1, -2, -2])); assert.ok(!dayStopped([-1, 1, -1]));
+  assert.equal(new Set(SHOW_RULES.map((r) => r.key)).size, 6);
+  assert.deepEqual(stat([{ closed_at: "x", pnl: 100, r: 1 }, { closed_at: "x", pnl: -50, r: -0.5 }, { closed_at: null }] as ShowTrade[]), { n: 2, wins: 1, pnl: 50, avgR: 0.25 });
+});
+test("AI trader: late entries, invalid answers and its own value", () => {
+  const g = { side: "buy", entry: 100, stop: 90, target: 130 } as Signal;
+  assert.equal(chase(g, 101), "ok"); assert.equal(chase(g, 103), "elszaladt"); assert.equal(chase(g, 91), "érvénytelen"); assert.equal(chase({ ...g, side: "sell", stop: 110, target: 70 }, 99), "ok");
+  assert.equal(parseChoice({ dontes: "dupla", indoklas: "x" }), null); assert.equal(parseChoice(undefined), null); assert.equal(parseChoice({ dontes: "fél", indoklas: "ok", biztossag: 9 })!.sure, 5);
+  // skipping a loser earns, halving a winner costs, open signals do not count
+  assert.deepEqual(aiValue([{ lab: "a", weight: 0, symbol: "GOLD" }, { lab: "b", weight: 0.5, symbol: "GOLD" }, { lab: "c", weight: 0, symbol: "GOLD" }, { lab: "d", weight: 1, symbol: "GOLD" }], { a: -1, b: 2, d: 1 }), { judged: 3, changed: 2, r: 0 });
+});

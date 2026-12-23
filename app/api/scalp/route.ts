@@ -13,6 +13,7 @@ import { FX_PAIRS } from "@/lib/market";
 import { CANDLE_RISK, isCandle } from "@/lib/candles";
 import { EARLY, TREND_NAMES, agree, earlyRange, fourTrends } from "@/lib/earlyrange";
 import { CONF, CONF_MARKETS, confluence, trailStop } from "@/lib/confluence";
+import { SHOW_ID, SHOW_RULES, pickShow } from "@/lib/elo/show";
 import { SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
 import { checkAlerts, telegram } from "@/lib/alerts";
 import { MACRO, blackout, fmtHu, offHours } from "@/lib/macro";
@@ -194,7 +195,7 @@ export async function GET(req: Request) {
   /** Slippage of a trade; the Alpaca rows already carry the broker's real fills. */
   const slip = (o: Open, fills: number) => (o.account !== "alpaca" && realRules(o.opened_at) ? slipCost(o.symbol, Number(o.entry), Number(o.qty), fills) : 0);
   // only the live accounts are managed; archived experiments stay frozen as they were
-  const LIVE = new Set(["lab", "eur500", "eur500x", "alpaca"]);
+  const LIVE = new Set(["lab", "eur500", "eur500x", "alpaca", SHOW_ID]);
   // margin in use per account, kept up to date as this run opens trades (a broker refuses orders beyond free margin)
   const used: Record<string, number> = Object.fromEntries([...LIVE].map((a) => [a, usedMargin(((open ?? []) as Open[]).filter((o) => o.account === a))]));
   // the 500 € accounts take only what the broker would: valid lots, at most 30 % of the account as margin per trade, no crumbs (lib/broker.ts)
@@ -550,6 +551,12 @@ export async function GET(req: Request) {
     }
   }
   opens.splice(0, opens.length, ...opens.filter((o) => !offHours(String(o.symbol))));   // no new positions 22:00–8:00 Vienna on any account, except BTC (open ones are still managed)
+  // the public account (lib/elo/show.ts): signals of its six rules are handed to its AI trader (/api/elo/brain), which decides within a minute
+  if (opens.some((o) => o.account === "lab" && SHOW_RULES.some((q) => q.strategy === o.strategy && q.symbol === o.symbol))) {
+    const held = ((open ?? []) as Open[]).filter((o) => o.account === SHOW_ID && !closes.some((c) => c.id === o.id)).map((o) => o.symbol);
+    const go = pickShow(opens.filter((x) => x.account === "lab") as { id: string; strategy: string; symbol: string; timeframe: string; side: string }[], held, (k) => !!blackout(k) || (k === "GOLD" && goldFresh()));
+    if (go.length) await sb.rpc("elo_write", { token, payload: { notes: go.map((o) => ({ id: `j-${o.id}`, kind: "jel", symbol: o.symbol, side: o.side, done: false, data: o })) } }).then(({ error: e }) => (e ? telegram(`⚠️ Élő számla: a jel nem ment át az AI-hoz (${e.message.slice(0, 100)})`).then(() => null, () => null) : null), () => null);
+  }
   const { error } = await sb.rpc("scalp_write", { token, payload: { opens, closes, progress } });
   if (marks.length) await sb.rpc("mark_write", { token, payload: { table: "scalp_trades", marks } }).then(() => null, () => null);   // best effort, never blocks trading
   // Alpaca paper: the lab's share trades as real paper bracket orders (one position per share, whole shares), our manager mirrors them
