@@ -21,3 +21,5 @@ NULLÁZÁS az első adás ELŐTT (2026-12-23 18:35, Ádám kérése): a próbana
 
 Visa (V) a teszt rétegben (2026-12-23 18:45, Ádám: „a Visát is tedd be”), az első Visa-kötés ELŐTT: ema_pullback 1ó (−0,010R, 157), fvg 1ó (−0,020R, 74), head_shoulders 1ó (+0,117R, 39), 0,25% kockázat, ugyanazok a határok. A többi 14 mért Visa-szabály egyértelműen mínuszos (−0,04 … −0,37R) vagy túl kevés, azok nem kerülnek be. A „Szerkezet-kitörés” (15p) sem: nincs rá bizonyíték, és három célra bontott.
 Telegram: a zárás a nyitó poszt válaszaként megy ki.
+
+TESZT RÉTEG KIVÉVE (2026-12-23 19:15, Ádám: „csak amik eddig igazoltak”), az első nyilvános kötés ELŐTT: mind a 18 teszt-szabály (Visa is) lekerült a számláról, a laborban tovább mérjük őket. Marad a hat szabály 1%-kal. Várt gyakoriság kb. 1,3 kötés hétköznaponként (2022 szeptembere óta, az early_range nélkül számolva), legnagyobb visszaesés 24%, 51 hónapból 15 mínuszos. Megjegyzés: az early_range t-értéke 2,77, a saját 3,0-s mércéje alatt van.

@@ -11,19 +11,8 @@ export const SHOW_RULES: ShowRule[] = [
   { key: "orb:GOLD:15m", strategy: "orb", symbol: "GOLD", tf: "15m", name: "NY Opening Range Breakout", how: "Breakout of the first 30 minutes of the New York session, in the direction of the trend.", bt: [556, 0.103] },
   { key: "orb_ny:QQQ:15m", strategy: "orb_ny", symbol: "QQQ", tf: "15m", name: "Nasdaq Opening Range Breakout", how: "Breakout of the first 15 minutes of the cash session, in the direction of the daily trend. Flat by the close.", bt: [601, 0.115] },
 ];
-/** Unproven rules at a quarter of a percent (Dec 23, Ádám: more trades to watch, losers too). About break-even in the backtest; expected result: zero. Shown as "Test". */
-const T = (strategy: string, symbol: string, tf: string, name: string, how: string, n: number, r: number): ShowRule => ({ key: `${strategy}:${symbol}:${tf}`, strategy, symbol, tf, name, how, bt: [n, r], test: true });
-const FIB = "In a trend, waits for a pullback into the 50 to 61.8 percent zone and targets the previous swing.", DON = "Enters on a new 20-bar high or low.", MAC = "Enters when the MACD crosses its signal line in the direction of the 200-period average.", INS = "Enters when price closes outside the bigger candle that contained the inside bar.";
-export const TEST_RULES: ShowRule[] = [
-  T("macd_cross", "GOLD", "4h", "MACD Trend Cross", MAC, 372, 0.13), T("inside_bar", "GOLD", "4h", "Inside Bar Breakout", INS, 365, 0.097), T("donchian", "GOLD", "4h", "20-Bar Breakout", DON, 871, 0.055), T("macd_cross", "GOLD", "1h", "MACD Trend Cross", MAC, 1582, -0.001),
-  T("head_shoulders", "GOLD", "15m", "Head and Shoulders", "Enters when price breaks the neckline of a head and shoulders pattern.", 624, -0.021),
-  T("bb_fade", "EURUSD", "4h", "Bollinger Band Fade", "Enters after a close outside the Bollinger Bands and targets the middle band.", 112, -0.068), T("fib_pullback", "EURUSD", "1h", "Fibonacci Pullback", FIB, 567, 0.07),
-  T("inside_bar", "BTC", "4h", "Inside Bar Breakout", INS, 295, 0), T("donchian", "BTC", "4h", "20-Bar Breakout", DON, 455, 0.013), T("fib_pullback", "BTC", "1h", "Fibonacci Pullback", FIB, 667, -0.01), T("double_top", "BTC", "15m", "Double Top and Bottom", "Enters when price breaks the neckline of a double top or double bottom, with the bigger trend.", 1010, -0.002),
-  T("inside_bar", "NVDA", "1h", "Inside Bar Breakout", INS, 146, 0.039), T("macd_cross", "NVDA", "1h", "MACD Trend Cross", MAC, 131, 0.03), T("donchian", "NVDA", "1h", "20-Bar Breakout", DON, 281, -0.012),
-  // Visa (Dec 23 evening, Ádám): of the 17 rules measured on it only these three were not clearly negative
-  T("ema_pullback", "V", "1h", "EMA Pullback", "In a trend, enters when price pulls back to its moving average and turns again.", 157, -0.01), T("fvg", "V", "1h", "Fair Value Gap", "Enters when price returns into a gap left by a fast move, in the direction of that move.", 74, -0.02), T("head_shoulders", "V", "1h", "Head and Shoulders", "Enters when price breaks the neckline of a head and shoulders pattern.", 39, 0.117),
-  T("turtle55", "QQQ", "1h", "55-Bar Donchian Breakout", "Enters on the highest or lowest close in 55 bars.", 115, 0.076),
-];
+/** The layer of unproven test rules (Dec 23) was taken out the same evening, before its first public trade (Ádám). The handling of `test` stays, the list is empty. */
+export const TEST_RULES: ShowRule[] = [];
 export const ALL_RULES = [...SHOW_RULES, ...TEST_RULES];
 export const ruleOf = (t: { strategy: string; symbol: string; timeframe: string }) => ALL_RULES.find((r) => r.strategy === t.strategy && r.symbol === t.symbol && r.tf === t.timeframe);
 export const isTest = (t: { strategy: string; symbol: string; timeframe: string }) => !!ruleOf(t)?.test;

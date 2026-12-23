@@ -22,8 +22,8 @@ test("public account: listed rules only, one per market, daily stop", () => {
   assert.equal(pickShow([s("orb", "GOLD", "15m")], ["GOLD"], () => false).length, 0);
   assert.equal(pickShow([s("orb", "GOLD", "15m")], [], () => true).length, 0);
   assert.ok(dayStopped([-1, -1, -1])); assert.ok(dayStopped([1, -2, -2])); assert.ok(!dayStopped([-1, 1, -1]));
-  assert.deepEqual(pickShow([s("donchian", "GOLD", "4h"), s("orb", "GOLD", "15m"), s("macd_cross", "GOLD", "1h")], [], () => false).map((x) => x.strategy), ["orb", "donchian"]);   // a proven and a test trade can stand side by side
-  assert.equal(pickShow([s("donchian", "GOLD", "4h")], ["GOLD:test"], () => false).length, 0); assert.ok(!dayStopped([-1, -1, -1], true)); assert.ok(dayStopped([-1, -1, -1, -1], true)); assert.equal(new Set(ALL_RULES.map((r) => r.key)).size, 24);
+  assert.deepEqual(pickShow([s("donchian", "GOLD", "4h"), s("orb", "GOLD", "15m"), s("macd_cross", "GOLD", "1h")], [], () => false).map((x) => x.strategy), ["orb"]);   // unproven rules are not taken
+  assert.ok(!dayStopped([-1, -1, -1], true)); assert.ok(dayStopped([-1, -1, -1, -1], true)); assert.equal(new Set(ALL_RULES.map((r) => r.key)).size, 6);
   assert.equal(new Set(SHOW_RULES.map((r) => r.key)).size, 6);
   assert.deepEqual(stat([{ closed_at: "x", pnl: 100, r: 1 }, { closed_at: "x", pnl: -50, r: -0.5 }, { closed_at: null }] as ShowTrade[]), { n: 2, wins: 1, pnl: 50, avgR: 0.25 });
 });

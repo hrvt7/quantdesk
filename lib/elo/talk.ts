@@ -27,7 +27,7 @@ const REGIME: Record<string, string> = { trend_fel: "In an uptrend my breakout r
 const NEWS: [RegExp, string][] = [[/PCE/, "PCE is the inflation number the Federal Reserve watches most. Higher than expected usually lifts the dollar and pressures gold, lower does the opposite."], [/CPI/, "CPI is consumer inflation. A surprise moves rate expectations, and with them the dollar, gold and tech shares."], [/Payroll/, "Payrolls count the new jobs in the US. A strong number can mean higher rates for longer."], [/PPI/, "PPI is inflation at the producer level. It often hints at what consumer prices do next."], [/FOMC|ECB|BoJ/, "Rate decisions move everything at once, and the press conference often moves more than the decision."]];
 const TIPS: [string, string][] = [
   ["Stop loss", "A stop loss is the price where the idea is proven wrong. I set it before I enter, and I never move it further away."],
-  ["Risk per trade", "I risk one percent of the account on a proven rule, and a quarter of that on a test. Ten losses in a row hurt, but they do not end the game."],
+  ["Risk per trade", "I risk one percent of the account on a full-size trade. Ten losses in a row hurt, but they do not end the game."],
   ["What R means", "R is the amount risked on a trade. If I risk one thousand euros and make two thousand, that is plus two R. It lets you compare trades of any size."],
   ["Win rate", "A high win rate says little on its own. You can win forty percent of the time and still make money, if the winners are bigger than the losers."],
   ["Expectancy", "Expectancy is what a rule makes on average per trade, winners and losers together. If it is not positive after costs, no money management will save it."],
@@ -35,7 +35,7 @@ const TIPS: [string, string][] = [
   ["Moving average", "The two hundred period average is slow on purpose. Above it buyers have been in charge for a while, below it sellers have."],
   ["Why wait for the close", "I wait for candles to close. Price can poke through a level many times during a candle, and most of those pokes come back."],
   ["Losing trades", "You will see losing trades here. They stay on the screen, because a record without losers is not a record."],
-  ["Revenge trading", "After a loss the urge is to win it back at once. That is why there is a daily stop: after three losses in a row on my proven rules, they stop for the day."],
+  ["Revenge trading", "After a loss the urge is to win it back at once. That is why there is a daily stop: after three losses in a row I stop for the day."],
   ["Spread and fees", "Every trade starts slightly negative because of the spread and the fees. The faster you trade, the more of your edge goes there."],
   ["Backtests", "A backtest shows how a rule would have done in the past. It is a filter for bad ideas, not a promise about the future."],
   ["Lucky results", "If you test a hundred ideas, a few will look great by pure luck. So I ask for many trades, over several years, before I trust one."],
