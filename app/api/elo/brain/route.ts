@@ -6,7 +6,7 @@ import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
 import { loadBars, type Bar, type TF } from "@/lib/market";
 import { stockBars } from "@/lib/stocks";
 import { barOpen, marketOpen } from "@/lib/hours";
-import { telegram } from "@/lib/alerts";
+import { channel, telegram } from "@/lib/alerts";
 import { blackout, offHours } from "@/lib/macro";
 import { sizePosition } from "@/lib/broker";
 import { riskFor, usedMargin } from "@/lib/costs";
@@ -14,6 +14,7 @@ import { fpx, mkt, setGap } from "@/lib/elo/en";
 import { goldGap } from "@/lib/elo/spot";
 import { ALL_RULES, SHOW_EUR, SHOW_ID, SHOW_RISK, TEST_RISK, dayStopped, isTest, placeOf, type ShowTrade } from "@/lib/elo/show";
 import { readCandle } from "@/lib/elo/candle";
+import { closePost, openPost, type PostTrade } from "@/lib/elo/post";
 import { newsFor } from "@/lib/elo/events";
 import { DECIDER, NARRATOR, PERSONA, WEIGHT, accountView, chase, clean, holdView, marketView, parseChoice, withPosition, type Bars, type Signal } from "@/lib/elo/brain";
 
@@ -40,18 +41,44 @@ type Note = { id: string; ts: string; kind: string; symbol: string | null; title
 /** Subjects of the spoken lines, taken in turn, so that a day does not repeat itself. */
 const THEMES = ["what moves gold, in plain words", "what I would need to see before I act", "a common beginner mistake", "how today's news could matter", "how two of my markets relate right now", "what a losing trade teaches", "a term from the chart explained", "why I often do nothing", "how position size protects an account", "what the higher timeframe says", "a short piece of trading history", "what volatility means today", "why most breakouts fail", "how the session clock shapes the day", "the difference between luck and skill", "what an AI can and cannot do in trading", "how costs eat small profits", "what the last few candles tell", "the psychology of a losing streak", "how I test a rule before I use it", "what moves Bitcoin", "what moves the euro against the dollar", "what moves the Nasdaq and Nvidia", "why a stop belongs where the idea is wrong"];
 
+async function alarm(did: string[], nowS: number, write: (p: Record<string, unknown>) => Promise<number>) {
+  const bad = did.filter((x) => x.includes("hiba")); if (bad.length) { const id = `alarm-${Math.floor(nowS / 3600)}`, { data: was } = await sb.from("elo_notes").select("id").eq("id", id).maybeSingle(); if (!was) { await write({ notes: [{ id, kind: "jel", title: "alarm", done: true }] }).catch(() => 0); await telegram(`⚠️ Élő AI-kereskedő: ${bad.join(" | ").replace(/[<>&]/g, " ").slice(0, 400)}`).catch(() => false); } }
+}
+async function announce() {
+  const { data } = await sb.from("scalp_trades").select("*").eq("account", SHOW_ID).or(`closed_at.is.null,closed_at.gte.${new Date(Date.now() - 3600e3).toISOString()}`).order("opened_at"), out: string[] = [];
+  const due = ((data ?? []) as PostTrade[]).flatMap((t) => [{ id: `ch-o-${t.id}`, t, close: false }, ...(t.closed_at ? [{ id: `ch-c-${t.id}`, t, close: true }] : [])]);
+  if (!due.length) return out;
+  const { data: was } = await sb.from("elo_notes").select("id").in("id", due.map((x) => x.id)), left = due.filter((x) => !was?.some((w) => w.id === x.id));
+  if (!left.length) return out;
+  setGap("GOLD", await goldGap());
+  const [{ data: acc }, { data: all }] = await Promise.all([sb.from("paper_account").select("start_balance,balance").eq("id", SHOW_ID).single(), sb.from("scalp_trades").select("*").eq("account", SHOW_ID)]);
+  if (!acc) return out;
+  const fx = Number(acc.start_balance) / SHOW_EUR;
+  for (const x of left) {
+    const { data: n } = x.close ? { data: null } : await sb.from("elo_notes").select("body").eq("id", `d-${x.t.id.replace(/^ELO-/, "")}`).maybeSingle();
+    const ok = await channel(x.close ? closePost(x.t, fx, (all ?? []) as PostTrade[], Number(acc.balance)) : openPost(x.t, fx, n?.body));
+    if (ok === null) return out;   // no channel connected
+    if (!ok) throw new Error("a Telegram nem fogadta a posztot");
+    await sb.rpc("elo_write", { token: process.env.SCAN_TOKEN, payload: { notes: [{ id: x.id, kind: "jel", title: "channel", done: true }] } });
+    out.push(`csatorna: ${x.close ? "zárás" : "nyitás"} ${x.t.symbol}`);
+  }
+  return out;
+}
+
 export async function GET(req: Request) {
   const token = process.env.SCAN_TOKEN || ""; if (!token || req.headers.get("x-scan-token") !== token) return new Response("unauthorized", { status: 401 });
   const q = new URL(req.url).searchParams, force = q.get("do"), dry = q.get("dry") === "1" || force === "decide", key = process.env.ANTHROPIC_API_KEY, ai = key ? new Anthropic({ apiKey: key, timeout: 40000, maxRetries: 1 }) : null;
   const nowS = Math.floor(Date.now() / 1000), v = vienna(), did: string[] = ai ? [] : ["hiba: nincs AI-kulcs"], out: unknown[] = [];
   const write = async (p: Record<string, unknown>) => { for (const n of (p.notes ?? []) as { data?: Record<string, unknown> }[]) n.data = { ...n.data, lang: "en" }; if (dry) { out.push(p); return 1; } const { data, error } = await sb.rpc("elo_write", { token, payload: p }); if (error) throw new Error(error.message); return Number(data); };
+  // 0) the public Telegram channel: open trades and the ones closed in the last hour, each once
+  if (!dry && !force) try { did.push(...(await announce())); } catch (e) { did.push(`csatorna hiba: ${String(e).slice(0, 160)}`); }
   let { data: wait } = await sb.from("elo_notes").select("id,ts,data").eq("kind", "jel").eq("done", false).order("ts").limit(5);
   if (force === "decide") {   // rehearsal: the last real signal moved to the current price; writes nothing
     const { data: l } = await sb.from("scalp_trades").select("*").eq("account", "lab").in("strategy", ["flag", "turtle55", "early_range", "day_range", "orb"]).in("timeframe", ["15m", "1h"]).eq("symbol", "GOLD").order("opened_at", { ascending: false }).limit(1), o = l?.[0], one = await bars("GOLD", "1m", 3), d = o ? one[one.length - 1].close - Number(o.entry) : 0;
     wait = o ? [{ id: "próba", ts: new Date().toISOString(), data: { ...o, id: `proba-${o.id}`, entry: Number(o.entry) + d, stop: Number(o.init_stop ?? o.stop) + d, target: Number(o.target) + d } }] : [];
   } else if (dry) wait = [];
   const slot = Math.floor(nowS / 900), talk = force === "talk" || (v.m % 15 === 1 && ((v.h >= 8 && v.h < 22) || v.m < 15)), brief = force === "news" || (v.m === 40 && (v.h === 7 || v.h === 12)), learn = force === "learn" || (v.h === 22 && v.m === 10);
-  if (!wait?.length && !talk && !brief && !learn) return Response.json({ idle: true });
+  if (!wait?.length && !talk && !brief && !learn) { await alarm(did, nowS, write); return Response.json({ idle: true, ...(did.length ? { did } : {}) }); }
 
   setGap("GOLD", await goldGap());   // the AI speaks in spot prices; its trades stay on the contract
   const [{ data: acc }, { data: tr }, { data: notes }] = await Promise.all([
@@ -152,6 +179,6 @@ JOURNAL: ${lessons.join(" | ") || "empty"}` }] });
     if (o?.summary) { await write({ notes: [{ id: `l-${v.day}${force ? `-${nowS}` : ""}`, kind: "tanulság", title: "End-of-Day Review", body: clean(o.summary, 500), data: { lessons: (o.lessons ?? []).slice(0, 6).map((x) => clean(x, 220)), usage: r.usage } }] }); did.push("tanulság"); }
   } catch (e) { did.push(`tanulság hiba: ${String(e).slice(0, 160)}`); }
   // trouble goes to Ádám's phone, once an hour at most
-  const bad = did.filter((x) => x.includes("hiba")); if (bad.length && !dry) { const id = `alarm-${Math.floor(nowS / 3600)}`, { data: was } = await sb.from("elo_notes").select("id").eq("id", id).maybeSingle(); if (!was) { await write({ notes: [{ id, kind: "jel", title: "alarm", done: true }] }).catch(() => 0); await telegram(`⚠️ Élő AI-kereskedő: ${bad.join(" | ").replace(/[<>&]/g, " ").slice(0, 400)}`).catch(() => false); } }
+  if (!dry) await alarm(did, nowS, write);
   return Response.json({ did, ...(dry ? { out } : {}) });
 }

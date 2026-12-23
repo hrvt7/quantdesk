@@ -58,6 +58,13 @@ export async function telegram(text: string): Promise<boolean> {
   return r.ok;
 }
 
+/** To the public channel, if the owner has connected one. null = no channel. */
+export async function channel(text: string): Promise<boolean | null> {
+  const { data } = await sb.rpc("get_notify_config", { token: token() }), c = (data ?? {}) as { bot?: string; channel?: string }, bot = process.env.TELEGRAM_BOT_TOKEN || c.bot;
+  if (!bot || !c.channel) return null;
+  return (await fetch(`https://api.telegram.org/bot${bot}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: c.channel, text, parse_mode: "HTML", disable_web_page_preview: true }) })).ok;
+}
+
 export async function addAlert(symbol: string, price: number, note: string, source = "kézi") {
   if (!CHART_INSTRUMENTS.some((i) => i.key === symbol)) throw new Error("Ismeretlen instrumentum");
   if (!(price > 0)) throw new Error("Hibás ár");
