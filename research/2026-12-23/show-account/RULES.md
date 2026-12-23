@@ -23,3 +23,4 @@ Visa (V) a teszt rétegben (2026-12-23 18:45, Ádám: „a Visát is tedd be”)
 Telegram: a zárás a nyitó poszt válaszaként megy ki.
 
 TESZT RÉTEG KIVÉVE (2026-12-23 19:15, Ádám: „csak amik eddig igazoltak”), az első nyilvános kötés ELŐTT: mind a 18 teszt-szabály (Visa is) lekerült a számláról, a laborban tovább mérjük őket. Marad a hat szabály 1%-kal. Várt gyakoriság kb. 1,3 kötés hétköznaponként (2022 szeptembere óta, az early_range nélkül számolva), legnagyobb visszaesés 24%, 51 hónapból 15 mínuszos. Megjegyzés: az early_range t-értéke 2,77, a saját 3,0-s mércéje alatt van.
+Piacok (19:30, Ádám): a nyilvános oldalon és az adásban csak az arany és a Nasdaq látszik, mert ezeken köt a hat szabály. Amíg az arany zárva van (hétvége, ünnep, 23 óra utáni szünet), a Bitcoin tölti ki a képet, kötés nélkül. A labor továbbra is mind a 18 piacot köti, a Visát is.

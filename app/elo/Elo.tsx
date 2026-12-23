@@ -7,7 +7,7 @@ import { readCandle, type Read } from "@/lib/elo/candle";
 import { CODE, eur, fpx, gapOf, mkt, setGap } from "@/lib/elo/en";
 import { STATE, dayRef, newsEvents, newsFor, read, showEvents, until, type Ev, type Scene } from "@/lib/elo/events";
 import { rate, type Rating } from "@/lib/elo/rating";
-import { FOUR, GOLD4, shot, type Cell } from "@/lib/elo/plan";
+import { FOUR, GOLD4, onShow, shot, type Cell } from "@/lib/elo/plan";
 import type { Lines } from "@/lib/elo/talk";
 import type { Stars } from "@/lib/elo/stars";
 import { openPnl, type ShowData } from "@/lib/elo/show";
@@ -17,7 +17,7 @@ import { Bubbles } from "./Bubbles";
 import Grid from "./Grid";
 import { Badge, Side, Tape } from "./Side";
 
-const MARKETS = [["GOLD", "Gold"], ["QQQ", "Nasdaq"], ["NVDA", "Nvidia"], ["V", "Visa"], ["ANT", "Anthropic"], ["BTC", "Bitcoin"], ["EURUSD", "EUR/USD"]] as const;
+const MARKETS = [["GOLD", "Gold"], ["QQQ", "Nasdaq"], ["BTC", "Bitcoin"]] as const;
 const TFS = [["5m", "5m"], ["15m", "15m"], ["1h", "1H"], ["4h", "4H"]] as const;
 const INDS: readonly (readonly [Ind, string])[] = [["sma200", "SMA 200"], ["dc55", "Donchian Channels 55"], ["ema20", "EMA 20"], ["bb20", "Bollinger Bands 20"], ["vwap", "VWAP"], ["levels", "Key levels"], ["vol", "Volume"]], START: Ind[] = ["sma200", "dc55", "vol"];
 type Key = (typeof MARKETS)[number][0];
@@ -29,7 +29,7 @@ async function barsOf(i: (typeof CHART_INSTRUMENTS)[number], tf: TF, n: number):
 }
 const load15 = (k: string) => barsOf(CHART_INSTRUMENTS.find((x) => x.key === k)!, "15m", 300);
 const loadAny = (k: string, tf: TF, n: number) => barsOf(CHART_INSTRUMENTS.find((x) => x.key === k)!, tf, n);
-const TV: Record<string, string> = { GOLD: "OANDA-XAUUSD", QQQ: "NASDAQ-QQQ", BTC: "BINANCE-BTCUSDT", NVDA: "NASDAQ-NVDA", V: "NYSE-V", ANT: "ANT", EURUSD: "OANDA-EURUSD" };
+const TV: Record<string, string> = { GOLD: "OANDA-XAUUSD", QQQ: "NASDAQ-QQQ", BTC: "BINANCE-BTCUSDT", };
 const saved = <T,>(k: string, ok: (v: unknown) => v is T, d: T): T => { try { const v = JSON.parse(localStorage.getItem(k) ?? "null"); return ok(v) ? v : d; } catch { return d; } };
 const save = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
 
@@ -55,7 +55,7 @@ export default function Elo({ air, test, hang }: { air: boolean; test: boolean; 
 
   const compute = useCallback((k: Key, t: TF) => {
     const n = Date.now() / 1000, s = TF_SEC[t], closed = bars.current.filter((b) => b.time + s <= n && (k !== "GOLD" || marketOpen(k, b.time + s / 2))); if (closed.length < 80) return;
-    const r = read(closed, s, side.current.b15, side.current.d1, k, n); lv.current = r.levels; setSc(r); setCn(readCandle(closed)); { const w = closed.slice(-55), a = closed.slice(-200); setLn({ hi: Math.max(...w.map((b) => b.high)), lo: Math.min(...w.map((b) => b.low)), sma: a.length === 200 ? a.reduce((q, b) => q + b.close, 0) / 200 : null }); } setRt(k === "ANT" ? null : rate(closed));   // facts only on Anthropic: the AI trader is made by them
+    const r = read(closed, s, side.current.b15, side.current.d1, k, n); lv.current = r.levels; setSc(r); setCn(readCandle(closed)); { const w = closed.slice(-55), a = closed.slice(-200); setLn({ hi: Math.max(...w.map((b) => b.high)), lo: Math.min(...w.map((b) => b.low)), sma: a.length === 200 ? a.reduce((q, b) => q + b.close, 0) / 200 : null }); } setRt(rate(closed));
     tv.current?.show(indRef.current, r.levels); tv.current?.trades(dRef.current?.trades ?? [], dRef.current?.fx ?? 1);
   }, []);
 
@@ -118,26 +118,28 @@ export default function Elo({ air, test, hang }: { air: boolean; test: boolean; 
   const shown = px != null && (key !== "GOLD" || d) ? px : null, chg = shown != null && ref0 ? ((shown - gapOf(key)) / (ref0 - gapOf(key)) - 1) * 100 : null, st = sc ? STATE[sc.regime] : null, shut = !!now && !marketOpen(key, now / 1000), last = events[events.length - 1];
   const yOf = useCallback((p: number) => tv.current?.yOf(p) ?? null, []);
   const equity = d ? d.balance + held.reduce((a, t) => a + (t.symbol === key && px != null ? openPnl(t, px, d.fx) : Number(t.upnl ?? 0)), 0) : null;
+  const showBtc = !!now && onShow(now / 1000).includes("BTC"), names = useMemo(() => MARKETS.filter((m) => m[0] !== "BTC" || showBtc), [showBtc]);
+  useEffect(() => { if (!air && now && key === "BTC" && !showBtc) setKey("GOLD"); }, [air, now, key, showBtc]);
   const flip = (k: Ind) => { const n = inds.includes(k) ? inds.filter((x) => x !== k) : [...inds, k]; setInds(n); save("elo:ind", n); };
   return (
     <div className="elo" ref={root} data-tall={tall || undefined} data-open={open} data-air={(air && tall) || undefined} data-wide={(air && !tall) || undefined} data-r={sc?.regime} data-cut={cut != null || undefined}>
       <canvas ref={cv} className="stars" aria-hidden="true" />
       <main>
         <header className="el-head">
-          {!(air && tall) && <div className="nav" role="group" aria-label="Market">{MARKETS.map(([k, n]) => <button key={k} aria-pressed={k === key} onClick={() => setKey(k)}><Badge k={k} />{n}</button>)}</div>}
+          {!(air && tall) && <div className="nav" role="group" aria-label="Market">{names.map(([k, n]) => <button key={k} aria-pressed={k === key} onClick={() => setKey(k)}><Badge k={k} />{n}</button>)}</div>}
           <div className="el-px"><h1><Badge k={key} /><span>{mkt(key)}</span>{shown != null ? fpx(key, shown) : "…"}</h1>{chg != null && <em className={chg >= 0 ? "up" : "dn"}>{chg >= 0 ? "+" : "−"}{Math.abs(chg).toFixed(2)}% today</em>}
             <p className="el-state" data-r={sc?.regime}><i aria-hidden="true" />{shut ? "Market closed" : st ? st.title : state === "err" ? "Prices unavailable" : "Reading the market…"}</p>
             {news[0] && <p className="el-news" data-high={news[0].high && news[0].at - now < 24 * 3600e3}><b>{news[0].name}</b> {until(news[0].at - now)}</p>}</div>
         </header>
         <div className="tv" role="img" aria-label={`Live ${tf} candlestick chart: ${mkt(key)}. The live feed describes it in text.`}>
           <div className="tv-top"><p><b>{CODE[key]}</b>{air && !tall ? <span className="tfp"><b>{TFS.find((t) => t[0] === tf)![1]}</b></span> : air ? <i className="tfs">{TFS.map(([k, n]) => <i key={k} data-on={k === tf}>{n}</i>)}</i> : <span className="tfp"><select aria-label="Timeframe" value={tf} onChange={(e) => setTf(e.target.value as TF)}>{TFS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></span>}<span>{INDS.filter((i) => inds.includes(i[0]) && i[0] !== "vol").map((i) => i[1]).join(", ")}</span></p>
-            {!air && <div className="tv-menu"><button aria-expanded={menu} onClick={() => setMenu(!menu)}>Indicators</button><button onClick={() => tv.current?.live()}>Live</button><button className="wide" onClick={() => setGrid(FOUR)}>4 markets</button><button className="wide" onClick={() => setGrid(GOLD4)}>4 timeframes</button><a className="wide" href="/elo?adas" target="_blank">Stream view</a><a className="wide" href={`https://www.tradingview.com/symbols/${TV[key]}/`} target="_blank" rel="noopener nofollow">TradingView</a>{menu && <ul>{INDS.map(([k, n]) => <li key={k}><label><input type="checkbox" checked={inds.includes(k)} onChange={() => flip(k)} />{n}</label></li>)}</ul>}</div>}</div>
+            {!air && <div className="tv-menu"><button aria-expanded={menu} onClick={() => setMenu(!menu)}>Indicators</button><button onClick={() => tv.current?.live()}>Live</button><button className="wide" onClick={() => setGrid(FOUR)}>Gold + Nasdaq</button><button className="wide" onClick={() => setGrid(GOLD4)}>4 timeframes</button><a className="wide" href="/elo?adas" target="_blank">Stream view</a><a className="wide" href={`https://www.tradingview.com/symbols/${TV[key]}/`} target="_blank" rel="noopener nofollow">TradingView</a>{menu && <ul>{INDS.map(([k, n]) => <li key={k}><label><input type="checkbox" checked={inds.includes(k)} onChange={() => flip(k)} />{n}</label></li>)}</ul>}</div>}</div>
           <div className="tv-wrap"><div className="tv-box" ref={box} />{air && key === "BTC" && !grid && <Bubbles yOf={yOf} />}</div>
-          {grid && <div className="tv-grid">{!air && <p><b>{grid === FOUR ? "Four markets" : "Gold on four timeframes"}</b><button onClick={() => setGrid(null)}>Back to one chart</button></p>}<Grid cells={grid} d={d} load={loadAny} open={air ? undefined : (c) => { setKey(c.k as Key); setTf(c.tf); setGrid(null); }} /></div>}
+          {grid && <div className="tv-grid">{!air && <p><b>{grid === FOUR ? "Gold and the Nasdaq" : "Gold on four timeframes"}</b><button onClick={() => setGrid(null)}>Back to one chart</button></p>}<Grid cells={grid} d={d} load={loadAny} open={air ? undefined : (c) => { setKey(c.k as Key); setTf(c.tf); setGrid(null); }} /></div>}
           {pop && <Alert p={pop} />}
           {cut != null && !pop && <p className="cut" role="status"><i aria-hidden="true" />Reconnecting. Last data at {new Date(cut).toLocaleTimeString("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" })}</p>}
         </div>
-        {air && tall && <Tape market={key} names={MARKETS} load={load15} />}
+        {air && tall && <Tape market={key} names={names} load={load15} />}
       </main>
       <aside aria-label="Account and live feed">
         {!air && <button className="el-pill" aria-expanded={open} onClick={() => setOpen(!open)}><b>{equity != null ? eur(equity) : "Account"}</b><span>{open ? "Close" : last ? last.title : "Live feed"}</span><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d={open ? "M5 8l5 5 5-5" : "M5 12l5-5 5 5"} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button>}

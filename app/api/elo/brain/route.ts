@@ -18,6 +18,7 @@ import { card } from "@/lib/elo/card";
 import { story } from "@/lib/elo/story";
 import { closePost, openPost, type PostTrade } from "@/lib/elo/post";
 import { newsFor } from "@/lib/elo/events";
+import { onShow } from "@/lib/elo/plan";
 import { DECIDER, NARRATOR, PERSONA, WEIGHT, accountView, chase, clean, holdView, marketView, parseChoice, withPosition, type Bars, type Signal } from "@/lib/elo/brain";
 
 export const runtime = "nodejs";
@@ -145,7 +146,7 @@ MY JOURNAL: ${lessons.length ? lessons.join(" | ") : "empty"}` }] });
 
   // 2) a comment on the market that moves the most, never the same one twice in a row
   if (talk && ai) {
-    const open = ["GOLD", "QQQ", "NVDA", "V", "BTC", "EURUSD"].filter((k) => marketOpen(k, nowS) && (v.h >= 8 && v.h < 22 ? true : k === "BTC")), prev = N.find((n) => n.kind === "gondolat" && n.symbol)?.symbol, held = trades.find((t) => !t.closed_at)?.symbol;
+    const open = onShow(nowS).filter((k) => marketOpen(k, nowS)), prev = N.find((n) => n.kind === "gondolat" && n.symbol)?.symbol, held = trades.find((t) => !t.closed_at)?.symbol;
     const pick = await Promise.all(open.map(async (k) => { const b = await bars(k, "15m", 40).catch(() => [] as Bar[]); if (b.length < 30) return { k, z: -1 }; const r = b.slice(-29, -1).reduce((a, x) => a + x.high - x.low, 0) / 28, L = b[b.length - 1]; return { k, z: (Math.abs(L.close - b[b.length - 4].close) / r) * (k === prev ? 0.4 : 1) * (k === held ? 1.8 : k === "GOLD" ? 1.2 : 1) }; }));
     // with a trade open, every second comment is about that trade
     const best = pick.sort((a, b) => b.z - a.z), k = held && held !== prev && best.some((x) => x.k === held && x.z >= 0) ? held : best[0]?.k;
@@ -171,7 +172,7 @@ MY EARLIER COMMENTS: ${N.filter((n) => n.kind === "gondolat").slice(0, 5).map((n
 
   // 3) the day's news, looked up on the web
   if (brief && ai) try {
-    const r = await ai.messages.create({ model: DECIDER, max_tokens: 6000, system: PERSONA, tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 3 } as unknown as Anthropic.Tool], messages: [{ role: "user", content: `It is ${v.day}, ${v.h}:${String(v.m).padStart(2, "0")} in Vienna. Find today's news that could move gold, the Nasdaq 100, Nvidia, Visa, Bitcoin and EUR/USD. These release times come from my calendar and are certain (Vienna time), use them: ${[...new Set(["GOLD", "QQQ", "BTC", "EURUSD"].flatMap((k) => newsFor(k, nowS * 1000).map((n) => `${n.name}, ${n.when}`)))].join("; ")}. Summarise in your own words in 3-4 short sentences, 450 characters at most: what happened, when key data is due, and which market it affects. If something is not certain, say so. Write only the summary, no introduction.` }] });
+    const r = await ai.messages.create({ model: DECIDER, max_tokens: 6000, system: PERSONA, tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 3 } as unknown as Anthropic.Tool], messages: [{ role: "user", content: `It is ${v.day}, ${v.h}:${String(v.m).padStart(2, "0")} in Vienna. Find today's news that could move gold and the Nasdaq 100, the two markets I trade. These release times come from my calendar and are certain (Vienna time), use them: ${[...new Set(["GOLD", "QQQ"].flatMap((k) => newsFor(k, nowS * 1000).map((n) => `${n.name}, ${n.when}`)))].join("; ")}. Summarise in your own words in 3-4 short sentences, 450 characters at most: what happened, when key data is due, and which market it affects. If something is not certain, say so. Write only the summary, no introduction.` }] });
     const parts = r.content.filter((x): x is Anthropic.TextBlock => x.type === "text"), lastTool = r.content.map((x) => x.type).lastIndexOf("web_search_tool_result"), text = clean(r.content.slice(lastTool + 1).filter((x): x is Anthropic.TextBlock => x.type === "text").map((x) => x.text).join(""), 620);
     const src = [...new Map(parts.flatMap((p) => p.citations ?? []).filter((c) => c.type === "web_search_result_location").map((c) => [c.url, { url: c.url, title: c.title }])).values()].slice(0, 4);
     if (text) { await write({ notes: [{ id: `n-${v.day}-${force ? nowS : v.h}`, kind: "gondolat", title: "Market News", body: text, data: { src, usage: r.usage } }] }); did.push("hírek"); }

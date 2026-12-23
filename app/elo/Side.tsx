@@ -72,7 +72,7 @@ function Liquidations() {
 /** One window whose content changes every 14 seconds, so there is always something else to see. */
 function Turning(p: SideProps & { want: string | null }) {
   const [some, setSome] = useState(false); useEffect(() => onLiq(() => setSome(true)), []);
-  const has = (p.d?.trades ?? []).some((t) => t.closed_at), pages = [p.rating && "gauge", has && "closed", p.levels.length && "levels", p.news.length && "calendar", some && "liq", (p.d?.lessons.length ?? 0) > 0 && "journal", !has && "closed"].filter(Boolean) as string[], [i, setI] = useState(0), k = p.want && pages.includes(p.want) ? p.want : pages[i % pages.length];
+  const has = (p.d?.trades ?? []).some((t) => t.closed_at), pages = [p.rating && "gauge", has && "closed", p.levels.length && "levels", p.news.length && "calendar", some && p.market === "BTC" && "liq", (p.d?.lessons.length ?? 0) > 0 && "journal", !has && "closed"].filter(Boolean) as string[], [i, setI] = useState(0), k = p.want && pages.includes(p.want) ? p.want : pages[i % pages.length];
   useEffect(() => { const iv = setInterval(() => setI((x) => x + 1), 14000); return () => clearInterval(iv); }, []);
   return <section className="pn c-tu"><s key={i} aria-hidden="true" /><div key={k}>{k === "gauge" ? <Gauge {...p} /> : k === "closed" ? <Closed d={p.d} n={5} /> : k === "levels" ? <Levels {...p} /> : k === "calendar" ? <Calendar {...p} /> : k === "liq" ? <Liquidations /> : k === "journal" ? <Journal {...p} /> : null}</div></section>;
 }
@@ -91,6 +91,6 @@ export function Tape({ market, names, load }: { market: string; names: readonly 
     const un = onTicks((o) => { for (const [k, v] of Object.entries(o)) { const w = acc.current[k]; if (v && w && w.v !== v) acc.current[k] = { v, f: v > w.v ? 1 : -1, n: w.n + 1 }; } });
     return () => { off = true; clearInterval(a); clearInterval(b); un(); };
   }, [names, load]);
-  return <div className="mkts">{names.map(([k, n]) => { const b = c[k], q = p[k]; if (!b || !q) return <div key={k}><p><Badge k={k} /><u>{n}</u></p><strong>…</strong></div>; const s = [...b.s.slice(0, -1), q.v], lo = Math.min(...s), hi = Math.max(...s), g = (q.v / b.ref - 1) * 100;
+  return <div className="mkts" style={{ gridTemplateColumns: `repeat(${names.length},1fr)` }}>{names.map(([k, n]) => { const b = c[k], q = p[k]; if (!b || !q) return <div key={k}><p><Badge k={k} /><u>{n}</u></p><strong>…</strong></div>; const s = [...b.s.slice(0, -1), q.v], lo = Math.min(...s), hi = Math.max(...s), g = (q.v / b.ref - 1) * 100;
     return <div key={k} data-on={k === market} data-d={g < 0 ? -1 : 1}><p><Badge k={k} /><u>{n}</u><span className={g < 0 ? "dn" : "up"}>{g < 0 ? "−" : "+"}{Math.abs(g).toFixed(2)}%</span></p><strong key={q.n} data-f={q.f}>{fpx(k, q.v)}</strong><svg viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><path className="ar" d={`${s.map((v, i) => `${i ? "L" : "M"}${((i / (s.length - 1)) * 100).toFixed(1)} ${(24 - ((v - lo) / (hi - lo || 1)) * 22).toFixed(1)}`).join("")}L100 26L0 26Z`} /><path d={s.map((v, i) => `${i ? "L" : "M"}${((i / (s.length - 1)) * 100).toFixed(1)} ${(24 - ((v - lo) / (hi - lo || 1)) * 22).toFixed(1)}`).join("")} /></svg></div>; })}</div>;
 }
