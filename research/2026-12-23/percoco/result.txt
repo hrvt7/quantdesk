@@ -1,0 +1,18 @@
+== /home/claude/m1/BTCUSDT.csv
+A main 2R                          n= 13313 net -0.582R gross -0.050R t=-42.38 halves -0.483/-0.671 win 32% target 31%
+A strict 50-61.8% 2R               n=  8101 net -0.512R gross -0.031R t=-29.48 halves -0.398/-0.616 win 32% target 32%
+A 1R                               n= 13522 net -0.572R gross -0.073R t=-54.57 halves -0.460/-0.674 win 45% target 46%
+A 3R                               n= 13053 net -0.589R gross -0.042R t=-36.15 halves -0.481/-0.687 win 24% target 23%
+A 2R break-even                    n= 13455 net -0.579R gross -0.031R t=-46.46 halves -0.472/-0.676 win 26% target 25%
+A 5R break-even                    n= 13071 net -0.609R gross -0.025R t=-36.65 halves -0.495/-0.713 win 11% target 10%
+B ladder, all                      n= 19293 net -0.185R gross +0.035R t=-36.36 halves -0.126/-0.249 win 67% target 87%
+B ladder, range > 0.5%             n= 10024 net -0.030R gross +0.054R t= -6.66 halves -0.005/-0.065 win 86% target 88%
+== /home/claude/m1/ETHUSDT.csv
+A main 2R                          n= 13247 net -0.433R gross -0.038R t=-32.65 halves -0.366/-0.499 win 32% target 32%
+A strict 50-61.8% 2R               n=  8114 net -0.412R gross -0.050R t=-24.67 halves -0.354/-0.469 win 32% target 31%
+A 1R                               n= 13455 net -0.418R gross -0.049R t=-42.10 halves -0.347/-0.486 win 47% target 47%
+A 3R                               n= 13028 net -0.437R gross -0.029R t=-27.45 halves -0.375/-0.498 win 25% target 24%
+A 2R break-even                    n= 13376 net -0.429R gross -0.023R t=-35.88 halves -0.357/-0.499 win 26% target 26%
+A 5R break-even                    n= 13015 net -0.437R gross -0.003R t=-26.65 halves -0.362/-0.511 win 11% target 10%
+B ladder, all                      n= 19406 net -0.104R gross +0.050R t=-24.88 halves -0.069/-0.140 win 75% target 88%
+B ladder, range > 0.5%             n= 12926 net -0.019R gross +0.058R t= -4.87 halves -0.010/-0.030 win 87% target 89%

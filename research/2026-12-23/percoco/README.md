@@ -1,0 +1,2 @@
+# Result: rejected
+Percoco playbook, BTC and ETH perpetual, 1m, 2020-01 to 2026-12-22 (`result.txt`). Reversal model: about 13,000 trades per market, gross about zero (-0.05R / -0.04R), net -0.58R / -0.43R, because the stop on the 1m chart is so close that fees cost about half an R. None of the variants is positive even before fees by more than noise. Ladder model: wins often (67–87%), net still negative. The two private indicators could not be tested.
