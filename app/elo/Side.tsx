@@ -8,6 +8,7 @@ import { labelOf, type Count, type Rating } from "@/lib/elo/rating";
 import { eur, fpx, mkt } from "@/lib/elo/en";
 import { dayRef, until, type Ev, type News } from "@/lib/elo/events";
 import { isTest, openPnl, reason, stat, type ShowData, type ShowTrade } from "@/lib/elo/show";
+import { nearest, type Trigger } from "@/lib/elo/near";
 import type { Say, Seen } from "@/lib/elo/talk";
 import { liqSum, onLiq, usd } from "@/lib/elo/liq";
 import { Talk } from "./Talk";
@@ -38,6 +39,16 @@ function AccountCard({ d, equity, px, market, go, air }: SideProps) {
   const o = (d?.trades ?? []).filter((t) => !t.closed_at).sort((a, b) => +isTest(a) - +isTest(b) || +(b.symbol === market) - +(a.symbol === market)), s = stat(d?.trades ?? []), g = equity != null ? (equity / 100000 - 1) * 100 : 0;
   return <section className="pn c-acc"><div className="bal"><Curve d={d} equity={equity} /><h2>Virtual account<em>{s.n ? `${s.wins} won, ${s.n - s.wins} lost` : "since Dec 23"}</em></h2><div className="eqt"><strong>{equity != null ? eur(equity) : "…"}</strong><em className={g >= 0 ? "up" : "dn"}>{g < 0 ? "−" : "+"}{Math.abs(g).toFixed(2)}%</em></div></div>
     {o.length ? o.slice(0, air ? 3 : 2).map((t, i) => (air && i ? <p className="ps1" key={t.id}><b><Badge k={t.symbol} />{mkt(t.symbol)} {dir(t).toLowerCase()}{isTest(t) && <i className="tst">Test</i>}</b><strong className={(t.symbol === market && px != null ? openPnl(t, px, d!.fx) : Number(t.upnl ?? 0)) >= 0 ? "up" : "dn"}>{eur(t.symbol === market && px != null ? openPnl(t, px, d!.fx) : Number(t.upnl ?? 0), true)}</strong></p> : air ? <Position key={t.id} t={t} d={d!} px={px} market={market} /> : <button key={t.id} onClick={() => go(t.symbol)}><Position t={t} d={d!} px={px} market={market} /></button>)) : <p className="mute">No open position. Waiting for a setup.</p>}{o.length > (air ? 3 : 2) && <p className="more">{o.slice(air ? 3 : 2).map((t) => `${mkt(t.symbol)} ${dir(t).toLowerCase()} ${eur(Number(t.upnl ?? 0), true)}`).join(", ")}</p>}</section>;
+}
+/** What the AI trader waits for on this market: the nearest close that would give it a signal up and down, and how far price is from it. */
+function Waiting({ market, px, seen }: SideProps) {
+  const v = seen.next?.[market], [t, setT] = useState(0); useEffect(() => { const f = () => setT(Date.now() / 1000); f(); const iv = setInterval(f, 1000); return () => clearInterval(iv); }, []);
+  if (!v || (v.note && (seen.d?.trades ?? []).some((x) => !x.closed_at && x.symbol === market))) return null;
+  const { up, dn } = nearest(v.list), far = (x: Trigger) => x.side * (x.price - px!), one = px == null ? null : !up || (dn && far(dn) < far(up)) ? dn : up, s = one ? Math.max(0, Math.ceil(one.at - t)) : 0, span = px == null ? 1 : px * 0.006;
+  const lo = dn?.price ?? (up && px != null ? Math.min(px, up.price) - span : 0), hi = up?.price ?? (dn && px != null ? Math.max(px, dn.price) + span : 1), at = px == null ? 50 : Math.max(0, Math.min(100, ((px - lo) / (hi - lo || 1)) * 100)), away = (x: Trigger) => (far(x) <= 0 ? "now beyond it" : `$${far(x).toFixed(far(x) < 10 ? 2 : 1)} away`), near = !!one && px != null && far(one) < px * 0.0008;
+  const End = ({ x }: { x: Trigger | null }) => x && <div data-s={x.side}><b>{x.side > 0 ? "Long above" : "Short below"} {fpx(market, x.price)}</b><span>{away(x)}</span></div>;
+  return <section className="pn c-wt" data-near={near || undefined}><h2>What I am waiting for{one && <time>{one.tf === "1h" ? "1H" : one.tf} close in {Math.floor(s / 60)}:{String(s % 60).padStart(2, "0")}</time>}</h2>
+    {one ? <><div className="wt"><End x={dn} /><End x={up} /></div><Ticks from={at} to={at} up n={40} /><p>{far(one) <= 0 ? `Price is beyond the level. If the candle closes there, my ${one.name} rule signals a ${one.side > 0 ? "long" : "short"}.` : `Nearest: ${one.name}. It needs a ${one.tf === "1h" ? "1H" : one.tf} candle close ${one.side > 0 ? "above" : "below"} the level.`}</p></> : <p>{v.note ?? "Reading the levels."}</p>}</section>;
 }
 /** The candle that has just closed, drawn and named, with the time left of the current one. */
 function CandleCard({ read, sec, market, shut }: SideProps) {
@@ -78,8 +89,8 @@ function Turning(p: SideProps & { want: string | null }) {
 }
 export function Side(p: SideProps) {
   const [w, setW] = useState<Say["where"] | null>(null);
-  if (p.air) return <div className="talk" data-say={w ?? undefined}><AccountCard {...p} /><Talk seen={p.seen} auto={p.hang} at={setW} /><CandleCard {...p} /><Turning {...p} want={w} />{p.wide && (p.d?.trades ?? []).filter((t) => !t.closed_at).length < 2 && <Feed {...p} />}</div>;
-  return <><AccountCard {...p} /><CandleCard {...p} />{p.rating && <section className="pn"><Gauge {...p} /></section>}<Feed {...p} /><section className="pn"><Closed d={p.d} n={5} /></section>{!!p.levels.length && <section className="pn"><Levels {...p} /></section>}<section className="pn"><Calendar {...p} /></section>{!!p.d?.lessons.length && <section className="pn"><Journal {...p} /></section>}</>;
+  if (p.air) return <div className="talk" data-say={w ?? undefined}><AccountCard {...p} /><Waiting {...p} /><Talk seen={p.seen} auto={p.hang} at={setW} /><CandleCard {...p} /><Turning {...p} want={w} /></div>;
+  return <><AccountCard {...p} /><Waiting {...p} /><CandleCard {...p} />{p.rating && <section className="pn"><Gauge {...p} /></section>}<Feed {...p} /><section className="pn"><Closed d={p.d} n={5} /></section>{!!p.levels.length && <section className="pn"><Levels {...p} /></section>}<section className="pn"><Calendar {...p} /></section>{!!p.d?.lessons.length && <section className="pn"><Journal {...p} /></section>}</>;
 }
 
 /** Every market with its last 24 hours; prices flash as they tick. The percentage is today's change. */

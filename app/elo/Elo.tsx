@@ -12,6 +12,7 @@ import type { Lines } from "@/lib/elo/talk";
 import type { Stars } from "@/lib/elo/stars";
 import { openPnl, type ShowData } from "@/lib/elo/show";
 import type { Ind, TvChart } from "@/lib/elo/tvchart";
+import type { NextView } from "@/lib/elo/near";
 import { Alert, popClose, popNews, popOpen, popsOf, type Pop } from "./Alert";
 import { Bubbles } from "./Bubbles";
 import Grid from "./Grid";
@@ -87,6 +88,7 @@ export default function Elo({ air, test, hang }: { air: boolean; test: boolean; 
 
   // the account and its AI trader
   useEffect(() => { let off = false; const get = () => fetch("/api/elo").then((r) => (r.ok ? r.json() : null)).then((x: ShowData | null) => { if (!off && x?.trades) { setGap("GOLD", x.gap); setD(x); good.current.acc = Date.now(); } }).catch(() => null); get(); const iv = setInterval(() => { if (!document.hidden || air) get(); }, 15000); return () => { off = true; clearInterval(iv); }; }, [air]);
+  const [next, setNext] = useState<Record<string, NextView> | null>(null); useEffect(() => { let off = false; const get = () => fetch("/api/elo/next").then((r) => (r.ok ? r.json() : null)).then((x) => { if (!off) setNext(x); }).catch(() => null); get(); const iv = setInterval(() => { if (!document.hidden || air) get(); }, 20000); return () => { off = true; clearInterval(iv); }; }, [air]);
   const known = d != null; useEffect(() => { if (known && bars.current.length) tv.current?.set(bars.current, key, sec, false); }, [known, key, sec]);   // the spot gap has arrived
   useEffect(() => { tv.current?.show(inds, lv.current); }, [inds]);
   useEffect(() => { tv.current?.trades(d?.trades ?? [], d?.fx ?? 1); }, [d]);
@@ -143,7 +145,7 @@ export default function Elo({ air, test, hang }: { air: boolean; test: boolean; 
       </main>
       <aside aria-label="Account and live feed">
         {!air && <button className="el-pill" aria-expanded={open} onClick={() => setOpen(!open)}><b>{equity != null ? eur(equity) : "Account"}</b><span>{open ? "Close" : last ? last.title : "Live feed"}</span><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d={open ? "M5 8l5 5 5-5" : "M5 12l5-5 5 5"} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button>}
-        <div className="cards"><Side air={air} wide={!tall} d={d} equity={equity} px={shown} market={key} now={now} read={cn} rating={rt} sec={sec} shut={shut} hang={hang} seen={{ key, tf, grid, px: shown, chg, shut, regime: sc?.regime ?? null, read: cn, levels: sc?.levels ?? [], lines: ln, rating: rt, news, now: now || 0, d, equity, pop: pop ?? null }} levels={sc?.levels ?? []} news={news} events={events} pick={(e) => { tv.current?.focus(e.t); if (window.innerWidth < 1000) setOpen(false); }} go={(k) => MARKETS.some((m) => m[0] === k) && setKey(k as Key)} />
+        <div className="cards"><Side air={air} wide={!tall} d={d} equity={equity} px={shown} market={key} now={now} read={cn} rating={rt} sec={sec} shut={shut} hang={hang} seen={{ key, tf, grid, px: shown, chg, shut, regime: sc?.regime ?? null, read: cn, levels: sc?.levels ?? [], lines: ln, rating: rt, news, now: now || 0, d, equity, pop: pop ?? null, next }} levels={sc?.levels ?? []} news={news} events={events} pick={(e) => { tv.current?.focus(e.t); if (window.innerWidth < 1000) setOpen(false); }} go={(k) => MARKETS.some((m) => m[0] === k) && setKey(k as Key)} />
           <p className="el-foot">{air && <time>{now ? new Date(now).toLocaleTimeString("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" }) : ""}</time>}{air ? "AI voice, virtual money. Not investment advice." : "Virtual money, live prices. Not investment advice."}</p></div>
       </aside>
     </div>

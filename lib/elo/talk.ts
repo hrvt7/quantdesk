@@ -1,5 +1,6 @@
 // What the AI trader says on the stream: it always talks about something that is on the screen, or explains a term. Every number comes from the data on the page.
 // Nothing here is advice, and Anthropic (whose model writes the AI's part) gets its price and nothing else.
+import { nearest, type NextView } from "./near";
 import { onShow } from "./plan";
 import { eur, fpx, mkt } from "./en";
 import { until, type News, type Scene } from "./events";
@@ -9,9 +10,9 @@ import { ALL_RULES, isTest, openPnl, reason, ruleOf, stat, type ShowData } from 
 import type { Pop } from "../../app/elo/Alert";
 
 export type Lines = { hi: number; lo: number; sma: number | null };
-export type Seen = { key: string; tf: string; grid: { k: string; tf: string }[] | null; px: number | null; chg: number | null; shut: boolean; regime: Scene["regime"] | null; read: Read | null; levels: { name: string; price: number }[]; lines: Lines | null; rating: Rating | null; news: News[]; now: number; d: ShowData | null; equity: number | null; pop: Pop | null };
+export type Seen = { key: string; tf: string; grid: { k: string; tf: string }[] | null; px: number | null; chg: number | null; shut: boolean; regime: Scene["regime"] | null; read: Read | null; levels: { name: string; price: number }[]; lines: Lines | null; rating: Rating | null; news: News[]; now: number; d: ShowData | null; equity: number | null; pop: Pop | null; next?: Record<string, NextView> | null };
 /** where: the part of the screen that lights up; rest: minutes before the same line may come again. */
-export type Say = { id: string; title: string; text: string; where: "chart" | "account" | "candle" | "gauge" | "calendar" | "closed" | "ai"; rest: number };
+export type Say = { id: string; title: string; text: string; where: "chart" | "account" | "candle" | "gauge" | "calendar" | "closed" | "ai" | "wait"; rest: number };
 const TFN: Record<string, string> = { "5m": "5-minute", "15m": "15-minute", "1h": "1-hour", "4h": "4-hour" };
 const an = (s: string) => (/^[aeiou]/i.test(s) ? "an " : "a ") + s;
 
@@ -65,6 +66,11 @@ export function sayings(s: Seen): Say[] {
   for (const n of (s.d?.notes ?? []).slice(0, 8)) if (n.kind !== "tanulság" && s.now - Date.parse(n.ts) < 3 * 3600e3 && mine(n.symbol)) add(`note-${n.id}`, n.title, n.kind === "döntés" ? `${n.title}. ${n.body}` : n.body, "ai", 1e6);
   // freshly written every fifteen minutes; each line is said once, the newest first
   for (const n of (s.d?.notes ?? []).filter((x) => mine(x.symbol))) (n.talk ?? []).forEach((q, i) => add(`fresh-${n.id}-${i}`, q.title, q.text, "ai", 1e6));
+  const nx = s.next?.[s.key], { up: nu, dn: nd } = nearest(nx?.list ?? []); if (!s.grid && nx && px != null) {
+    const say = (t: NonNullable<typeof nu>) => `a ${TFN[t.tf]} candle close ${t.side > 0 ? "above" : "below"} ${p(t.price)}, for a ${t.side > 0 ? "long" : "short"} from the ${t.name}`;
+    if (nu || nd) add(`wait-${s.key}-${nu?.price}-${nd?.price}`, "What I am waiting for", `On ${m} I am waiting for ${[nu, nd].filter((x) => x != null).map(say).join(", or ")}. Price is at ${p(px)} now. When the signal comes, I look at the news and the bigger trend, and then I take it in full, take half, or skip it.`, "wait", 20);
+    else if (nx.note) add(`wait-${s.key}-${nx.note.slice(0, 24)}`, "Why I wait", nx.note, "wait", 45);
+  }
   if (!ant && !s.grid) {
     if (s.read && !s.shut) add(`candle-${s.key}-${s.tf}-${s.read.t}`, s.read.name, `The last ${tf} candle on ${m} is ${an(s.read.name.toLowerCase())}. ${s.read.text} ${CANDLE[s.read.name] ?? ""}`, "candle", 1e6);
     if (s.regime) add(`regime-${s.key}-${s.tf}-${s.regime}`, "Market state", `${m} on the ${tf} chart is ${s.regime === "átmeneti" ? "in transition" : s.regime === "oldalazás" ? "in a range" : s.regime === "trend_fel" ? "in an uptrend" : "in a downtrend"}. ${REGIME[s.regime]}`, "chart", 30);
