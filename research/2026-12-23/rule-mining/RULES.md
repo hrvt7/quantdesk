@@ -21,3 +21,6 @@ B) Gördülő próba: tanulásban +0,23 … +0,48R, ELŐRE −0,014 … +0,040R,
 C) Széf (kinyitva egyszer): 15 perces öt szabály +0,050R (502 kötés); órás öt szabály +0,183R (334), ebből 4 pluszos. A legjobb: 8–10 óra + napi trend vele + az éjszakai sáv felső negyede, 3R/5R: +0,517R (71 kötés, t 2,15). Ez lényegében a meglévő korai sávbelépés, a gép magától találta meg.
 A széf mostantól használt adat, új kereséshez nem széf.
 Laborba javasolt: az órás 2., 3., 4., 5. szabály. A 15 percesek az A) próba miatt nem. Nyilvános számlára egyik sem (B nem teljesül).
+
+LABOR (2026-12-23 20:20, Ádám: „ha érdemes, tedd be”): m_night, m_morning, m_dip, m_drift (órás), big_move és big_move_eod (nagy délutáni mozgás, 2R és nap végéig). Csak arany, csak labor. Az élő kód 4278 vizsgált órán 527 jelből 527-et ad azonosan, 3 hiányzik.
+Felülvizsgálat 100 lezárt kötésnél, szabályonként: marad, ha az átlag > +0,05R. Nyilvános számlára csak ezután, előre leírt döntéssel.

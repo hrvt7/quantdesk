@@ -14,6 +14,7 @@ import { CANDLE_RISK, isCandle } from "@/lib/candles";
 import { EARLY, TREND_NAMES, agree, earlyRange, fourTrends } from "@/lib/earlyrange";
 import { CONF, CONF_MARKETS, confluence, trailStop } from "@/lib/confluence";
 import { FAR, FRONT, filled, frontOrders } from "@/lib/frontrun";
+import { bigMove, isNyOpen, minedHourly, type Mined } from "@/lib/mined";
 import { ALL_RULES, SHOW_ID, pickShow, placeOf } from "@/lib/elo/show";
 import { SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
 import { checkAlerts, telegram } from "@/lib/alerts";
@@ -28,7 +29,7 @@ import { FX_MAX_AGE_S, convActive, quoteUsd, type Rates } from "@/lib/fx";
 
 export const runtime = "nodejs";
 export const preferredRegion = "fra1";
-export const maxDuration = 30;
+export const maxDuration = 55;
 
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
 const RISK = 0.0025;
@@ -570,6 +571,18 @@ export async function GET(req: Request) {
       opens.push({ ...o, id: `X35-${o.id}`, strategy: key, target: T[1], targets: T });
     }
   } catch (e) { no(`lab:front_run ${String(e).slice(0, 80)}`); }
+  // rules found in the data, lab only (lib/mined.ts): hourly ones right after the hour, the afternoon move at 9:30 New York
+  if (!goldClosed() && !offHours("GOLD")) try {
+    const g = SYMS.find((x) => x.key === "GOLD")!, H = Math.floor(nowS / 3600) * 3600, Q = Math.floor(nowS / 900) * 900, found: (Mined & { tf: "15m" | "1h"; at: number })[] = [];
+    if (nowS - H < 90 && marketOpen("GOLD", H - 60)) found.push(...minedHourly((await barsOf(g, "1h", 1500)).filter((x) => x.time + 3600 <= H)).map((x) => ({ ...x, tf: "1h" as const, at: H - 3600 })));
+    if (nowS - Q < 90 && isNyOpen(Q)) found.push(...bigMove((await barsOf(g, "15m", 3300)).filter((x) => x.time + 900 <= Q), Q).map((x) => ({ ...x, tf: "15m" as const, at: Q - 900 })));
+    const have = ((open ?? []) as Open[]).filter((o) => o.account === "lab" && !closes.some((x) => x.id === o.id)), ids = found.map((x) => `MN-${x.key}-${x.at}`), { data: was } = ids.length ? await sb.from("scalp_trades").select("id").in("id", ids) : { data: [] };
+    for (const x of found) {
+      const id = `MN-${x.key}-${x.at}`, k = Math.abs(x.entry - x.stop); if (have.some((o) => (o.strategy as string) === x.key) || was?.some((w) => w.id === id) || opens.some((o) => o.id === id)) continue;
+      const T = x.targets.map((v) => +v.toFixed(g.d));
+      opens.push({ id, strategy: x.key, symbol: "GOLD", timeframe: x.tf, side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK) / k, (bal * MAX_LEV) / x.entry, freeQty("GOLD", bal, x.entry, 0)).toFixed(6), entry: x.entry, stop: +x.stop.toFixed(g.d), target: T[T.length - 1], ...(T.length > 1 ? { targets: T } : {}), max_bars: x.maxBars, entry_bar: x.at, account: "lab", regime: x.note });
+    }
+  } catch (e) { no(`lab:mined ${String(e).slice(0, 80)}`); }
   opens.splice(0, opens.length, ...opens.filter((o) => !offHours(String(o.symbol))));   // no new positions 22:00–8:00 Vienna on any account, except BTC (open ones are still managed)
   // a signal that the AI trader has not picked up for five minutes means that it is down
   { const { data: late } = await sb.from("elo_notes").select("id,symbol").eq("kind", "jel").eq("done", false).lt("ts", new Date(Date.now() - 5 * 60e3).toISOString()).gt("ts", new Date(Date.now() - 6.5 * 60e3).toISOString()); if (late?.length) await telegram(`⚠️ Élő AI-kereskedő: ${late.map((x) => x.symbol).join(", ")} jelre 5 perce nem döntött, lehet, hogy leállt.`).then(() => null, () => null); }

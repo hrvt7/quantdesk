@@ -1,0 +1,11 @@
+import { readFileSync } from "fs";
+import { csv, uniq, agg } from "./bt";
+import { minedHourly, bigMove, isNyOpen } from "/home/claude/quantdesk/lib/mined";
+import { marketOpen } from "/home/claude/quantdesk/lib/hours";
+const U="/mnt/user-data/uploads/projects/mt5-quant-engine/research/",old=uniq(csv(U+"gold_entries/data/XAUUSD_H1.csv")),m15=uniq([...csv(U+"gold_entries/data/XAUUSD_M15.csv"),...csv(U+"ideas_dec22/XAUUSD_M15.csv")]),CUT=Date.parse("2022-09-14T17:00Z")/1000,H=uniq([...old.filter(x=>x.time<CUT),...agg(m15,3600)]);
+const f=readFileSync("mine60.bin"),n=f.readInt32LE(0),F=f.subarray(4,4+n*16),T=new Float64Array(f.buffer.slice(f.byteOffset+4+n*16,f.byteOffset+4+n*16+n*8));
+const R:Record<string,[number,number][]>={m_night:[[11,0],[12,0],[13,1]],m_morning:[[0,0],[3,0],[11,1]],m_dip:[[4,0],[11,1],[13,2]],m_drift:[[5,3],[8,2],[13,1]]};
+const ix=new Map(H.map((x,i)=>[x.time+3600,i]));const st:Record<string,number[]>={};for(const k in R)st[k]=[0,0,0];let c=0;
+for(let r=0;r<n;r+=2){if(T[r]<Date.parse("2023-06-01")/1000||(r/2)%3)continue;const i=ix.get(T[r])!;if(i==null||i<1200)continue;c++;const got=minedHourly(H.slice(i-1100,i+1));for(const k in R){const m=[0,1].map(q=>R[k].every(([a,v])=>F[(r+q)*16+a]===v)),want=m[0]===m[1]?0:m[0]?1:-1,g=got.find(x=>x.key===k)?.side??0;if(want||g){if(want===g)st[k][0]++;else if(want)st[k][1]++;else st[k][2]++;}}}
+console.log("vizsgált óra",c,"[egyezik, csak kutatás, csak élő kód]",st);
+let days=0,sig=0;for(let i=3000;i<m15.length;i++){const t=m15[i].time+900;if(!isNyOpen(t))continue;days++;if(bigMove(m15.slice(i-2900,i+1),t).length)sig++;}console.log("nagy mozgás: nap",days,"jel",sig);
