@@ -17,7 +17,7 @@ import { Bubbles } from "./Bubbles";
 import Grid from "./Grid";
 import { Badge, Side, Tape } from "./Side";
 
-const MARKETS = [["GOLD", "Gold"], ["QQQ", "Nasdaq"], ["NVDA", "Nvidia"], ["ANT", "Anthropic"], ["BTC", "Bitcoin"], ["EURUSD", "EUR/USD"]] as const;
+const MARKETS = [["GOLD", "Gold"], ["QQQ", "Nasdaq"], ["NVDA", "Nvidia"], ["V", "Visa"], ["ANT", "Anthropic"], ["BTC", "Bitcoin"], ["EURUSD", "EUR/USD"]] as const;
 const TFS = [["5m", "5m"], ["15m", "15m"], ["1h", "1H"], ["4h", "4H"]] as const;
 const INDS: readonly (readonly [Ind, string])[] = [["sma200", "SMA 200"], ["dc55", "Donchian Channels 55"], ["ema20", "EMA 20"], ["bb20", "Bollinger Bands 20"], ["vwap", "VWAP"], ["levels", "Key levels"], ["vol", "Volume"]], START: Ind[] = ["sma200", "dc55", "vol"];
 type Key = (typeof MARKETS)[number][0];
@@ -29,7 +29,7 @@ async function barsOf(i: (typeof CHART_INSTRUMENTS)[number], tf: TF, n: number):
 }
 const load15 = (k: string) => barsOf(CHART_INSTRUMENTS.find((x) => x.key === k)!, "15m", 300);
 const loadAny = (k: string, tf: TF, n: number) => barsOf(CHART_INSTRUMENTS.find((x) => x.key === k)!, tf, n);
-const TV: Record<string, string> = { GOLD: "OANDA-XAUUSD", QQQ: "NASDAQ-QQQ", BTC: "BINANCE-BTCUSDT", NVDA: "NASDAQ-NVDA", ANT: "ANT", EURUSD: "OANDA-EURUSD" };
+const TV: Record<string, string> = { GOLD: "OANDA-XAUUSD", QQQ: "NASDAQ-QQQ", BTC: "BINANCE-BTCUSDT", NVDA: "NASDAQ-NVDA", V: "NYSE-V", ANT: "ANT", EURUSD: "OANDA-EURUSD" };
 const saved = <T,>(k: string, ok: (v: unknown) => v is T, d: T): T => { try { const v = JSON.parse(localStorage.getItem(k) ?? "null"); return ok(v) ? v : d; } catch { return d; } };
 const save = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
 

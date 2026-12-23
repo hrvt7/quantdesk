@@ -86,7 +86,7 @@ export function newsEvents(key: string, nowMs: number): Ev[] {
 }
 export const until = (ms: number) => { const m = Math.max(0, Math.round(ms / 60e3)), h = Math.floor(m / 60); return h >= 48 ? `in ${Math.round(h / 24)}d` : h ? `in ${h}h ${m % 60}m` : m ? `in ${m}m` : "now"; };
 
-const STOCK = new Set(["QQQ", "NVDA", "ANT"]);
+const STOCK = new Set(["QQQ", "NVDA", "V", "ANT"]);
 /** The price "today" is measured from, the way brokers show it: gold and currencies from the New York close (17:00), shares from the last session's close, crypto from midnight UTC. */
 export function dayRef(key: string, b15: Bar[], now: number): number | null {
   const d = new Date(now * 1000), utc = Math.floor(now / 86400) * 86400; let at = utc;

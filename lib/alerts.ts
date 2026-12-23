@@ -58,17 +58,18 @@ export async function telegram(text: string): Promise<boolean> {
   return r.ok;
 }
 
-/** To the public channel, if the owner has connected one, with a picture when there is one. null = no channel. */
-export async function channel(text: string, png?: ArrayBuffer | null): Promise<boolean | null> {
+/** To the public channel, if the owner has connected one, with a picture when there is one. Gives the message number, so that the closing can answer the opening. null = no channel. */
+export async function channel(text: string, png?: ArrayBuffer | null, replyTo?: number | null): Promise<number | false | null> {
+  const id = async (r: Response) => (r.ok ? Number(((await r.json()) as { result?: { message_id?: number } }).result?.message_id ?? 0) : false), reply = replyTo ? { message_id: replyTo, allow_sending_without_reply: true } : null;
   const { data } = await sb.rpc("get_notify_config", { token: token() }), c = (data ?? {}) as { bot?: string; channel?: string }, bot = process.env.TELEGRAM_BOT_TOKEN || c.bot;
   if (!bot || !c.channel) return null;
   if (png) {
-    const f = new FormData(); f.set("chat_id", c.channel); f.set("caption", text); f.set("parse_mode", "HTML"); f.set("photo", new Blob([png], { type: "image/png" }), "trade.png");
+    const f = new FormData(); f.set("chat_id", c.channel); f.set("caption", text); f.set("parse_mode", "HTML"); f.set("photo", new Blob([png], { type: "image/png" }), "trade.png"); if (reply) f.set("reply_parameters", JSON.stringify(reply));
     const r = await fetch(`https://api.telegram.org/bot${bot}/sendPhoto`, { method: "POST", body: f }).catch(() => null);
-    if (r?.ok) return true;
+    if (r?.ok) return id(r);
     if (!r) return false;   // unknown outcome: not sent a second time right away
   }
-  return (await fetch(`https://api.telegram.org/bot${bot}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: c.channel, text, parse_mode: "HTML", disable_web_page_preview: true }) })).ok;
+  return id(await fetch(`https://api.telegram.org/bot${bot}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: c.channel, text, parse_mode: "HTML", disable_web_page_preview: true, ...(reply ? { reply_parameters: reply } : {}) }) }));
 }
 /** A picture to the owner's own chat, as a file: a photo would be shrunk. */
 export async function ownerFile(png: ArrayBuffer, name: string, caption: string): Promise<boolean> {

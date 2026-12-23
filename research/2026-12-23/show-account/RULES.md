@@ -18,3 +18,6 @@ Teszt réteg (12:30, Ádám: „minél több kötés legyen”, „ezeket akkor 
 - Az oldalon minden teszt-kötésen ott a „Test” felirat. Ezek a szabályok nem kerülnek az 500 €-s és az Alpaca számlára.
 
 NULLÁZÁS az első adás ELŐTT (2026-12-23 18:35, Ádám kérése): a próbanap két, még nyitott arany kötése (orb eladás kb. −820 $, head_shoulders teszt-vétel kb. 0) és az AI addigi megjegyzései archívumba kerültek (account = elo_proba1, lang = en-proba1), törölve semmi nincs. A számla 100 000 €-ról indul újra. A közönség ezt a számlát még nem látta. Az első nyilvános adástól a fenti szabály él: nullázni és kötést kivenni nem szabad.
+
+Visa (V) a teszt rétegben (2026-12-23 18:45, Ádám: „a Visát is tedd be”), az első Visa-kötés ELŐTT: ema_pullback 1ó (−0,010R, 157), fvg 1ó (−0,020R, 74), head_shoulders 1ó (+0,117R, 39), 0,25% kockázat, ugyanazok a határok. A többi 14 mért Visa-szabály egyértelműen mínuszos (−0,04 … −0,37R) vagy túl kevés, azok nem kerülnek be. A „Szerkezet-kitörés” (15p) sem: nincs rá bizonyíték, és három célra bontott.
+Telegram: a zárás a nyitó poszt válaszaként megy ki.

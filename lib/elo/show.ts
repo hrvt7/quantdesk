@@ -20,6 +20,8 @@ export const TEST_RULES: ShowRule[] = [
   T("bb_fade", "EURUSD", "4h", "Bollinger Band Fade", "Enters after a close outside the Bollinger Bands and targets the middle band.", 112, -0.068), T("fib_pullback", "EURUSD", "1h", "Fibonacci Pullback", FIB, 567, 0.07),
   T("inside_bar", "BTC", "4h", "Inside Bar Breakout", INS, 295, 0), T("donchian", "BTC", "4h", "20-Bar Breakout", DON, 455, 0.013), T("fib_pullback", "BTC", "1h", "Fibonacci Pullback", FIB, 667, -0.01), T("double_top", "BTC", "15m", "Double Top and Bottom", "Enters when price breaks the neckline of a double top or double bottom, with the bigger trend.", 1010, -0.002),
   T("inside_bar", "NVDA", "1h", "Inside Bar Breakout", INS, 146, 0.039), T("macd_cross", "NVDA", "1h", "MACD Trend Cross", MAC, 131, 0.03), T("donchian", "NVDA", "1h", "20-Bar Breakout", DON, 281, -0.012),
+  // Visa (Dec 23 evening, Ádám): of the 17 rules measured on it only these three were not clearly negative
+  T("ema_pullback", "V", "1h", "EMA Pullback", "In a trend, enters when price pulls back to its moving average and turns again.", 157, -0.01), T("fvg", "V", "1h", "Fair Value Gap", "Enters when price returns into a gap left by a fast move, in the direction of that move.", 74, -0.02), T("head_shoulders", "V", "1h", "Head and Shoulders", "Enters when price breaks the neckline of a head and shoulders pattern.", 39, 0.117),
   T("turtle55", "QQQ", "1h", "55-Bar Donchian Breakout", "Enters on the highest or lowest close in 55 bars.", 115, 0.076),
 ];
 export const ALL_RULES = [...SHOW_RULES, ...TEST_RULES];

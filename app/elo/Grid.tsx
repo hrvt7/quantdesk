@@ -12,7 +12,7 @@ import type { TvChart } from "@/lib/elo/tvchart";
 
 export type { Cell };
 export type Load = (k: string, tf: TF, n: number) => Promise<Bar[]>;
-const US = new Set(["QQQ", "NVDA", "ANT"]), label = (tf: TF) => (tf === "1h" ? "1H" : tf === "4h" ? "4H" : tf);
+const US = new Set(["QQQ", "NVDA", "V", "ANT"]), label = (tf: TF) => (tf === "1h" ? "1H" : tf === "4h" ? "4H" : tf);
 
 function Mini({ c, i, d, load, open }: { c: Cell; i: number; d: ShowData | null; load: Load; open?: (c: Cell) => void }) {
   const box = useRef<HTMLDivElement>(null), tv = useRef<TvChart | null>(null), bars = useRef<Bar[]>([]), dr = useRef(d), [px, setPx] = useState<number | null>(null), [ref0, setRef0] = useState<number | null>(null), [bad, setBad] = useState(false), sec = TF_SEC[c.tf]; dr.current = d;

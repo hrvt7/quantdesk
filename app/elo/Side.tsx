@@ -17,7 +17,7 @@ const dm = (t: string) => new Date(t).toLocaleDateString("en-GB", { timeZone: "E
 const dir = (t: ShowTrade) => (t.side === "buy" ? "Long" : "Short");
 export type SideProps = { air: boolean; wide: boolean; d: ShowData | null; equity: number | null; px: number | null; market: string; now: number; read: Read | null; rating: Rating | null; sec: number; shut: boolean; levels: { name: string; price: number }[]; news: News[]; events: Ev[]; pick: (e: Ev) => void; go: (k: string) => void; seen: Seen; hang: boolean };
 
-const B: Record<string, [string, string]> = { GOLD: ["Au", "#ffc04a"], QQQ: ["NQ", "#6f9bff"], NVDA: ["NV", "#8fd14f"], ANT: ["An", "#e39a72"], BTC: ["\u20bf", "#ff9d3c"], EURUSD: ["\u20ac", "#b69bff"] };
+const B: Record<string, [string, string]> = { GOLD: ["Au", "#ffc04a"], QQQ: ["NQ", "#6f9bff"], NVDA: ["NV", "#8fd14f"], V: ["Vi", "#5fc9f0"], ANT: ["An", "#e39a72"], BTC: ["\u20bf", "#ff9d3c"], EURUSD: ["\u20ac", "#b69bff"] };
 /** Round sign of a market. */
 export const Badge = ({ k }: { k: string }) => <i className="bdg" aria-hidden="true" style={{ background: B[k]?.[1] }}>{B[k]?.[0]}</i>;
 /** A row of slanted ticks: lit between two points (0 to 100), a white one where the value stands. */
@@ -86,7 +86,7 @@ export function Side(p: SideProps) {
 export function Tape({ market, names, load }: { market: string; names: readonly (readonly [string, string])[]; load: (k: string) => Promise<Bar[]> }) {
   const [c, setC] = useState<Record<string, { s: number[]; ref: number }>>({}), [p, setP] = useState<Record<string, { v: number; f: number; n: number }>>({}), acc = useRef<Record<string, { v: number; f: number; n: number }>>({});
   useEffect(() => {
-    let off = false; const get = () => names.forEach(([k]) => load(k).then((b) => { if (off || b.length < 2) return; setC((x) => ({ ...x, [k]: { s: b.slice(-97).map((q) => q.close), ref: dayRef(k, b, Date.now() / 1000) ?? b[0].close } })); acc.current[k] ??= { v: b[b.length - 1].close, f: 0, n: 0 }; if (k === "QQQ" || k === "NVDA" || k === "ANT") acc.current[k].v = b[b.length - 1].close; }).catch(() => null));
+    let off = false; const get = () => names.forEach(([k]) => load(k).then((b) => { if (off || b.length < 2) return; setC((x) => ({ ...x, [k]: { s: b.slice(-97).map((q) => q.close), ref: dayRef(k, b, Date.now() / 1000) ?? b[0].close } })); acc.current[k] ??= { v: b[b.length - 1].close, f: 0, n: 0 }; if (["QQQ", "NVDA", "V", "ANT"].includes(k)) acc.current[k].v = b[b.length - 1].close; }).catch(() => null));
     get(); const a = setInterval(get, 180e3), b = setInterval(() => setP({ ...acc.current }), 700);
     const un = onTicks((o) => { for (const [k, v] of Object.entries(o)) { const w = acc.current[k]; if (v && w && w.v !== v) acc.current[k] = { v, f: v > w.v ? 1 : -1, n: w.n + 1 }; } });
     return () => { off = true; clearInterval(a); clearInterval(b); un(); };

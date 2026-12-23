@@ -1,9 +1,9 @@
 // English for the public page and its AI trader (Dec 23, Ádám: the page is in English with professional terms). The rest of the app stays Hungarian.
 import { dig } from "../names";
-const MKT: Record<string, string> = { GOLD: "Gold", SILVER: "Silver", EURUSD: "EUR/USD", BTC: "Bitcoin", ETH: "Ethereum", QQQ: "Nasdaq 100", NVDA: "Nvidia", ANT: "Anthropic" };
+const MKT: Record<string, string> = { GOLD: "Gold", SILVER: "Silver", EURUSD: "EUR/USD", BTC: "Bitcoin", ETH: "Ethereum", QQQ: "Nasdaq 100", NVDA: "Nvidia", V: "Visa", ANT: "Anthropic" };
 export const mkt = (s: string) => MKT[s] ?? s;
 /** Exchange-style code shown next to the name. */
-export const CODE: Record<string, string> = { GOLD: "XAU/USD", BTC: "BTC/USD", ETH: "ETH/USD", EURUSD: "EUR/USD", QQQ: "QQQ", NVDA: "NVDA", ANT: "ANT" };
+export const CODE: Record<string, string> = { GOLD: "XAU/USD", BTC: "BTC/USD", ETH: "ETH/USD", EURUSD: "EUR/USD", QQQ: "QQQ", NVDA: "NVDA", V: "V", ANT: "ANT" };
 /** Gap between the contract our data comes from and the price people see (lib/elo/spot.ts). Every printed price goes through fpx, so it is taken off here. */
 const GAP: Record<string, number> = {};
 export const setGap = (s: string, v: number | null | undefined) => { if (v != null && Number.isFinite(v)) GAP[s] = v; };

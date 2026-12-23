@@ -118,5 +118,8 @@ export async function GET(req: Request) {
   if (!bot) return Response.json({ ok: false, error: "nincs bot" });
   const r = await tg(bot, "setWebhook", { url: `${SITE}/api/telegram`, secret_token: secret(), allowed_updates: ["message", "my_chat_member", "channel_post"] });
   await tg(bot, "setMyCommands", { commands: [{ command: "uj", description: "Új beszélgetés" }, { command: "help", description: "Mit kérdezhetek?" }] });
-  return Response.json(await r.json());
+  // can the bot write to the connected channel?
+  const ch = ((await sb.rpc("get_notify_config", { token: scan() })).data as { channel?: string } | null)?.channel, me = ch ? ((await (await tg(bot, "getMe", {})).json()) as { result?: { id?: number } }).result?.id : null;
+  const m = me ? ((await (await tg(bot, "getChatMember", { chat_id: ch, user_id: me })).json()) as { result?: { status?: string; can_post_messages?: boolean } }).result : null;
+  return Response.json({ ...(await r.json()), channel: ch ? { status: m?.status ?? null, canPost: m?.can_post_messages ?? false } : null });
 }

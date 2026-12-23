@@ -55,7 +55,7 @@ async function announce() {
   setGap("GOLD", await goldGap());
   const [{ data: acc }, { data: all }] = await Promise.all([sb.from("paper_account").select("start_balance,balance").eq("id", SHOW_ID).single(), sb.from("scalp_trades").select("*").eq("account", SHOW_ID)]);
   if (!acc) return out;
-  const mark = (id: string) => sb.rpc("elo_write", { token: process.env.SCAN_TOKEN, payload: { notes: [{ id, kind: "jel", title: "channel", done: true }] } });
+  const mark = (id: string, msg?: number) => sb.rpc("elo_write", { token: process.env.SCAN_TOKEN, payload: { notes: [{ id, kind: "jel", title: "channel", done: true, data: msg ? { msg } : {} }] } });
   for (const x of left) {
     if (x.id.startsWith("st-")) {   // the share picture for a story, to the owner only
       const tf = x.t.timeframe as "15m" | "1h" | "4h", b = await bars(x.t.symbol, tf, Math.min(300, Math.ceil(((Date.now() - Date.parse(x.t.opened_at)) / 1000 / SEC[tf]) * 1.8) + 20));
@@ -66,10 +66,12 @@ async function announce() {
     const { data: n } = x.close ? { data: null } : await sb.from("elo_notes").select("body").eq("id", `d-${x.t.id.replace(/^ELO-/, "")}`).maybeSingle();
     const tf = x.t.timeframe as "15m" | "1h" | "4h", old = Math.ceil((Date.now() - Date.parse(x.t.opened_at)) / 1000 / SEC[tf]);
     const png = await bars(x.t.symbol, tf, Math.min(140, Math.max(60, old + 25))).then((b) => (b.length > 20 ? card(x.close ? x.t : { ...x.t, closed_at: null }, b) : null)).catch(() => null);
-    const ok = await channel(x.close ? closePost(x.t, (all ?? []) as PostTrade[], Number(acc.start_balance), Number(acc.balance)) : openPost(x.t, n?.body), png);
+    // the result answers the opening post, so everyone sees the call was public before the outcome was known
+    const first = x.close ? Number((await sb.from("elo_notes").select("data").eq("id", `ch-o-${x.t.id}`).maybeSingle()).data?.data?.msg) || null : null;
+    const ok = await channel(x.close ? closePost(x.t, (all ?? []) as PostTrade[], Number(acc.start_balance), Number(acc.balance)) : openPost(x.t, n?.body), png, first);
     if (ok === null) return out;   // no channel connected
-    if (!ok) throw new Error("a Telegram nem fogadta a posztot");
-    await mark(x.id);
+    if (ok === false) throw new Error("a Telegram nem fogadta a posztot");
+    await mark(x.id, ok);
     out.push(`csatorna: ${x.close ? "zárás" : "nyitás"} ${x.t.symbol}`);
   }
   return out;
@@ -143,7 +145,7 @@ MY JOURNAL: ${lessons.length ? lessons.join(" | ") : "empty"}` }] });
 
   // 2) a comment on the market that moves the most, never the same one twice in a row
   if (talk && ai) {
-    const open = ["GOLD", "QQQ", "NVDA", "BTC", "EURUSD"].filter((k) => marketOpen(k, nowS) && (v.h >= 8 && v.h < 22 ? true : k === "BTC")), prev = N.find((n) => n.kind === "gondolat" && n.symbol)?.symbol, held = trades.find((t) => !t.closed_at)?.symbol;
+    const open = ["GOLD", "QQQ", "NVDA", "V", "BTC", "EURUSD"].filter((k) => marketOpen(k, nowS) && (v.h >= 8 && v.h < 22 ? true : k === "BTC")), prev = N.find((n) => n.kind === "gondolat" && n.symbol)?.symbol, held = trades.find((t) => !t.closed_at)?.symbol;
     const pick = await Promise.all(open.map(async (k) => { const b = await bars(k, "15m", 40).catch(() => [] as Bar[]); if (b.length < 30) return { k, z: -1 }; const r = b.slice(-29, -1).reduce((a, x) => a + x.high - x.low, 0) / 28, L = b[b.length - 1]; return { k, z: (Math.abs(L.close - b[b.length - 4].close) / r) * (k === prev ? 0.4 : 1) * (k === held ? 1.8 : k === "GOLD" ? 1.2 : 1) }; }));
     // with a trade open, every second comment is about that trade
     const best = pick.sort((a, b) => b.z - a.z), k = held && held !== prev && best.some((x) => x.k === held && x.z >= 0) ? held : best[0]?.k;
@@ -169,7 +171,7 @@ MY EARLIER COMMENTS: ${N.filter((n) => n.kind === "gondolat").slice(0, 5).map((n
 
   // 3) the day's news, looked up on the web
   if (brief && ai) try {
-    const r = await ai.messages.create({ model: DECIDER, max_tokens: 6000, system: PERSONA, tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 3 } as unknown as Anthropic.Tool], messages: [{ role: "user", content: `It is ${v.day}, ${v.h}:${String(v.m).padStart(2, "0")} in Vienna. Find today's news that could move gold, the Nasdaq 100, Nvidia, Bitcoin and EUR/USD. These release times come from my calendar and are certain (Vienna time), use them: ${[...new Set(["GOLD", "QQQ", "BTC", "EURUSD"].flatMap((k) => newsFor(k, nowS * 1000).map((n) => `${n.name}, ${n.when}`)))].join("; ")}. Summarise in your own words in 3-4 short sentences, 450 characters at most: what happened, when key data is due, and which market it affects. If something is not certain, say so. Write only the summary, no introduction.` }] });
+    const r = await ai.messages.create({ model: DECIDER, max_tokens: 6000, system: PERSONA, tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 3 } as unknown as Anthropic.Tool], messages: [{ role: "user", content: `It is ${v.day}, ${v.h}:${String(v.m).padStart(2, "0")} in Vienna. Find today's news that could move gold, the Nasdaq 100, Nvidia, Visa, Bitcoin and EUR/USD. These release times come from my calendar and are certain (Vienna time), use them: ${[...new Set(["GOLD", "QQQ", "BTC", "EURUSD"].flatMap((k) => newsFor(k, nowS * 1000).map((n) => `${n.name}, ${n.when}`)))].join("; ")}. Summarise in your own words in 3-4 short sentences, 450 characters at most: what happened, when key data is due, and which market it affects. If something is not certain, say so. Write only the summary, no introduction.` }] });
     const parts = r.content.filter((x): x is Anthropic.TextBlock => x.type === "text"), lastTool = r.content.map((x) => x.type).lastIndexOf("web_search_tool_result"), text = clean(r.content.slice(lastTool + 1).filter((x): x is Anthropic.TextBlock => x.type === "text").map((x) => x.text).join(""), 620);
     const src = [...new Map(parts.flatMap((p) => p.citations ?? []).filter((c) => c.type === "web_search_result_location").map((c) => [c.url, { url: c.url, title: c.title }])).values()].slice(0, 4);
     if (text) { await write({ notes: [{ id: `n-${v.day}-${force ? nowS : v.h}`, kind: "gondolat", title: "Market News", body: text, data: { src, usage: r.usage } }] }); did.push("hírek"); }
