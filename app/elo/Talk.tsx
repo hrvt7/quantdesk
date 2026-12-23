@@ -1,0 +1,30 @@
+"use client";
+// The AI trader talking on the stream: one line after another, typed out in step with the voice. Without the voice it goes on as text.
+import { useEffect, useRef, useState } from "react";
+import { pick, sayings, spoken, type Say, type Seen } from "@/lib/elo/talk";
+import { Voice, type VoiceState } from "@/lib/elo/voice";
+
+const zz = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+export function Talk({ seen, auto, at }: { seen: Seen; auto: boolean; at: (w: Say["where"] | null) => void }) {
+  const cur = useRef(seen), v = useRef<Voice | null>(null), [vs, setVs] = useState<VoiceState>({ on: false, ready: false, pct: 0, own: false }), [line, setLine] = useState<Say | null>(null), [n, setN] = useState(0), box = useRef<HTMLDivElement>(null), wake = useRef<(() => void) | null>(null); cur.current = seen;
+  useEffect(() => {
+    let off = false; const voice = (v.current = new Voice((s) => !off && setVs(s))); if (auto) voice.start().catch(() => null);
+    (async () => {
+      const said = new Map<string, number>(); let run = 0; await zz(2500);
+      while (!off) {
+        const s = cur.current, x = s.d && s.px != null ? pick(sayings(s), said, Date.now(), run) : null; if (!x) { at(null); await Promise.race([zz(2000), new Promise<void>((r) => { wake.current = r; })]); continue; }
+        const snd = await voice.say(spoken(x.text)).catch(() => null); if (off) return; if (cur.current.pop?.id !== s.pop?.id) continue;   // something happened meanwhile: that comes first
+        said.set(x.id, Date.now()); run = /^(tip|rule)-/.test(x.id) ? 0 : run + 1; setLine(x); setN(0); at(x.where);
+        const ms = snd ? snd.sec * 940 : x.text.length * 42, t0 = performance.now(), type = setInterval(() => setN(Math.min(x.text.length, Math.ceil(((performance.now() - t0) / ms) * x.text.length))), 50); let skip = false;
+        await Promise.race([snd ? snd.play() : zz(ms + 5500), new Promise<void>((r) => { wake.current = () => { skip = true; r(); }; })]); clearInterval(type); if (skip) voice.stop(); setN(x.text.length); if (!skip) await zz(snd ? 1100 : 500);
+      }
+    })();
+    return () => { off = true; wake.current?.(); voice.dispose(); };
+  }, [auto, at]);
+  const pop = seen.pop?.id; useEffect(() => { if (pop) wake.current?.(); }, [pop]);   // an alert interrupts whatever is being said
+  useEffect(() => { if (box.current) box.current.scrollTop = box.current.scrollHeight; }, [n]);
+  const on = !!line && n < line.text.length;
+  return <section className="win c-ai"><h2>AI trader, live<span className="eq" data-on={on} aria-hidden="true">{Array.from({ length: 9 }, (_, j) => <i key={j} style={{ animationDelay: `${-j * 0.37}s` }} />)}</span></h2>
+    {line ? <div className="th-now" data-on={on} ref={box}><p><b>{line.title}</b></p><span>{line.text.slice(0, n)}</span></div> : <p className="mute">Reading the market.</p>}
+    {!vs.ready && <button className="vo" disabled={vs.on} onClick={() => v.current?.start()}>{vs.on ? `Loading voice ${vs.pct}%` : "Start voice"}</button>}</section>;
+}

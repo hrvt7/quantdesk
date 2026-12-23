@@ -6,7 +6,7 @@ import type { Bar } from "../market";
 import { dig } from "../names";
 import { sma } from "../patterns";
 import { eur, fpx, gapOf } from "./en";
-import { openPnl, type ShowTrade } from "./show";
+import { isTest, openPnl, type ShowTrade } from "./show";
 
 export const INDS = [["sma200", "SMA 200"], ["dc55", "Donchian Channels 55"], ["ema20", "EMA 20"], ["bb20", "Bollinger Bands 20"], ["vwap", "VWAP"], ["levels", "Key levels"], ["vol", "Volume"]] as const;
 export type Ind = (typeof INDS)[number][0];
@@ -37,7 +37,7 @@ class Position implements ISeriesPrimitive<Time> {
     for (const l of o.near()) { const y = Math.round(o.main.priceToCoordinate(l.p) ?? -99); if (y < 14 || y > H - 8) continue; c.strokeStyle = "rgba(190,200,225,.5)"; c.lineWidth = 1; c.setLineDash([5, 5]); c.beginPath(); c.moveTo(0, y + 0.5); c.lineTo(W, y + 0.5); c.stroke(); c.setLineDash([]); if (Math.abs(y - ly0) < 16) continue; ly0 = y; c.fillStyle = "#c3cbe0"; c.fillText(l.name, 14, y - 9); }
     const t = this.t; if (!t) return; const { chart, main, big } = this.o, g = gapOf(t.symbol), y = (p: number) => main.priceToCoordinate(p - g) ?? 0, x0 = Math.max(0, chart.timeScale().timeToCoordinate(this.o.slot(Date.parse(t.opened_at) / 1000)) ?? 0), ye = y(t.entry), ys = y(t.stop), yt = y(t.target);
     c.fillStyle = "rgba(38,166,154,.16)"; c.fillRect(x0, Math.min(ye, yt), W - x0, Math.abs(yt - ye)); c.fillStyle = "rgba(239,83,80,.16)"; c.fillRect(x0, Math.min(ye, ys), W - x0, Math.abs(ys - ye));
-    const pnl = openPnl(t, this.px, this.fx), long = t.side === "buy", rows = [{ y: yt, p: t.target, c: UP, a: "TP", b: eur(openPnl(t, t.target, this.fx), true) }, { y: ye, p: t.entry, c: "#3d6bff", a: long ? "LONG" : "SHORT", b: eur(pnl, true) }, { y: ys, p: t.stop, c: DOWN, a: "SL", b: eur(openPnl(t, t.stop, this.fx), true) }].sort((a, b) => a.y - b.y);
+    const pnl = openPnl(t, this.px, this.fx), long = t.side === "buy", rows = [{ y: yt, p: t.target, c: UP, a: "TP", b: eur(openPnl(t, t.target, this.fx), true) }, { y: ye, p: t.entry, c: "#3d6bff", a: `${isTest(t) ? "TEST " : ""}${long ? "LONG" : "SHORT"}`, b: eur(pnl, true) }, { y: ys, p: t.stop, c: DOWN, a: "SL", b: eur(openPnl(t, t.stop, this.fx), true) }].sort((a, b) => a.y - b.y);
     const small = !big && W < 500, fs = big ? 18 : small ? 12.5 : 14, h = fs + (big ? 14 : 10); const ly = rows.map((r) => Math.max(h / 2 + 2, Math.min(H - h / 2 - 2, r.y))); for (let i = 1; i < 3; i++) ly[i] = Math.max(ly[i], ly[i - 1] + h + 3); for (let i = 2; i >= 0; i--) ly[i] = Math.min(ly[i], H - h / 2 - 2 - (2 - i) * (h + 3));
     rows.forEach((r, i) => {
       c.strokeStyle = r.c; c.lineWidth = big ? 2 : 1.5; c.beginPath(); c.moveTo(x0, r.y); c.lineTo(W, r.y); c.stroke();
@@ -81,7 +81,7 @@ export class TvChart {
     this.main.applyOptions({});   // repaint, the key levels are drawn by the position layer
   }
   trades(tr: ShowTrade[], fx: number) {
-    const mine = tr.filter((t) => t.symbol === this.key), first = this.bars[0]?.time ?? Infinity, was = this.pos.t?.id; this.pos.t = mine.find((t) => !t.closed_at) ?? null; this.pos.fx = fx; this.pos.px = this.bars[this.bars.length - 1]?.close ?? 0;
+    const mine = tr.filter((t) => t.symbol === this.key), first = this.bars[0]?.time ?? Infinity, was = this.pos.t?.id; this.pos.t = mine.filter((t) => !t.closed_at).sort((a, b) => +isTest(a) - +isTest(b))[0] ?? null; this.pos.fx = fx; this.pos.px = this.bars[this.bars.length - 1]?.close ?? 0;
     const m: SeriesMarker<Time>[] = []; for (const t of mine) { const o = Date.parse(t.opened_at) / 1000, c = t.closed_at ? Date.parse(t.closed_at) / 1000 : 0, up = t.side === "buy"; if (o > first) m.push({ time: this.slot(o), position: up ? "belowBar" : "aboveBar", shape: up ? "arrowUp" : "arrowDown", color: "#5b85ff", text: up ? "Long" : "Short", size: this.big ? 2 : 1 }); if (c > first) m.push({ time: this.slot(c), position: up ? "aboveBar" : "belowBar", shape: "circle", color: Number(t.pnl) > 0 ? UP : DOWN, text: eur(Number(t.pnl), true) }); }
     if (was !== this.pos.t?.id && this.bars.length) this.live();
     this.main.setMarkers(m.sort((a, b) => (a.time as number) - (b.time as number)));

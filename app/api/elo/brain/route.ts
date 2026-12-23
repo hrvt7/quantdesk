@@ -11,7 +11,7 @@ import { sizePosition } from "@/lib/broker";
 import { riskFor, usedMargin } from "@/lib/costs";
 import { fpx, mkt, setGap } from "@/lib/elo/en";
 import { goldGap } from "@/lib/elo/spot";
-import { SHOW_EUR, SHOW_ID, SHOW_RISK, SHOW_RULES, dayStopped, type ShowTrade } from "@/lib/elo/show";
+import { ALL_RULES, SHOW_EUR, SHOW_ID, SHOW_RISK, TEST_RISK, dayStopped, isTest, placeOf, type ShowTrade } from "@/lib/elo/show";
 import { readCandle } from "@/lib/elo/candle";
 import { newsFor } from "@/lib/elo/events";
 import { DECIDER, NARRATOR, PERSONA, WEIGHT, accountView, chase, clean, marketView, parseChoice, type Bars, type Signal } from "@/lib/elo/brain";
@@ -63,7 +63,7 @@ export async function GET(req: Request) {
     if ((await write({ claim: w.id })) !== 1) continue;
     const s = w.data;
     try {
-    const rule = SHOW_RULES.find((r) => r.strategy === s.strategy && r.symbol === s.symbol && r.tf === s.timeframe), dir = s.side === "buy" ? "long" : "short", no = (title: string, body: string, weight = 0) => write({ notes: [{ id: `d-${s.id}`, kind: "döntés", symbol: s.symbol, side: s.side, title, body, data: { lab: s.id, weight, auto: true } }] });
+    const rule = ALL_RULES.find((r) => r.strategy === s.strategy && r.symbol === s.symbol && r.tf === s.timeframe), dir = s.side === "buy" ? "long" : "short", no = (title: string, body: string, weight = 0) => write({ notes: [{ id: `d-${s.id}`, kind: "döntés", symbol: s.symbol, side: s.side, title, body, data: { lab: s.id, weight, auto: true } }] });
     if (!rule || Date.now() - Date.parse(w.ts) > 12 * 60e3) { await no(`Missed: ${mkt(s.symbol)} ${dir}`, "The signal was stale by the time I got to it."); continue; }
     const b = await all(s.symbol), one = await bars(s.symbol, "1m", 5), px = one[one.length - 1]?.close ?? s.entry, ok = chase(s, px);
     if (ok !== "ok") { await no(`Passed: ${mkt(s.symbol)} ${dir}`, ok === "elszaladt" ? "Price has already run too far from the signal. I do not chase entries." : "The setup was invalidated before I could enter."); did.push(ok); continue; }
@@ -72,8 +72,8 @@ export async function GET(req: Request) {
     let d: ReturnType<typeof parseChoice> = null, usage: unknown = null, err = "";
     if (ai) try {
       const r = await ai.messages.create({ model: DECIDER, max_tokens: 4000, system: PERSONA, tools: [{ name: "decide", description: "Record the decision. Always answer with this tool.", input_schema: { type: "object", properties: { decision: { type: "string", enum: ["full", "half", "skip"] }, reason: { type: "string", description: "2-3 short sentences in the first person: what you see, why you decide this way, what speaks against it." }, conviction: { type: "integer", description: "1 = very uncertain, 5 = everything lines up" } }, required: ["decision", "reason", "conviction"] } }],
-        messages: [{ role: "user", content: `One of your measured strategies has signalled. Decide: full size (1% risk), half size, or skip. Call the decide tool.
-Principle: in the backtest the strategy made its edge by taking every signal. In the reason, do not name the strategy. Skip or halve only for a concrete reason visible in the data (for example high-impact news shortly ahead, several trend timeframes against it, a strong level in front of the target). Without such a reason, take it.
+        messages: [{ role: "user", content: `One of your measured strategies has signalled. Decide: full size (${rule.test ? "0.25% risk" : "1% risk"}), half size, or skip. Call the decide tool.
+${rule.test ? "This is a TEST trade: the rule is unproven and was about break-even in the backtest, so the size is a quarter of the normal one. It is on the account to find out live whether it works, and that needs trades. Say plainly that it is a test." : "Principle: in the backtest the strategy made its edge by taking every signal."} In the reason, do not name the strategy. Skip or halve only for a concrete reason visible in the data (for example high-impact news shortly ahead, several trend timeframes against it, a strong level in front of the target). Without such a reason, take it.
 SIGNAL: ${JSON.stringify({ strategy: rule.name, logic: rule.how, timeframe: s.timeframe, "signal candle opened": `${vienna(new Date(s.entry_bar * 1000)).day} ${vienna(new Date(s.entry_bar * 1000)).h}:${String(vienna(new Date(s.entry_bar * 1000)).m).padStart(2, "0")} Vienna`, direction: dir, "signal price": fpx(s.symbol, s.entry), "current price": fpx(s.symbol, px), stop: fpx(s.symbol, s.stop), target: fpx(s.symbol, s.target), "backtest expectancy in R": rule.bt[1], "backtest trades": rule.bt[0] })}
 MARKET: ${JSON.stringify(marketView(s.symbol, b, px, nowS))}
 OPEN POSITIONS OF OTHER RULES ON THIS MARKET (mostly unproven): ${up} long, ${votes.length - up} short
@@ -84,17 +84,17 @@ MY JOURNAL: ${lessons.length ? lessons.join(" | ") : "empty"}` }] });
     } catch (e) { err = String(e).slice(0, 160); }
     const choice = d?.choice ?? "full", weight = WEIGHT[choice], why = d?.why ?? "I could not review this one in time, so I followed the strategy at full size.";
     // the checks are repeated here: another trade may have opened since the signal
-    const mine = trades.filter((t) => !t.closed_at), today = trades.filter((t) => t.closed_at && vienna(new Date(t.closed_at)).day === v.day).reverse().map((t) => Number(t.r));
-    const stopIt = mine.some((t) => t.symbol === s.symbol) ? "I already hold a position on this market." : dayStopped(today) ? "I hit my daily loss limit. No new trades today." : blackout(s.symbol) ? "High-impact news is close. I do not open positions around it." : offHours(s.symbol) || !marketOpen(s.symbol, nowS) ? "Outside my trading hours. No new positions." : "";
+    const mine = trades.filter((t) => !t.closed_at), today = trades.filter((t) => t.closed_at && vienna(new Date(t.closed_at)).day === v.day && isTest(t) === !!rule.test).reverse().map((t) => Number(t.r));
+    const stopIt = mine.some((t) => placeOf(t) === placeOf(s)) ? "I already hold a position on this market." : dayStopped(today, rule.test) ? "I hit my daily loss limit. No new trades today." : blackout(s.symbol) ? "High-impact news is close. I do not open positions around it." : offHours(s.symbol) || !marketOpen(s.symbol, nowS) ? "Outside my trading hours. No new positions." : "";
     let opened = false, failed = "";
     if (weight && !stopIt) {
-      const z = sizePosition({ symbol: s.symbol, equity: Number(acc.balance), riskPct: riskFor(s.symbol, SHOW_RISK) * weight, entry: px, stop: s.stop, usedMargin: usedMargin(mine as never) });
+      const z = sizePosition({ symbol: s.symbol, equity: Number(acc.balance), riskPct: riskFor(s.symbol, rule.test ? TEST_RISK : SHOW_RISK) * weight, entry: px, stop: s.stop, usedMargin: usedMargin(mine as never) });
       if (z.ok) { const row = { id: `ELO-${s.id}`, strategy: s.strategy, symbol: s.symbol, timeframe: s.timeframe, side: s.side, qty: +z.volume.toFixed(8), entry: px, stop: s.stop, target: s.target, max_bars: s.max_bars, entry_bar: s.entry_bar, account: SHOW_ID, regime: `AI: ${choice}` };
         if (dry) out.push(row); else { const { error } = await sb.rpc("scalp_write", { token, payload: { opens: [row] } }); if (error) failed = error.message; }
         opened = !failed; if (opened) trades.unshift({ ...row, closed_at: null, exit: null, pnl: null, r: null, exit_reason: null, upnl: 0, opened_at: new Date().toISOString() } as ShowTrade); }
       else failed = z.reason;
     }
-    const title = opened ? `${choice === "half" ? "Half-size entry" : "New position"}: ${mkt(s.symbol)} ${dir}` : `Passed: ${mkt(s.symbol)} ${dir}`;
+    const title = opened ? `${choice === "half" ? `Half-size ${rule.test ? "test " : ""}entry` : rule.test ? "New test trade" : "New position"}: ${mkt(s.symbol)} ${dir}` : `Passed: ${mkt(s.symbol)} ${dir}`;
     await write({ notes: [{ id: `d-${s.id}`, kind: "döntés", symbol: s.symbol, side: s.side, title, body: stopIt || (weight && !opened ? "Broker sizing rules do not allow this position right now." : why), data: { lab: s.id, weight: opened ? weight : 0, choice, sure: d?.sure ?? null, rule: rule.name, px, usage, err: failed || err || undefined, auto: !!stopIt || !d || !!failed } }] });
     did.push(title);
     } catch (e) { did.push(`döntés hiba: ${String(e).slice(0, 160)}`); await write({ notes: [{ id: `d-${s.id}`, kind: "döntés", symbol: s.symbol, side: s.side, title: `Missed: ${mkt(s.symbol)}`, body: "A technical error kept me out of this signal.", data: { lab: s.id, weight: 0, auto: true, err: String(e).slice(0, 160) } }] }).catch(() => 0); }
@@ -110,7 +110,7 @@ MY JOURNAL: ${lessons.length ? lessons.join(" | ") : "empty"}` }] });
       const r = await ai.messages.create({ model: NARRATOR, max_tokens: 2500, system: PERSONA, messages: [{ role: "user", content: `Say in 1-2 short sentences (200 characters at most, one or two price levels only) what you see on this market right now and what you are waiting for. Do not repeat your earlier comments. A 15-minute candle has just closed: ${JSON.stringify((({ name, text, facts }) => ({ name, text, facts }))(readCandle(b.m15)!))}. If its shape or size matters, say what it tells you. Never name my strategies. Write only the text.
 MARKET: ${JSON.stringify(marketView(k, b, px, nowS))}
 MY OPEN POSITION HERE: ${t ? `${t.side === "buy" ? "long" : "short"} from ${fpx(k, Number(t.entry))}, stop ${fpx(k, Number(t.stop))}, target ${fpx(k, Number(t.target))}` : "none"}
-MY STRATEGIES ON THIS MARKET: ${SHOW_RULES.filter((x) => x.symbol === k).map((x) => `${x.name}: ${x.how}`).join(" ") || "none, I only watch this market and do not trade it"}
+MY STRATEGIES ON THIS MARKET: ${ALL_RULES.filter((x) => x.symbol === k).map((x) => `${x.name}${x.test ? " (test)" : ""}: ${x.how}`).join(" ") || "none, I only watch this market and do not trade it"}
 NEWS: ${news[0] ?? "none"}
 MY EARLIER COMMENTS: ${N.filter((n) => n.kind === "gondolat").slice(0, 5).map((n) => n.body).join(" | ") || "none"}` }] });
       const text = clean(r.content.filter((x): x is Anthropic.TextBlock => x.type === "text").map((x) => x.text).join(" "), 320);

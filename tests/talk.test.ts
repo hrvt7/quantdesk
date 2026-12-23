@@ -1,0 +1,7 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { pick, sayings, spoken, type Seen } from "../lib/elo/talk";
+const base: Seen = { key: "GOLD", tf: "15m", grid: null, px: 3600, chg: 0.2, shut: false, regime: "oldalazás", read: { t: 1, name: "Inside bar", tone: 0, text: "It stayed within the previous candle.", facts: "", bar: { time: 1, open: 1, high: 2, low: 1, close: 1, volume: 1 } }, levels: [{ name: "Overnight High", price: 3610 }], lines: { hi: 3612, lo: 3580, sma: 3590 }, rating: null, news: [], now: Date.parse("2026-12-23T12:00:00Z"), d: { started: "", fx: 1, balance: 1e5, trades: [], notes: [], ai: { judged: 0, changed: 0, r: 0 }, lessons: [], gap: 0 }, equity: 1e5, pop: null };
+test("Anthropic gets its price and nothing else", () => { const s = sayings({ ...base, key: "ANT" }).filter((x) => /Anthropic/.test(x.text)); assert.deepEqual(s.map((x) => x.id), ["view-ANT-15m"]); });
+test("an hour of talk does not repeat itself", () => { const said = new Map<string, number>(); let run = 0, n = 0; for (let t = base.now; t < base.now + 3600e3; t += 14e3) { const x = pick(sayings({ ...base, now: t }), said, t, run); if (!x) continue; if (said.has(x.id)) assert.ok(t - said.get(x.id)! > 12 * 60e3); said.set(x.id, t); run = /^(tip|rule)/.test(x.id) ? 0 : run + 1; n++; } assert.ok(n > 35); });
+test("written numbers become words", () => { assert.equal(spoken("Up €1,866, stop 3,594.0, in 2h 22m, −0.5%"), "Up 1866 euros, stop 3594, in 2 hours 22 minutes, minus 0.5 percent"); });

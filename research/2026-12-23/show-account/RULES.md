@@ -8,3 +8,11 @@ AI-kereskedő (10:55, Ádám: „tényleg egy AI trader legyen, aki döntéseket
 - Minden jelről dönt: teljes (1%), fél (0,5%) vagy kihagy. Saját, lemérés nélküli kötést NEM nyit. Stopot, célt, napi határt nem módosíthat.
 - Ha nem válaszol, a szabály dönt (teljes tétel). Ha az ár a jeltől a kockázat negyedénél messzebb futott, nincs kötés.
 - Mérés: AI-haszon = Σ (súly − 1) × ugyanannak a jelnek a labor-R-je. Ez mutatja, jobb-e, mintha mindent megkötne. 50 eldőlt döntésnél: ha negatív, elvesszük tőle a kihagyás jogát.
+
+
+Teszt réteg (12:30, Ádám: „minél több kötés legyen”, „ezeket akkor tegyük be”), az első teszt-kötés ELŐTT leírva:
+- 15 NEM bizonyított szabály, 0,25% kockázattal: fib_pullback EURUSD 1ó, bb_fade EURUSD 4ó, donchian/macd_cross/inside_bar arany 4ó, macd_cross arany 1ó, head_shoulders arany 15p, double_top BTC 15p, fib_pullback BTC 1ó, inside_bar/donchian BTC 4ó, donchian/macd_cross/inside_bar NVDA 1ó, turtle55 QQQ 1ó.
+- Visszatesztben nulla körül vannak vagy kevés rájuk a bizonyíték (bb_fade EURUSD: Binance-adaton +0,21R, valódi devizaadaton −0,07R). Várt eredmény: 0. Céljuk, hogy az adásban történjen valami, és látszódjon, mi nem működik.
+- Saját hely: piaconként egy bizonyított ÉS egy teszt pozíció lehet, a teszt nem foglalja el a bizonyított helyét. Saját napi leállás: −4R (a számla 1%-a) vagy hat egymás utáni bukó; a bizonyított réteg napi leállása ettől független.
+- Várt gyakoriság együtt kb. 4 kötés hétköznaponként (szimuláció 2022 szeptembere óta; legrosszabb nap −4%, legnagyobb visszaesés 25%, zöme az 1%-os rétegé).
+- Az oldalon minden teszt-kötésen ott a „Test” felirat. Ezek a szabályok nem kerülnek az 500 €-s és az Alpaca számlára.

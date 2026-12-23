@@ -71,6 +71,10 @@
 .elo[data-air] .el-foot{font-size:12.5px;white-space:nowrap}
 .tfs{font-style:normal;margin-left:12px}.tfs i{font-style:normal;padding:2px 8px;border-radius:7px;color:#7f8aa8}.tfs i[data-on=true]{color:#0b0f1c;background:#dfe5ff;font-weight:600}
 .mkts div{background:rgba(14,19,34,.6);border-radius:12px;box-shadow:inset 0 0 0 1px rgba(168,184,255,.07)}.mkts div[data-on=true]{background:rgba(150,170,255,.17)}
+.tst{font-style:normal;font-size:11px;font-weight:500;margin-left:7px;padding:1px 6px;border-radius:5px;color:#ffd9a0;background:rgba(255,190,90,.16)}.more{font-size:12.5px;color:#98a2bd;padding-top:6px!important}.elo[data-air] .eqt{flex-wrap:nowrap}.elo[data-air] .eqt span{font-size:12.5px;white-space:nowrap}.elo[data-air] .mute{font-size:14px}
+.talk{display:contents}.win{transition:box-shadow .6s,background .6s}
+.talk[data-say=account] .c-acc,.talk[data-say=candle] .c-can,.talk:is([data-say=gauge],[data-say=calendar],[data-say=closed]) .c-tu{box-shadow:inset 0 0 0 1.5px rgba(169,184,255,.62),0 0 28px rgba(110,130,255,.16)}
+.elo .c-ai .vo{align-self:start;width:auto;margin-top:8px;min-height:36px;padding:0 15px;border-radius:10px;background:#dfe5ff;color:#0b0f1c;font-size:14px;font-weight:600}.elo .c-ai .vo:disabled{background:rgba(168,184,255,.16);color:#c9d0e4;font-weight:500}
 /* four charts at once */
 .tv{position:relative}.tv-grid{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;background:#090d18;animation:fin .5s both}@keyframes fin{from{opacity:0}}.tv-grid>p{display:flex;justify-content:space-between;align-items:center;padding:0 8px 0 16px!important;min-height:46px}.elo .tv-grid>p button{min-height:44px;padding:0 12px}
 .grid4{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr) minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:1px;background:rgba(168,184,255,.13)}.g4{display:flex;flex-direction:column;min-width:0;min-height:0;background:#090d18}.g4>div{flex:1;min-height:0;position:relative}

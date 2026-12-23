@@ -13,7 +13,7 @@ import { FX_PAIRS } from "@/lib/market";
 import { CANDLE_RISK, isCandle } from "@/lib/candles";
 import { EARLY, TREND_NAMES, agree, earlyRange, fourTrends } from "@/lib/earlyrange";
 import { CONF, CONF_MARKETS, confluence, trailStop } from "@/lib/confluence";
-import { SHOW_ID, SHOW_RULES, pickShow } from "@/lib/elo/show";
+import { ALL_RULES, SHOW_ID, pickShow, placeOf } from "@/lib/elo/show";
 import { SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
 import { checkAlerts, telegram } from "@/lib/alerts";
 import { MACRO, blackout, fmtHu, offHours } from "@/lib/macro";
@@ -551,9 +551,9 @@ export async function GET(req: Request) {
     }
   }
   opens.splice(0, opens.length, ...opens.filter((o) => !offHours(String(o.symbol))));   // no new positions 22:00–8:00 Vienna on any account, except BTC (open ones are still managed)
-  // the public account (lib/elo/show.ts): signals of its six rules are handed to its AI trader (/api/elo/brain), which decides within a minute
-  if (opens.some((o) => o.account === "lab" && SHOW_RULES.some((q) => q.strategy === o.strategy && q.symbol === o.symbol))) {
-    const held = ((open ?? []) as Open[]).filter((o) => o.account === SHOW_ID && !closes.some((c) => c.id === o.id)).map((o) => o.symbol);
+  // the public account (lib/elo/show.ts): signals of its rules, proven and test, are handed to its AI trader (/api/elo/brain), which decides within a minute
+  if (opens.some((o) => o.account === "lab" && ALL_RULES.some((q) => q.strategy === o.strategy && q.symbol === o.symbol && q.tf === o.timeframe))) {
+    const held = ((open ?? []) as Open[]).filter((o) => o.account === SHOW_ID && !closes.some((c) => c.id === o.id)).map(placeOf);
     const go = pickShow(opens.filter((x) => x.account === "lab") as { id: string; strategy: string; symbol: string; timeframe: string; side: string }[], held, (k) => !!blackout(k) || (k === "GOLD" && goldFresh()));
     if (go.length) await sb.rpc("elo_write", { token, payload: { notes: go.map((o) => ({ id: `j-${o.id}`, kind: "jel", symbol: o.symbol, side: o.side, done: false, data: o })) } }).then(({ error: e }) => (e ? telegram(`⚠️ Élő számla: a jel nem ment át az AI-hoz (${e.message.slice(0, 100)})`).then(() => null, () => null) : null), () => null);
   }

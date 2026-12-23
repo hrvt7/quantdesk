@@ -5,7 +5,7 @@ import type { Bar } from "../market";
 import { read, newsFor, STATE, type Scene } from "./events";
 import { fourTrends } from "../earlyrange";
 import { TREND, eur, fpx, mkt } from "./en";
-import { SHOW_RULES, reason, stat, type ShowTrade } from "./show";
+import { isTest, reason, ruleOf, stat, type ShowTrade } from "./show";
 
 export const DECIDER = "claude-sonnet-5-6", NARRATOR = "claude-haiku-5-5";
 export type Choice = "full" | "half" | "skip";
@@ -36,7 +36,7 @@ export function marketView(key: string, b: Bars, px: number, nowS: number) {
 export function accountView(balance: number, tr: ShowTrade[]) {
   const c = tr.filter((t) => t.closed_at).slice(0, 12), a = stat(tr);
   return { equity: eur(balance), "closed trades": a.n, winners: a.wins, "net P&L": eur(a.pnl, true), "open positions": tr.filter((t) => !t.closed_at).map((t) => `${mkt(t.symbol)} ${t.side === "buy" ? "long" : "short"} ${fpx(t.symbol, t.entry)}`),
-    "recent trades": c.map((t) => `${mkt(t.symbol)} ${SHOW_RULES.find((r) => r.strategy === t.strategy && r.symbol === t.symbol)?.name ?? t.strategy}: ${Number(t.r).toFixed(2)}R. ${reason(t)}`) };
+    "recent trades": c.map((t) => `${mkt(t.symbol)} ${ruleOf(t)?.name ?? t.strategy}${isTest(t) ? " (test)" : ""}: ${Number(t.r).toFixed(2)}R. ${reason(t)}`) };
 }
 /** A signal is only taken near its own price: not after the stop, and not when a quarter of the risk has already run away. */
 export function chase(s: Signal, px: number): "ok" | "elszaladt" | "érvénytelen" {
