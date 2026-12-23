@@ -515,7 +515,7 @@ export async function GET(req: Request) {
       }
     }
   }
-  if (offHours()) opens.length = 0;   // no new positions 22:00–8:00 Vienna on any account (open ones are still managed)
+  opens.splice(0, opens.length, ...opens.filter((o) => !offHours(String(o.symbol))));   // no new positions 22:00–8:00 Vienna on any account, except BTC (open ones are still managed)
   const { error } = await sb.rpc("scalp_write", { token, payload: { opens, closes, progress } });
   if (marks.length) await sb.rpc("mark_write", { token, payload: { table: "scalp_trades", marks } }).then(() => null, () => null);   // best effort, never blocks trading
   // Alpaca paper: the lab's share trades as real paper bracket orders (one position per share, whole shares), our manager mirrors them

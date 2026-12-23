@@ -35,7 +35,8 @@ export const fmtHu = (iso: string) => new Date(iso).toLocaleString("hu-HU", { ti
 
 /** Trading hours of the system (Dec 21 decision): new positions only 8:00–22:00 Vienna time. The night will not be traded live,
  *  and the night trades of Dec 20–21 (−61R of −62R) distorted the strategy statistics. Open positions are still managed at night. */
-export function offHours(now = new Date()) {
+export function offHours(symbol?: string, now = new Date()) {
+  if (symbol === "BTC") return false;   // Dec 23 (Ádám): Bitcoin may open at any hour, every other market keeps 8:00–22:00
   const h = +new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", hour12: false }).format(now) % 24;
   return h < 8 || h >= 22;
 }
