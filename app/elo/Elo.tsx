@@ -17,6 +17,7 @@ import { Alert, popClose, popNews, popOpen, popsOf, type Pop } from "./Alert";
 import { Bubbles } from "./Bubbles";
 import { Day, useDay } from "./Day";
 import Grid from "./Grid";
+import { Replay, useReplay } from "./Replay";
 import { Badge, Side, Tape } from "./Side";
 
 const MARKETS = [["GOLD", "Gold"], ["BTC", "Bitcoin"]] as const;
@@ -97,6 +98,8 @@ export default function Elo({ air, test, hang }: { air: boolean; test: boolean; 
   useEffect(() => { tv.current?.show(inds, lv.current); }, [inds]);
   useEffect(() => { tv.current?.trades(d?.trades ?? [], d?.fx ?? 1); }, [d]);
 
+  const [turn, setTurn] = useState(0), [film, setFilm] = useState<number | null>(null), filmOn = useRef(false), rp = useReplay(d, air, turn);
+  const play = useCallback((id: string | null, ms: number) => { const on = !!id?.startsWith("replay-"); if (filmOn.current && !on) setTurn((x) => x + 1); filmOn.current = on; setFilm(on ? ms : null); }, []);
   const held = useMemo(() => (d?.trades ?? []).filter((t) => !t.closed_at), [d]), news = now ? newsFor(key, now, 4) : [], pop = pops[0];
   // on air the picture changes by itself; an alert takes over and its market then stays for five minutes
   useEffect(() => {
@@ -142,6 +145,7 @@ export default function Elo({ air, test, hang }: { air: boolean; test: boolean; 
             {!air && <div className="tv-menu"><button aria-expanded={menu} onClick={() => setMenu(!menu)}>Indicators</button><button onClick={() => tv.current?.live()}>Live</button><button className="wide" onClick={() => setGrid(GOLD4)}>4 timeframes</button><a className="wide" href="/elo?adas" target="_blank">Stream view</a><a className="wide" href={`https://www.tradingview.com/symbols/${TV[key]}/`} target="_blank" rel="noopener nofollow">TradingView</a>{menu && <ul>{INDS.map(([k, n]) => <li key={k}><label><input type="checkbox" checked={inds.includes(k)} onChange={() => flip(k)} />{n}</label></li>)}</ul>}</div>}</div>
           <div className="tv-wrap"><div className="tv-box" ref={box} />{air && key === "BTC" && !grid && <Bubbles yOf={yOf} />}</div>
           {grid && <div className="tv-grid">{!air && <p><b>Gold on four timeframes</b><button onClick={() => setGrid(null)}>Back to one chart</button></p>}<Grid cells={grid} d={d} load={loadAny} open={air ? undefined : (c) => { setKey(c.k as Key); setTf(c.tf); setGrid(null); }} /></div>}
+          {film != null && rp && !pop && !held.length && <Replay r={rp} ms={film} fx={d?.fx ?? 1} tall={tall} />}
           {pop && <Alert p={pop} />}
           {cut != null && !pop && <p className="cut" role="status"><i aria-hidden="true" />Reconnecting. Last data at {new Date(cut).toLocaleTimeString("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" })}</p>}
         </div>
@@ -150,7 +154,7 @@ export default function Elo({ air, test, hang }: { air: boolean; test: boolean; 
       </main>
       <aside aria-label="Account and live feed">
         {!air && <button className="el-pill" aria-expanded={open} onClick={() => setOpen(!open)}><b>{equity != null ? eur(equity) : "Account"}</b><span>{open ? "Close" : last ? last.title : "Live feed"}</span><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d={open ? "M5 8l5 5 5-5" : "M5 12l5-5 5 5"} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button>}
-        <div className="cards"><Side air={air} wide={!tall} d={d} equity={equity} px={shown} market={key} now={now} read={cn} rating={rt} sec={sec} shut={shut} hang={hang} say={setSaid} seen={{ key, tf, grid, px: shown, chg, shut, regime: sc?.regime ?? null, read: cn, levels: sc?.levels ?? [], lines: ln, rating: rt, news, now: now || 0, d, equity, pop: pop ?? null, next, day: dv, c15: c15Of(side.current.b15, now) }} levels={sc?.levels ?? []} news={news} events={events} pick={(e) => { tv.current?.focus(e.t); if (window.innerWidth < 1000) setOpen(false); }} go={(k) => MARKETS.some((m) => m[0] === k) && setKey(k as Key)} />
+        <div className="cards"><Side air={air} wide={!tall} d={d} equity={equity} px={shown} market={key} now={now} read={cn} rating={rt} sec={sec} shut={shut} hang={hang} say={setSaid} play={play} seen={{ replay: rp, key, tf, grid, px: shown, chg, shut, regime: sc?.regime ?? null, read: cn, levels: sc?.levels ?? [], lines: ln, rating: rt, news, now: now || 0, d, equity, pop: pop ?? null, next, day: dv, c15: c15Of(side.current.b15, now) }} levels={sc?.levels ?? []} news={news} events={events} pick={(e) => { tv.current?.focus(e.t); if (window.innerWidth < 1000) setOpen(false); }} go={(k) => MARKETS.some((m) => m[0] === k) && setKey(k as Key)} />
           <p className="el-foot">{air && <time>{now ? new Date(now).toLocaleTimeString("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" }) : ""}</time>}{air ? "AI voice, virtual money. Not investment advice." : "Virtual money, live prices. Not investment advice."}</p></div>
       </aside>
     </div>

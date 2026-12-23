@@ -84,6 +84,17 @@ export function newsEvents(key: string, nowMs: number): Ev[] {
     if (nowMs >= at) out.push({ id: `now-${e.key}`, t: at / 1000, kind: "hír", side: 0, title: `Released now: ${macro(e.key, e.name)}`, text: "The first move often reverses." }); }
   return out;
 }
+/** The next big US release with what it is and why gold cares, for the countdown. The dates are published long before (lib/macro.ts). */
+const BIG: Record<string, [string, string]> = {
+  pce: ["Inflation as the Fed measures it. It moves rates, and with them gold.", "The inflation number the Federal Reserve watches most. It moves rate expectations, and gold pays no interest, so rates matter to it."],
+  cpi: ["US consumer prices. A surprise moves the dollar and gold.", "Consumer prices in the US. A surprise moves rate expectations, and with them the dollar and gold."],
+  nfp: ["New US jobs last month. It moves rates, and with them gold.", "How many jobs the US added last month. Strong numbers can keep rates higher for longer, and that often weighs on gold."],
+  fomc: ["The Fed sets US interest rates. Gold pays none, so it reacts.", "The Federal Reserve sets its interest rate. Gold pays no interest, so it reacts to every hint about rates."],
+};
+export type Big = { key: string; name: string; at: number; short: string; why: string };
+export function nextBig(nowMs: number): Big | null { const e = MACRO.filter((x) => BIG[x.key.split("-")[0]] && Date.parse(x.at) > nowMs).sort((a, b) => Date.parse(a.at) - Date.parse(b.at))[0]; return e ? { key: e.key, name: macro(e.key, e.name), at: Date.parse(e.at), short: BIG[e.key.split("-")[0]][0], why: BIG[e.key.split("-")[0]][1] } : null; }
+/** 15d 03:21:09, or 03:21:09 on the last day. */
+export const clockTo = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), z = (x: number) => String(x).padStart(2, "0"); return `${d ? `${d}d ` : ""}${z(Math.floor(s / 3600) % 24)}:${z(Math.floor(s / 60) % 60)}:${z(s % 60)}`; };
 export const until = (ms: number) => { const m = Math.max(0, Math.round(ms / 60e3)), h = Math.floor(m / 60); return h >= 48 ? `in ${Math.round(h / 24)}d` : h ? `in ${h}h ${m % 60}m` : m ? `in ${m}m` : "now"; };
 
 const STOCK = new Set(["QQQ", "NVDA", "V", "ANT"]);

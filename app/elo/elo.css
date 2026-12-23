@@ -74,7 +74,7 @@
 .mkts div{background:rgba(14,19,34,.6);border-radius:12px;box-shadow:inset 0 0 0 1px rgba(168,184,255,.07)}.mkts div[data-on=true]{background:rgba(150,170,255,.17)}
 .tst{font-style:normal;font-size:11px;font-weight:500;margin-left:7px;padding:1px 6px;border-radius:5px;color:#ffd9a0;background:rgba(255,190,90,.16)}.more{font-size:12.5px;color:#8d8d92;padding-top:6px!important}.elo[data-air] .eqt{flex-wrap:nowrap}.elo[data-air] .eqt span{font-size:12.5px;white-space:nowrap}.elo[data-air] .mute{font-size:14px}
 .talk{display:contents}.pn{transition:box-shadow .6s,background .6s}
-.talk[data-say=account] .c-acc,.talk[data-say=candle] .c-can,.talk:is([data-say=gauge],[data-say=calendar],[data-say=closed]) .c-tu{box-shadow:inset 0 0 0 1.5px rgba(169,184,255,.62),0 0 28px rgba(110,130,255,.16)}
+.talk[data-say=account] .c-acc,.talk[data-say=candle] .c-can,.talk:is([data-say=gauge],[data-say=calendar],[data-say=closed],[data-say=week],[data-say=next]) .c-tu{box-shadow:inset 0 0 0 1.5px rgba(169,184,255,.62),0 0 28px rgba(110,130,255,.16)}
 .elo .c-ai .vo{align-self:start;width:auto;margin-top:8px;min-height:36px;padding:0 15px;border-radius:10px;background:#dfe5ff;color:#0b0f1c;font-size:14px;font-weight:600}.elo .c-ai .vo:disabled{background:rgba(168,184,255,.16);color:#c9d0e4;font-weight:500}
 /* four charts at once */
 .tv{position:relative}.tv-grid{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;background:#000;animation:fin .5s both}@keyframes fin{from{opacity:0}}.tv-grid>p{display:flex;justify-content:space-between;align-items:center;padding:0 8px 0 16px!important;min-height:46px}.elo .tv-grid>p button{min-height:44px;padding:0 12px}
@@ -93,7 +93,7 @@
 .mkts svg{display:block;width:100%;height:22px;overflow:visible}.mkts path{fill:none;stroke:var(--up);stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-linejoin:round}.mkts [data-d="-1"] path{stroke:var(--dn)}
 /* one black instrument panel: no boxes, only type, hairlines and light */
 .pn{background:none!important;box-shadow:0 -1px 0 rgba(255,255,255,.13)!important;border-radius:0;backdrop-filter:none;-webkit-backdrop-filter:none;padding:15px 2px 17px}.pn:first-child,.talk>.pn:first-child{box-shadow:none!important;padding-top:2px}
-.pn h2{font-size:13px;transition:color .5s}.talk[data-say=account] .c-acc h2,.talk[data-say=candle] .c-can h2,.talk:is([data-say=gauge],[data-say=calendar],[data-say=closed]) .c-tu h2,.c-ai h2{color:var(--ink)}
+.pn h2{font-size:13px;transition:color .5s}.talk[data-say=account] .c-acc h2,.talk[data-say=candle] .c-can h2,.talk:is([data-say=gauge],[data-say=calendar],[data-say=closed],[data-say=week],[data-say=next]) .c-tu h2,.c-ai h2{color:var(--ink)}
 .tv{background:none;box-shadow:none;border-radius:0}.glass{background:rgba(255,255,255,.08);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 .elo[data-air]:not([data-tall]){grid-template-columns:minmax(0,1fr) 316px;gap:26px;padding:16px 22px 14px 18px}
 .elo[data-air] .cards{gap:0}.elo[data-air] .pn{padding:13px 0 14px;background:none}.elo[data-air] .c-acc{padding-top:0}.elo[data-air] .pn h2{font-size:13px;margin-bottom:5px}
@@ -177,3 +177,9 @@
 @media (max-width:999px){.elo:not([data-air]):not([data-wide]) .dy{display:none}}
 .elo[data-wide] .cards:has(.c-wt) .c-acc>.mute{display:none}.elo[data-wide] .cards:has(.c-wt) .c-acc:has(>.mute){padding-bottom:6px!important}
 .elo[data-wide] .c-ai .sr{margin-top:-2px}
+
+/* a closed trade played again: a gold frame and tag keep it apart from the live chart */
+.rpl{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;background:#101113;border-radius:inherit;box-shadow:inset 0 0 0 2px var(--ink);animation:fin .5s both;overflow:hidden}.rpl-h{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 18px 6px;min-height:58px}.rpl-h p{color:#d2d2d6;font-size:15px}.rpl-h p b{display:inline-block;margin-right:12px;padding:3px 12px;border-radius:99px;background:var(--ink);color:#1c1204;font-weight:700}.rpl-h p span{color:#a2a3a9;margin-left:14px}.rpl-h strong{font-size:30px;font-weight:500;letter-spacing:-.04em;line-height:1.05;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.rpl-h strong small{display:block;font-size:12.5px;font-weight:500;letter-spacing:0;color:#a2a3a9}
+.rpl-b{flex:1;min-height:0;position:relative}.rpl>i{height:3px;background:var(--ink);transform-origin:0 50%}.elo[data-tall] .rpl-h p{font-size:19px}.elo[data-tall] .rpl-h p span{display:block;margin:4px 0 0}
+.wk>i{display:block;position:relative;height:12px;margin:10px 0 7px;border-radius:4px;background:#2b2c31}.wk>i b{position:absolute;inset:0 9.7%;border-radius:4px;background:linear-gradient(90deg,rgba(255,192,74,.3),rgba(255,192,74,.62) 50%,rgba(255,192,74,.3))}.wk>i u{position:absolute;top:-4px;width:4px;height:20px;margin-left:-2px;border-radius:3px;background:var(--dn)}.wk>i u[data-in=true]{background:#fff}.wk p{display:flex;justify-content:space-between;align-items:baseline;font-variant-numeric:tabular-nums;color:#a2a3a9;font-size:14px}.wk p strong{color:#fff;font-weight:600;font-size:16px}.elo .wk small,.elo .cd small{display:block;margin-top:5px;color:#a2a3a9;font-size:12.5px;line-height:1.35}
+.cd p{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.cd b{font-weight:600;font-size:15px}.cd strong{font-weight:500;font-size:24px;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}

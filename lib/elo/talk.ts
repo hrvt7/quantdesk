@@ -5,16 +5,17 @@ import { lessonsFor, type Topic } from "./lessons";
 import { nearest, type NextView } from "./near";
 import { onShow } from "./plan";
 import { eur, fpx, gapOf, mkt } from "./en";
-import { until, type News, type Scene } from "./events";
+import { told, type Replay } from "./replay";
+import { nextBig, until, type News, type Scene } from "./events";
 import type { Read } from "./candle";
 import { labelOf, type Rating } from "./rating";
 import { ALL_RULES, isTest, openPnl, reason, ruleOf, stat, type ShowData, type ShowTrade } from "./show";
 import type { Pop } from "../../app/elo/Alert";
 
 export type Lines = { hi: number; lo: number; sma: number | null };
-export type Seen = { key: string; tf: string; grid: { k: string; tf: string }[] | null; px: number | null; chg: number | null; shut: boolean; regime: Scene["regime"] | null; read: Read | null; levels: { name: string; price: number }[]; lines: Lines | null; rating: Rating | null; news: News[]; now: number; d: ShowData | null; equity: number | null; pop: Pop | null; next?: Record<string, NextView> | null; day?: DayView | null; c15?: number | null };
+export type Seen = { key: string; tf: string; grid: { k: string; tf: string }[] | null; px: number | null; chg: number | null; shut: boolean; regime: Scene["regime"] | null; read: Read | null; levels: { name: string; price: number }[]; lines: Lines | null; rating: Rating | null; news: News[]; now: number; d: ShowData | null; equity: number | null; pop: Pop | null; next?: Record<string, NextView> | null; day?: DayView | null; c15?: number | null; replay?: Replay | null };
 /** where: the part of the screen that lights up; rest: minutes before the same line may come again. */
-export type Say = { id: string; title: string; text: string; where: "chart" | "account" | "candle" | "gauge" | "calendar" | "closed" | "ai" | "wait" | "day"; rest: number; src?: string };
+export type Say = { id: string; title: string; text: string; where: "chart" | "account" | "candle" | "gauge" | "calendar" | "closed" | "ai" | "wait" | "day" | "week" | "next" | "replay"; rest: number; src?: string };
 const TFN: Record<string, string> = { "5m": "5-minute", "15m": "15-minute", "1h": "1-hour", "4h": "4-hour" };
 const an = (s: string) => (/^[aeiou]/i.test(s) ? "an " : "a ") + s;
 
@@ -98,7 +99,10 @@ export function sayings(s: Seen): Say[] {
   else if (px != null) add(`view-${s.key}-${s.tf}`, `${m}, ${s.tf === "1h" ? "1H" : s.tf === "4h" ? "4H" : s.tf}`, `This is ${m} on the ${tf} chart. ${s.shut ? `The market is closed right now, and the last price is ${p(px)}.` : `Price is ${p(px)}${s.chg != null ? `, ${s.chg < 0 ? "down" : "up"} ${Math.abs(s.chg).toFixed(2)} percent today` : ""}.`}`, "chart", 20);
   for (const t of (s.d?.trades ?? []).filter((x) => !x.closed_at)) { const r = ruleOf(t), up = s.key === t.symbol && px != null ? openPnl(t, px, s.d!.fx) : Number(t.upnl ?? 0); add(`trade-${t.id}`, "Open position", `I have an open ${isTest(t) ? "test trade" : "position"}: ${mkt(t.symbol)} ${t.side === "buy" ? "long" : "short"} from ${fpx(t.symbol, t.entry)}. The stop is at ${fpx(t.symbol, t.stop)} and the target is ${fpx(t.symbol, t.target)}. It is ${up < 0 ? "down" : "up"} ${eur(Math.abs(up))} right now.${r ? ` The rule behind it is the ${r.name}. ${r.how}` : ""}`, "account", 45); o.push(onTrade(s, t)); }
   const out = s.news.find((n) => n.at <= s.now && s.now - n.at < 15 * 60e3); if (out) add(`note-out-${out.key}`, `${out.name} is out`, `${out.name} has just been released. I don't guess the figures. What I can show you is how the chart reacts. The first minutes after a release are often wild in both directions${out.high ? ", so I open nothing new for an hour" : ""}.`, "calendar", 1e6);
-  const soon = s.news.find((n) => n.at > s.now); if (soon && soon.at - s.now < 24 * 3600e3) add(`news-${soon.key}-${soon.at - s.now < 3600e3 ? "h" : "d"}`, soon.name, `On the calendar: ${soon.name}, ${until(soon.at - s.now)}. ${NEWS.find((n) => n[0].test(soon.name))?.[1] ?? "Expect faster moves around the release."}`, "calendar", 40);
+  const big = nextBig(s.now); if (big) { const h = (big.at - s.now) / 3600e3, days = Math.round(h / 24); add(`count-${big.key}-${h < 1 ? "h" : h < 24 ? "d" : days}`, "Next big release", `The next big US release is ${big.name}, ${h >= 48 ? `in ${days} days` : until(big.at - s.now)}. ${big.why}${h < 3 ? " I open nothing new in the hours around it." : ""}`, "next", h < 24 ? 30 : 90); }
+  const wk = s.key === "GOLD" && !s.shut ? s.d?.week : null; if (wk && wk.close == null && px != null) { const q = px - gapOf("GOLD"), f = (x: number) => Math.round(x).toLocaleString("en-US"), out = q > wk.hi ? "above" : q < wk.lo ? "below" : null, part = (q - wk.lo) / (wk.hi - wk.lo); add(`week-${wk.from}-${out ?? (part > 0.75 ? "hi" : part < 0.25 ? "lo" : "mid")}`, "This week's range", `Back to the range I gave on Monday, ${f(wk.lo)} to ${f(wk.hi)}. ${out ? `Gold is ${out} it right now, so this week is moving more than usual. What counts is where the week ends.` : part > 0.75 ? "Gold is in the upper quarter of it now." : part < 0.25 ? "Gold is in the lower quarter of it now." : "Gold is well inside it."} It comes from the swings of the last twenty days, and about one week in four ends outside.`, "week", 75); }
+  if (s.replay && !(s.d?.trades ?? []).some((x) => !x.closed_at) && !s.news.some((n) => n.high && Math.abs(n.at - s.now) < 20 * 60e3)) add(`replay-${s.replay.t.id}`, "Trade replay", told(s.replay), "replay", 90);
+  const soon = s.news.find((n) => n.at > s.now && n.key !== big?.key); if (soon && soon.at - s.now < 24 * 3600e3) add(`news-${soon.key}-${soon.at - s.now < 3600e3 ? "h" : "d"}`, soon.name, `On the calendar: ${soon.name}, ${until(soon.at - s.now)}. ${NEWS.find((n) => n[0].test(soon.name))?.[1] ?? "Expect faster moves around the release."}`, "calendar", 40);
   const mine = (k: string | null) => !k || onShow(s.now / 1000).includes(k);   // only what is on the page
   for (const n of (s.d?.notes ?? []).slice(0, 8)) if (n.kind !== "tanulság" && s.now - Date.parse(n.ts) < 3 * 3600e3 && mine(n.symbol)) add(`note-${n.id}`, n.title, n.kind === "döntés" ? `${n.title}. ${n.body}` : n.body, "ai", 1e6);
   // freshly written every fifteen minutes; each line is said once, the newest first
@@ -124,7 +128,7 @@ export function sayings(s: Seen): Say[] {
   gen.sort((a, b) => hash(a.id + h) - hash(b.id + h)); return [...o, ...les, ...gen];
 }
 const hash = (s: string) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return ((h ^ (h >>> 13)) * 2654435761) >>> 0; };
-const TEACH = /^(les|tip|rule)-/, FIRST = /^(note-|pop-)/, CAST = /^castn?-/;
+const TEACH = /^(les|tip|rule)-/, FIRST = /^(note-|pop-)/, CAST = /^castn?-/, REPLAY = /^replay-/;
 export const teaches = (id: string) => TEACH.test(id);
 /** The next line. News, decisions and alerts come first. Then a look at the open trade every two minutes (every minute when it is close to its end), or at the level we wait for every four.
  *  In between a line about the screen and a lesson take turns, so there is always something to say. `said` holds when each line was last said (ms). */
@@ -132,9 +136,11 @@ export function pick(all: Say[], said: Map<string, number>, now: number, run: nu
   const ok = all.filter((x) => now - (said.get(x.id) ?? -1e15) > x.rest * 60e3), first = ok.find((x) => FIRST.test(x.id)); if (first) return first;
   let last = -1e15; for (const [k, t] of said) if (CAST.test(k)) last = Math.max(last, t);
   const c = ok.find((x) => CAST.test(x.id)), gap = !c ? 0 : c.id.startsWith("castn-") ? 60e3 : c.where === "account" ? 120e3 : 240e3; if (c && now - last >= gap) return c;
+  // a replay of a closed trade every twenty minutes at most, and not as the first thing
+  let seen = -1e15; for (const [k, t] of said) if (REPLAY.test(k)) seen = Math.max(seen, t); const again = said.size > 5 && now - seen >= 20 * 60e3 ? ok.find((x) => REPLAY.test(x.id)) : null; if (again) return again;
   // of the lessons the one not heard for the longest time; after two long ones comes a short one
   const old = (x: Say) => said.get(x.id) ?? 0, eldest = (re: RegExp) => ok.filter((x) => re.test(x.id)).reduce<Say | null>((m, x) => (!m || old(x) < old(m) ? x : m), null), taught = [...said].filter(([k]) => TEACH.test(k)).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => k);
-  const long = eldest(/^les-/), short = eldest(/^(tip|rule)-/), teach = (taught.length === 2 && taught.every((k) => k.startsWith("les-")) && short) || long || short, own = ok.find((x) => !TEACH.test(x.id) && !CAST.test(x.id)); return (run >= 1 && teach) || own || teach || null;
+  const long = eldest(/^les-/), short = eldest(/^(tip|rule)-/), teach = (taught.length === 2 && taught.every((k) => k.startsWith("les-")) && short) || long || short, own = ok.find((x) => !TEACH.test(x.id) && !CAST.test(x.id) && !REPLAY.test(x.id)); return (run >= 1 && teach) || own || teach || null;
 }
 /** Written text turned into words the voice reads well. */
 export function spoken(t: string) {

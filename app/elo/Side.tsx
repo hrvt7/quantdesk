@@ -1,12 +1,12 @@
 "use client";
 // The column next to the chart: small windows, everything at once, no tabs. On the stream the last window changes by itself.
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Bar } from "@/lib/market";
 import { onTicks } from "@/lib/ticks";
 import type { Read } from "@/lib/elo/candle";
 import { labelOf, type Count, type Rating } from "@/lib/elo/rating";
-import { eur, fpx, mkt } from "@/lib/elo/en";
-import { dayRef, until, type Ev, type News } from "@/lib/elo/events";
+import { eur, fpx, gapOf, mkt } from "@/lib/elo/en";
+import { clockTo, dayRef, nextBig, until, type Ev, type News } from "@/lib/elo/events";
 import { isTest, openPnl, reason, stat, type ShowData, type ShowTrade } from "@/lib/elo/show";
 import { nearest, type Trigger } from "@/lib/elo/near";
 import type { Say, Seen } from "@/lib/elo/talk";
@@ -63,6 +63,16 @@ function Closed({ d, n }: { d: ShowData | null; n: number }) {
 }
 const Levels = ({ levels, px, market }: SideProps) => <><h2>Key levels, {mkt(market)}</h2><ul className="cl lv">{[...levels].sort((a, b) => Math.abs(a.price - (px ?? 0)) - Math.abs(b.price - (px ?? 0))).slice(0, 4).sort((a, b) => b.price - a.price).map((l) => <li key={l.name}><b>{l.name}</b><strong>{fpx(market, l.price)}</strong><span>{px ? `${l.price >= px ? "+" : "−"}${Math.abs((l.price / px - 1) * 100).toFixed(2)}%` : ""}</span></li>)}</ul></>;
 const Calendar = ({ news, now }: SideProps) => <><h2>Economic calendar</h2><ul className="cl ca">{news.map((n) => <li key={n.key}><b>{n.name}</b><span>{n.when}</span><strong>{until(n.at - now)}</strong></li>)}</ul></>;
+/** The week's band as a rail with the price on it, and how the earlier weeks ended. */
+function WeekCard({ d, px }: SideProps) {
+  const w = d!.week!, q = w.close ?? (px != null ? px - gapOf("GOLD") : w.ref), span = w.hi - w.lo, at = Math.max(1, Math.min(99, ((q - w.lo + span * 0.12) / (span * 1.24)) * 100)), f = (x: number) => Math.round(x).toLocaleString("en-US"), inside = q >= w.lo && q <= w.hi;
+  return <><h2>This week's range<time>{w.close == null ? "said on Monday" : w.hit ? "ended inside" : "ended outside"}</time></h2><div className="wk"><i aria-hidden="true"><b /><u data-in={inside} style={{ left: `${at}%` }} /></i><p><span>{f(w.lo)}</span><strong>{f(q)}</strong><span>{f(w.hi)}</span></p><small>From the last 20 days. About 3 of 4 weeks end inside.{w.n ? ` So far: ${w.hits} of ${w.n}.` : ""}</small></div></>;
+}
+/** Seconds to the next big US release. */
+function Countdown() {
+  const [t, setT] = useState(0); useEffect(() => { const f = () => setT(Date.now()); f(); const iv = setInterval(f, 500); return () => clearInterval(iv); }, []); const b = t ? nextBig(t) : null; if (!b) return null;
+  return <><h2>Next big US release<time>{new Date(b.at).toLocaleString("en-GB", { timeZone: "Europe/Vienna", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</time></h2><div className="cd"><p><b>{b.name.replace(/^US /, "")}</b><strong>{clockTo(b.at - t)}</strong></p><small>{b.short}</small></div></>;
+}
 const Journal = ({ d }: SideProps) => <><h2>AI trading journal</h2><ul className="jo">{d!.lessons.slice(0, 3).map((x) => <li key={x}>{x}</li>)}</ul></>;
 
 const tone = (x: number) => (x > 0.1 ? "up" : x < -0.1 ? "dn" : "");
@@ -83,14 +93,14 @@ function Liquidations() {
 /** One window whose content changes every 14 seconds, so there is always something else to see. */
 function Turning(p: SideProps & { want: string | null }) {
   const [some, setSome] = useState(false); useEffect(() => onLiq(() => setSome(true)), []);
-  const has = (p.d?.trades ?? []).some((t) => t.closed_at), pages = [p.rating && "gauge", has && "closed", p.levels.length && "levels", p.news.length && "calendar", some && p.market === "BTC" && "liq", (p.d?.lessons.length ?? 0) > 0 && "journal", !has && "closed"].filter(Boolean) as string[], [i, setI] = useState(0), k = p.want && pages.includes(p.want) ? p.want : pages[i % pages.length];
+  const has = (p.d?.trades ?? []).some((t) => t.closed_at), big = nextBig(p.now || Date.now()), last = !!big && big.at - p.now < 15 * 60e3, pages = last && p.now ? ["next"] : [p.rating && "gauge", p.d?.week && p.market === "GOLD" && "week", has && "closed", big && "next", p.levels.length && "levels", p.news.length && "calendar", some && p.market === "BTC" && "liq", (p.d?.lessons.length ?? 0) > 0 && "journal", !has && "closed"].filter(Boolean) as string[], [i, setI] = useState(0), k = p.want && pages.includes(p.want) ? p.want : pages[i % pages.length];
   useEffect(() => { const iv = setInterval(() => setI((x) => x + 1), 14000); return () => clearInterval(iv); }, []);
-  return <section className="pn c-tu"><s key={i} aria-hidden="true" /><div key={k}>{k === "gauge" ? <Gauge {...p} /> : k === "closed" ? <Closed d={p.d} n={5} /> : k === "levels" ? <Levels {...p} /> : k === "calendar" ? <Calendar {...p} /> : k === "liq" ? <Liquidations /> : k === "journal" ? <Journal {...p} /> : null}</div></section>;
+  return <section className="pn c-tu"><s key={i} aria-hidden="true" /><div key={k}>{k === "gauge" ? <Gauge {...p} /> : k === "closed" ? <Closed d={p.d} n={5} /> : k === "levels" ? <Levels {...p} /> : k === "calendar" ? <Calendar {...p} /> : k === "liq" ? <Liquidations /> : k === "journal" ? <Journal {...p} /> : k === "week" ? <WeekCard {...p} /> : k === "next" ? <Countdown /> : null}</div></section>;
 }
-export function Side(p: SideProps & { say?: (w: Say["where"] | null) => void }) {
-  const [w, setW] = useState<Say["where"] | null>(null), { say } = p; useEffect(() => { say?.(w); }, [w, say]);
-  if (p.air) return <div className="talk" data-say={w ?? undefined}><AccountCard {...p} /><Waiting {...p} /><Talk seen={p.seen} auto={p.hang} at={setW} /><CandleCard {...p} /><Turning {...p} want={w} /></div>;
-  return <><AccountCard {...p} /><Waiting {...p} /><CandleCard {...p} />{p.rating && <section className="pn"><Gauge {...p} /></section>}<Feed {...p} /><section className="pn"><Closed d={p.d} n={5} /></section>{!!p.levels.length && <section className="pn"><Levels {...p} /></section>}<section className="pn"><Calendar {...p} /></section>{!!p.d?.lessons.length && <section className="pn"><Journal {...p} /></section>}</>;
+export function Side(p: SideProps & { say?: (w: Say["where"] | null) => void; play?: (id: string | null, ms: number) => void }) {
+  const [w, setW] = useState<Say["where"] | null>(null), { say, play } = p, at = useCallback((x: Say["where"] | null, id?: string, ms?: number) => { setW(x); play?.(id ?? null, ms ?? 0); }, [play]); useEffect(() => { say?.(w); }, [w, say]);
+  if (p.air) return <div className="talk" data-say={w ?? undefined}><AccountCard {...p} /><Waiting {...p} /><Talk seen={p.seen} auto={p.hang} at={at} /><CandleCard {...p} /><Turning {...p} want={w} /></div>;
+  return <><AccountCard {...p} /><Waiting {...p} /><CandleCard {...p} />{p.rating && <section className="pn"><Gauge {...p} /></section>}<Feed {...p} /><section className="pn"><Closed d={p.d} n={5} /></section>{!!p.levels.length && <section className="pn"><Levels {...p} /></section>}{p.d?.week && p.market === "GOLD" && <section className="pn"><WeekCard {...p} /></section>}<section className="pn"><Countdown /></section><section className="pn"><Calendar {...p} /></section>{!!p.d?.lessons.length && <section className="pn"><Journal {...p} /></section>}</>;
 }
 
 /** Every market with its last 24 hours; prices flash as they tick. The percentage is today's change. */

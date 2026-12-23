@@ -1,5 +1,6 @@
 // The public account (Dec 23, Ádám): one clean virtual account from 100 000 €, shown on /elo and on the live stream.
 // Rules were written down before the first trade: research/2026-12-23/show-account/RULES.md. Trades are never deleted and the account is never reset.
+import type { Week } from "./week";
 export const SHOW_ID = "elo", SHOW_EUR = 100_000, SHOW_RISK = 0.01, TEST_RISK = 0.0025;
 export type ShowRule = { key: string; strategy: string; symbol: string; tf: string; name: string; how: string; bt: [number, number]; test?: true };
 /** In order of priority when two signal in the same minute. bt: [trades, average R after costs]. */
@@ -33,9 +34,9 @@ export function pickShow<T extends Sig>(signals: T[], held: Iterable<string>, bl
   return out;
 }
 
-export type ShowTrade = { id: string; strategy: string; symbol: string; timeframe: string; side: "buy" | "sell"; qty: number; entry: number; stop: number; target: number; opened_at: string; closed_at: string | null; exit: number | null; pnl: number | null; r: number | null; exit_reason: string | null; upnl: number | null };
+export type ShowTrade = { id: string; strategy: string; symbol: string; timeframe: string; side: "buy" | "sell"; qty: number; entry: number; stop: number; target: number; opened_at: string; closed_at: string | null; exit: number | null; pnl: number | null; r: number | null; exit_reason: string | null; upnl: number | null; why?: string };
 /** Money is in euro; fx is the fixed USD per euro the account was opened with. */
-export type ShowData = { started: string; fx: number; balance: number; trades: ShowTrade[]; notes: ShowNote[]; ai: { judged: number; changed: number; r: number }; lessons: string[]; gap: number | null };
+export type ShowData = { started: string; fx: number; balance: number; trades: ShowTrade[]; notes: ShowNote[]; ai: { judged: number; changed: number; r: number }; lessons: string[]; gap: number | null; week?: Week | null };
 export type ShowNote = { id: string; ts: string; kind: "gondolat" | "döntés" | "tanulság"; symbol: string | null; side: string | null; title: string; body: string; weight: number | null; rule: string | null; src: { url: string; title: string }[]; talk?: { title: string; text: string }[] };
 export type Stat = { n: number; wins: number; pnl: number; avgR: number };
 export function stat(tr: ShowTrade[]): Stat { const c = tr.filter((t) => t.closed_at), n = c.length; return { n, wins: c.filter((t) => Number(t.pnl) > 0).length, pnl: c.reduce((a, t) => a + Number(t.pnl), 0), avgR: n ? c.reduce((a, t) => a + Number(t.r), 0) / n : 0 }; }

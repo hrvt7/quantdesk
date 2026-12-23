@@ -12,6 +12,7 @@ import { sizePosition } from "@/lib/broker";
 import { riskFor, usedMargin } from "@/lib/costs";
 import { fpx, macro, mkt, setGap } from "@/lib/elo/en";
 import { goldGap } from "@/lib/elo/spot";
+import { weekBand, weekDone, weekSaid } from "@/lib/elo/week";
 import { ALL_RULES, SHOW_EUR, SHOW_ID, SHOW_RISK, TEST_RISK, dayStopped, isTest, placeOf, type ShowTrade } from "@/lib/elo/show";
 import { readCandle } from "@/lib/elo/candle";
 import { stateOf, stateView } from "@/lib/elo/state";
@@ -51,6 +52,18 @@ const NEWS_SEARCH = false;
 async function alarm(did: string[], nowS: number, write: (p: Record<string, unknown>) => Promise<number>) {
   const bad = did.filter((x) => x.includes("hiba")); if (bad.length) { const id = `alarm-${Math.floor(nowS / 3600)}`, { data: was } = await sb.from("elo_notes").select("id").eq("id", id).maybeSingle(); if (!was) { await write({ notes: [{ id, kind: "jel", title: "alarm", done: true }] }).catch(() => 0); await telegram(`⚠️ Élő AI-kereskedő: ${bad.join(" | ").replace(/[<>&]/g, " ").slice(0, 400)}`).catch(() => false); } }
 }
+/** The week's range: written on Monday at 8:00 Vienna, checked once gold has closed for the week. Printed as spot. No model, no cost. */
+async function week(write: (p: Record<string, unknown>) => Promise<number>, nowS: number, now: { day: string; h: number; m: number }, force: boolean): Promise<string | null> {
+  const wd = new Date(`${now.day}T12:00Z`).getUTCDay(), shut = [0, 6, 12, 18, 24].every((h) => !marketOpen("GOLD", nowS + h * 3600)), start = force || (wd === 1 && now.h >= 8 && now.h < 22), end = !start && wd >= 4 && shut;
+  if ((!start && !end) || (!force && now.m % 5 !== 0)) return null;
+  const mon = new Date(Date.parse(`${now.day}T12:00Z`) - ((wd + 6) % 7) * 864e5).toISOString().slice(0, 10), { data: rows } = await sb.from("elo_notes").select("id,data").like("id", "week%").limit(400), at = (id: string) => rows?.find((x) => x.id === id), w = at(`week-${mon}`)?.data;
+  if (!force && (start ? !!w : !w || !!at(`weekend-${mon}`))) return null;
+  const gap = await goldGap(); if (gap == null) return null;
+  if (start) { const h4 = await bars("GOLD", "4h", 260), m1 = await bars("GOLD", "1m", 3), px = m1[m1.length - 1]?.close, b = px ? weekBand(h4.filter((x) => barOpen("GOLD", x.time, 14400)), px - gap, nowS) : null; if (!b) return null;
+    await write({ notes: [{ id: `week-${mon}`, kind: "gondolat", symbol: "GOLD", title: "This week's range", body: weekSaid(b.lo, b.hi, b.ref), data: b }] }); return "heti sáv"; }
+  const m15 = (await bars("GOLD", "15m", 300)).filter((x) => barOpen("GOLD", x.time, 900)), close = +(m15[m15.length - 1].close - gap).toFixed(2), r = { lo: Number(w!.lo), hi: Number(w!.hi), close, hit: close >= Number(w!.lo) && close <= Number(w!.hi) }, old = (rows ?? []).filter((x) => x.id.startsWith("weekend-"));
+  await write({ notes: [{ id: `weekend-${mon}`, kind: "gondolat", symbol: "GOLD", title: "Checking the week's range", body: weekDone(r, old.filter((x) => x.data?.hit).length + +r.hit, old.length + 1), data: r }] }); return "heti sáv ellenőrizve";
+}
 async function announce() {
   const { data } = await sb.from("scalp_trades").select("*").eq("account", SHOW_ID).or(`closed_at.is.null,closed_at.gte.${new Date(Date.now() - 3600e3).toISOString()}`).order("opened_at"), out: string[] = [];
   const due = ((data ?? []) as PostTrade[]).flatMap((t) => [{ id: `ch-o-${t.id}`, t, close: false }, ...(t.closed_at ? [{ id: `ch-c-${t.id}`, t, close: true }, { id: `st-${t.id}`, t, close: true }] : [])]);
@@ -84,11 +97,13 @@ async function announce() {
 
 export async function GET(req: Request) {
   const token = process.env.SCAN_TOKEN || ""; if (!token || req.headers.get("x-scan-token") !== token) return new Response("unauthorized", { status: 401 });
-  const q = new URL(req.url).searchParams, force = q.get("do"), dry = q.get("dry") === "1" || force === "decide", key = process.env.ANTHROPIC_API_KEY, ai = key ? new Anthropic({ apiKey: key, timeout: 40000, maxRetries: 1 }) : null;
+  const q = new URL(req.url).searchParams, force = q.get("do"), dry = q.get("dry") === "1" || force === "decide" || force === "week", key = process.env.ANTHROPIC_API_KEY, ai = key ? new Anthropic({ apiKey: key, timeout: 40000, maxRetries: 1 }) : null;
   const nowS = Math.floor(Date.now() / 1000), v = vienna(), did: string[] = ai ? [] : ["hiba: nincs AI-kulcs"], out: unknown[] = [];
   const write = async (p: Record<string, unknown>) => { for (const n of (p.notes ?? []) as { data?: Record<string, unknown> }[]) n.data = { ...n.data, lang: "en" }; if (dry) { out.push(p); return 1; } const { data, error } = await sb.rpc("elo_write", { token, payload: p }); if (error) throw new Error(error.message); return Number(data); };
   // 0) the public Telegram channel: open trades and the ones closed in the last hour, each once
   if (!dry && !force) try { did.push(...(await announce())); } catch (e) { did.push(`csatorna hiba: ${String(e).slice(0, 160)}`); }
+  if (!dry || force === "week") try { const x = await week(write, nowS, v, force === "week"); if (x) did.push(x); } catch (e) { did.push(`heti sáv hiba: ${String(e).slice(0, 160)}`); }
+  if (force === "week") return Response.json({ did, out });
   let { data: wait } = await sb.from("elo_notes").select("id,ts,data").eq("kind", "jel").eq("done", false).order("ts").limit(5);
   if (force === "decide") {   // rehearsal: the last real signal moved to the current price; writes nothing
     const { data: l } = await sb.from("scalp_trades").select("*").eq("account", "lab").in("strategy", ["flag", "turtle55", "early_range", "day_range", "orb"]).in("timeframe", ["15m", "1h"]).eq("symbol", "GOLD").order("opened_at", { ascending: false }).limit(1), o = l?.[0], one = await bars("GOLD", "1m", 3), d = o ? one[one.length - 1].close - Number(o.entry) : 0;
