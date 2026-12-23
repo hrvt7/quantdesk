@@ -29,3 +29,6 @@ EREDMÉNY (2026-12-23 19:50): egyik változat sem ment át, marad az egy cél.
 - Minden változat, ami a stopot +1R-nél vagy az első célnál belépőre húzza, rosszabb az egy célnál mindkét adaton (kivéve a 2R/4R felezést: +0,013 / +0,003, nem több a zajnál).
 - A távolabbi cél irányba mutat: egy cél 3R +0,019 / +0,026R (t 1,3 / 1,7), cél nélkül +0,041 / +0,035R (t 1,0 / 0,8), de nagyobb visszaeséssel (50–60R és 81–95R a 41R és 56R helyett). A mérce (t 2,5) alatt van.
 - Az alap a félretett 2015–2022-es adaton gyenge: flag +0,084R, turtle55 +0,020R, day_range (órás közelítés) +0,012R.
+
+UTÓLAG HOZZÁADVA (20:00, Ádám kérdése; az eredmény ismeretében, ezért 16 próbának számít): 13–16. változat.
+Legjobb: fele 3R, fele 5R, 3R után stop a belépőre: +0,141 / félretett +0,047R (javulás +0,027 t 1,3 / +0,023 t 1,2). Gyakorlatilag ugyanaz, mint az egy cél 3R (+0,133 / +0,051). A mércét (t 2,5) egyik sem éri el; visszaesés 52R / 81R a 41R / 56R helyett. A közelebbi első cél (1R, 1,5R) nem segít.

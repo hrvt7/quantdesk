@@ -1,0 +1,36 @@
+import { csv, uniq, agg, inHours, type Bar } from "./bt";
+import { detect } from "/home/claude/quantdesk/lib/patterns";
+import { chochBreakout } from "/home/claude/quantdesk/lib/backtest";
+import { tradeCost, slipCost } from "/home/claude/quantdesk/lib/costs";
+function atr(b: Bar[], n = 14) {
+  let s = 0;
+  for (let k = b.length - n; k < b.length; k++) { const pc = b[k - 1].close; s += Math.max(b[k].high - b[k].low, Math.abs(b[k].high - pc), Math.abs(b[k].low - pc)); }
+  return s / n;
+}
+function levels(price: number, sets: Bar[][], digits: number) {
+  const up = new Set<number>(), dn = new Set<number>();
+  for (const b of sets) {
+    const d = detect(b);
+    const all = [...d.swings];
+    // add older swings too: scan the whole series with the same 3-bar rule
+    for (let i = 3; i < b.length - 3; i++) {
+      const hi = [1, 2, 3].every((k) => b[i].high > b[i - k].high && b[i].high > b[i + k].high);
+      const lo = [1, 2, 3].every((k) => b[i].low < b[i - k].low && b[i].low < b[i + k].low);
+      if (hi) all.push({ i, time: b[i].time, value: b[i].high, type: "H" });
+      if (lo) all.push({ i, time: b[i].time, value: b[i].low, type: "L" });
+    }
+    for (const s of all) { if (s.value > price) up.add(+s.value.toFixed(digits)); else dn.add(+s.value.toFixed(digits)); }
+  }
+  return { resistances_above: [...up].sort((a, b) => a - b).slice(0, 8), supports_below: [...dn].sort((a, b) => b - a).slice(0, 8) };
+}
+const U="/mnt/user-data/uploads/projects/mt5-quant-engine/research/",b=uniq([...csv(U+"gold_entries/data/XAUUSD_M15.csv"),...csv(U+"ideas_dec22/XAUUSD_M15.csv")]),h=agg(b,3600);
+let hi=0;type R={t:number;r:number;hit:number};
+function sim(i:number,s:number,e:number,k:number,tg:number[],be:boolean){let st=-1,rem=1,hit=0,r=0;const tEnd=b[i].time+900+16*900,t0=b[i].time+900,R=(p:number)=>s*(p-e)/k,out=(lv:number,f:number,j:number,sl:boolean)=>{r+=f*lv-(tradeCost("GOLD",e,f,t0,b[j].time+900,s).total+slipCost("GOLD",e,f,sl?2:1))/k;rem-=f;};
+ let j=i+1;for(;j<b.length&&b[j].time<tEnd;j++){const lo=R(s>0?b[j].low:b[j].high),h=R(s>0?b[j].high:b[j].low);if(lo<=st){out(Math.min(st,R(b[j].open)),rem,j,true);return{r,j,hit};}while(hit<tg.length&&h>=R(tg[hit])){out(R(tg[hit]),hit===tg.length-1?rem:1/tg.length,j,false);hit++;if(be)st=0;}if(rem<1e-9)return{r,j,hit};if(hit&&be&&R(b[j].close)<=0){out(R(b[j].close),rem,j,true);return{r,j,hit};}}
+ j--;out(R(b[j].close),rem,j,true);return{r,j,hit};}
+const A:R[]=[],B:R[]=[];let ba=0,bb=0;
+for(let i=320;i<b.length-1;i++){const t=b[i].time+900;while(hi<h.length&&h[hi].time+3600<=t)hi++;if(!inHours(t)||(t<ba&&t<bb))continue;const c=b.slice(i-298,i+1),g=chochBreakout(c).at(-1);if(!g||g.time!==b[i].time)continue;const s=g.side,e=b[i].close,k=atr(c),lv=levels(e,[c,h.slice(Math.max(0,hi-299),hi)],2);let tg=(s>0?lv.resistances_above:lv.supports_below).filter(x=>s*(x-e)>=k).slice(0,3);if(!tg.length)tg=[e+s*1.5*k,e+s*2*k];
+ if(t>=ba){const x=sim(i,s,e,k,tg,true);ba=b[x.j].time+900;A.push({t,r:x.r,hit:x.hit});}if(t>=bb){const x=sim(i,s,e,k,[e+2*s*k],false);bb=b[x.j].time+900;B.push({t,r:x.r,hit:x.hit});}}
+for(const [n,x] of [["élő szabály, több cél",A],["egy cél 2R",B]] as [string,R[]][]){const m=x.reduce((a,q)=>a+q.r,0)/x.length,w=new Map<number,number>();for(const q of x){const z=Math.floor(q.t/604800);w.set(z,(w.get(z)??0)+q.r-m);}let v=0;for(const z of w.values())v+=z*z;const mid=(x[0].t+x.at(-1)!.t)/2,H=(a:boolean)=>{const z=x.filter(q=>(q.t<mid)===a);return (z.reduce((p,q)=>p+q.r,0)/z.length).toFixed(3);},y:Record<string,number[]>={};for(const q of x)(y[new Date(q.t*1e3).getUTCFullYear()]??=[]).push(q.r);
+ let five=0,win4=0;for(let i=0;i+5<=x.length;i++){five++;if(x.slice(i,i+5).filter(q=>q.r>0).length>=4)win4++;}
+ console.log(n,"n",x.length,"átlag",m.toFixed(3),"t",(m/(Math.sqrt(v)/x.length)).toFixed(2),"nyerő",(100*x.filter(q=>q.r>0).length/x.length).toFixed(0)+"%","félidők",H(true),H(false),"| 5-ből 4+ sorozat",(100*win4/five).toFixed(0)+"%","|",Object.entries(y).map(([a,z])=>a+": "+(z.reduce((p,q)=>p+q,0)/z.length).toFixed(2)+" ("+z.length+")").join(" "));}
