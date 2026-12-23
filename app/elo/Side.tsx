@@ -87,8 +87,8 @@ function Turning(p: SideProps & { want: string | null }) {
   useEffect(() => { const iv = setInterval(() => setI((x) => x + 1), 14000); return () => clearInterval(iv); }, []);
   return <section className="pn c-tu"><s key={i} aria-hidden="true" /><div key={k}>{k === "gauge" ? <Gauge {...p} /> : k === "closed" ? <Closed d={p.d} n={5} /> : k === "levels" ? <Levels {...p} /> : k === "calendar" ? <Calendar {...p} /> : k === "liq" ? <Liquidations /> : k === "journal" ? <Journal {...p} /> : null}</div></section>;
 }
-export function Side(p: SideProps) {
-  const [w, setW] = useState<Say["where"] | null>(null);
+export function Side(p: SideProps & { say?: (w: Say["where"] | null) => void }) {
+  const [w, setW] = useState<Say["where"] | null>(null), { say } = p; useEffect(() => { say?.(w); }, [w, say]);
   if (p.air) return <div className="talk" data-say={w ?? undefined}><AccountCard {...p} /><Waiting {...p} /><Talk seen={p.seen} auto={p.hang} at={setW} /><CandleCard {...p} /><Turning {...p} want={w} /></div>;
   return <><AccountCard {...p} /><Waiting {...p} /><CandleCard {...p} />{p.rating && <section className="pn"><Gauge {...p} /></section>}<Feed {...p} /><section className="pn"><Closed d={p.d} n={5} /></section>{!!p.levels.length && <section className="pn"><Levels {...p} /></section>}<section className="pn"><Calendar {...p} /></section>{!!p.d?.lessons.length && <section className="pn"><Journal {...p} /></section>}</>;
 }

@@ -1,0 +1,7 @@
+Rögzítve 2026-12-23, a futtatás ELŐTT (Ádám: „nézd meg, ezeket le tudod tesztelni?”).
+A) NAPI CSÚCS / MÉLYPONT ÓRÁJA: bécsi nap (0–23 óra), melyik órában születik a nap csúcsa és mélypontja; 15p 2022-09 → 2026-12, 1ó 2015 → 2022-09. Összevetés: ugyanazok a gyertyák, véletlen előjellel (200 kör), mert a szélső órák véletlenül is gyakoribbak. Mellé: egy adott óráig hány napon volt meg már a csúcs vagy a mélypont.
+B) KEREK SZÁMOK: 100, 50 és 10 dolláros szintek. Érintés = a gyertya eléri a szintet, az előző 8 óra nem érte el. Utána mi jön előbb: visszafordulás d-vel vagy áttörés d-vel (d = 0,25% és 0,5%; ha ugyanabban a gyertyában mindkettő, kimarad). Kontroll: ugyanez nem kerek, eltolt szintekkel. Belőle szabály csak akkor lehet, ha a különbség mindkét korszakban azonos irányú, |z| >= 3, és díj után átlag > +0,05R.
+
+EREDMÉNY (2026-12-23 20:30)
+A) 1099 nap (2022–26): a csúcsok 24,1%-a, a mélypontok 23,3%-a 14 és 17 óra között (bécsi idő). 14 óráig csak a napok 14%-ában volt meg mindkettő. Az eloszlás megfelel annak, amit pusztán az óránkénti mozgás nagysága ad (véletlen előjelű összevetés, 22 óra kivételével |z| ≲ 3): nincs „kedvenc fordulóóra”, csak nagyobb mozgás.
+B) Kerek számok: nem fordul vissza gyakrabban, hanem ritkábban. $100, d=0,25%: 40,5% a 45,7%-kal szemben (z −2,3), régi adaton 34,7% / 45,9% (z −3,9). Irány mindkét korszakban azonos, |z| >= 3 csak a régin → a feltétel nem teljesült, szabály nem lesz belőle. Egyezik Osler (NY Fed SR 150) devizás eredményével: a stopok a kerek számokon túl gyűlnek.

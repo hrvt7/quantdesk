@@ -1,5 +1,5 @@
 // The AI trader of the public account, every minute (pg_cron). Usually there is nothing to do and it costs nothing.
-// 1) a rule signalled: decide and open. 2) every 15 minutes: one short comment. 3) twice a day: news. 4) in the evening: lessons.
+// 1) a rule signalled: decide and open. 2) every 15 minutes: one short comment. 3) news five times a day and after every big release. 4) in the evening: lessons.
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
@@ -7,10 +7,10 @@ import { loadBars, type Bar, type TF } from "@/lib/market";
 import { stockBars } from "@/lib/stocks";
 import { barOpen, marketOpen } from "@/lib/hours";
 import { channel, hasChannel, ownerFile, telegram } from "@/lib/alerts";
-import { blackout, offHours } from "@/lib/macro";
+import { MACRO, blackout, offHours } from "@/lib/macro";
 import { sizePosition } from "@/lib/broker";
 import { riskFor, usedMargin } from "@/lib/costs";
-import { fpx, mkt, setGap } from "@/lib/elo/en";
+import { fpx, macro, mkt, setGap } from "@/lib/elo/en";
 import { goldGap } from "@/lib/elo/spot";
 import { ALL_RULES, SHOW_EUR, SHOW_ID, SHOW_RISK, TEST_RISK, dayStopped, isTest, placeOf, type ShowTrade } from "@/lib/elo/show";
 import { readCandle } from "@/lib/elo/candle";
@@ -41,8 +41,8 @@ const all = async (k: string): Promise<Bars> => { const [m15, h1, h4, d1] = awai
 const vienna = (d = new Date()) => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Vienna", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(d).map((x) => [x.type, x.value])); return { day: `${p.year}-${p.month}-${p.day}`, h: +p.hour, m: +p.minute }; };
 type Note = { id: string; ts: string; kind: string; symbol: string | null; title: string; body: string; data: Record<string, unknown> };
 
-/** Subjects of the spoken lines, taken in turn, so that a day does not repeat itself. */
-const THEMES = ["what moves gold, in plain words", "what I would need to see before I act", "a common beginner mistake", "how today's news could matter", "how the dollar and interest rates pull on gold right now", "what a losing trade teaches", "a term from the chart explained", "why I often do nothing", "how position size protects an account", "what the higher timeframe says", "a short piece of trading history", "what volatility means today", "why most breakouts fail", "how the session clock shapes the day", "the difference between luck and skill", "what an AI can and cannot do in trading", "how costs eat small profits", "what the last few candles tell", "the psychology of a losing streak", "how I test a rule before I use it", "how gold and the dollar are connected", "why a stop belongs where the idea is wrong"];
+/** Subjects of the spoken lines, taken in turn: only what today's data and news show. Teaching is not the model's job, it is read from lib/elo/lessons.ts. */
+const THEMES = ["what the last hour did on the chart", "what I would need to see before I act", "how today's news could matter for gold", "what the higher timeframe says", "how large today's movement is compared with a normal day", "where price stands between the nearest key levels", "whether the short and the long trend agree right now", "what is still on the calendar", "what speaks against the obvious view right now"];
 
 async function alarm(did: string[], nowS: number, write: (p: Record<string, unknown>) => Promise<number>) {
   const bad = did.filter((x) => x.includes("hiba")); if (bad.length) { const id = `alarm-${Math.floor(nowS / 3600)}`, { data: was } = await sb.from("elo_notes").select("id").eq("id", id).maybeSingle(); if (!was) { await write({ notes: [{ id, kind: "jel", title: "alarm", done: true }] }).catch(() => 0); await telegram(`⚠️ Élő AI-kereskedő: ${bad.join(" | ").replace(/[<>&]/g, " ").slice(0, 400)}`).catch(() => false); } }
@@ -90,7 +90,8 @@ export async function GET(req: Request) {
     const { data: l } = await sb.from("scalp_trades").select("*").eq("account", "lab").in("strategy", ["flag", "turtle55", "early_range", "day_range", "orb"]).in("timeframe", ["15m", "1h"]).eq("symbol", "GOLD").order("opened_at", { ascending: false }).limit(1), o = l?.[0], one = await bars("GOLD", "1m", 3), d = o ? one[one.length - 1].close - Number(o.entry) : 0;
     wait = o ? [{ id: "próba", ts: new Date().toISOString(), data: { ...o, id: `proba-${o.id}`, entry: Number(o.entry) + d, stop: Number(o.init_stop ?? o.stop) + d, target: Number(o.target) + d } }] : [];
   } else if (dry) wait = [];
-  const slot = Math.floor(nowS / 900), talk = force === "talk" || (v.m % 15 === 1 && ((v.h >= 8 && v.h < 22) || v.m < 15)), brief = force === "news" || (v.m === 40 && (v.h === 7 || v.h === 12)), learn = force === "learn" || (v.h === 22 && v.m === 10);
+  const due = MACRO.find((e) => e.impact === "magas" && [8, 22].includes(Math.floor((nowS - Date.parse(e.at) / 1000) / 60)) && (e.hits.includes("*") || e.hits.includes("GOLD")));   // a big release came out 8 (and 22) minutes ago: read its result
+  const slot = Math.floor(nowS / 900), talk = force === "talk" || (v.m % 15 === 1 && ((v.h >= 8 && v.h < 22) || v.m < 15)), brief = force === "news" || !!due || (v.m === 40 && [7, 10, 13, 16, 19].includes(v.h)), learn = force === "learn" || (v.h === 22 && v.m === 10);
   if (!wait?.length && !talk && !brief && !learn) { await alarm(did, nowS, write); return Response.json({ idle: true, ...(did.length ? { did } : {}) }); }
 
   setGap("GOLD", await goldGap());   // the AI speaks in spot prices; its trades stay on the contract
@@ -153,9 +154,9 @@ MY JOURNAL: ${lessons.length ? lessons.join(" | ") : "empty"}` }] });
     if (k) try {
       const b = await all(k), px = b.m15[b.m15.length - 1].close, t = trades.find((x) => !x.closed_at && x.symbol === k), hold = t ? holdView(t as never, px, fx, fpx) : null;
       const others = trades.filter((x) => !x.closed_at && x.symbol !== k).map((x) => `${mkt(x.symbol)} ${x.side === "buy" ? "long" : "short"} from ${fpx(x.symbol, Number(x.entry))}`);
-      const r = await ai.messages.create({ model: NARRATOR, max_tokens: 5000, system: PERSONA, tools: [{ name: "speak", description: "Record the comment and the spoken lines. Always answer with this tool.", input_schema: { type: "object", properties: { comment: { type: "string", description: "the 1-2 sentence comment" }, lines: { type: "array", maxItems: 5, items: { type: "object", properties: { title: { type: "string", description: "2-4 words" }, text: { type: "string", description: "2-4 spoken sentences, 160-320 characters" } }, required: ["title", "text"] } } }, required: ["comment", "lines"] } }],
+      const r = await ai.messages.create({ model: NARRATOR, max_tokens: 5000, system: PERSONA, tools: [{ name: "speak", description: "Record the comment and the spoken lines. Always answer with this tool.", input_schema: { type: "object", properties: { comment: { type: "string", description: "the 1-2 sentence comment" }, lines: { type: "array", maxItems: 3, items: { type: "object", properties: { title: { type: "string", description: "2-4 words" }, text: { type: "string", description: "2-4 spoken sentences, 160-320 characters" } }, required: ["title", "text"] } } }, required: ["comment", "lines"] } }],
         messages: [{ role: "user", content: `COMMENT: say in 1-2 short sentences (200 characters at most, one or two price levels only) ${hold ? `how your OPEN ${hold.direction.toUpperCase()} on this market stands and the one thing that speaks for or against it right now. You are already in this trade: say "my ${hold.direction}", never sound as if you were waiting to enter, and admit it plainly when the candle or the price goes against you. The stop and target stay where they are, do not announce changes` : "what you see on this market right now and what you are waiting for. You hold no position here, so do not talk as if you did"}. Do not repeat your earlier comments. A 15-minute candle has just closed: ${JSON.stringify((({ name, text, facts }) => ({ name, text, facts }))(readCandle(b.m15)!))}. If its shape or size matters, say what it tells you. Never name my strategies in the comment.
-LINES: also write five different things to say aloud on the live stream in the next fifteen minutes. Use these subjects, one line each, in this order: ${THEMES.map((_, i) => THEMES[(slot * 5 + i) % THEMES.length]).slice(0, 5).join("; ")}. Tie a line to today's numbers below only when it fits, and then use exactly those numbers. Do not mention prices that will be old in a few minutes. Every line must stand on its own, sound like a person talking, and open differently. Explain any term in plain words. No greetings, no questions to a named viewer, no call to follow or buy.
+LINES: also write three different things to say aloud on the live stream in the next fifteen minutes. Use these subjects, one line each, in this order: ${THEMES.map((_, i) => THEMES[(slot * 3 + i) % THEMES.length]).slice(0, 3).join("; ")}. Every claim must come from the MARKET or NEWS data below, with exactly those numbers. If the data says nothing about a subject, choose another one from the data. Do not teach: no general statements about how markets work, no history, no statistics, no studies, no rules of thumb. That part is covered by checked texts. Do not mention prices that will be old in a few minutes. Every line must stand on its own, sound like a person talking, and open differently. Explain any term in plain words. No greetings, no questions to a named viewer, no call to follow or buy.
 MARKET: ${JSON.stringify(marketView(k, b, px, nowS))}
 MY OPEN POSITION HERE: ${hold ? JSON.stringify(hold) : "none"}
 MY OPEN POSITIONS ON OTHER MARKETS: ${others.join("; ") || "none"}. The spoken lines must not contradict any open position.
@@ -172,10 +173,12 @@ MY EARLIER COMMENTS: ${N.filter((n) => n.kind === "gondolat").slice(0, 5).map((n
 
   // 3) the day's news, looked up on the web
   if (brief && ai) try {
-    const r = await ai.messages.create({ model: DECIDER, max_tokens: 6000, system: PERSONA, tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 3 } as unknown as Anthropic.Tool], messages: [{ role: "user", content: `It is ${v.day}, ${v.h}:${String(v.m).padStart(2, "0")} in Vienna. Find today's news that could move gold, the market I trade. These release times come from my calendar and are certain (Vienna time), use them: ${[...new Set(["GOLD"].flatMap((k) => newsFor(k, nowS * 1000).map((n) => `${n.name}, ${n.when}`)))].join("; ")}. Summarise in your own words in 3-4 short sentences, 450 characters at most: what happened, when key data is due, and which market it affects. If something is not certain, say so. Write only the summary, no introduction.` }] });
+    const told = N.filter((n) => n.title === "Market News" && vienna(new Date(n.ts)).day === v.day).slice(0, 2).map((n) => n.body).join(" ");
+    const r = await ai.messages.create({ model: DECIDER, max_tokens: 6000, system: PERSONA, tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 3 } as unknown as Anthropic.Tool], messages: [{ role: "user", content: `It is ${v.day}, ${v.h}:${String(v.m).padStart(2, "0")} in Vienna. ${due ? `${macro(due.key, due.name)} was released a few minutes ago. Find the actual figures, what was expected, and the previous figures, from the agency itself or a major news service. ` : ""}Find today's news that could move gold, the market I trade. These release times come from my calendar and are certain (Vienna time), use them: ${[...new Set(["GOLD"].flatMap((k) => newsFor(k, nowS * 1000).map((n) => `${n.name}, ${n.when}`)))].join("; ")}. Summarise in your own words in 3-4 short sentences, 450 characters at most: what happened, when key data is due, and which market it affects. If something is not certain, say so. Name the source of every figure in the sentence itself.${told ? ` This was already said earlier, do not repeat it: "${told}". If there is nothing new and important since then, answer with the single word NOTHING.` : ""} Write only the summary, no introduction.` }] });
     const parts = r.content.filter((x): x is Anthropic.TextBlock => x.type === "text"), lastTool = r.content.map((x) => x.type).lastIndexOf("web_search_tool_result"), text = clean(r.content.slice(lastTool + 1).filter((x): x is Anthropic.TextBlock => x.type === "text").map((x) => x.text).join(""), 620);
     const src = [...new Map(parts.flatMap((p) => p.citations ?? []).filter((c) => c.type === "web_search_result_location").map((c) => [c.url, { url: c.url, title: c.title }])).values()].slice(0, 4);
-    if (text) { await write({ notes: [{ id: `n-${v.day}-${force ? nowS : v.h}`, kind: "gondolat", title: "Market News", body: text, data: { src, usage: r.usage } }] }); did.push("hírek"); }
+    if (/^NOTHING\b/.test(text)) did.push("nincs új hír");
+    else if (text) { await write({ notes: [{ id: `n-${v.day}-${force || due ? nowS : v.h}`, kind: "gondolat", title: "Market News", body: text, data: { src, usage: r.usage } }] }); did.push("hírek"); }
   } catch (e) { did.push(`hírek hiba: ${String(e).slice(0, 160)}`); }
 
   // 4) lessons from the closed trades and from the signals it skipped

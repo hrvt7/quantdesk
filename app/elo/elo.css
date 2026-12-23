@@ -167,3 +167,13 @@
 .c-wt>p{margin-top:8px;font-size:13px;line-height:1.38;color:#c9cace}
 .elo[data-tall] .c-wt{grid-column:1/-1}.elo[data-tall] .wt b{font-size:19px}.elo[data-tall] .wt span{font-size:14.5px}.elo[data-tall] .c-wt>p{font-size:15px}.elo[data-tall] .cards:has(.c-wt){grid-template-rows:auto auto 1fr auto auto}
 .elo[data-tall]:has(.c-wt){grid-template-rows:minmax(0,1fr) 640px}.elo[data-air] .cards:has(.c-wt) .c-acc>.mute{display:none}.elo[data-air] .cards:has(.c-wt) .c-acc:has(>.mute){padding-bottom:6px!important}
+
+/* gold's day: sessions, dollar, rates, today's account */
+.dy{flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}.dy>div{position:relative;min-width:0;padding:9px 13px 11px;border-radius:16px;background:var(--tile);overflow:hidden;transition:box-shadow .6s}.dy p{display:flex;justify-content:space-between;gap:6px;font-size:12.5px;color:#c9cace;white-space:nowrap}.dy p span{color:#8b8c92;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.dy strong{display:block;font-size:18px;font-weight:550;letter-spacing:-.02em;line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap}.dy em{font-style:normal;font-size:13px;font-weight:500;margin-left:8px}.dy i{position:absolute;left:0;right:0;bottom:0;height:2.5px;background:rgba(255,255,255,.07)}.dy u{display:block;height:100%;background:#6d6e75}.dy [data-on] u{background:var(--ink)}.dy [data-on] p{color:var(--ink)}
+.dy[data-say]>div{box-shadow:inset 0 0 0 1.5px rgba(255,192,74,.5)}
+.elo[data-tall] .dy{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}.elo[data-tall] .dy p{font-size:14px}.elo[data-tall] .dy strong{font-size:21px}
+.sr{flex:none;padding-top:4px!important;font-size:12px;color:#8b8c92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.elo[data-tall] .sr{font-size:15px}
+@media (max-width:999px){.elo:not([data-air]):not([data-wide]) .dy{display:none}}
+.elo[data-wide] .cards:has(.c-wt) .c-acc>.mute{display:none}.elo[data-wide] .cards:has(.c-wt) .c-acc:has(>.mute){padding-bottom:6px!important}
+.elo[data-wide] .c-ai .sr{margin-top:-2px}

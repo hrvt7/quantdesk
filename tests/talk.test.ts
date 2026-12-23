@@ -7,3 +7,18 @@ test("an hour of talk does not repeat itself", () => { const said = new Map<stri
 test("written numbers become words", () => { assert.equal(spoken("Up €1,866, stop 3,594.0, in 2h 22m, −0.5%"), "Up 1866 euros, stop 3594, in 2 hours 22 minutes, minus 0.5 percent"); });
 import { fromBinance, fromOkx, liqSum } from "../lib/elo/liq";
 test("liquidations: sides and sizes from both exchanges", () => { fromBinance(JSON.stringify({ e: "forceOrder", o: { s: "BTCUSDT", S: "SELL", q: "0.5", p: "47000", ap: "47100" } })); fromOkx(JSON.stringify({ data: [{ instId: "BTC-USDT-SWAP", details: [{ side: "buy", bkPx: "47000", sz: "10" }] }, { instId: "ETH-USDT-SWAP", details: [{ side: "buy", bkPx: "1", sz: "1" }] }] })); const s = liqSum(); assert.equal(s.n, 2); assert.equal(s.long, 23550); assert.equal(s.short, 4700); });
+import { LESSONS } from "../lib/elo/lessons";
+type T = NonNullable<Seen["d"]>["trades"][number];
+const trade = { id: "a", strategy: "day_range", symbol: "GOLD", timeframe: "15m", side: "buy", qty: 100, entry: 3590, stop: 3580, target: 3610, opened_at: "2026-12-23T11:00:00Z", closed_at: null, exit: null, pnl: null, r: null, exit_reason: null, upnl: 0 } as T;
+/** One spoken line after another, each as long as it takes to say. */
+function hour(s: Seen, h = 1) { const said = new Map<string, number>(), out: { id: string; t: number; text: string; where: string }[] = []; let run = 0; for (let t = s.now; t < base.now + h * 3600e3; ) { const x = pick(sayings({ ...s, now: t }), said, t, run); if (!x) { t += 2000; continue; } said.set(x.id, t); run = /^(les|tip|rule)-/.test(x.id) ? 0 : run + 1; out.push({ id: x.id, t, text: x.text, where: x.where }); t += x.text.length * 65 + 1100; } return out; }
+test("with an open trade it looks at the trade every few minutes and teaches in between", () => {
+  const o = hour({ ...base, d: { ...base.d!, trades: [trade] } }), c = o.filter((x) => x.id.startsWith("cast")), l = o.filter((x) => x.id.startsWith("les-"));
+  assert.ok(c.length >= 14 && c.length <= 34, `${c.length}`); for (let i = 1; i < c.length; i++) assert.ok(c[i].t - c[i - 1].t < 4 * 60e3); assert.ok(l.length >= 14, `${l.length}`); for (const x of l) { const again = l.find((y) => y.id === x.id && y.t > x.t); assert.ok(!again || again.t - x.t > 20 * 60e3); } assert.match(c[0].text, /3,6[01]0/);
+});
+test("close to the target it reports every minute, and a new note comes before everything", () => {
+  const n = sayings({ ...base, px: 3608, d: { ...base.d!, trades: [trade] } }).find((x) => x.id.startsWith("castn-")); assert.match(n!.text, /only \$2\.0 away|\$2\.0 to go/);
+  const note = { id: "n1", ts: new Date(base.now).toISOString(), kind: "gondolat", symbol: null, side: null, title: "Market News", body: "News.", weight: null, rule: null, src: [] } as NonNullable<Seen["d"]>["notes"][number]; assert.equal(pick(sayings({ ...base, d: { ...base.d!, trades: [trade], notes: [note] } }), new Map(), base.now, 0)!.id, "note-n1");
+});
+test("without a trade there is no dead air for three hours", () => { const o = hour({ ...base, next: { GOLD: { list: [{ rule: "x", name: "Overnight Range Breakout", tf: "15m", side: 1, price: 3612, at: base.now / 1000 + 600 }], note: null } } }, 3); for (let i = 1; i < o.length; i++) assert.ok(o[i].t - o[i - 1].t < 90e3, o[i - 1].id); assert.ok(o.filter((x) => x.where === "wait").length > 20); });
+test("lessons: unique, speakable, no dashes, no promises", () => { assert.equal(new Set(LESSONS.map((l) => l.id)).size, LESSONS.length); for (const l of LESSONS) { assert.ok(l.text.length > 180 && l.text.length < 640, `${l.id} ${l.text.length}`); assert.ok(!/[—–]| - |guarantee[ds] profit|buy now/i.test(l.text), l.id); } });
