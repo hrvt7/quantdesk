@@ -16,3 +16,5 @@ Teszt réteg (12:30, Ádám: „minél több kötés legyen”, „ezeket akkor 
 - Saját hely: piaconként egy bizonyított ÉS egy teszt pozíció lehet, a teszt nem foglalja el a bizonyított helyét. Saját napi leállás: −4R (a számla 1%-a) vagy hat egymás utáni bukó; a bizonyított réteg napi leállása ettől független.
 - Várt gyakoriság együtt kb. 4 kötés hétköznaponként (szimuláció 2022 szeptembere óta; legrosszabb nap −4%, legnagyobb visszaesés 25%, zöme az 1%-os rétegé).
 - Az oldalon minden teszt-kötésen ott a „Test” felirat. Ezek a szabályok nem kerülnek az 500 €-s és az Alpaca számlára.
+
+NULLÁZÁS az első adás ELŐTT (2026-12-23 18:35, Ádám kérése): a próbanap két, még nyitott arany kötése (orb eladás kb. −820 $, head_shoulders teszt-vétel kb. 0) és az AI addigi megjegyzései archívumba kerültek (account = elo_proba1, lang = en-proba1), törölve semmi nincs. A számla 100 000 €-ról indul újra. A közönség ezt a számlát még nem látta. Az első nyilvános adástól a fenti szabály él: nullázni és kötést kivenni nem szabad.
