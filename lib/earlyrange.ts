@@ -35,8 +35,8 @@ const ema = (c: number[], per: number) => c.reduce<number[]>((e, x, i) => { e.pu
 const slope = (c: number[], per: number, back: number) => { const e = ema(c, per), k = e.length - 1; return k > back ? Math.sign(e[k] - e[k - back]) : 0; };
 export const TREND_NAMES = ["órás", "4 órás", "napi", "heti"];
 /** Hourly, 4-hour, daily and weekly trend (+1 / −1) at time t from closed bars; weekend quotes are left out. Daily bars are UTC days. */
-export function fourTrends(h1: Bar[], h4: Bar[], d1: Bar[], t: number): number[] {
-  const ok = (b: Bar[], sec: number) => b.filter((x) => x.time + sec <= t && marketOpen("GOLD", x.time + (sec > 14400 ? 43200 : 0)));
+export function fourTrends(h1: Bar[], h4: Bar[], d1: Bar[], t: number, key = "GOLD"): number[] {
+  const ok = (b: Bar[], sec: number) => b.filter((x) => x.time + sec <= t && marketOpen(key, x.time + (sec > 14400 ? 43200 : 0)));
   const d = ok(d1, 86400), dc = d.map((x) => x.close), de = ema(dc, 20), week = (x: number) => Math.floor((x - 4 * 86400) / 604800);   // Monday to Sunday
   const w = new Map<number, number>(); for (const x of d) w.set(week(x.time), x.close);
   const wc = [...w].filter(([k]) => k < week(t)).map(([, c]) => c);   // closed weeks only

@@ -25,6 +25,7 @@ import { freshTick, onTicks } from "@/lib/ticks";
 import MacroStrip from "@/components/MacroStrip";
 import Agent, { type AgentAction } from "@/components/Agent";
 import { PHONE_CLEAN_KEYS } from "@/lib/phone";
+import Advisor from "@/components/Advisor";
 import type { AgentDrawing, LabTrade, Overlays, WinCfg } from "@/components/Chart";
 import { supabase, type Account, type Trade, type PaperTrade, type PaperDecision, type Alert, type Channel, type Heartbeat, type Position, type Signal, type System, type Test } from "@/lib/supabase";
 
@@ -247,6 +248,7 @@ export default function Page() {
             {layout === 1 && <Watchlist active={wins[0].instrument} onPick={(k) => { setWins((ws) => ws.map((x, i) => (i === 0 ? { ...x, instrument: k } : x))); setDrawings((d) => d.map((arr, i) => (i === 0 ? [] : arr))); }} />}
             </div>
             <p className="legend-note"><i style={{ background: "#b6f23d" }} />Trendvonal, CHoCH, BOS: gépi felismerés <i style={{ background: "#5ab0ff" }} />Háromszög <i style={{ background: "#e9b44c" }} />200-as átlag · Az arany az OKX XAU/USDT árából jön (a spot aranyárat kb. 0,1%-on belül követi), nem közvetlenül a brókertől.</p>
+            {layout === 1 && <Advisor symbol={wins[0].instrument} />}
           </section>
           </div>}
 

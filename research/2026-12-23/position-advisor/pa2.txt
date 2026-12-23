@@ -1,0 +1,23 @@
+GOLD 100131 39502 kétes 0.2%
+BTC 207290 39966 kétes 0.1%
+ETH 207290 39974 kétes 0.1%
+EURUSD 122979 39927 kétes 0.2%
+forma 0 2024 log-veszteség 0.82247
+  2024 n 32566 átl. eltérés 1.2 pont, legnagyobb 4.3 [(np.float64(0.04299968171956614), 'le', 8, 83, 78, 1388), (np.float64(0.03192464374468945), 'egyik sem', 4, 45, 42, 1879)]
+forma 1 2024 log-veszteség 0.82230
+  2024 n 32566 átl. eltérés 1.2 pont, legnagyobb 4.0 [(np.float64(0.03997756225440019), 'le', 8, 83, 79, 1248), (np.float64(0.026618297741837993), 'le', 7, 75, 72, 3150)]
+forma 2 2024 log-veszteség 0.82234
+  2024 n 32566 átl. eltérés 1.2 pont, legnagyobb 4.1 [(np.float64(0.040594578993940034), 'egyik sem', 6, 65, 61, 1001), (np.float64(0.035920264310096095), 'le', 8, 82, 79, 1179)]
+forma 3 2024 log-veszteség 0.82241
+  2024 n 32566 átl. eltérés 1.2 pont, legnagyobb 3.9 [(np.float64(0.038687303363987735), 'egyik sem', 6, 65, 61, 1018), (np.float64(0.033101471379922365), 'le', 8, 82, 79, 1197)]
+VÁLASZTOTT forma 1
+ELLENŐRZÉS 2025–2026: log-veszteség 0.81097
+összes n 63182 átl. eltérés 1.0 pont, legnagyobb 4.1 [(np.float64(0.04143621277926224), 'egyik sem', 6, 65, 69, 1648), (np.float64(0.04044859406343693), 'egyik sem', 5, 55, 59, 2664)]
+  GOLD n 19421 átl. eltérés 1.0 pont, legnagyobb 5.1 [(np.float64(0.05104793518098594), 'egyik sem', 5, 55, 60, 777), (np.float64(0.041668424059566056), 'egyik sem', 6, 65, 69, 546)]
+  BTC n 13671 átl. eltérés 1.9 pont, legnagyobb 5.3 [(np.float64(0.05339519708468088), 'egyik sem', 4, 45, 50, 847), (np.float64(0.03921121511987424), 'fel', 8, 83, 79, 620)]
+  ETH n 13640 átl. eltérés 1.5 pont, legnagyobb 5.2 [(np.float64(0.05166949820354094), 'egyik sem', 4, 45, 50, 805), (np.float64(0.04920647710711179), 'egyik sem', 5, 55, 60, 593)]
+  EURUSD n 16450 átl. eltérés 1.2 pont, legnagyobb 5.6 [(np.float64(0.05630894092893485), 'egyik sem', 3, 35, 40, 1337), (np.float64(0.03956747699296792), 'egyik sem', 5, 55, 59, 697)]
+0.5 0.5 [0.186 0.421 0.394]
+0.2 0.6 [0.056 0.726 0.218]
+0.6 0.2 [0.064 0.234 0.703]
+1.4 1.4 [0.82 0.09 0.09]
