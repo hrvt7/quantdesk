@@ -1,0 +1,62 @@
+import { readFileSync, readdirSync, writeFileSync } from "fs";
+import { walk, csv, uniq, agg, stat, inHours, type Bar } from "./bt";
+import { SCALPS, prepare, signal, earlyExit } from "/home/claude/quantdesk/lib/scalp";
+import { tradeCost, slipCost } from "/home/claude/quantdesk/lib/costs";
+const U="/mnt/user-data/uploads/projects/mt5-quant-engine/research/",K="/tmp/claude-0/s/837942895978/scratchpad/kl/",N="/home/claude/ideas/kl_old/";
+const J=JSON.parse(readFileSync(U+"ideas_dec22/bars2.json","utf8"));
+const yb=(k:string):Bar[]=>((J[k]??[]) as number[][]).map(([t,o,h,l,c,v])=>({time:t,open:o,high:h,low:l,close:c,volume:v||1})).filter(b=>b.high>b.low||b.volume>1);
+function kl(sym:string){const m=new Map<number,Bar>();for(const D of [N,K])for(const f of readdirSync(D).filter(x=>x.startsWith(`${sym}-15m-`)&&x.endsWith(".csv")).sort())for(const line of readFileSync(D+f,"utf8").split("\n")){const r=line.split(",");if(r.length<10||isNaN(+r[0]))continue;let t=+r[0];t=t>1e14?Math.floor(t/1e6):Math.floor(t/1000);m.set(t,{time:t,open:+r[1],high:+r[2],low:+r[3],close:+r[4],volume:+r[5],buy:+r[9]});}return [...m.values()].sort((a,b)=>a.time-b.time);}
+const S:[string,string,Bar[]][]=[];
+const g=uniq([...csv(U+"gold_entries/data/XAUUSD_M15.csv"),...csv(U+"ideas_dec22/XAUUSD_M15.csv")]);
+const add=(k:string,b:Bar[])=>{S.push([k,"15m",b],[k,"1h",agg(b,3600)],[k,"4h",agg(b,14400)]);};
+add("GOLD",g);add("BTC",kl("BTCUSDT"));add("ETH",kl("ETHUSDT"));
+for(const k of ["EURUSD","GBPUSD","USDJPY","AUDUSD","USDCAD","USDCHF","NZDUSD","USDMXN","EURJPY","GBPJPY"]){const h=yb(`${k}=X|1h`);S.push([k,"1h",h],[k,"4h",agg(h,14400)]);}
+for(const k of ["NVDA","V","QQQ"])S.push([k,"1h",yb(`${k}|1h`)]);
+
+const SEC:any={"4h":14400,"1d":86400};
+const KEYS=SCALPS.map(x=>x.key).filter(k=>!["weekly_zone","vwap_revert","asian_sweep","orb","day_range","pd_sweep"].includes(k)&&!k.startsWith("c_"));
+const PN=["engulf","hammer","doji","star","harami","tweezer","piercing","three","marubozu"];
+const COLS=[...PN,"ema200","ema50v200","htf","level","macd","vol",...KEYS.map(k=>"s_"+k)];
+export function feats(b:any[],sec:number,sym:string,tf:string,noChunk=false){const n=b.length,F=COLS.length,X=new Int8Array(n*F);
+ const A=new Float64Array(n),E=new Float64Array(n),E5=new Float64Array(n),m1=new Float64Array(n),m2=new Float64Array(n),mh=new Float64Array(n);let sg=0;E[0]=E5[0]=m1[0]=m2[0]=b[0].close;
+ for(let i=1;i<n;i++){const c=b[i].close,tr=Math.max(b[i].high-b[i].low,Math.abs(b[i].high-b[i-1].close),Math.abs(b[i].low-b[i-1].close));A[i]=i<14?tr:(A[i-1]*13+tr)/14;E[i]=E[i-1]+(c-E[i-1])*2/201;E5[i]=E5[i-1]+(c-E5[i-1])*2/51;m1[i]=m1[i-1]+(c-m1[i-1])*2/13;m2[i]=m2[i-1]+(c-m2[i-1])*2/27;const m=m1[i]-m2[i];sg+=(m-sg)*.2;mh[i]=m-sg;}
+ const P=PN.map(()=>new Int8Array(n));
+ for(let i=20;i<n;i++){const a=A[i],x=b[i],p=b[i-1],q=b[i-2],R=x.high-x.low,B=Math.abs(x.close-x.open),pB=Math.abs(p.close-p.open);if(!(a>0))continue;
+  for(const s of [1,-1]){const o=s*x.open,c=s*x.close,po=s*p.open,pc=s*p.close,qo=s*q.open,qc=s*q.close,hi=s>0?x.high:-x.low,lo=s>0?x.low:-x.high,plo=s>0?p.low:-p.high;
+   const prior=(f:number)=>s*(b[f-1].close-b[f-11].close)<=-a,set=(k:number)=>{P[k][i]=s;};
+   if(R>=0.8*a){
+    if(pc<po&&c>o&&B>=.5*a&&B>pB&&o<=pc+.05*a&&c>=po&&prior(i-1))set(0);
+    if(Math.min(o,c)-lo>=2*B&&Math.min(o,c)-lo>=.6*R&&hi-Math.max(o,c)<=.15*R&&prior(i))set(1);
+    if(qc<qo&&qo-qc>=.7*a&&pB<=.3*a&&c>o&&c>(qo+qc)/2&&prior(i-2))set(3);
+    if(pc<po&&pB>=.7*a&&c>o&&o<=pc+.05*a&&c>(po+pc)/2&&c<po&&prior(i-1))set(6);
+    if(c>o&&B>=.9*R&&B>=a)set(8);}
+   const pr=p.high-p.low;if(pr>=.8*A[i-1]&&pB<=.1*pr&&(s>0?x.close>p.high:x.close<p.low)&&prior(i-1))set(2);
+   if(pc<po&&pB>=.7*a&&c>o&&o>=pc&&c<=po&&B<=.5*pB&&prior(i-1))set(4);
+   if(pc<po&&c>o&&Math.abs(lo-plo)<=.05*a&&Math.max(R,pr)>=.8*a&&prior(i-1))set(5);
+   if(c>o&&pc>po&&qc>qo&&c>pc&&pc>qc&&B>=.5*a&&pB>=.5*a&&qo<qc&&qc-qo>=.5*a&&hi-c<=.25*R)set(7);}}
+ const H=agg(b,sec*4),HE:number[]=[H[0].close];for(let i=1;i<H.length;i++)HE.push(HE[i-1]+(H[i].close-HE[i-1])*2/51);
+ const PH:number[]=[],PL:number[]=[];for(let i=5;i<n-5;i++){let h=true,l=true;for(let j=i-5;j<=i+5;j++)if(j!==i){if(b[j].high>=b[i].high)h=false;if(b[j].low<=b[i].low)l=false;}if(h)PH.push(i);if(l)PL.push(i);}
+ const day=(t:number)=>Math.floor(t/86400);let pdH=NaN,pdL=NaN,cH=-Infinity,cL=Infinity,cd=-1,hi=-1,ip=0,il=0,vs=0;
+ const S=KEYS.map(()=>new Int8Array(n));const C=noChunk?1e9:4000;
+ for(let a0=0;a0<n;a0+=C){const s0=Math.max(0,a0-300),part=b.slice(s0,Math.min(n,a0+C)),p=prepare(part as never);for(let i=Math.max(220,a0-s0);i<part.length;i++)KEYS.forEach((k,z)=>{if((k==="donchian"||k==="turtle55")&&tf==="15m")return;if(k==="day_range"&&sym!=="GOLD")return;const g=signal(k as never,p,i);if(g)S[z][i+s0]=g.side;});}
+ for(let i=0;i<n;i++){const x=b[i],d=day(x.time);if(d!==cd){if(cd>=0){pdH=cH;pdL=cL;}cd=d;cH=x.high;cL=x.low;}else{cH=Math.max(cH,x.high);cL=Math.min(cL,x.low);}
+  while(hi+1<H.length&&H[hi+1].time+sec*4<=x.time+sec)hi++;while(ip<PH.length&&PH[ip]+5<=i)ip++;while(il<PL.length&&PL[il]+5<=i)il++;
+  vs+=x.volume-(i>=20?b[i-20].volume:0);if(i<300)continue;const a=A[i],r=i*F,sgn=(v:number)=>v>0?1:v<0?-1:0,last=(q:Int8Array)=>q[i]||q[i-1]||q[i-2];
+  P.forEach((q,k)=>X[r+k]=last(q));X[r+9]=sgn(E[i]-E[i-20]);X[r+10]=sgn(E5[i]-E[i]);X[r+11]=hi>=55?sgn(HE[hi]-HE[hi-5]):0;
+  let sup=x.close>pdL&&x.close-pdL<=.5*a,res=x.close<pdH&&pdH-x.close<=.5*a;for(let z=il-1;z>=0&&PL[z]>=i-100&&!sup;z--){const y=x.close-b[PL[z]].low;sup=y>0&&y<=.5*a;}for(let z=ip-1;z>=0&&PH[z]>=i-100&&!res;z--){const y=b[PH[z]].high-x.close;res=y>0&&y<=.5*a;}
+  X[r+12]=(sup?1:0)-(res?1:0);X[r+13]=sgn(mh[i]);X[r+14]=x.volume>1.5*vs/20&&vs>21?sgn(x.close-x.open):0;S.forEach((q,k)=>X[r+15+k]=last(q));}
+ return{X,A};}
+
+const D=JSON.parse(readFileSync("daily.json","utf8"));const ETF=new Set(["SPY","QQQ","IWM","DIA","TLT","GLD","SLV","USO","XLE","XLF","XLK","SMH","ARKK","EEM","HYG","XLV","XLI","XLY","XLP","XLU","SOXX","VTI","VOO"]);
+const L:[string,string,any[],number][]=[];
+for(const [k,tf,b] of S)if(tf==="4h")L.push([k,"4h",b,0]);
+for(const [k,tf,b] of S)if(tf==="1h"&&!["NVDA","V","QQQ"].includes(k))L.push([k,"1d",agg(b,86400).filter(x=>{const w=new Date(x.time*1e3).getUTCDay();return k==="BTC"||k==="ETH"||w>0&&w<6;}),1]);
+for(const k of Object.keys(D))if(!ETF.has(k)){const b=(D[k] as number[][]).map(([t,o,h,l,c,v])=>({time:Math.floor(t/86400)*86400,open:o,high:h,low:l,close:c,volume:v}));if(b.length>=500)L.push([k,"1d",b,2]);}
+const rows:Buffer[]=[],fr:Buffer[]=[],meta:any[]=[];
+L.forEach(([sym,tf,b,g],si)=>{const n=b.length,sec=SEC[tf],{X,A}=feats(b,sec,sym,tf),F=COLS.length,R=new Float64Array(n*10),FX=new Int8Array(n*F);let cnt=0;
+ const go=(i:number,s:number)=>{const e=g===2?b[i+1].open:b[i].close,k=3*A[i];let st=e-s*k,best=e,ex=NaN,j=i+1;const end=Math.min(i+120,n-1);for(;j<=end;j++){const x=b[j];if(s>0?x.low<=st:x.high>=st){ex=(g===2&&j===i+1)?st:s>0?Math.min(st,x.open):Math.max(st,x.open);break;}if(s*(x.close-best)>0){best=x.close;st=s>0?Math.max(st,best-k):Math.min(st,best+k);}}
+  if(j>end){j=end;ex=b[end].close;}const gr=s*(ex-e)/k,t0=b[i].time+sec,t1=b[j].time+sec,c=g===2?.001*e+.06/360*e*(t1-t0)/86400:tradeCost(sym,e,1,t0,t1,s).total+slipCost(sym,e,1,2);return[gr,gr-c/k,j];};
+ for(let i=300;i<n-1;i++){if(!(A[i]>.001*b[i].close)||tf==="4h"&&sym!=="BTC"&&!inHours(b[i].time+sec))continue;const open=n-1-i<120;const u=go(i,1),d=go(i,-1);if(open&&(u[2]===n-1||d[2]===n-1))continue;const e=b[i].close,k=3*A[i];
+  R.set([si,i,b[i].time,u[0],u[1],u[2],d[0],d[1],d[2],(g===2?.0025*e:tradeCost(sym,e,1,0,0,1).total+slipCost(sym,e,1,2))/k],cnt*10);FX.set(X.subarray(i*F,i*F+F),cnt*F);cnt++;}
+ rows.push(Buffer.from(R.buffer,0,cnt*80));fr.push(Buffer.from(FX.buffer,0,cnt*F));meta.push([si,sym,tf,g,cnt]);});
+writeFileSync("w_r.bin",Buffer.concat(rows));writeFileSync("w_x.bin",Buffer.concat(fr));writeFileSync("w_meta.json",JSON.stringify({COLS,meta}));console.log(meta.length,Object.keys(D).filter(k=>ETF.has(k)));

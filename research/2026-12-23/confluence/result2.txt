@@ -1,0 +1,35 @@
+W1 4ó minden gyertya: vétel +0.060 eladás -0.083
+W1 4ó 5 pont                   n=  1687 nyerő  37% átlag +0.038 t  0.85 félidők -0.061/+0.058 díj előtt +0.086 | hónap + 33/71
+   csak vétel                  n=   910 nyerő  38% átlag +0.077 t  1.50 félidők -0.093/+0.111 díj előtt +0.123 | hónap + 33/65
+   csak eladás                 n=   777 nyerő  36% átlag -0.008 t -0.11 félidők -0.025/-0.004 díj előtt +0.043 | hónap + 21/64
+   GOLD                        n=   126 nyerő  41% átlag +0.136 t  1.02 félidők -0.012/+0.326 díj előtt +0.169 | hónap + 27/50
+   BTC                         n=   264 nyerő  38% átlag +0.079 t  1.03 félidők -0.007/+0.160 díj előtt +0.131 | hónap + 34/70
+   ETH                         n=   224 nyerő  36% átlag +0.070 t  0.69 félidők -0.103/+0.237 díj előtt +0.163 | hónap + 33/69
+   deviza                      n=  1073 nyerő  37% átlag +0.010 t  0.21 félidők -0.009/+0.031 díj előtt +0.049 | hónap + 17/32
+W1 4ó 6 pont                   n=   698 nyerő  37% átlag +0.060 t  0.84 félidők +0.043/+0.063 díj előtt +0.103 | hónap + 35/68
+   csak vétel                  n=   371 nyerő  36% átlag +0.052 t  0.57 félidők -0.237/+0.085 díj előtt +0.086 | hónap + 22/54
+   csak eladás                 n=   327 nyerő  39% átlag +0.070 t  0.75 félidők +0.339/+0.037 díj előtt +0.123 | hónap + 26/54
+   egyenleg → vétel díj előtti átlaga: {-6: np.float64(0.045), -5: np.float64(0.037), -4: np.float64(0.045), -3: np.float64(0.109), -2: np.float64(0.129), -1: np.float64(0.096), 0: np.float64(0.151), 1: np.float64(0.117), 2: np.float64(0.122), 3: np.float64(0.114), 4: np.float64(0.13), 5: np.float64(0.223), 6: np.float64(0.429)}
+W2 napi minden gyertya: vétel +0.127 eladás -0.188
+W2 napi 5 pont                 n=   202 nyerő  34% átlag -0.046 t -0.49 félidők -0.029/-0.051 díj előtt +0.021 | hónap + 21/56
+   csak vétel                  n=   128 nyerő  38% átlag +0.051 t  0.45 félidők -0.017/+0.073 díj előtt +0.116 | hónap + 17/43
+   csak eladás                 n=    74 nyerő  26% átlag -0.213 t -1.51 félidők -0.031/-0.268 díj előtt -0.143 | hónap + 10/34
+   GOLD                        n=    19 nyerő  53% átlag +0.540 t  1.31 félidők +0.646/+0.443 díj előtt +0.646 | többlet +0.487 t 1.14 félidők +0.387/+0.577 | hónap + 10/18
+   BTC                         n=    44 nyerő  30% átlag -0.065 t -0.32 félidők -0.056/-0.073 díj előtt +0.016 | hónap + 12/39
+   ETH                         n=    43 nyerő  30% átlag -0.137 t -0.83 félidők -0.023/-0.245 díj előtt -0.061 | hónap + 11/38
+   deviza                      n=    96 nyerő  33% átlag -0.112 t -0.99 félidők +0.121/-0.345 díj előtt -0.063 | hónap + 8/20
+W2 napi 6 pont                 n=    92 nyerő  36% átlag -0.041 t -0.34 félidők +0.035/-0.056 díj előtt +0.012 | hónap + 11/31
+   csak vétel                  n=    56 nyerő  36% átlag -0.021 t -0.16 félidők -0.134/+0.004 díj előtt +0.010 | hónap + 10/26
+   csak eladás                 n=    36 nyerő  36% átlag -0.073 t -0.35 félidők +0.260/-0.140 díj előtt +0.017 | hónap + 7/20
+   egyenleg → vétel díj előtti átlaga: {-5: np.float64(0.292), -4: np.float64(0.304), -3: np.float64(0.244), -2: np.float64(0.247), -1: np.float64(0.258), 0: np.float64(0.309), 1: np.float64(0.053), 2: np.float64(0.156), 3: np.float64(0.213), 4: np.float64(0.185), 5: np.float64(0.214)}
+W3 napi részvény minden gyertya: vétel +0.117 eladás -0.336
+W3 napi részvény 5 pont        n=  5047 nyerő  34% átlag -0.046 t -1.60 félidők +0.020/-0.105 díj előtt +0.059 | többlet +0.002 t 0.17 félidők +0.022/-0.015 | hónap + 46/117
+   csak vétel                  n=  3417 nyerő  39% átlag +0.113 t  2.56 félidők +0.174/+0.047 díj előtt +0.232 | többlet +0.023 t 1.18 félidők +0.035/+0.010 | hónap + 61/117
+   csak eladás                 n=  1630 nyerő  24% átlag -0.380 t -8.99 félidők -0.443/-0.344 díj előtt -0.302 | többlet -0.040 t -2.13 félidők -0.027/-0.047 | hónap + 15/115
+W3 napi részvény 6 pont        n=  1027 nyerő  35% átlag -0.031 t -0.59 félidők +0.068/-0.116 díj előtt +0.072 | többlet -0.003 t -0.07 félidők +0.073/-0.069 | hónap + 49/117
+   csak vétel                  n=   724 nyerő  39% átlag +0.099 t  1.51 félidők +0.192/+0.004 díj előtt +0.213 | többlet +0.002 t 0.03 félidők +0.083/-0.082 | hónap + 53/115
+   csak eladás                 n=   303 nyerő  24% átlag -0.340 t -4.57 félidők -0.341/-0.339 díj előtt -0.267 | többlet -0.014 t -0.29 félidők +0.042/-0.045 | hónap + 18/88
+   egyenleg → vétel díj előtti átlaga: {-6: np.float64(0.356), -5: np.float64(0.319), -4: np.float64(0.276), -3: np.float64(0.254), -2: np.float64(0.278), -1: np.float64(0.263), 0: np.float64(0.243), 1: np.float64(0.245), 2: np.float64(0.217), 3: np.float64(0.199), 4: np.float64(0.183), 5: np.float64(0.2), 6: np.float64(0.209)}
+W4 tanult, részvény            n=  6716 nyerő  33% átlag -0.054 t -1.55 félidők -0.047/-0.060 díj előtt +0.043 | többlet -0.002 t -0.16 félidők +0.009/-0.013 | hónap + 40/96
+   csak vétel                  n=  4384 nyerő  39% átlag +0.110 t  1.84 félidők +0.102/+0.119 díj előtt +0.216 | többlet +0.009 t 0.49 félidők +0.017/+0.001 | hónap + 56/96
+   csak eladás                 n=  2332 nyerő  24% átlag -0.362 t -7.43 félidők -0.323/-0.400 díj előtt -0.283 | többlet -0.024 t -1.17 félidők -0.007/-0.041 | hónap + 13/95
