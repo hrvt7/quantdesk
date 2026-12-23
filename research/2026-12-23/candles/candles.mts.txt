@@ -1,0 +1,65 @@
+import { readFileSync, readdirSync, writeFileSync } from "fs";
+import { csv, uniq, agg, stat, inHours, type Bar } from "./bt";
+import { tradeCost, slipCost } from "/home/claude/quantdesk/lib/costs";
+const U="/mnt/user-data/uploads/projects/mt5-quant-engine/research/",K="/tmp/claude-0/s/837942895978/scratchpad/kl/",N="/home/claude/ideas/kl_old/";
+const J=JSON.parse(readFileSync(U+"ideas_dec22/bars2.json","utf8"));
+const yb=(k:string):Bar[]=>((J[k]??[]) as number[][]).map(([t,o,h,l,c,v])=>({time:t,open:o,high:h,low:l,close:c,volume:v||1})).filter(b=>b.high>b.low||b.volume>1);
+function kl(sym:string){const m=new Map<number,Bar>();for(const D of [N,K])for(const f of readdirSync(D).filter(x=>x.startsWith(`${sym}-15m-`)&&x.endsWith(".csv")).sort())for(const line of readFileSync(D+f,"utf8").split("\n")){const r=line.split(",");if(r.length<10||isNaN(+r[0]))continue;let t=+r[0];t=t>1e14?Math.floor(t/1e6):Math.floor(t/1000);m.set(t,{time:t,open:+r[1],high:+r[2],low:+r[3],close:+r[4],volume:+r[5]});}return [...m.values()].sort((a,b)=>a.time-b.time);}
+const S:[string,string,Bar[]][]=[];
+const g=uniq([...csv(U+"gold_entries/data/XAUUSD_M15.csv"),...csv(U+"ideas_dec22/XAUUSD_M15.csv")]);
+const add=(k:string,b:Bar[])=>{S.push([k,"15m",b],[k,"1h",agg(b,3600)],[k,"4h",agg(b,14400)]);};
+add("GOLD",g);add("BTC",kl("BTCUSDT"));add("ETH",kl("ETHUSDT"));
+for(const k of ["EURUSD","GBPUSD","USDJPY","AUDUSD","USDCAD","USDCHF","NZDUSD","USDMXN","EURJPY","GBPJPY"]){const h=yb(`${k}=X|1h`);S.push([k,"1h",h],[k,"4h",agg(h,14400)]);}
+for(const k of ["NVDA","V","QQQ"])S.push([k,"1h",yb(`${k}|1h`)]);
+const SEC:any={"15m":900,"1h":3600,"4h":14400};
+type Tr={p:string;v:string;sym:string;tf:string;t:number;side:number;r:number;k:number;ci:number};
+const out:Tr[]=[],rnd:Map<string,number[][]>=new Map();const REP=40;
+let seed=12345;const rand=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+const PV:string[]=[];for(const p of ["elnyelő","kalapács","hullócsillag","doji","hajnal/est"])for(const v of ["A","B","C"])PV.push(p+"|"+v);
+for(const [sym,tf,b] of S){const n=b.length,sec=SEC[tf];if(n<600)continue;
+ console.error(sym,tf,n,new Date(b[0].time*1e3).toISOString().slice(0,10),new Date(b[n-1].time*1e3).toISOString().slice(0,10));
+ const A=new Float64Array(n),E=new Float64Array(n);E[0]=b[0].close;
+ for(let i=1;i<n;i++){const tr=Math.max(b[i].high-b[i].low,Math.abs(b[i].high-b[i-1].close),Math.abs(b[i].low-b[i-1].close));A[i]=i<14?tr:(A[i-1]*13+tr)/14;E[i]=E[i-1]+(b[i].close-E[i-1])*2/201;}
+ const PH:number[]=[],PL:number[]=[];for(let i=5;i<n-5;i++){let h=true,l=true;for(let j=i-5;j<=i+5;j++)if(j!==i){if(b[j].high>=b[i].high)h=false;if(b[j].low<=b[i].low)l=false;}if(h)PH.push(i);if(l)PL.push(i);}
+ const day=(t:number)=>Math.floor(t/86400);const dH=new Map<number,number>(),dL=new Map<number,number>(),dOrder:number[]=[];
+ for(const x of b){const d=day(x.time);if(!dH.has(d)){dOrder.push(d);dH.set(d,x.high);dL.set(d,x.low);}else{dH.set(d,Math.max(dH.get(d)!,x.high));dL.set(d,Math.min(dL.get(d)!,x.low));}}
+ const prevD=new Map<number,number>();dOrder.forEach((d,i)=>{if(i)prevD.set(d,dOrder[i-1]);});
+ const ok=(i:number)=>sym==="BTC"||inHours(b[i].time+sec);
+ const cost=(i:number,j:number,e:number,side:number,why:string)=>tradeCost(sym,e,1,b[i].time+sec,b[j].time+sec,side).total+slipCost(sym,e,1,why==="t"?1:2);
+ const run=(i:number,side:number,stop:number)=>{const e=b[i].close,risk=Math.abs(e-stop),tg=e+side*2*risk,end=Math.min(i+40,n-1);let ex=b[end].close,j=i+1,w="e";for(;j<=end;j++){const x=b[j];if(side>0?x.low<=stop:x.high>=stop){ex=side>0?Math.min(stop,x.open):Math.max(stop,x.open);w="s";break;}if(side>0?x.high>=tg:x.low<=tg){ex=tg;w="t";break;}}j=Math.min(j,end);return{r:(side*(ex-e)-cost(i,j,e,side,w))/risk,j};};
+ const busy:any={};let ip=0,il=0;const elig:number[]=[];for(let i=300;i<n-41;i++)if(ok(i))elig.push(i);
+ for(let i=300;i<n-41;i++){while(ip<PH.length&&PH[ip]+5<=i)ip++;while(il<PL.length&&PL[il]+5<=i)il++;if(!ok(i))continue;
+  const a=A[i],x=b[i],p=b[i-1],q=b[i-2],R=x.high-x.low,B=Math.abs(x.close-x.open);
+  const prior=(s:number,first:number)=>s*(b[first-1].close-b[first-11].close)<=-a; // decline before a buy
+  const hit:[string,number,number][]=[]; // pattern, side, extreme
+  for(const s of [1,-1]){const o=s*x.open,c=s*x.close,po=s*p.open,pc=s*p.close,ext=(k:number)=>{let m=Infinity;for(let j=i-k+1;j<=i;j++)m=Math.min(m,s>0?b[j].low:-b[j].high);return s*m;};
+   if(R>=0.8*a){
+    if(pc<po&&c>o&&B>=0.5*a&&B>Math.abs(p.close-p.open)&&o<=pc+0.05*a&&c>=po&&prior(s,i-1))hit.push(["elnyelő",s,ext(2)]);
+    const hi=s>0?x.high:-x.low,lo=s>0?x.low:-x.high,lw=Math.min(o,c)-lo,uw=hi-Math.max(o,c);
+    if(lw>=2*B&&lw>=0.6*R&&uw<=0.15*R&&prior(s,i))hit.push([s>0?"kalapács":"hullócsillag",s,ext(1)]);
+    const qo=s*q.open,qc=s*q.close;
+    if(qc<qo&&qo-qc>=0.7*a&&Math.abs(p.close-p.open)<=0.3*a&&c>o&&c>(qo+qc)/2&&prior(s,i-2))hit.push(["hajnal/est",s,ext(3)]);}
+   const pr=p.high-p.low;if(pr>=0.8*A[i-1]&&Math.abs(p.close-p.open)<=0.1*pr&&(s>0?x.close>p.high:x.close<p.low)&&prior(s,i-1))hit.push(["doji",s,ext(2)]);}
+  for(const [pt,s,ex] of hit){const stop=ex-s*0.1*a,e=x.close,risk=Math.abs(e-stop);if(!(risk>0.0003*e)||s*(e-stop)<=0)continue;
+   let lev=false;const L=s>0?PL:PH;for(let z=(s>0?il:ip)-1;z>=0&&L[z]>=i-100;z--){const y=s>0?b[L[z]].low:b[L[z]].high;if(Math.abs(ex-y)<=0.25*a&&s*(e-y)>0){lev=true;break;}}
+   const pd=prevD.get(day(x.time));if(pd!==undefined){const y=s>0?dL.get(pd)!:dH.get(pd)!;if(Math.abs(ex-y)<=0.25*a&&s*(e-y)>0)lev=true;}
+   const tr=s*(E[i]-E[i-20])>0;let res:any=null;
+   for(const v of ["A","B","C"]){if(v==="B"&&!lev||v==="C"&&!tr)continue;const k=pt+v;if(i<=(busy[k]??-1))continue;res??=run(i,s,stop);busy[k]=res.j;
+    const arr:number[]=[];for(let z=0;z<REP;z++){let m=0,ii=0,rk=0;do{ii=elig[Math.floor(rand()*elig.length)];rk=risk/a*A[ii];}while(!(rk>0.0003*b[ii].close)&&++m<20);arr.push(run(ii,s,b[ii].close-s*rk).r);}
+    out.push({p:pt,v,sym,tf,t:x.time,side:s,r:res.r,k:risk/a,ci:out.length});(rnd.get(`${pt}|${v}`)??rnd.set(`${pt}|${v}`,[]).get(`${pt}|${v}`)!).push(arr);(out.at(-1) as any).c=arr;}}
+ }}
+const cl=(x:Tr[],f:(t:Tr)=>number=t=>t.r)=>{const n=x.length,m=x.reduce((a,q)=>a+f(q),0)/n,d=new Map<number,number>();for(const q of x){const k=Math.floor(q.t/86400);d.set(k,(d.get(k)??0)+f(q)-m);}let s=0;for(const v of d.values())s+=v*v;return{n,m,t:m/(Math.sqrt(s)/n)};};
+const half=(x:Tr[])=>{const T=x.map(q=>q.t),mid=(Math.min(...T)+Math.max(...T))/2;const f=(z:Tr[])=>z.length?z.reduce((a,q)=>a+q.r,0)/z.length:0;return[f(x.filter(q=>q.t<mid)),f(x.filter(q=>q.t>=mid))];};
+const f3=(x:number)=>(x>=0?"+":"")+x.toFixed(3);
+console.log("alakzat|változat       n   nyerő  átlag     t   félidők          véletlen  többlet");
+for(const k of PV){const [p,v]=k.split("|"),x=out.filter(q=>q.p===p&&q.v===v),s=cl(x),h=half(x),c=x.reduce((a,q:any)=>a+q.c.reduce((u:number,w:number)=>u+w,0)/REP,0)/x.length;const ex=cl(x,(q:any)=>q.r-q.c.reduce((u:number,w:number)=>u+w,0)/REP);
+ console.log(k.padEnd(18),String(s.n).padStart(6),(x.filter(q=>q.r>0).length/s.n*100).toFixed(0).padStart(4)+"%",f3(s.m),s.t.toFixed(2).padStart(6),h.map(f3).join(" / "),"  ",f3(c),f3(ex.m),"t",ex.t.toFixed(2));}
+const cells=new Map<string,Tr[]>();for(const q of out){const k=[q.p,q.v,q.sym,q.tf].join("|");(cells.get(k)??cells.set(k,[]).get(k)!).push(q);}
+const pass=(x:Tr[])=>{if(x.length<100)return false;const s=cl(x),h=half(x);return s.m>0.05&&s.t>=2&&h[0]>0&&h[1]>0;};
+const big=[...cells].filter(([,x])=>x.length>=100);console.log("cellák 100+ kötéssel:",big.length);
+for(const [k,x] of big.filter(([,x])=>pass(x))){const s=cl(x),h=half(x);console.log("ÁTMENT",k,s.n,f3(s.m),"t",s.t.toFixed(2),h.map(f3).join(" / "));}
+const cnt:number[]=[];for(let z=0;z<REP;z++)cnt.push(big.filter(([,x])=>pass(x.map((q:any)=>({...q,r:q.c[z]})))).length);
+console.log("véletlen átmenők ismétlésenként: átlag",cnt.reduce((a,c)=>a+c,0)/REP,"max",Math.max(...cnt),"sor",cnt.join(","));
+console.log("idősík / piac szerint (A):");for(const g of [["15m"],["1h"],["4h"]]){const x=out.filter(q=>q.v==="A"&&g.includes(q.tf));const s=cl(x);console.log(g[0],s.n,f3(s.m),s.t.toFixed(2));}
+for(const m of [["GOLD"],["BTC"],["ETH"],["NVDA","V","QQQ"],["EURUSD","GBPUSD","USDJPY","AUDUSD","USDCAD","USDCHF","NZDUSD","USDMXN","EURJPY","GBPJPY"]]){for(const v of ["A","B","C"]){const x=out.filter(q=>q.v===v&&m.includes(q.sym));const s=cl(x);console.log(m[0].padEnd(7),v,s.n,f3(s.m),s.t.toFixed(2));}}
+writeFileSync("/home/claude/ideas/candles.json",JSON.stringify(out.map((q:any)=>[q.p,q.v,q.sym,q.tf,q.t,q.side,+q.r.toFixed(3)])));
