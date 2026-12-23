@@ -1,0 +1,32 @@
+egyetért 0 1 díj előtt n,m,t (40941, np.float64(-0.028469166757650242), np.float64(-3.3484436983087082))
+egyetért 2 3 díj előtt n,m,t (143425, np.float64(0.0035561752127474897), np.float64(0.6780082270308662))
+egyetért 4 4 díj előtt n,m,t (33274, np.float64(0.013814315836000112), np.float64(1.2986418589162696))
+egyetért 5 6 díj előtt n,m,t (6340, np.float64(0.05617306254398405), np.float64(2.7666048183429752))
+day_range GOLD             n=   580 nyerő  52% átlag +0.099 t   2.45 félidők +0.076/+0.123 díj előtt +0.121 | hónap + 35/52 legrosszabb -9.6R össz +57R visszaesés 14R
+   egyetért>=4             n=   252 nyerő  53% átlag +0.143 t   2.18 félidők +0.096/+0.252 díj előtt +0.170 | hónap + 35/52 legrosszabb -9.6R össz +36R visszaesés 12R
+orb GOLD                   n=   556 nyerő  50% átlag +0.085 t   1.99 félidők +0.052/+0.120 díj előtt +0.121 | hónap + 32/52 legrosszabb -6.4R össz +47R visszaesés 21R
+   egyetért>=4             n=   222 nyerő  52% átlag +0.159 t   2.38 félidők +0.035/+0.335 díj előtt +0.191 | hónap + 29/51 legrosszabb -3.2R össz +35R visszaesés 11R
+flag GOLD                  n=   144 nyerő  46% átlag +0.316 t   2.56 félidők +0.158/+0.474 díj előtt +0.353 | hónap + 32/50 legrosszabb -3.2R össz +46R visszaesés 9R
+   egyetért>=4             n=    12 nyerő  50% átlag +0.420 t   0.98 félidők -0.294/+1.419 díj előtt +0.465 | hónap + 6/12 legrosszabb -1.1R össz +5R visszaesés 4R
+double_top BTC             n=  1453 nyerő  39% átlag -0.037 t  -1.13 félidők -0.153/+0.064 díj előtt +0.080 | hónap + 27/71 legrosszabb -13.3R össz -54R visszaesés 125R
+   egyetért>=4             n=   683 nyerő  39% átlag -0.073 t  -1.55 félidők -0.180/+0.020 díj előtt +0.031 | hónap + 33/70 legrosszabb -11.4R össz -50R visszaesés 76R
+arany hármas napi max 99   n=   921 nyerő  50% átlag +0.102 t   3.03 félidők +0.056/+0.154 díj előtt +0.131 | hónap + 35/52 legrosszabb -10.4R össz +94R visszaesés 22R
+arany hármas napi max 2    n=   921 nyerő  50% átlag +0.102 t   3.03 félidők +0.056/+0.154 díj előtt +0.131 | hónap + 35/52 legrosszabb -10.4R össz +94R visszaesés 22R
+arany hármas napi max 1    n=   849 nyerő  49% átlag +0.099 t   2.77 félidők +0.039/+0.161 díj előtt +0.126 | hónap + 37/52 legrosszabb -10.6R össz +84R visszaesés 20R
+      size   sum
+2022    58   9.7
+2023   233  18.7
+2024   228   7.0
+2025   202  24.5
+2026   200  34.2
+kötés/nap 0.8301303718010622
+mind a 4 napi max 99       n=  2059 nyerő  45% átlag +0.047 t   1.81 félidők -0.029/+0.128 díj előtt +0.129 | hónap + 33/52 legrosszabb -15.0R össz +96R visszaesés 49R
+mind a 4 napi max 2        n=  1926 nyerő  45% átlag +0.053 t   1.96 félidők -0.037/+0.148 díj előtt +0.135 | hónap + 33/52 legrosszabb -12.4R össz +102R visszaesés 54R
+mind a 4 napi max 1        n=  1301 nyerő  45% átlag +0.044 t   1.35 félidők -0.091/+0.185 díj előtt +0.130 | hónap + 26/52 legrosszabb -13.4R össz +58R visszaesés 67R
+      size   sum
+2022   131  -5.7
+2023   486 -21.2
+2024   433  10.7
+2025   439  43.6
+2026   437  74.5
+kötés/nap 1.7359729599227425

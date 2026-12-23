@@ -1,0 +1,10 @@
+4 órás szűrővel            n=  1048 nyerő  40% átlag -0.006 t  -0.14 félidők -0.131/+0.105 díj előtt +0.111 | hónap + 34/71 legrosszabb -10.8R össz -6R visszaesés 76R
+szűrő ellen                n=   405 nyerő  37% átlag -0.119 t  -1.99 félidők -0.229/-0.018 díj előtt -0.001 | hónap + 22/69 legrosszabb -5.0R össz -48R visszaesés 53R
+2021 117 -0.183
+2022 162 -0.142
+2023 220 -0.099
+2024 180 0.058
+2025 183 0.052
+2026 186 0.218
+2025-től                   n=   369 nyerő  44% átlag +0.136 t   1.99 félidők +0.050/+0.214 díj előtt +0.199 | hónap + 16/23 legrosszabb -10.8R össz +50R visszaesés 12R
+2025 előtt                 n=   679 nyerő  38% átlag -0.082 t  -1.70 félidők -0.155/-0.031 díj előtt +0.063 | hónap + 18/48 legrosszabb -9.3R össz -56R visszaesés 76R
