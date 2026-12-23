@@ -52,3 +52,8 @@ test("candle reader names the classic shapes; Donchian matches its definition", 
   assert.match(last(100, 102, 98, 100.1).facts, /volume 2\.0x average/); assert.equal(readCandle(flat(5)), null);
   const d = donchian(flat(60), 55); assert.equal(d.up[53], null); assert.deepEqual([d.up[54], d.dn[54], d.mid[54]], [102, 98, 100]);
 });
+import { rate } from "../lib/elo/rating";
+test("technical gauge follows a clear trend and needs enough candles", () => {
+  const t = (d: number): Bar[] => Array.from({ length: 260 }, (_, i) => { const c = 1000 + d * i * i * 0.01; return { time: i * 900, open: c - d, close: c, high: c + 1, low: c - 1, volume: 1 }; });
+  const u = rate(t(1))!, dn = rate(t(-1))!; assert.equal(u.ma.up, 12); assert.equal(dn.ma.down, 12); assert.match(u.label, /bullish/i); assert.match(dn.label, /bearish/i); assert.equal(u.all.up + u.all.flat + u.all.down, 19); assert.equal(rate(t(1).slice(0, 100)), null);
+});

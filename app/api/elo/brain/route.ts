@@ -21,15 +21,15 @@ export const preferredRegion = "fra1";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
-const SRC: Record<string, string> = { GOLD: "OKX:XAU-USDT-SWAP", BTC: "BTCUSDT", ETH: "ETHUSDT", EURUSD: "EURUSDT" };
+const SRC: Record<string, string> = { GOLD: "OKX:XAU-USDT-SWAP", BTC: "BTCUSDT", EURUSD: "EURUSDT" };
 const SEC = { "1m": 60, "15m": 900, "1h": 3600, "4h": 14400 } as const;
 async function bars(k: string, tf: keyof typeof SEC, n: number): Promise<Bar[]> {
-  const now = Date.now() / 1000, b = k === "QQQ" ? (await stockBars("QQQ", tf, Math.ceil(n * 1.6))).filter((x) => barOpen("QQQ", x.time, SEC[tf])).slice(-n) : await loadBars(SRC[k], tf as TF, n);
+  const now = Date.now() / 1000, b = !SRC[k] ? (await stockBars(k, tf, Math.ceil(n * 1.6))).filter((x) => barOpen(k, x.time, SEC[tf])).slice(-n) : await loadBars(SRC[k], tf as TF, n);
   return b.filter((x) => x.time + SEC[tf] <= now);
 }
 async function daily(k: string): Promise<Bar[]> {
-  if (k !== "QQQ") return loadBars(SRC[k], (k === "GOLD" ? "1Dutc" : "1d") as TF, 300);
-  const { data } = await sb.from("stock_daily").select("t,o,h,l,c").eq("symbol", "QQQ").order("t", { ascending: false }).limit(300);
+  if (SRC[k]) return loadBars(SRC[k], (k === "GOLD" ? "1Dutc" : "1d") as TF, 300);
+  const { data } = await sb.from("stock_daily").select("t,o,h,l,c").eq("symbol", k).order("t", { ascending: false }).limit(300);
   return ((data ?? []) as Record<string, number>[]).map((r) => ({ time: Number(r.t), open: +r.o, high: +r.h, low: +r.l, close: +r.c, volume: 0 })).reverse();
 }
 const all = async (k: string): Promise<Bars> => { const [m15, h1, h4, d1] = await Promise.all([bars(k, "15m", 300), bars(k, "1h", 500), bars(k, "4h", 400), daily(k)]); return { m15, h1, h4, d1 }; };
@@ -102,7 +102,7 @@ MY JOURNAL: ${lessons.length ? lessons.join(" | ") : "empty"}` }] });
 
   // 2) a comment on the market that moves the most, never the same one twice in a row
   if (talk && ai) {
-    const open = ["GOLD", "QQQ", "BTC", "ETH", "EURUSD"].filter((k) => marketOpen(k, nowS) && (v.h >= 8 && v.h < 22 ? true : k === "BTC")), prev = N.find((n) => n.kind === "gondolat" && n.symbol)?.symbol, held = trades.find((t) => !t.closed_at)?.symbol;
+    const open = ["GOLD", "QQQ", "NVDA", "BTC", "EURUSD"].filter((k) => marketOpen(k, nowS) && (v.h >= 8 && v.h < 22 ? true : k === "BTC")), prev = N.find((n) => n.kind === "gondolat" && n.symbol)?.symbol, held = trades.find((t) => !t.closed_at)?.symbol;
     const pick = await Promise.all(open.map(async (k) => { const b = await bars(k, "15m", 40).catch(() => [] as Bar[]); if (b.length < 30) return { k, z: -1 }; const r = b.slice(-29, -1).reduce((a, x) => a + x.high - x.low, 0) / 28, L = b[b.length - 1]; return { k, z: (Math.abs(L.close - b[b.length - 4].close) / r) * (k === prev ? 0.4 : 1) * (k === held ? 1.8 : k === "GOLD" ? 1.2 : 1) }; }));
     const k = pick.sort((a, b) => b.z - a.z)[0]?.k;
     if (k) try {
@@ -120,7 +120,7 @@ MY EARLIER COMMENTS: ${N.filter((n) => n.kind === "gondolat").slice(0, 5).map((n
 
   // 3) the day's news, looked up on the web
   if (brief && ai) try {
-    const r = await ai.messages.create({ model: DECIDER, max_tokens: 6000, system: PERSONA, tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 3 } as unknown as Anthropic.Tool], messages: [{ role: "user", content: `It is ${v.day}, ${v.h}:${String(v.m).padStart(2, "0")} in Vienna. Find today's news that could move gold, the Nasdaq 100, Bitcoin and EUR/USD. These release times come from my calendar and are certain (Vienna time), use them: ${[...new Set(["GOLD", "QQQ", "BTC", "EURUSD"].flatMap((k) => newsFor(k, nowS * 1000).map((n) => `${n.name}, ${n.when}`)))].join("; ")}. Summarise in your own words in 3-4 short sentences, 450 characters at most: what happened, when key data is due, and which market it affects. If something is not certain, say so. Write only the summary, no introduction.` }] });
+    const r = await ai.messages.create({ model: DECIDER, max_tokens: 6000, system: PERSONA, tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 3 } as unknown as Anthropic.Tool], messages: [{ role: "user", content: `It is ${v.day}, ${v.h}:${String(v.m).padStart(2, "0")} in Vienna. Find today's news that could move gold, the Nasdaq 100, Nvidia, Bitcoin and EUR/USD. These release times come from my calendar and are certain (Vienna time), use them: ${[...new Set(["GOLD", "QQQ", "BTC", "EURUSD"].flatMap((k) => newsFor(k, nowS * 1000).map((n) => `${n.name}, ${n.when}`)))].join("; ")}. Summarise in your own words in 3-4 short sentences, 450 characters at most: what happened, when key data is due, and which market it affects. If something is not certain, say so. Write only the summary, no introduction.` }] });
     const parts = r.content.filter((x): x is Anthropic.TextBlock => x.type === "text"), lastTool = r.content.map((x) => x.type).lastIndexOf("web_search_tool_result"), text = clean(r.content.slice(lastTool + 1).filter((x): x is Anthropic.TextBlock => x.type === "text").map((x) => x.text).join(""), 620);
     const src = [...new Map(parts.flatMap((p) => p.citations ?? []).filter((c) => c.type === "web_search_result_location").map((c) => [c.url, { url: c.url, title: c.title }])).values()].slice(0, 4);
     if (text) { await write({ notes: [{ id: `n-${v.day}-${force ? nowS : v.h}`, kind: "gondolat", title: "Market News", body: text, data: { src, usage: r.usage } }] }); did.push("hírek"); }

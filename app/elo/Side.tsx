@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Bar } from "@/lib/market";
 import { onTicks } from "@/lib/ticks";
 import type { Read } from "@/lib/elo/candle";
+import { labelOf, type Count, type Rating } from "@/lib/elo/rating";
 import { eur, fpx, mkt } from "@/lib/elo/en";
 import { dayRef, until, type Ev, type News } from "@/lib/elo/events";
 import { openPnl, reason, stat, type ShowData, type ShowNote, type ShowTrade } from "@/lib/elo/show";
@@ -12,7 +13,7 @@ const hm = (t: string | number) => new Date(t).toLocaleTimeString("en-GB", { tim
 const dm = (t: string) => new Date(t).toLocaleDateString("en-GB", { timeZone: "Europe/Vienna", day: "numeric", month: "short" });
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const dir = (t: ShowTrade) => (t.side === "buy" ? "Long" : "Short");
-export type SideProps = { air: boolean; d: ShowData | null; equity: number | null; px: number | null; market: string; now: number; read: Read | null; sec: number; levels: { name: string; price: number }[]; news: News[]; events: Ev[]; pick: (e: Ev) => void; go: (k: string) => void };
+export type SideProps = { air: boolean; d: ShowData | null; equity: number | null; px: number | null; market: string; now: number; read: Read | null; rating: Rating | null; sec: number; levels: { name: string; price: number }[]; news: News[]; events: Ev[]; pick: (e: Ev) => void; go: (k: string) => void };
 
 function Position({ t, d, px, market }: { t: ShowTrade; d: ShowData; px: number | null; market: string }) {
   const here = t.symbol === market && px != null, p = here ? openPnl(t, px, d.fx) : Number(t.upnl ?? 0), at = here ? px : t.entry + ((t.side === "buy" ? 1 : -1) * p * d.fx) / t.qty, w = (x: number) => Math.max(0, Math.min(100, ((x - t.stop) / (t.target - t.stop)) * 100)), a = w(t.entry), b = w(at);
@@ -40,6 +41,13 @@ const Levels = ({ levels, px, market }: SideProps) => <><h2>Key levels, {mkt(mar
 const Calendar = ({ news, now }: SideProps) => <><h2>Economic calendar</h2><ul className="cl ca">{news.map((n) => <li key={n.key}><b>{n.name}</b><span>{n.when}</span><strong>{until(n.at - now)}</strong></li>)}</ul></>;
 const Journal = ({ d }: SideProps) => <><h2>AI trading journal</h2><ul className="jo">{d!.lessons.slice(0, 3).map((x) => <li key={x}>{x}</li>)}</ul></>;
 
+/** A needle between bearish and bullish. */
+function Dial({ c, name, big }: { c: Count; name: string; big?: boolean }) {
+  const a = Math.max(-1, Math.min(1, c.score)) * 82, arc = (f: number, t: number) => { const p = (g: number) => { const r = ((g - 90) * Math.PI) / 180; return `${(60 + 50 * Math.cos(r)).toFixed(1)} ${(58 + 50 * Math.sin(r)).toFixed(1)}`; }; return `M${p(f)}A50 50 0 0 1 ${p(t)}`; }, l = labelOf(c.score);
+  return <figure className={big ? "dial big" : "dial"}><svg viewBox="0 0 120 66" aria-hidden="true">{[["#b3363a", -88, -57], ["#ff6b6b", -51, -20], ["#8b9496", -14, 14], ["#2fbfae", 20, 51], ["#1c8f82", 57, 88]].map(([k, f, t]) => <path key={String(f)} d={arc(Number(f), Number(t))} stroke={String(k)} />)}<g style={{ transform: `rotate(${a}deg)` }}><path className="ndl" d="M60 58V20" /></g><circle cx="60" cy="58" r="4.5" /></svg><figcaption><span>{name}</span><b className={c.score > 0.1 ? "up" : c.score < -0.1 ? "dn" : ""}>{l}</b></figcaption></figure>;
+}
+const Gauge = ({ rating: r, market, sec }: SideProps) => <><h2>Technical gauge, {mkt(market)} {sec >= 3600 ? `${sec / 3600}H` : `${sec / 60}m`}</h2><div className="dials"><Dial c={r!.osc} name="Oscillators" /><Dial c={r!.all} name="Summary" big /><Dial c={r!.ma} name="Averages" /></div><p className="tally"><span className="dn">{r!.all.down} down</span><span>{r!.all.flat} neutral</span><span className="up">{r!.all.up} up</span></p></>;
+
 /** What the AI says, typed out; on the stream the newest first, then the others in turn. */
 function Thinking({ d }: SideProps) {
   const notes = useMemo(() => { const a = d?.notes ?? [], x: ShowNote[] = [...a.filter((n) => n.kind === "gondolat" && n.symbol).slice(0, 3), ...a.filter((n) => n.kind === "gondolat" && !n.symbol).slice(0, 1), ...a.filter((n) => n.kind !== "gondolat").slice(0, 1)]; return x.sort((p, q) => q.ts.localeCompare(p.ts)); }, [d]);
@@ -57,20 +65,20 @@ function Feed({ events, pick }: SideProps) {
 }
 /** One window whose content changes every 14 seconds, so there is always something else to see. */
 function Turning(p: SideProps) {
-  const has = (p.d?.trades ?? []).some((t) => t.closed_at), pages = [has && "closed", p.levels.length && "levels", p.news.length && "calendar", (p.d?.lessons.length ?? 0) > 0 && "journal", !has && "closed"].filter(Boolean) as string[], [i, setI] = useState(0), k = pages[i % pages.length];
+  const has = (p.d?.trades ?? []).some((t) => t.closed_at), pages = [p.rating && "gauge", has && "closed", p.levels.length && "levels", p.news.length && "calendar", (p.d?.lessons.length ?? 0) > 0 && "journal", !has && "closed"].filter(Boolean) as string[], [i, setI] = useState(0), k = pages[i % pages.length];
   useEffect(() => { const iv = setInterval(() => setI((x) => x + 1), 14000); return () => clearInterval(iv); }, []);
-  return <section className="win c-tu"><div key={k}>{k === "closed" ? <Closed d={p.d} n={5} /> : k === "levels" ? <Levels {...p} /> : k === "calendar" ? <Calendar {...p} /> : k === "journal" ? <Journal {...p} /> : null}</div></section>;
+  return <section className="win c-tu"><div key={k}>{k === "gauge" ? <Gauge {...p} /> : k === "closed" ? <Closed d={p.d} n={5} /> : k === "levels" ? <Levels {...p} /> : k === "calendar" ? <Calendar {...p} /> : k === "journal" ? <Journal {...p} /> : null}</div></section>;
 }
 export function Side(p: SideProps) {
   if (p.air) return <><AccountCard {...p} /><Thinking {...p} /><CandleCard {...p} /><Turning {...p} /></>;
-  return <><AccountCard {...p} /><CandleCard {...p} /><Feed {...p} /><section className="win"><Closed d={p.d} n={5} /></section>{!!p.levels.length && <section className="win"><Levels {...p} /></section>}<section className="win"><Calendar {...p} /></section>{!!p.d?.lessons.length && <section className="win"><Journal {...p} /></section>}</>;
+  return <><AccountCard {...p} /><CandleCard {...p} />{p.rating && <section className="win"><Gauge {...p} /></section>}<Feed {...p} /><section className="win"><Closed d={p.d} n={5} /></section>{!!p.levels.length && <section className="win"><Levels {...p} /></section>}<section className="win"><Calendar {...p} /></section>{!!p.d?.lessons.length && <section className="win"><Journal {...p} /></section>}</>;
 }
 
 /** Every market with its last 24 hours; prices flash as they tick. The percentage is today's change. */
 export function Tape({ market, names, load }: { market: string; names: readonly (readonly [string, string])[]; load: (k: string) => Promise<Bar[]> }) {
   const [c, setC] = useState<Record<string, { s: number[]; ref: number }>>({}), [p, setP] = useState<Record<string, { v: number; f: number; n: number }>>({}), acc = useRef<Record<string, { v: number; f: number; n: number }>>({});
   useEffect(() => {
-    let off = false; const get = () => names.forEach(([k]) => load(k).then((b) => { if (off || b.length < 2) return; setC((x) => ({ ...x, [k]: { s: b.slice(-97).map((q) => q.close), ref: dayRef(k, b, Date.now() / 1000) ?? b[0].close } })); acc.current[k] ??= { v: b[b.length - 1].close, f: 0, n: 0 }; if (k === "QQQ") acc.current[k].v = b[b.length - 1].close; }).catch(() => null));
+    let off = false; const get = () => names.forEach(([k]) => load(k).then((b) => { if (off || b.length < 2) return; setC((x) => ({ ...x, [k]: { s: b.slice(-97).map((q) => q.close), ref: dayRef(k, b, Date.now() / 1000) ?? b[0].close } })); acc.current[k] ??= { v: b[b.length - 1].close, f: 0, n: 0 }; if (k === "QQQ" || k === "NVDA" || k === "ANT") acc.current[k].v = b[b.length - 1].close; }).catch(() => null));
     get(); const a = setInterval(get, 180e3), b = setInterval(() => setP({ ...acc.current }), 700);
     const un = onTicks((o) => { for (const [k, v] of Object.entries(o)) { const w = acc.current[k]; if (v && w && w.v !== v) acc.current[k] = { v, f: v > w.v ? 1 : -1, n: w.n + 1 }; } });
     return () => { off = true; clearInterval(a); clearInterval(b); un(); };

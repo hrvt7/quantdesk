@@ -1,13 +1,18 @@
 // The backdrop of the public pages: the markets' tickers and signs raining behind the chart. The market on screen appears more often and in the colour of its day.
 import * as THREE from "three";
 
-const T = ["XAU", "BTC", "ETH", "EUR", "USD", "QQQ", "₿", "Ξ", "€", "$", "Au", "NDX"], N = T.length, OWN: Record<string, number[]> = { GOLD: [0, 10], BTC: [1, 6], ETH: [2, 7], EURUSD: [3, 4, 8, 9], QQQ: [5, 11] };
+const T = ["XAU", "BTC", "NVDA", "EUR", "USD", "QQQ", "₿", "ANT", "€", "$", "Au", "NDX"], N = T.length, OWN: Record<string, number[]> = { GOLD: [0, 10], BTC: [1, 6], NVDA: [2], ANT: [7], EURUSD: [3, 4, 8, 9], QQQ: [5, 11] };
 export class Rain {
   private r: THREE.WebGLRenderer; private s = new THREE.Scene(); private cam = new THREE.Camera(); private txt: THREE.DataTexture; private raf = 0; private last = 0; private speed = 1; private want = 1; private kick = 0;
   private u: { t: { value: number }; res: { value: THREE.Vector2 }; kick: { value: number }; atlas: { value: THREE.Texture }; txt: { value: THREE.Texture } }; private size = () => { const e = this.canvas.parentElement!; this.r.setSize(e.clientWidth, e.clientHeight, false); this.u.res.value.set(e.clientWidth, e.clientHeight); };
   constructor(private canvas: HTMLCanvasElement, private calm: boolean) {
     this.r = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false }); this.r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    const c = document.createElement("canvas"); c.width = N * 112; c.height = 80; const x = c.getContext("2d")!; x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "middle"; T.forEach((g, k) => { x.font = `600 ${g.length === 1 ? 66 : 50}px "Geist Mono Variable", ui-monospace, "Helvetica Neue", Arial, sans-serif`; x.fillText(g, k * 112 + 56, 43); });
+    const c = document.createElement("canvas"); c.width = N * 112; c.height = 80; const x = c.getContext("2d")!; x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "middle";
+    // tickers as words; the signs as coins, gold as three bars
+    const coin = (cx: number, g: string) => { x.lineWidth = 5; x.beginPath(); x.arc(cx, 40, 33, 0, 7); x.stroke(); x.font = '700 42px "Helvetica Neue", Arial, sans-serif'; x.fillText(g, cx, 42); }, poly = (p: number[][]) => { x.beginPath(); p.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.closePath(); x.fill(); };
+    T.forEach((g, k) => { const cx = k * 112 + 56; x.strokeStyle = "#fff";
+      if (g === "Au") for (const [bx, by] of [[0, 8], [-25, 42], [25, 42]]) poly([[cx + bx - 13, by], [cx + bx + 13, by], [cx + bx + 22, by + 28], [cx + bx - 22, by + 28]]);
+      else if (g.length === 1) coin(cx, g); else { x.font = `600 ${g.length > 3 ? 42 : 50}px "Geist Mono Variable", ui-monospace, monospace`; x.fillText(g, cx, 43); } });
     const atlas = new THREE.CanvasTexture(c); atlas.generateMipmaps = false; atlas.minFilter = THREE.LinearFilter;
     this.txt = new THREE.DataTexture(new Uint8Array(128 * 64 * 4).fill(255), 128, 64); this.txt.magFilter = this.txt.minFilter = THREE.NearestFilter; this.txt.needsUpdate = true;
     this.u = { t: { value: 20 }, res: { value: new THREE.Vector2(1, 1) }, kick: { value: 0 }, atlas: { value: atlas }, txt: { value: this.txt } };
