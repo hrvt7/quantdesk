@@ -1,0 +1,30 @@
+import { readFileSync, writeFileSync } from "fs";
+import { csv, uniq, agg, inHours, type Bar } from "./bt";
+import { tradeCost, slipCost } from "/home/claude/quantdesk/lib/costs";
+import { berlinMin } from "/home/claude/quantdesk/lib/scalp";
+const U="/mnt/user-data/uploads/projects/mt5-quant-engine/research/",old=uniq(csv(U+"gold_entries/data/XAUUSD_H1.csv")),m15=uniq([...csv(U+"gold_entries/data/XAUUSD_M15.csv"),...csv(U+"ideas_dec22/XAUUSD_M15.csv")]),CUT=Date.parse("2022-09-14T17:00Z")/1000,H=uniq([...old.filter(x=>x.time<CUT),...agg(m15,3600)]);
+const ema=(c:number[],p:number)=>{const e=[c[0]];for(let i=1;i<c.length;i++)e.push(e[i-1]+(c[i]-e[i-1])*2/(p+1));return e;},atr=(b:Bar[],n:number)=>{const o:number[]=[];let s=0;const T=(i:number)=>i?Math.max(b[i].high,b[i-1].close)-Math.min(b[i].low,b[i-1].close):b[i].high-b[i].low;for(let i=0;i<b.length;i++){s+=T(i);if(i>=n)s-=T(i-n);o.push(i>=n-1?s/n:NaN);}return o;};
+const rsi=(c:number[],n=14)=>{const o:number[]=[50];let u=0,d=0;for(let i=1;i<c.length;i++){const x=c[i]-c[i-1];u+=(Math.max(x,0)-u)/n;d+=(Math.max(-x,0)-d)/n;o.push(u+d>0?100*u/(u+d):50);}return o;};
+const bin=(x:number,e:number[])=>{let i=0;while(i<e.length&&x>=e[i])i++;return i;};
+export const NF=16,LV=[6,5,2,2,2,5,5,5,5,3,5,5,3,3,5,3];
+// daily bars: trading day starts 22:00 UTC
+const dayKey=(t:number)=>Math.floor((t+7200)/86400);
+function gen(b:Bar[],sec:number,lim:number[],name:string){const c=b.map(x=>x.close),e200=ema(c,sec===900?200:50),bk=sec===900?10:5,e20=ema(c,20),a=atr(b,14),aL=atr(b,100),R=rsi(c);
+ const D=new Map<number,{h:number;l:number;c:number}>();for(const x of b){const k=dayKey(x.time),d=D.get(k);if(!d)D.set(k,{h:x.high,l:x.low,c:x.close});else{d.h=Math.max(d.h,x.high);d.l=Math.min(d.l,x.low);d.c=x.close;}}const ks=[...D.keys()].sort((p,q)=>p-q).filter(k=>{const d=D.get(k)!;return d.h>d.l;}),pos=new Map(ks.map((k,i)=>[k,i])),dc=ks.map(k=>D.get(k)!.c),de=ema(dc,20);
+ const rows:number[][]=[],T:number[]=[],Xr:number[]=[],Xe:number[]=[];const day5=sec===900?460:115;
+ // night range per Berlin day
+ const night=new Map<number,{h:number;l:number;n:number}>();for(const x of b){const m=berlinMin(x.time);if(m<480){const k=x.time-m*60,q=night.get(k);if(!q)night.set(k,{h:x.high,l:x.low,n:1});else{q.h=Math.max(q.h,x.high);q.l=Math.min(q.l,x.low);q.n++;}}}
+ const sim=(i:number,s:number,kind:number):[number,number]=>{const e=c[i],k=[1.5,1.5,3,2][kind]*a[i],t0=b[i].time+sec,bm=berlinMin(b[i].time),eod=b[i].time-bm*60+(21*60+45)*60,R1=(p:number)=>s*(p-e)/k;let st=-1,rem=1,hit=0,r=0;const tp:[number,number][]=kind===0||kind===2?[[2,1]]:kind===1?[[3,.5],[5,.5]]:[],last=Math.min(b.length-1,i+(kind===3?999:lim[kind]));
+  const out=(lv:number,f:number,j:number,sl:boolean)=>{r+=f*lv-(tradeCost("GOLD",e,f,t0,b[j].time+sec,s).total+slipCost("GOLD",e,f,sl?2:1))/k;rem-=f;};let j=i+1;
+  for(;j<=last;j++){if(kind===3&&b[j].time+sec>eod+(sec===3600?900:0)){j--;break;}const lo=R1(s>0?b[j].low:b[j].high),hi=R1(s>0?b[j].high:b[j].low);if(lo<=st){out(Math.min(st,R1(b[j].open)),rem,j,true);return[r,b[j].time+sec];}while(hit<tp.length&&hi>=tp[hit][0]){out(tp[hit][0],tp[hit][1],j,false);hit++;if(kind===1)st=0;}if(rem<1e-9)return[r,b[j].time+sec];if(kind===1&&hit&&R1(c[j])<=0){out(R1(c[j]),rem,j,true);return[r,b[j].time+sec];}}
+  j=Math.min(j,last);if(j<=i)return[NaN,t0];out(R1(c[j]),rem,j,true);return[r,b[j].time+sec];};
+ for(let i=Math.max(500,day5+1);i<b.length-2;i++){const t=b[i].time+sec;if(!inHours(t)||!(a[i]>0)||!(aL[i]>0))continue;const di=pos.get(dayKey(b[i].time));if(di==null||di<30)continue;const pd=D.get(ks[di-1])!,m=berlinMin(t),nk=night.get(b[i].time-berlinMin(b[i].time)*60);if(!nk||nk.n<(sec===900?20:5))continue;const wd=new Date(t*1e3).getUTCDay();if(wd<1||wd>5)continue;
+  let h20=-1e9,l20=1e9,h8=-1e9,l8=1e9;for(let j=i-20;j<i;j++){h20=Math.max(h20,b[j].high);l20=Math.min(l20,b[j].low);}for(let j=i-7;j<=i;j++){h8=Math.max(h8,b[j].high);l8=Math.min(l8,b[j].low);}
+  const A=a[i],tr=Math.sign(e200[i]-e200[i-bk]),dt=Math.sign(dc[di-1]-de[di-1]),w5=Math.sign(c[i]-c[i-day5]);
+  const O=[0,1,2,3].map(()=>[[0,0],[0,0]] as [number,number][]);for(let k=0;k<4;k++)for(const s of [0,1])O[k][s]=sim(i,s?-1:1,k);
+  for(const q of [0,1]){const s=q?-1:1,loc=(h:number,l:number)=>{const p=(c[i]-l)/((h-l)||1),z=s>0?p:1-p;return z>1?0:z>=.75?1:z>.25?2:z>=0?3:4;},br=b[i].high-b[i].low||1,cl=(c[i]-b[i].low)/br;
+   rows.push([m<600?0:m<720?1:m<840?2:m<960?3:m<1080?4:5,wd-1,tr===s?0:1,dt===s?0:1,w5===s?0:1,bin(s*(c[i]-e20[i])/A,[-1.5,-.5,.5,1.5]),bin(s*(c[i]-c[i-1])/A,[-1,-.3,.3,1]),bin(s*(c[i]-c[i-8])/A,[-2,-.5,.5,2]),bin(s*(c[i]-c[i-32])/A,[-4,-1,1,4]),bin(A/aL[i],[.8,1.2]),loc(pd.h,pd.l),loc(nk.h,nk.l),(s>0?c[i]>h20:c[i]<l20)?0:(s>0?c[i]<l20:c[i]>h20)?1:2,(s>0?cl:1-cl)>.667?0:(s>0?cl:1-cl)>.333?1:2,bin(s>0?R[i]:100-R[i],[30,45,55,70]),bin((h8-l8)/A,[2,4])]);
+   T.push(t);for(let k=0;k<4;k++){Xr.push(O[k][q][0]);Xe.push(O[k][q][1]);}}}
+ const n=T.length;writeFileSync(`/home/claude/ideas/${name}.bin`,Buffer.concat([Buffer.from(new Int32Array([n]).buffer),Buffer.from(Uint8Array.from(rows.flat()).buffer),Buffer.from(new Float64Array(T).buffer),Buffer.from(new Float32Array(Xr).buffer),Buffer.from(new Float64Array(Xe).buffer)]));
+ const mean=[0,1,2,3].map(k=>{let s=0,z=0;for(let i=0;i<n;i++){const x=Xr[i*4+k];if(x===x){s+=x;z++;}}return (s/z).toFixed(3);});console.log(name,"sorok",n,new Date(T[0]*1e3).toISOString().slice(0,10),new Date(T[n-1]*1e3).toISOString().slice(0,10),"minden belépés átlaga kilépésenként",mean.join(" "));}
+gen(m15,900,[32,96,96,0],"mine15");gen(H,3600,[12,48,48,0],"mine60");

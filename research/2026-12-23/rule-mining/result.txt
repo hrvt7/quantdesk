@@ -1,0 +1,32 @@
+próbált szabály: 113804, átment: 3448, legjobb t 3.07 (átlag 0.286, n 163)
+kevert (110): legjobb t medián 3.43, 95% 4.31, max 5.21 | kevert >= valódi: 104 | átment átlag 4229, >= valódi darab: 87
+próbált szabály: 81424, átment: 551, legjobb t 3.28 (átlag 0.183, n 561)
+kevert (90): legjobb t medián 3.06, 95% 3.50, max 3.75 | kevert >= valódi: 17 | átment átlag 274, >= valódi darab: 2
+tanulás 1 év, előre 3 hó: 9 kör, tanulásban +0.484R → ELŐRE +0.010R, n 1057, t 0.24, pluszos kör 4/9 | 2023: -0.26 (56) 2024: +0.00 (488) 2025: +0.05 (513)
+tanulás 2 év, előre 3 hó: 5 kör, tanulásban +0.335R → ELŐRE +0.040R, n 629, t 0.63, pluszos kör 2/5 | 2024: -0.13 (79) 2025: +0.06 (550)
+tanulás 2 év, előre 6 hó: 18 kör, tanulásban +0.376R → ELŐRE -0.014R, n 3184, t -0.57, pluszos kör 9/18 | 2017: -0.03 (263) 2018: -0.08 (338) 2019: -0.05 (323) 2020: -0.02 (337) 2021: +0.09 (363) 2022: -0.09 (354) 2023: +0.09 (359) 2024: +0.07 (392) 2025: -0.11 (455)
+tanulás 5 év, előre 6 hó: 12 kör, tanulásban +0.231R → ELŐRE +0.033R, n 2165, t 0.98, pluszos kör 8/12 | 2020: +0.17 (392) 2021: -0.06 (420) 2022: -0.05 (383) 2023: -0.01 (356) 2024: +0.07 (311) 2025: +0.10 (303)
+== mine15
+1. napszak=16-18 + nap=P + 8 gyertya=vele | kilépés 3
+   tanulás: n 163, +0.286R, t 3.07   SZÉF: n 53, -0.304R, t -1.83, nyerő 30%
+2. nap=Cs + táv EMA20=. + éjszakai sáv=közép | kilépés 2
+   tanulás: n 243, +0.391R, t 2.97   SZÉF: n 78, +0.028R, t 0.13, nyerő 27%
+3. 5 nap=vele + utolsó gyertya=erősen vele + ATR=magas | kilépés 3
+   tanulás: n 499, +0.169R, t 2.94   SZÉF: n 112, +0.125R, t 0.96, nyerő 43%
+4. napszak=16-18 + 5 nap=vele + utolsó gyertya=ellene | kilépés 3
+   tanulás: n 585, +0.142R, t 2.81   SZÉF: n 195, +0.071R, t 0.77, nyerő 42%
+5. nap=Cs + táv EMA20=. + RSI=45-55 | kilépés 4
+   tanulás: n 188, +0.472R, t 2.75   SZÉF: n 64, +0.175R, t 0.74, nyerő 34%
+ÖSSZES SZÉF: n 502, +0.050R
+== mine60
+1. napszak=12-14 + tegnapi sáv=túl rajta irányba + záró helye=irányba | kilépés 3
+   tanulás: n 561, +0.183R, t 3.28   SZÉF: n 67, -0.055R, t -0.35, nyerő 36%
+2. éjszakai sáv=túl rajta irányba + 20-as szélső=új irányba + záró helye=közép | kilépés 3
+   tanulás: n 716, +0.139R, t 2.92   SZÉF: n 48, +0.216R, t 1.14, nyerő 48%
+3. napszak=8-10 + napi trend=vele + éjszakai sáv=felső negyed | kilépés 2
+   tanulás: n 813, +0.198R, t 2.87   SZÉF: n 71, +0.517R, t 2.15, nyerő 41%
+4. 5 nap=vele + éjszakai sáv=felső negyed + záró helye=ellene | kilépés 3
+   tanulás: n 696, +0.141R, t 2.83   SZÉF: n 78, +0.158R, t 1.07, nyerő 42%
+5. táv EMA20=. + 32 gyertya=semmi + záró helye=közép | kilépés 4
+   tanulás: n 841, +0.123R, t 2.76   SZÉF: n 70, +0.080R, t 0.74, nyerő 49%
+ÖSSZES SZÉF: n 334, +0.183R

@@ -1,0 +1,35 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include <stdint.h>
+#define NF 16
+#define E 4
+typedef uint64_t u;
+static const int LV[NF]={6,5,2,2,2,5,5,5,5,3,5,5,3,3,5,3};
+static int n,NA; static uint8_t*F;static double*T,*X;static float*R;static int af[80],av[80];
+static u*B[80];static int W;
+static const char*FN[NF]={"napszak","nap","EMA200 irány","napi trend","5 nap","táv EMA20","utolsó gyertya","8 gyertya","32 gyertya","ATR","tegnapi sáv","éjszakai sáv","20-as szélső","záró helye","RSI","összehúzódás"};
+static const char*VN[NF][6]={{"8-10","10-12","12-14","14-16","16-18","18-22"},{"H","K","Sze","Cs","P"},{"vele","ellene"},{"vele","ellene"},{"vele","ellene"},{"<-1.5",".",".5",".","> 1.5"},{"erősen ellene","ellene","semmi","vele","erősen vele"},{"erősen ellene","ellene","semmi","vele","erősen vele"},{"erősen ellene","ellene","semmi","vele","erősen vele"},{"alacsony","normál","magas"},{"túl rajta irányba","felső negyed","közép","alsó negyed","túl ellene"},{"túl rajta irányba","felső negyed","közép","alsó negyed","túl ellene"},{"új irányba","új ellene","nincs"},{"irányba","közép","ellene"},{"<30","30-45","45-55","55-70",">70"},{"szűk","közép","tág"}};
+typedef struct{int a,b,c,e,n;double m,t;}Rule;
+/* outcomes may be shifted against the features by `sh` rows (even), inside [lo,hi) */
+static int walk(const Rule*q,int lo,int hi,int sh,double*out,int*idx,int max){int k=0;double busy=0;int w0=lo>>6,w1=(hi+63)>>6,L=hi-lo;const u*A=B[q->a],*b=q->b<0?0:B[q->b],*c=q->c<0?0:B[q->c];
+ for(int w=w0;w<w1;w++){u m=A[w];if(b)m&=b[w];if(c)m&=c[w];if(!m)continue;while(m){int z=__builtin_ctzll(m);m&=m-1;int i=(w<<6)+z;if(i<lo||i>=hi)continue;if(!(i&1)&&(m&1ull<<(z+1))){m&=~(1ull<<(z+1));continue;}
+  int j=i;if(sh){j=lo+((i-lo+sh)%L);}if(T[i]<busy)continue;float r=R[j*E+q->e];if(r!=r)continue;busy=T[i]+(X[j*E+q->e]-T[j]);if(k<max){out[k]=r;idx[k]=i;}k++;}}return k<max?k:max;}
+static double O[400000];static int I[400000];
+static int fits(Rule*q,int lo,int hi,int sh,int minn,double minm,int halves){int k=walk(q,lo,hi,sh,O,I,400000);q->n=k;if(k<minn)return 0;double s=0,s2=0;for(int i=0;i<k;i++){s+=O[i];s2+=O[i]*O[i];}double m=s/k,sd=sqrt((s2-k*m*m)/(k-1));q->m=m;q->t=m/(sd/sqrt(k));if(m<minm)return 0;if(halves){double mid=(T[lo]+T[hi-1])/2,a=0,b=0;int na=0,nb=0;for(int i=0;i<k;i++)if(T[I[i]]<mid){a+=O[i];na++;}else{b+=O[i];nb++;}if(!na||!nb||a<=0||b<=0)return 0;}return 1;}
+static int cmp(const void*a,const void*b){double x=((Rule*)a)->t,y=((Rule*)b)->t;return x<y?1:x>y?-1:0;}
+static Rule*C0;static int nc;static long tried;
+static void mine(int lo,int hi,int sh,int minn){nc=0;tried=0;for(int e=0;e<E;e++)for(int a=0;a<NA;a++)for(int b=-1;b<NA;b++){if(b>=0&&(b<=a||af[b]==af[a]))continue;for(int c=-1;c<NA;c++){if(c>=0&&(b<0||c<=b||af[c]==af[b]))continue;if(b<0&&c>=0)continue;Rule q={a,b,c,e,0,0,0};
+   /* quick count */int pc=0;for(int w=lo>>6;w<(hi+63)>>6;w++){u m=B[a][w];if(b>=0)m&=B[b][w];if(c>=0)m&=B[c][w];pc+=__builtin_popcountll(m);}if(pc<minn)continue;tried++;if(fits(&q,lo,hi,sh,minn,0.08,1)&&nc<400000)C0[nc++]=q;}}qsort(C0,nc,sizeof(Rule),cmp);}
+static int top(int lo,int hi,Rule*o,int K){int k=0;static uint8_t*mk=0;if(!mk)mk=malloc(n);static int id[5][400000];int cn[5];for(int r=0;r<nc&&k<K;r++){int z=walk(&C0[r],lo,hi,0,O,I,400000),ok=1;for(int p=0;p<k&&ok;p++){int i=0,j=0,s=0;while(i<z&&j<cn[p]){if(I[i]==id[p][j]){s++;i++;j++;}else if(I[i]<id[p][j])i++;else j++;}int mn=z<cn[p]?z:cn[p];if(s*2>mn)ok=0;}if(!ok)continue;memcpy(id[k],I,z*sizeof(int));cn[k]=z;o[k++]=C0[r];}return k;}
+static void pr(const Rule*q){int a[3]={q->a,q->b,q->c};for(int i=0;i<3;i++)if(a[i]>=0)printf("%s%s=%s",i?" + ":"",FN[af[a[i]]],VN[af[a[i]]][av[a[i]]]);printf(" | kilépés %d",q->e+1);}
+static int at(double t){int l=0,r=n;while(l<r){int m=(l+r)/2;if(T[m]<t)l=m+1;else r=m;}return l&~1;}
+int main(int ac,char**v){FILE*f=fopen(v[1],"rb");fread(&n,4,1,f);F=malloc(n*NF);T=malloc(n*8);R=malloc(n*E*4);X=malloc((long)n*E*8);fread(F,1,n*NF,f);fread(T,8,n,f);fread(R,4,n*E,f);fread(X,8,n*E,f);C0=malloc(400000*sizeof(Rule));
+ W=(n+63)/64;for(int i=0;i<NF;i++)for(int k=0;k<LV[i];k++){af[NA]=i;av[NA]=k;B[NA]=calloc(W,8);for(int j=0;j<n;j++)if(F[j*NF+i]==k)B[NA][j>>6]|=1ull<<(j&63);NA++;}
+ double DAY=86400,V=atof(v[2]);int vlt=at(V);char*mode=v[3];double yrs=(T[vlt-1]-T[0])/365.25/DAY;
+ if(!strcmp(mode,"null")){int N=atoi(v[4]),mn=50*yrs;mine(0,vlt,0,mn);double t0=C0[0].t;int c0=nc;printf("próbált szabály: %ld, átment: %d, legjobb t %.2f (átlag %.3f, n %d)\n",tried,nc,t0,C0[0].m,C0[0].n);srand(atoi(v[5]));int ge=0,gc=0;double*bt=malloc(8*N);double sc=0;for(int s=0;s<N;s++){int sh=(1000+(int)((double)rand()/RAND_MAX*(vlt-2000)))&~1;mine(0,vlt,sh,mn);bt[s]=nc?C0[0].t:0;sc+=nc;if(bt[s]>=t0)ge++;if(nc>=c0)gc++;}for(int i=0;i<N;i++)for(int j=i+1;j<N;j++)if(bt[j]<bt[i]){double x=bt[i];bt[i]=bt[j];bt[j]=x;}printf("kevert (%d): legjobb t medián %.2f, 95%% %.2f, max %.2f | kevert >= valódi: %d | átment átlag %.0f, >= valódi darab: %d\n",N,bt[N/2],bt[(int)(N*.95)],bt[N-1],ge,sc/N,gc);}
+ if(!strcmp(mode,"wf")){double tr=atof(v[4])*365.25*DAY,st=atof(v[5])*365.25/12*DAY;int k=0,folds=0,pos=0;double s=0,s2=0,ts=0;int tn=0;double ys[2100-2010]={0};int yn[90]={0};for(double t=T[0]+tr;t+st*.5<V;t+=st){int a=at(t-tr),b=at(t),c=at(t+st<V?t+st:V);if(c<=b)break;mine(a,b,0,50*atof(v[4]));Rule o[5];int z=top(a,b,o,5);folds++;double fs=0;int fn=0;for(int q=0;q<z;q++){int m=walk(&o[q],b,c,0,O,I,400000);ts+=o[q].m*o[q].n;tn+=o[q].n;for(int i=0;i<m;i++){s+=O[i];s2+=O[i]*O[i];k++;fs+=O[i];fn++;int y=1970+(int)(T[I[i]]/365.2425/DAY)-2010;ys[y]+=O[i];yn[y]++;}}if(fs>0)pos++;}
+  double m=s/k,sd=sqrt((s2-k*m*m)/(k-1));printf("tanulás %s év, előre %s hó: %d kör, tanulásban %+.3fR → ELŐRE %+.3fR, n %d, t %.2f, pluszos kör %d/%d |",v[4],v[5],folds,ts/tn,m,k,m/(sd/sqrt(k)),pos,folds);for(int y=0;y<90;y++)if(yn[y])printf(" %d: %+.2f (%d)",2010+y,ys[y]/yn[y],yn[y]);printf("\n");}
+ if(!strcmp(mode,"final")){mine(0,vlt,0,50*yrs);Rule o[5];int z=top(0,vlt,o,5);int show=ac>4;double S=0;int N=0;for(int q=0;q<z;q++){printf("%d. ",q+1);pr(&o[q]);printf("\n   tanulás: n %d, %+.3fR, t %.2f",o[q].n,o[q].m,o[q].t);if(show){int m=walk(&o[q],vlt,n,0,O,I,400000);double s=0,w=0,s2=0;for(int i=0;i<m;i++){s+=O[i];s2+=O[i]*O[i];w+=O[i]>0;}double a=s/m,sd=sqrt((s2-m*a*a)/(m-1));printf("   SZÉF: n %d, %+.3fR, t %.2f, nyerő %.0f%%",m,a,a/(sd/sqrt(m)),100*w/m);S+=s;N+=m;}printf("\n");}if(show)printf("ÖSSZES SZÉF: n %d, %+.3fR\n",N,S/N);}
+}
