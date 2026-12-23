@@ -1,0 +1,25 @@
+import { walk, csv, uniq } from "./bt";
+import { prepare, signal } from "../../../lib/scalp";
+import { tradeCost, slipCost } from "../../../lib/costs";
+import { existsSync } from "fs";
+const U="/mnt/user-data/uploads/projects/mt5-quant-engine/research/";
+const b:any[]=uniq([...csv(U+"gold_entries/data/XAUUSD_M15.csv"),...csv(U+"ideas_dec22/XAUUSD_M15.csv")]);
+console.log("adat",new Date(b[0].time*1e3).toISOString().slice(0,10),new Date(b.at(-1).time*1e3).toISOString().slice(0,10),b.length);
+const atr:number[]=[0];for(let i=1;i<b.length;i++){const tr=Math.max(b[i].high-b[i].low,Math.abs(b[i].high-b[i-1].close),Math.abs(b[i].low-b[i-1].close));atr.push(i<15?tr:(atr[i-1]*13+tr)/14);}
+const S=(x:any[])=>{const n=x.length;if(n<3)return{n,m:0,v:1};const m=x.reduce((a,q)=>a+q.r,0)/n;return{n,m,v:x.reduce((a,q)=>a+(q.r-m)**2,0)/(n-1)/n};};
+const f=(x:number)=>(x>=0?"+":"")+x.toFixed(3);
+for(const key of ["orb","day_range"]){
+ const p=prepare(b as never),T:any[]=[],days=new Map<number,any[]>();
+ const mk=(i:number,g:any,lo:number,hi:number)=>{const c=b[i].close,s=g.side,k=Math.abs(c-g.stop),end=Math.min(b.length-1,i+g.maxBars),z=walk(b as never,i,s,g.stop,g.target,end),gr=s*(z.ex-c);return{t:b[i].time,s,d:s>0?c-hi:lo-c,w:hi-lo,a:atr[i],r:(gr-tradeCost("GOLD",c,1,b[i].time+900,b[z.j].time+900,s as never).total-slipCost("GOLD",c,1,z.ex===g.target?1:2))/k};};
+ const W:any[]=[];
+ for(let i=300;i<b.length-1;i++){const g=signal(key as never,p,i);if(!g)continue;const bx=(g.geo as any).boxes[0],hi=bx[2],lo=bx[3];const x:any=mk(i,g,lo,hi);T.push(x);
+  // later closes of the same window that would clear the distance
+  x.later=[];const day=Math.floor(b[i].time/86400)*86400,till=key==="orb"?day+17*3600:b[i].time+Math.max(0,(g.maxBars-20))*900;
+  for(let j=i+1;j<b.length-1&&b[j].time+900<=till;j++){const c=b[j].close,dd=g.side>0?c-hi:lo-c;if(dd<=0)continue;const st=g.stop,q=mk(j,{side:g.side,stop:st,target:c+g.side*2*Math.abs(c-st),maxBars:key==="orb"?24:g.maxBars-(j-i)},lo,hi);x.later.push(q);}}
+ const a=S(T);console.log(`\n${key}: alap n ${a.n} átlag ${f(a.m)} t ${(a.m/Math.sqrt(a.v)).toFixed(2)}`);
+ const mid=T[Math.floor(T.length/2)].t;
+ for(const [u,ks] of [["w",[.05,.1,.2]],["a",[.1,.2,.3]]] as any)for(const k of ks){const wk=T.filter(x=>x.d<k*x[u]),st=T.filter(x=>x.d>=k*x[u]),A=S(wk),B=S(st),h=(y:any[])=>[y.filter(x=>x.t<mid),y.filter(x=>x.t>=mid)].map(z=>f(S(z).m)).join(" / ");
+  const wt=[...st,...wk.map(x=>x.later.find((q:any)=>q.d>=k*q[u])).filter(Boolean)],C=S(wt);
+  console.log(`${u==="w"?"sáv":"ATR"} ${k}: gyenge ${String(A.n).padStart(3)} ${f(A.m)} [${h(wk)}] | erős ${B.n} ${f(B.m)} [${h(st)}] kül. t ${((B.m-A.m)/Math.sqrt(A.v+B.v)).toFixed(2)} | összes R: alap ${(a.m*a.n).toFixed(0)} KIHAGY ${(B.m*B.n).toFixed(0)} VÁR ${(C.m*C.n).toFixed(0)} (${C.n}, ${f(C.m)})`);}
+ if(key==="orb"){const q=[0,.02,.05,.1,.2,.35,.6,9];console.log("sávok szerint:",q.slice(0,-1).map((l,i)=>{const z=S(T.filter(x=>x.d>=l*x.w&&x.d<q[i+1]*x.w));return `${l*100}%+: ${z.n} db ${f(z.m)}`;}).join(" · "));}
+}
