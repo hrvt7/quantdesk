@@ -62,7 +62,17 @@ async function answer(bot: string, chat: string, text: string) {
 
 export async function POST(req: Request) {
   if (req.headers.get("x-telegram-bot-api-secret-token") !== secret()) return new Response("unauthorized", { status: 401 });
-  const u = (await req.json().catch(() => ({}))) as { message?: { chat?: { id?: number }; text?: string; message_id?: number; forward_origin?: { type?: string; chat?: Chat } }; my_chat_member?: { chat?: Chat; from?: { id?: number }; new_chat_member?: { status?: string; can_post_messages?: boolean } } };
+  const u = (await req.json().catch(() => ({}))) as { message?: { chat?: { id?: number }; text?: string; message_id?: number; forward_origin?: { type?: string; chat?: Chat } }; channel_post?: { chat?: Chat }; my_chat_member?: { chat?: Chat; from?: { id?: number }; new_chat_member?: { status?: string; can_post_messages?: boolean } } };
+  // a post in a channel the bot is already an admin of: connected if the owner created that channel
+  if (u.channel_post?.chat?.id) {
+    const ch = u.channel_post.chat, { bot, chat } = await cfg(), now = ((await sb.rpc("get_notify_config", { token: scan() })).data as { channel?: string } | null)?.channel;
+    if (!bot || !chat || now) return Response.json({ ok: true });
+    const a = (await (await tg(bot, "getChatAdministrators", { chat_id: ch.id })).json()) as { result?: { status?: string; user?: { id?: number } }[] };
+    if (!a.result?.some((x) => x.status === "creator" && String(x.user?.id) === String(chat))) return Response.json({ ok: true, owner: false });
+    const { error } = await sb.rpc("set_channel", { token: scan(), id: String(ch.id) });
+    await send(bot, chat, error ? `A csatornát nem sikerült elmenteni (${error.message.slice(0, 80)}).` : `✓ „${ch.title ?? "Csatorna"}” bekötve. Mostantól ide megy ki az élő AI-számla minden nyitása és zárása.`).catch(() => null);
+    return Response.json({ ok: true, channel: error ? "error" : "saved" });
+  }
   // the public channel: connected when the owner (nobody else) makes the bot an admin there, or forwards one of its posts here
   const mc = u.my_chat_member, fw = u.message?.forward_origin;
   if (mc?.chat?.type === "channel" || (fw?.type === "channel" && fw.chat?.id)) {
@@ -106,7 +116,7 @@ export async function GET(req: Request) {
   if (!scan() || req.headers.get("x-scan-token") !== scan()) return new Response("unauthorized", { status: 401 });
   const { bot } = await cfg();
   if (!bot) return Response.json({ ok: false, error: "nincs bot" });
-  const r = await tg(bot, "setWebhook", { url: `${SITE}/api/telegram`, secret_token: secret(), allowed_updates: ["message", "my_chat_member"], drop_pending_updates: true });
+  const r = await tg(bot, "setWebhook", { url: `${SITE}/api/telegram`, secret_token: secret(), allowed_updates: ["message", "my_chat_member", "channel_post"] });
   await tg(bot, "setMyCommands", { commands: [{ command: "uj", description: "Új beszélgetés" }, { command: "help", description: "Mit kérdezhetek?" }] });
   return Response.json(await r.json());
 }
