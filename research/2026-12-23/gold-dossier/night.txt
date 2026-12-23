@@ -1,0 +1,7 @@
+22→08 2015–2022 n 1461 bruttó 2.99 bp t 3.14 | díj után -1.44 bp t -1.51 | kamat 2.13 bp | összesen díj után -20% nyerő 45%
+22→08 2022–2026 n 715 bruttó 6.24 bp t 2.81 | díj után 2.92 bp t 1.31 | kamat 1.94 bp | összesen díj után 22% nyerő 53%
+01→08 2015–2022 n 1978 bruttó 1.66 bp t 2.00 | díj után -0.65 bp t -0.79 | kamat 0.00 bp | összesen díj után -13% nyerő 47%
+01→08 2022–2026 n 1099 bruttó 1.17 bp t 0.63 | díj után -0.14 bp t -0.08 | kamat 0.00 bp | összesen díj után -4% nyerő 50%
+   évek 2015: 1.9  2016: 3.2  2017: -1.2  2018: -3.8  2019: -1.0  2020: -4.9  2021: 3.6  2022: -3.2  2023: -0.5  2024: 1.5  2025: 3.9  2026: -5.2
+08→22 nappal 2015–2022 n 1794 bruttó -1.70 bp t -0.93 | díj után -4.01 bp t -2.21 | kamat 0.00 bp | összesen díj után -54% nyerő 47%
+08→22 nappal 2022–2026 n 987 bruttó 3.02 bp t 0.95 | díj után 1.70 bp t 0.54 | kamat 0.00 bp | összesen díj után 13% nyerő 52%
