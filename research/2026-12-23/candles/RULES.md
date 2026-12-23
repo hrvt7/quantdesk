@@ -21,3 +21,10 @@ Piac × idősík bontás: ugyanez a küszöb, de ott sok a próba, ezért össze
 
 EREDMÉNY (2026-12-23): ELUTASÍTVA. Mind a 15 fő próba negatív díj után (−0,22…−0,58R), a 103 darab 100+ kötéses piac × idősík cellából egy sem ment át.
 Díj nélkül (utólagos ellenőrzés, nem elfogadási feltétel): −0,14…+0,005R, a véletlen belépőnél egyik alakzat sem jobb; a kalapács rosszabb (−0,074R, t −3,5).
+
+MÁSODIK KÖR, rögzítve 2026-12-23 07:35, a futtatás ELŐTT (Ádám: „Használjon mindent”). A még nem mért alakzatok, az alakleírás a confluence/conf.mts.txt-ben rögzített forma: harami, csipesz, áttörő vonal/sötét felhő, három katona/varjú, marubozu.
+Belépés, stop (az alakzat szélső pontja + 0,1 A), cél 2R, 40 gyertya, díj, változatok (A/B/C), elfogadás: ugyanaz, mint fent. A teljes sor így 10 alakzat × 3 = 30 próba, a biztos szint t >= 3,1.
+Az élő laborba az eredménytől függetlenül mind bekerül, mérésre, tizedannyi kockázattal; az 500-as és az Alpaca számlákra nem.
+
+EREDMÉNY, második kör (2026-12-23): mind a 15 próba negatív díj után (−0,06…−0,57R), 114 cellából egy sem ment át. Legkevésbé rossz: három katona/varjú −0,08R (4540 kötés). Díj nélkül −0,12…+0,04R.
+Mind a kilenc szabály (tíz alakzat) 2026-12-23-tól a laborban fut, tizedannyi kockázattal; az élő kód a kutatás jeleinek kb. 90%-ával egyezik (eltérő ATR-simítás miatt).

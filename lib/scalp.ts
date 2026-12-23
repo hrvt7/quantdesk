@@ -1,10 +1,11 @@
 import { weeklyZones } from "./zones";
+import { CANDLES, candleSignal, isCandle, type CandleKey } from "./candles";
 // Micro-trading lab: short scalping strategies on 1m / 5m crypto bars, run side by side on a separate demo account.
 // Every strategy uses only closed bars; entry at the signal bar's close; stop and target are fixed prices.
 import type { Bar } from "./market";
 import { bollinger, emaLine, macd, rsi, vwap } from "./indicators";
 
-export type ScalpKey = "ema_cross" | "vwap_revert" | "rsi2" | "bb_fade" | "momentum" | "donchian" | "fib_pullback" | "ema_pullback" | "turtle55" | "macd_cross" | "inside_bar" | "double_top" | "fvg" | "rsi_div" | "pd_sweep" | "asian_sweep" | "orb" | "squeeze" | "macd_div" | "flag" | "head_shoulders" | "weekly_zone" | "day_range";
+export type ScalpKey = "ema_cross" | "vwap_revert" | "rsi2" | "bb_fade" | "momentum" | "donchian" | "fib_pullback" | "ema_pullback" | "turtle55" | "macd_cross" | "inside_bar" | "double_top" | "fvg" | "rsi_div" | "pd_sweep" | "asian_sweep" | "orb" | "squeeze" | "macd_div" | "flag" | "head_shoulders" | "weekly_zone" | "day_range" | CandleKey;
 export const SCALPS: { key: ScalpKey; name: string; idea: string }[] = [
   { key: "ema_cross", name: "EMA 9/21 keresztezés", idea: "rövid trendkövetés az EMA 50 irányába, cél = 1 ATR" },
   { key: "vwap_revert", name: "VWAP-visszatérés", idea: "2 szórásnyi eltávolodás után vissza a napi VWAP-hoz" },
@@ -33,6 +34,8 @@ export const SCALPS: { key: ScalpKey; name: string; idea: string }[] = [
   // still +0.086R with 0.30 $ extra slippage; without the trend filter only +0.04R, so the filter is part of the rule
   { key: "day_range", name: "Napi sávkitörés", idea: "arany, 15 perces: az éjszakai sáv (0–8 óra, berlini idő) első kitörése 8 és 16 óra között, csak a trend irányába, stop a sáv túloldalán, 2R, zárás 21 órakor (teszt 2022–2026: +0,11R, 580 kötés)" },
   { key: "head_shoulders", name: "Fej-váll", idea: "három csúcs, a középső a legmagasabb (vagy fordítva), a nyakvonal törése: ellenirány, cél a fej magassága" },
+  // candlestick patterns, lab only, tenth of the risk (see lib/candles.ts)
+  ...CANDLES,
 ];
 
 /** Pattern geometry for the chart: lines [t1, p1, t2, p2] and boxes [t1, t2, top, bottom] (bar times in seconds). */
@@ -82,6 +85,7 @@ function trend(p: Prep, i: number) {
 export function signal(k: ScalpKey, p: Prep, i: number): Plan | null {
   const { b, c, a } = p, A = a[i];
   if (!(A > 0) || i < 60) return null;
+  if (isCandle(k)) return candleSignal(k, b, a, i);
   const px = c[i];
   switch (k) {
     case "ema_cross": {

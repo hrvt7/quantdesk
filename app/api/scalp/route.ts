@@ -10,6 +10,7 @@ import { bybitOI, bybitRatio } from "@/lib/bybit";
 import { paperCryptoBuy, paperBracket, paperClose, paperFlatten, paperOrder, paperOrders, realExit } from "@/lib/alpaca";
 import { FX, tdSeries } from "@/lib/twelvedata";
 import { FX_PAIRS } from "@/lib/market";
+import { CANDLE_RISK, isCandle } from "@/lib/candles";
 import { SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
 import { checkAlerts, telegram } from "@/lib/alerts";
 import { MACRO, blackout, fmtHu, offHours } from "@/lib/macro";
@@ -384,9 +385,10 @@ export async function GET(req: Request) {
       if (!(risk > 0.0003 * entry)) continue;   // stop inside the spread/noise (e.g. quiet weekend PAXG): not a tradable setup
       // the lab measures every signal, so it is only capped per trade; the 500 € accounts below respect total free margin
       const cvL = convActive() ? quoteUsd(s.key, entry, rates, nowS) : 1; if (cvL === null) { no("lab:no_fx_rate"); continue; }
-      const qty = Math.min((bal * RISK) / (risk * cvL), (bal * MAX_LEV) / (entry * cvL), freeQty(s.key, bal, entry * cvL, 0));
+      const qty = Math.min((bal * RISK * (isCandle(st.key) ? CANDLE_RISK : 1)) / (risk * cvL), (bal * MAX_LEV) / (entry * cvL), freeQty(s.key, bal, entry * cvL, 0));
       opens.push({ id: `${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sig.side > 0 ? "buy" : "sell",
         qty: +qty.toFixed(6), entry, stop: +sig.stop.toFixed(s.d), target: +sig.target.toFixed(s.d), max_bars: sig.maxBars, entry_bar: bars[i].time, account: "lab", regime });
+      if (isCandle(st.key)) continue;   // candle patterns are measured in the lab only (all lost in the backtest)
       if (blackout(s.key)) continue;   // the "as if live" accounts sit out high-impact macro events (the lab above keeps measuring)
       // mirror on the 500 € account (sized from its own balance)
       const qE = take("eur500", s.key, balE, entry, RISK_E, risk);

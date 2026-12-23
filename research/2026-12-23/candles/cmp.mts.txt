@@ -1,0 +1,6 @@
+import { readFileSync } from "fs"; import { csv, uniq, lab, inHours } from "./bt"; import { CANDLES } from "/home/claude/quantdesk/lib/candles"; import { SCALPS } from "/home/claude/quantdesk/lib/scalp";
+const U="/mnt/user-data/uploads/projects/mt5-quant-engine/research/";const b=uniq([...csv(U+"gold_entries/data/XAUUSD_M15.csv"),...csv(U+"ideas_dec22/XAUUSD_M15.csv")]);
+const t=lab(b as any,"GOLD","15m",CANDLES.map(c=>c.key));const J=[...JSON.parse(readFileSync("candles.json","utf8")),...JSON.parse(readFileSync("candles2.json","utf8"))].filter((q:any)=>q[2]==="GOLD"&&q[3]==="15m"&&q[1]==="A");
+const N:any={c_engulf:["elnyelő"],c_hammer:["kalapács","hullócsillag"],c_doji:["doji"],c_star:["hajnal/est"],c_harami:["harami"],c_tweezer:["csipesz"],c_piercing:["áttörő"],c_three:["három"],c_marubozu:["marubozu"]};
+for(const c of CANDLES){const x=t.filter(q=>q.s===c.key),y=J.filter((q:any)=>N[c.key].includes(q[0])),k=new Set(y.map((q:any)=>q[4]));console.log(c.key,"élő kód",x.length,"kutatás",y.length,"közös",x.filter(q=>k.has(q.t)).length);}
+console.log("stratégiák",SCALPS.length);
