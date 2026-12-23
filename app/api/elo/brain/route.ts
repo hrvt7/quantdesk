@@ -71,7 +71,7 @@ export async function GET(req: Request) {
       const r = await ai.messages.create({ model: DECIDER, max_tokens: 4000, system: PERSONA, tools: [{ name: "decide", description: "Record the decision. Always answer with this tool.", input_schema: { type: "object", properties: { decision: { type: "string", enum: ["full", "half", "skip"] }, reason: { type: "string", description: "2-3 short sentences in the first person: what you see, why you decide this way, what speaks against it." }, conviction: { type: "integer", description: "1 = very uncertain, 5 = everything lines up" } }, required: ["decision", "reason", "conviction"] } }],
         messages: [{ role: "user", content: `One of your measured strategies has signalled. Decide: full size (1% risk), half size, or skip. Call the decide tool.
 Principle: in the backtest the strategy made its edge by taking every signal. Skip or halve only for a concrete reason visible in the data (for example high-impact news shortly ahead, several trend timeframes against it, a strong level in front of the target). Without such a reason, take it.
-SIGNAL: ${JSON.stringify({ strategy: rule.name, logic: rule.how, direction: dir, "signal price": s.entry, "current price": px, stop: s.stop, target: s.target, "backtest expectancy in R": rule.bt[1], "backtest trades": rule.bt[0] })}
+SIGNAL: ${JSON.stringify({ strategy: rule.name, logic: rule.how, timeframe: s.timeframe, "signal candle opened": `${vienna(new Date(s.entry_bar * 1000)).day} ${vienna(new Date(s.entry_bar * 1000)).h}:${String(vienna(new Date(s.entry_bar * 1000)).m).padStart(2, "0")} Vienna`, direction: dir, "signal price": s.entry, "current price": px, stop: s.stop, target: s.target, "backtest expectancy in R": rule.bt[1], "backtest trades": rule.bt[0] })}
 MARKET: ${JSON.stringify(marketView(s.symbol, b, px, nowS))}
 OPEN POSITIONS OF OTHER RULES ON THIS MARKET (mostly unproven): ${up} long, ${votes.length - up} short
 ACCOUNT: ${JSON.stringify(account)}
@@ -104,7 +104,7 @@ MY JOURNAL: ${lessons.length ? lessons.join(" | ") : "empty"}` }] });
     const k = pick.sort((a, b) => b.z - a.z)[0]?.k;
     if (k) try {
       const b = await all(k), px = b.m15[b.m15.length - 1].close, t = trades.find((x) => !x.closed_at && x.symbol === k);
-      const r = await ai.messages.create({ model: NARRATOR, max_tokens: 2500, system: PERSONA, messages: [{ role: "user", content: `Say in 1-2 short sentences (220 characters at most) what you see on this market right now and what you are waiting for. Do not repeat your earlier comments. Write only the text.
+      const r = await ai.messages.create({ model: NARRATOR, max_tokens: 2500, system: PERSONA, messages: [{ role: "user", content: `Say in 1-2 short sentences (200 characters at most, one or two price levels only) what you see on this market right now and what you are waiting for. Do not repeat your earlier comments. Write only the text.
 MARKET: ${JSON.stringify(marketView(k, b, px, nowS))}
 MY OPEN POSITION HERE: ${t ? `${t.side === "buy" ? "long" : "short"} from ${fpx(k, Number(t.entry))}, stop ${fpx(k, Number(t.stop))}, target ${fpx(k, Number(t.target))}` : "none"}
 MY STRATEGIES ON THIS MARKET: ${SHOW_RULES.filter((x) => x.symbol === k).map((x) => `${x.name}: ${x.how}`).join(" ") || "none, I only watch this market and do not trade it"}

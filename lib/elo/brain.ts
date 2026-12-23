@@ -28,7 +28,7 @@ export function marketView(key: string, b: Bars, px: number, nowS: number) {
   const s: Scene = read(b.m15, 900, b.m15, b.d1, key, nowS), tr = fourTrends(b.h1, b.h4, b.d1, nowS, key), f = (x: number) => fpx(key, x), a = vol(b.m15), day = b.m15.filter((x) => x.time > nowS - 86400);
   return { market: mkt(key), price: f(px), regime: STATE[s.regime].title, trends: Object.fromEntries(TREND.map((n, i) => [n, tr[i] > 0 ? "up" : tr[i] < 0 ? "down" : "none"])),
     "last 24h": day.length ? { high: f(Math.max(...day.map((x) => x.high))), low: f(Math.min(...day.map((x) => x.low))), change: `${(((px / day[0].open) - 1) * 100).toFixed(2)}%` } : null,
-    "ATR(14) on 15m": f(a), "key levels": s.levels.map((l) => `${l.name} ${f(l.price)}`),
+    "ATR(14) on 15m": key === "EURUSD" ? `${(a * 1e4).toFixed(1)} pips` : `${f(a)} USD`, "key levels": s.levels.map((l) => `${l.name} ${f(l.price)}`),
     "recent events": s.events.sort((x, y) => x.t - y.t).slice(-6).map((e) => `${new Date(e.t * 1000).toLocaleTimeString("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" })} ${e.title}`),
     "economic calendar": newsFor(key, nowS * 1000).map((n) => `${n.name}, ${n.when}${n.high ? " (high impact)" : ""}`), "last 15m closes": b.m15.slice(-24).map((x) => f(x.close)).join(" · ") };
 }
@@ -46,7 +46,7 @@ export function parseChoice(x: unknown): { choice: Choice; why: string; sure: nu
   const o = x as { decision?: string; reason?: string; conviction?: number } | null; if (!o || !(String(o.decision) in WEIGHT) || !o.reason) return null;
   return { choice: o.decision as Choice, why: clean(o.reason, 420), sure: Math.max(1, Math.min(5, Math.round(Number(o.conviction) || 3))) };
 }
-export const clean = (s: string, n: number) => { const t = String(s).replace(/[*_#`]/g, "").replace(/\s*—\s*/g, ", ").replace(/\s+/g, " ").trim(); return t.length <= n ? t : `${t.slice(0, n).replace(/\s+\S*$/, "")}…`; };
+export const clean = (s: string, n: number) => { const t = String(s).replace(/[*_#`]/g, "").replace(/\s*—\s*/g, ", ").replace(/\s+/g, " ").trim(); const end = t.slice(0, n).match(/^.*[.!?](?=\s|$)/); return t.length <= n ? t : end ? end[0] : `${t.slice(0, n).replace(/\s+\S*$/, "")}…`; };
 
 export type Decision = { lab: string; weight: number; symbol: string };
 /** What the AI added compared with taking every signal at full size, in R: only decisions whose signal has already run out. */
