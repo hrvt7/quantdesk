@@ -11,6 +11,7 @@ import { sizePosition } from "@/lib/broker";
 import { riskFor, usedMargin } from "@/lib/costs";
 import { fpx, mkt } from "@/lib/names";
 import { SHOW_EUR, SHOW_ID, SHOW_RISK, SHOW_RULES, dayStopped, type ShowTrade } from "@/lib/elo/show";
+import { newsFor } from "@/lib/elo/events";
 import { DECIDER, NARRATOR, PERSONA, WEIGHT, accountView, chase, clean, marketView, parseChoice, type Bars, type Signal } from "@/lib/elo/brain";
 
 export const runtime = "nodejs";
@@ -35,10 +36,14 @@ type Note = { id: string; ts: string; kind: string; symbol: string | null; title
 
 export async function GET(req: Request) {
   const token = process.env.SCAN_TOKEN || ""; if (!token || req.headers.get("x-scan-token") !== token) return new Response("unauthorized", { status: 401 });
-  const q = new URL(req.url).searchParams, force = q.get("do"), dry = q.get("dry") === "1", key = process.env.ANTHROPIC_API_KEY, ai = key ? new Anthropic({ apiKey: key, timeout: 40000, maxRetries: 1 }) : null;
+  const q = new URL(req.url).searchParams, force = q.get("do"), dry = q.get("dry") === "1" || force === "decide", key = process.env.ANTHROPIC_API_KEY, ai = key ? new Anthropic({ apiKey: key, timeout: 40000, maxRetries: 1 }) : null;
   const nowS = Math.floor(Date.now() / 1000), v = vienna(), did: string[] = [], out: unknown[] = [];
   const write = async (p: Record<string, unknown>) => { if (dry) { out.push(p); return 1; } const { data, error } = await sb.rpc("elo_write", { token, payload: p }); if (error) throw new Error(error.message); return Number(data); };
-  const { data: wait } = await sb.from("elo_notes").select("id,ts,data").eq("kind", "jel").eq("done", false).order("ts").limit(5);
+  let { data: wait } = await sb.from("elo_notes").select("id,ts,data").eq("kind", "jel").eq("done", false).order("ts").limit(5);
+  if (force === "decide") {   // rehearsal: the last real signal moved to the current price; writes nothing
+    const { data: l } = await sb.from("scalp_trades").select("*").eq("account", "lab").eq("strategy", "early_range").eq("symbol", "GOLD").order("opened_at", { ascending: false }).limit(1), o = l?.[0], one = await bars("GOLD", "1m", 3), d = o ? one[one.length - 1].close - Number(o.entry) : 0;
+    wait = o ? [{ id: "próba", ts: new Date().toISOString(), data: { ...o, id: `proba-${o.id}`, entry: Number(o.entry) + d, stop: Number(o.init_stop ?? o.stop) + d, target: Number(o.target) + d } }] : [];
+  } else if (dry) wait = [];
   const slot = Math.floor(nowS / 900), talk = force === "talk" || (v.m % 15 === 3 && ((v.h >= 8 && v.h < 22) || v.m < 15)), brief = force === "news" || (v.m === 40 && (v.h === 7 || v.h === 12)), learn = force === "learn" || (v.h === 22 && v.m === 10);
   if (!wait?.length && !talk && !brief && !learn) return Response.json({ idle: true });
 
@@ -112,7 +117,7 @@ KORÁBBI MEGJEGYZÉSEIM: ${N.filter((n) => n.kind === "gondolat").slice(0, 5).ma
 
   // 3) the day's news, looked up on the web
   if (brief && ai) try {
-    const r = await ai.messages.create({ model: DECIDER, max_tokens: 6000, system: PERSONA, tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 3 } as unknown as Anthropic.Tool], messages: [{ role: "user", content: `Ma ${v.day}, ${v.h}:${String(v.m).padStart(2, "0")} van Bécsben. Keresd meg, milyen mai hírek mozgathatják az aranyat, a Nasdaq-100-at, a Bitcoint és az EUR/USD-t. Foglald össze saját szavaiddal 3-4 rövid mondatban, legfeljebb 500 karakterben: mi történt, mikor jön fontos adat, és melyik piacot érinti. Ha valami nem biztos, mondd ki. Csak az összefoglalót írd, bevezetés nélkül.` }] });
+    const r = await ai.messages.create({ model: DECIDER, max_tokens: 6000, system: PERSONA, tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 3 } as unknown as Anthropic.Tool], messages: [{ role: "user", content: `Ma ${v.day}, ${v.h}:${String(v.m).padStart(2, "0")} van Bécsben. Keresd meg, milyen mai hírek mozgathatják az aranyat, a Nasdaq-100-at, a Bitcoint és az EUR/USD-t. A naptáram szerint ezek a biztos időpontok, ezeket használd: ${[...new Set(["GOLD", "QQQ", "BTC", "EURUSD"].flatMap((k) => newsFor(k, nowS * 1000).map((n) => `${n.name}, ${n.when}`)))].join("; ")}. Foglald össze saját szavaiddal 3-4 rövid mondatban, legfeljebb 500 karakterben: mi történt, mikor jön fontos adat, és melyik piacot érinti. Ha valami nem biztos, mondd ki. Csak az összefoglalót írd, bevezetés nélkül.` }] });
     const parts = r.content.filter((x): x is Anthropic.TextBlock => x.type === "text"), lastTool = r.content.map((x) => x.type).lastIndexOf("web_search_tool_result"), text = clean(r.content.slice(lastTool + 1).filter((x): x is Anthropic.TextBlock => x.type === "text").map((x) => x.text).join(""), 620);
     const src = [...new Map(parts.flatMap((p) => p.citations ?? []).filter((c) => c.type === "web_search_result_location").map((c) => [c.url, { url: c.url, title: c.title }])).values()].slice(0, 4);
     if (text) { await write({ notes: [{ id: `n-${v.day}-${force ? nowS : v.h}`, kind: "gondolat", title: "Hírek", body: text, data: { src, usage: r.usage } }] }); did.push("hírek"); }

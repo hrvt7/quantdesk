@@ -3,6 +3,7 @@ import "./elo.css";
 import type { Metadata, Viewport } from "next";
 import Elo from "./Elo";
 
-export const metadata: Metadata = { title: "HRVT Élő", description: "Élő 3D grafikon: a rendszer rajzol, jelez és megindokol.", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "HRVT Élő", description: "Egy AI-kereskedő virtuális számlája élő árakon: mit lát, mit köt, és miért.", robots: { index: false, follow: false } };
 export const viewport: Viewport = { themeColor: "#0c0f12", width: "device-width", initialScale: 1, viewportFit: "cover" };
-export default function Page() { return <Elo />; }
+/** /elo is the page to use; /elo?adas is the picture for the live stream (1280 x 720, no controls). */
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) { return <Elo air={(await searchParams).adas !== undefined} />; }

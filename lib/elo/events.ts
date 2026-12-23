@@ -7,8 +7,9 @@ import { NAMES, fpx, mkt } from "../names";
 import { detect } from "../patterns";
 import { adxSeries, regimeSeries, type Regime } from "../regime";
 import { SCALPS, berlinMin } from "../scalp";
+import { reason, ruleOf, type ShowData } from "./show";
 
-export type Ev = { id: string; t: number; kind: "belépő" | "zárás" | "szerkezet" | "szint" | "piac" | "hír"; side: -1 | 0 | 1; title: string; text: string; price?: number; note?: string; good?: boolean; entry?: Entry };
+export type Ev = { id: string; t: number; kind: "belépő" | "zárás" | "szerkezet" | "szint" | "piac" | "hír" | "ai"; side: -1 | 0 | 1; title: string; text: string; price?: number; note?: string; good?: boolean; entry?: Entry };
 export type Entry = { t: number; side: 1 | -1; entry: number; stop: number; target: number | null };
 export type Rule = { id: string; strategy: string; timeframe: string; side: string; entry: number; stop: number; init_stop: number | null; target: number; status: string; opened_at: string; closed_at: string | null; exit_reason: string | null; r: number | null };
 export type Draw =
@@ -46,6 +47,20 @@ export function ruleEvents(rows: Rule[], key: string): Ev[] {
   }
   return out;
 }
+
+/** The public account on one market: what its AI trader thought and decided, and how its trades ended. */
+export function showEvents(d: ShowData, key: string): Ev[] {
+  const out: Ev[] = [], byLab = new Map(d.trades.map((t) => [t.id.replace(/^ELO-/, ""), t]));
+  for (const n of d.notes) {
+    if (n.symbol && n.symbol !== key) continue;
+    const tr = n.kind === "döntés" ? byLab.get(n.id.replace(/^d-/, "")) : undefined, s = n.side === "buy" ? 1 : -1;
+    out.push({ id: n.id, t: Date.parse(n.ts) / 1000, kind: tr ? "belépő" : "ai", side: tr ? s : 0, good: true, title: n.kind === "gondolat" && n.symbol ? "Az AI gondolata" : n.title, text: n.body, price: tr?.entry,
+      note: n.rule ? `A jelet adó szabály: ${n.rule}.` : undefined, entry: tr ? { t: Date.parse(tr.opened_at) / 1000, side: s, entry: tr.entry, stop: tr.stop, target: tr.target } : undefined });
+  }
+  for (const t of d.trades) if (t.symbol === key && t.closed_at) { const p = Number(t.pnl); out.push({ id: `out-${t.id}`, t: Date.parse(t.closed_at) / 1000, kind: "zárás", side: p > 0 ? 1 : -1, good: true, title: `Lezárva: ${ruleOf(t)?.name ?? t.strategy}, ${eur(p, true)}`, text: reason(t), price: t.exit ?? undefined }); }
+  return out;
+}
+export const eur = (x: number, sign = false) => `${x < 0 ? "−" : sign ? "+" : ""}${Math.abs(Math.round(x)).toLocaleString("hu-HU", { useGrouping: true }).replace(/^(\d)\s?(\d{3})$/, "$1 $2")} €`;
 
 const SIG: Record<string, (up: boolean) => [string, string, string]> = {
   Trendvonal: (u) => ["Trendvonal-törés", u ? "Az ár az eső ellenállási vonal fölött zárt." : "Az ár az emelkedő támaszvonal alatt zárt.", "Törés"],
