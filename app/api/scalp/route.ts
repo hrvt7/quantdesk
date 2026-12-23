@@ -414,6 +414,7 @@ export async function GET(req: Request) {
     for (const st of SCALPS) {
       if (RETIRED(st.key, tf)) continue;
       if (st.key === "day_range" && s.key !== "GOLD") continue;   // tested on gold only (Dec 22)
+      if (st.key === "rsi_div" && tf !== "1h") continue;   // Dec 23 (Ádám): in the lab only on 1h, the one timeframe where gold was positive in both periods (73 trades in 11 years, not proven)
       if (mine.some((o) => o.account === "lab" && o.strategy === st.key && !closes.some((c) => c.id === o.id))) continue;
       const sig = signal(st.key, p, i); if (!sig) continue;
       const entry = bars[i].close, risk = Math.abs(entry - sig.stop);
