@@ -1,0 +1,42 @@
+FŐ                                  2791 nyerő 25% 1.cél 25% díjjal -0.329 t -6.39 félidők -0.353 -0.308 | díj nélkül +0.134 t 2.76
+  GOLD                               412 nyerő 23% 1.cél 23% díjjal -0.093 t -0.80 félidők -0.061 -0.136 | díj nélkül +0.022 t 0.20
+  BTC                               1062 nyerő 26% 1.cél 25% díjjal -0.101 t -1.35 félidők -0.085 -0.116 | díj nélkül +0.148 t 1.99
+  ETH                                791 nyerő 22% 1.cél 23% díjjal -0.980 t -9.07 félidők -0.988 -0.972 | díj nélkül +0.132 t 1.37
+  EURUSD                             526 nyerő 31% 1.cél 29% díjjal +0.005 t 0.05 félidők +0.163 -0.163 | díj nélkül +0.199 t 2.01
+  vétel                             1316 nyerő 24% 1.cél 24% díjjal -0.353 t -4.85 félidők -0.398 -0.313 | díj nélkül +0.120 t 1.73
+  eladás                            1475 nyerő 26% 1.cél 26% díjjal -0.307 t -4.21 félidők -0.313 -0.302 | díj nélkül +0.147 t 2.15
+nyitó-szűrő nélkül                  4589 nyerő 26% 1.cél 27% díjjal -0.381 t -10.07 félidők -0.380 -0.381 | díj nélkül +0.065 t 1.84
+  GOLD                               723 nyerő 24% 1.cél 25% díjjal -0.182 t -2.30 félidők -0.158 -0.212 | díj nélkül -0.074 t -0.94
+  BTC                               1729 nyerő 27% 1.cél 27% díjjal -0.180 t -3.29 félidők -0.168 -0.191 | díj nélkül +0.074 t 1.37
+  ETH                               1300 nyerő 22% 1.cél 24% díjjal -0.971 t -12.45 félidők -0.982 -0.961 | díj nélkül +0.085 t 1.24
+  EURUSD                             837 nyerő 32% 1.cél 32% díjjal -0.050 t -0.67 félidők +0.161 -0.258 | díj nélkül +0.138 t 1.86
+stop belépőre 1. cél után           2791 nyerő 27% 1.cél 25% díjjal -0.340 t -6.75 félidők -0.368 -0.315 | díj nélkül +0.123 t 2.59
+  GOLD                               412 nyerő 25% 1.cél 23% díjjal -0.092 t -0.81 félidők -0.048 -0.153 | díj nélkül +0.024 t 0.21
+  BTC                               1062 nyerő 28% 1.cél 25% díjjal -0.104 t -1.41 félidők -0.094 -0.113 | díj nélkül +0.145 t 1.97
+  ETH                                791 nyerő 23% 1.cél 23% díjjal -1.009 t -9.53 félidők -1.018 -1.000 | díj nélkül +0.103 t 1.09
+  EURUSD                             526 nyerő 32% 1.cél 29% díjjal -0.003 t -0.03 félidők +0.152 -0.168 | díj nélkül +0.190 t 1.94
+teljes kiszállás felezőnél          2791 nyerő 27% 1.cél 25% díjjal -0.340 t -7.06 félidők -0.382 -0.304 | díj nélkül +0.112 t 2.50
+  GOLD                               412 nyerő 25% 1.cél 23% díjjal -0.080 t -0.72 félidők -0.034 -0.144 | díj nélkül +0.033 t 0.30
+  BTC                               1062 nyerő 28% 1.cél 25% díjjal -0.116 t -1.67 félidők -0.100 -0.131 | díj nélkül +0.122 t 1.79
+  ETH                                791 nyerő 24% 1.cél 23% díjjal -0.992 t -9.70 félidők -1.036 -0.947 | díj nélkül +0.100 t 1.14
+  EURUSD                             526 nyerő 32% 1.cél 29% díjjal -0.016 t -0.18 félidők +0.142 -0.185 | díj nélkül +0.171 t 1.92
+teljes a másik szélnél              2791 nyerő 20% 1.cél 10% díjjal -0.313 t -5.19 félidők -0.319 -0.309 | díj nélkül +0.157 t 2.69
+  GOLD                               412 nyerő 17% 1.cél 11% díjjal -0.104 t -0.74 félidők -0.085 -0.131 | díj nélkül +0.012 t 0.09
+  BTC                               1062 nyerő 21% 1.cél 9% díjjal -0.080 t -0.91 félidők -0.063 -0.097 | díj nélkül +0.173 t 1.96
+  ETH                                791 nyerő 18% 1.cél 9% díjjal -0.965 t -7.83 félidők -0.935 -0.995 | díj nélkül +0.163 t 1.43
+  EURUSD                             526 nyerő 23% 1.cél 14% díjjal +0.031 t 0.26 félidők +0.186 -0.135 | díj nélkül +0.228 t 1.88
+csak trendirányba                    369 nyerő 29% 1.cél 31% díjjal -0.365 t -2.63 félidők -0.390 -0.343 | díj nélkül +0.197 t 1.48
+  GOLD                                45 nyerő 27% 1.cél 27% díjjal +0.049 t 0.13 félidők -0.038 +0.243 | díj nélkül +0.193 t 0.53
+  BTC                                180 nyerő 27% 1.cél 29% díjjal -0.233 t -1.30 félidők -0.234 -0.231 | díj nélkül +0.087 t 0.48
+  ETH                                 97 nyerő 30% 1.cél 35% díjjal -0.834 t -2.44 félidők -0.791 -0.884 | díj nélkül +0.551 t 1.75
+  EURUSD                              47 nyerő 36% 1.cél 36% díjjal -0.300 t -1.56 félidők -0.060 -0.531 | díj nélkül -0.113 t -0.59
+eltolt szint +15%                   2257 nyerő 22% 1.cél 19% díjjal -0.331 t -5.02 félidők -0.284 -0.371 | díj nélkül +0.129 t 2.03
+eltolt szint -15%                   3493 nyerő 24% 1.cél 26% díjjal -0.531 t -11.30 félidők -0.709 -0.372 | díj nélkül +0.033 t 0.76
+eltolt szint +30%                   1711 nyerő 21% 1.cél 17% díjjal -0.358 t -5.25 félidők -0.421 -0.305 | díj nélkül +0.074 t 1.11
+eltolt szint -30%                   3502 nyerő 28% 1.cél 39% díjjal -0.608 t -15.65 félidők -0.818 -0.424 | díj nélkül -0.004 t -0.12
+GOLD 2026-12-09T07:00:00.000Z vétel 3760.0 stop 3749.6 felező 3779.3 szél 3801.5 R 2.90
+GOLD 2026-12-11T07:45:00.000Z vétel 3700.1 stop 3684.4 felező 3767.5 szél 3842.9 R -1.02
+GOLD 2026-12-21T15:45:00.000Z vétel 3629.2 stop 3622.2 felező 3670.2 szél 3712.4 R -1.05
+BTC 2026-11-26T00:45:00.000Z eladás 60519.5 stop 60662.7 felező 58934.2 szél 57300.4 R -1.25
+BTC 2026-11-27T14:30:00.000Z vétel 60224.4 stop 59786.1 felező 60768.7 szél 61622.4 R -1.08
+BTC 2026-11-29T11:30:00.000Z vétel 59010.0 stop 58788.7 felező 59600.3 szél 60266.0 R -1.16
