@@ -44,3 +44,11 @@ test("gold is printed as spot, other markets untouched, and a broken quote is ig
   setGap("GOLD", 6.2); setGap("GOLD", null); assert.equal(fpx("GOLD", 3611.6), "3,605.4"); assert.equal(fpx("BTC", 47000), "47,000"); setGap("GOLD", 0);
   assert.equal(saneGap(3611, 0), null); assert.equal(saneGap(3611, 3400), null); assert.equal(saneGap(3611, 3605), 6);
 });
+import { readCandle } from "../lib/elo/candle";
+import { donchian } from "../lib/elo/tvchart";
+test("candle reader names the classic shapes; Donchian matches its definition", () => {
+  const flat = (n: number): Bar[] => Array.from({ length: n }, (_, i) => ({ time: i * 900, open: 100 + (i % 2 ? 1 : -1), close: 100 + (i % 2 ? -1 : 1), high: 102, low: 98, volume: 10 })), last = (o: number, h: number, l: number, c: number, prev?: number[]) => { const b = flat(30); if (prev) b.push({ time: 30 * 900, open: prev[0], high: prev[1], low: prev[2], close: prev[3], volume: 10 }); b.push({ time: 31 * 900, open: o, high: h, low: l, close: c, volume: 20 }); return readCandle(b)!; };
+  assert.equal(last(100, 102, 98, 100.1).name, "Doji"); assert.equal(last(100.5, 101.6, 95, 101.4).name, "Hammer"); assert.equal(last(100, 105, 98.8, 99).name, "Shooting star"); assert.equal(last(98.5, 102, 98, 101.5, [101, 101.5, 98.5, 99]).name, "Bullish engulfing"); assert.equal(last(96, 104, 96, 104, [98, 105, 95, 97]).name, "Bullish engulfing"); assert.equal(last(98, 104, 98, 104, [99.9, 104.5, 97, 100]).name, "Bullish marubozu");
+  assert.match(last(100, 102, 98, 100.1).facts, /volume 2\.0x average/); assert.equal(readCandle(flat(5)), null);
+  const d = donchian(flat(60), 55); assert.equal(d.up[53], null); assert.deepEqual([d.up[54], d.dn[54], d.mid[54]], [102, 98, 100]);
+});

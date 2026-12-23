@@ -7,7 +7,7 @@ import { marketOpen } from "../hours";
 import { detect } from "../patterns";
 import { adxSeries, regimeSeries, type Regime } from "../regime";
 import { berlinMin } from "../scalp";
-import { reason, ruleOf, type ShowData } from "./show";
+import { reason, type ShowData } from "./show";
 
 export type Ev = { id: string; t: number; kind: "belépő" | "zárás" | "szerkezet" | "szint" | "piac" | "hír" | "ai"; side: -1 | 0 | 1; title: string; text: string; price?: number; note?: string; good?: boolean; entry?: Entry };
 export type Entry = { t: number; side: 1 | -1; entry: number; stop: number; target: number | null };
@@ -24,9 +24,9 @@ export function showEvents(d: ShowData, key: string): Ev[] {
     if (n.symbol && n.symbol !== key) continue;
     const tr = n.kind === "döntés" ? byLab.get(n.id.replace(/^d-/, "")) : undefined, s = n.side === "buy" ? 1 : -1;
     out.push({ id: n.id, t: Date.parse(n.ts) / 1000, kind: tr ? "belépő" : "ai", side: tr ? s : 0, good: true, title: n.kind === "gondolat" && n.symbol ? "AI Commentary" : n.title, text: n.body, price: tr?.entry,
-      note: n.rule ? `Signal: ${n.rule}` : undefined, entry: tr ? { t: Date.parse(tr.opened_at) / 1000, side: s, entry: tr.entry, stop: tr.stop, target: tr.target } : undefined });
+      entry: tr ? { t: Date.parse(tr.opened_at) / 1000, side: s, entry: tr.entry, stop: tr.stop, target: tr.target } : undefined });
   }
-  for (const t of d.trades) if (t.symbol === key && t.closed_at) { const p = Number(t.pnl); out.push({ id: `out-${t.id}`, t: Date.parse(t.closed_at) / 1000, kind: "zárás", side: p > 0 ? 1 : -1, good: true, title: `Closed: ${ruleOf(t)?.name ?? t.strategy}, ${eur(p, true)}`, text: reason(t), price: t.exit ?? undefined }); }
+  for (const t of d.trades) if (t.symbol === key && t.closed_at) { const p = Number(t.pnl); out.push({ id: `out-${t.id}`, t: Date.parse(t.closed_at) / 1000, kind: "zárás", side: p > 0 ? 1 : -1, good: true, title: `Closed: ${mkt(key)} ${t.side === "buy" ? "long" : "short"}, ${eur(p, true)}`, text: reason(t), price: t.exit ?? undefined }); }
   return out;
 }
 
