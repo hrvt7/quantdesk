@@ -10,3 +10,16 @@ test("afternoon move: only a day that moves twice as far as usual, both exits, N
   assert.equal(s[0].stop, 3598); assert.equal(s[0].targets[0], 3620 + 2 * 22); assert.equal(s[0].maxBars, 25);
   assert.deepEqual(minedHourly(mk(1).slice(0, 500)), [], "too little history");
 });
+
+import { prevDayBreak } from "../lib/mined";
+import { stateOf } from "../lib/elo/state";
+test("yesterday's range on 4h: first close beyond it, once a day, Sunday evening belongs to Monday", () => {
+  const b: Bar[] = []; for (let t = at("2026-12-07T00:00Z"); t < at("2026-12-23T12:00Z"); t += 14400) b.push({ time: t, open: 100, close: 100, high: 101, low: 99, volume: 1 });
+  assert.deepEqual(prevDayBreak(b), []); const L = b[b.length - 1]; L.close = 103; L.high = 104; const s = prevDayBreak(b); assert.equal(s[0].side, 1); assert.ok(s[0].stop < 100 && Math.abs(s[0].targets[0] - 103 - 2 * (103 - s[0].stop)) < 1e-9);
+  assert.deepEqual(prevDayBreak([...b, { ...L, time: L.time + 14400, close: 105, high: 106 }]), []);
+});
+test("market state: a straight climb is a trend, a zigzag is a range", () => {
+  const mk = (f: (i: number) => number, sec: number, n: number): Bar[] => Array.from({ length: n }, (_, i) => ({ time: i * sec, open: f(i), close: f(i + 1), high: Math.max(f(i), f(i + 1)) + 1, low: Math.min(f(i), f(i + 1)) - 1, volume: 1 }));
+  const up = (i: number) => 3000 + i, zig = (i: number) => 3000 + (i % 2) * 3; const a = stateOf(mk(up, 3600, 500), mk((i) => up(i * 4), 14400, 120))!, z = stateOf(mk(zig, 3600, 500), mk((i) => zig(i), 14400, 120))!;
+  assert.equal(a.kind, "trend"); assert.equal(a.path, "one way"); assert.equal(a.five, 1); assert.equal(z.kind, "range"); assert.equal(z.path, "back and forth");
+});

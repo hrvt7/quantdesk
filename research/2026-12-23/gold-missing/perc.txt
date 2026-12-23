@@ -1,0 +1,27 @@
+== p15.csv
+A main 2R                          n=   404 net +0.009R gross +0.046R t= +0.13 halves -0.013/+0.033 win 35% target 34%
+A strict 50-61.8% 2R               n=   237 net -0.015R gross +0.020R t= -0.16 halves -0.141/+0.113 win 34% target 34%
+A 1R                               n=   414 net -0.022R gross +0.014R t= -0.43 halves -0.017/-0.026 win 50% target 50%
+A 3R                               n=   394 net +0.047R gross +0.085R t= +0.52 halves +0.029/+0.066 win 28% target 26%
+A 2R break-even                    n=   412 net -0.044R gross -0.005R t= -0.71 halves -0.035/-0.054 win 26% target 26%
+A 5R break-even                    n=   400 net -0.010R gross +0.029R t= -0.12 halves +0.006/-0.028 win 12% target 11%
+B ladder, all                      n=   431 net +0.065R gross +0.079R t= +3.72 halves +0.109/+0.030 win 90% target 90%
+B ladder, range > 0.5%             n=   355 net +0.067R gross +0.076R t= +3.48 halves +0.115/+0.036 win 90% target 90%
+== p1n.csv
+A main 2R                          n=    94 net +0.068R gross +0.083R t= +0.46 halves -0.037/+0.169 win 36% target 35%
+A strict 50-61.8% 2R               n=    73 net -0.148R gross -0.133R t= -0.93 halves -0.268/-0.032 win 29% target 29%
+A 1R                               n=    99 net +0.038R gross +0.052R t= +0.38 halves -0.097/+0.166 win 53% target 53%
+A 3R                               n=    91 net +0.192R gross +0.207R t= +1.00 halves +0.078/+0.293 win 31% target 29%
+A 2R break-even                    n=    95 net +0.078R gross +0.093R t= +0.60 halves +0.006/+0.148 win 28% target 27%
+A 5R break-even                    n=    90 net +0.234R gross +0.250R t= +1.12 halves +0.209/+0.257 win 17% target 12%
+B ladder, all                      n=    79 net +0.129R gross +0.133R t= +4.34 halves +0.055/+0.167 win 95% target 95%
+B ladder, range > 0.5%             n=    79 net +0.129R gross +0.133R t= +4.34 halves +0.055/+0.167 win 95% target 95%
+== p1o.csv
+A main 2R                          n=   179 net -0.126R gross -0.104R t= -1.23 halves -0.039/-0.206 win 30% target 29%
+A strict 50-61.8% 2R               n=   106 net -0.143R gross -0.123R t= -1.07 halves -0.101/-0.179 win 29% target 29%
+A 1R                               n=   187 net -0.140R gross -0.120R t= -1.92 halves -0.130/-0.150 win 44% target 43%
+A 3R                               n=   176 net -0.199R gross -0.177R t= -1.65 halves +0.027/-0.405 win 21% target 20%
+A 2R break-even                    n=   183 net -0.119R gross -0.098R t= -1.29 halves -0.060/-0.172 win 25% target 24%
+A 5R break-even                    n=   175 net -0.226R gross -0.203R t= -1.91 halves +0.040/-0.465 win  9% target  7%
+B ladder, all                      n=   154 net +0.007R gross +0.017R t= +0.20 halves -0.038/+0.040 win 85% target 85%
+B ladder, range > 0.5%             n=   146 net +0.007R gross +0.015R t= +0.21 halves -0.048/+0.049 win 85% target 85%

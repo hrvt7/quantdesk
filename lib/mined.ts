@@ -6,7 +6,7 @@ import type { Bar } from "./market";
 import { berlinMin } from "./scalp";
 
 export type Mined = { key: string; side: 1 | -1; entry: number; stop: number; targets: number[]; maxBars: number; note: string };
-export const MINED_NAMES: Record<string, string> = { m_night: "Talált: éjszakai csúcs folytatása", m_morning: "Talált: reggeli sávszél a trenddel", m_dip: "Talált: visszahúzás a sáv szélén", m_drift: "Talált: csendes sodródás", big_move: "Nagy délutáni mozgás, 2R", big_move_eod: "Nagy délutáni mozgás, nap végéig" };
+export const MINED_NAMES: Record<string, string> = { m_night: "Talált: éjszakai csúcs folytatása", m_morning: "Talált: reggeli sávszél a trenddel", m_dip: "Talált: visszahúzás a sáv szélén", m_drift: "Talált: csendes sodródás", big_move: "Nagy délutáni mozgás, 2R", big_move_eod: "Nagy délutáni mozgás, nap végéig", pd_break: "Tegnapi sáv kitörése (4ó)" };
 const ema = (c: number[], p: number) => { const e = [c[0]]; for (let i = 1; i < c.length; i++) e.push(e[i - 1] + ((c[i] - e[i - 1]) * 2) / (p + 1)); return e; };
 
 /** Signals at the close of the last hourly candle. h: closed hourly candles, at least 45 trading days; weekend quotes are left out here. */
@@ -40,4 +40,15 @@ export function bigMove(b: Bar[], t: number): Mined[] {
   const s = now.d as 1 | -1, stop = s > 0 ? now.lo : now.hi, d = Math.abs(now.c - stop); if (!(d > 0.0003 * now.c)) return [];
   const maxBars = Math.round((1305 - berlinMin(t)) / 15), note = `14:30–15:30 sávja ${(now.hi - now.lo).toFixed(1)} $, a szokásos ${(now.w / old[10]).toFixed(1)}×-e`;
   return [{ key: "big_move", side: s, entry: now.c, stop, targets: [now.c + s * 2 * d], maxBars, note }, { key: "big_move_eod", side: s, entry: now.c, stop, targets: [now.c + s * 20 * d], maxBars, note }];
+}
+
+/** Yesterday's range on 4-hour candles (research/2026-12-23/gold-missing): the first close of the day beyond yesterday's high or low, stop 2 ATR, target 2R.
+ *  2022–2026: 211 trades, +0.27R, t 2.7; 2015–2022: 385 trades, +0.12R, t 1.7. Best of 146 cells, so NOT proven. b: closed 4-hour candles; the last one has just closed. */
+export function prevDayBreak(h4: Bar[]): Mined[] {
+  const b = h4.filter((x) => marketOpen("GOLD", x.time + 3600) || marketOpen("GOLD", x.time + 12600)), i = b.length - 1; if (i < 30) return [];
+  const key = (t: number) => { const d = Math.floor((t + 7200) / 86400); return new Date(d * 864e5).getUTCDay() === 0 ? d + 1 : d; };   // Sunday evening belongs to Monday
+  const today = key(b[i].time), day = b.filter((x) => key(x.time) === today), prev = key(b[i - day.length]?.time ?? 0), y = b.filter((x) => key(x.time) === prev); if (y.length < 3) return [];
+  const hi = Math.max(...y.map((x) => x.high)), lo = Math.min(...y.map((x) => x.low)), out = (x: Bar) => (x.close > hi ? 1 : x.close < lo ? -1 : 0), s = out(b[i]); if (!s || day.slice(0, -1).some(out)) return [];
+  let A = 0; for (let k = i - 13; k <= i; k++) A += Math.max(b[k].high, b[k - 1].close) - Math.min(b[k].low, b[k - 1].close); A /= 14; const e = b[i].close, d = 2 * A;
+  return [{ key: "pd_break", side: s as 1 | -1, entry: e, stop: e - s * d, targets: [e + s * 2 * d], maxBars: 96, note: `a tegnapi ${s > 0 ? "csúcs" : "mélypont"} (${(s > 0 ? hi : lo).toFixed(1)}) mögött zárt` }];
 }

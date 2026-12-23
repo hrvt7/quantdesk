@@ -14,6 +14,7 @@ import { fpx, macro, mkt, setGap } from "@/lib/elo/en";
 import { goldGap } from "@/lib/elo/spot";
 import { ALL_RULES, SHOW_EUR, SHOW_ID, SHOW_RISK, TEST_RISK, dayStopped, isTest, placeOf, type ShowTrade } from "@/lib/elo/show";
 import { readCandle } from "@/lib/elo/candle";
+import { stateOf, stateView } from "@/lib/elo/state";
 import { card } from "@/lib/elo/card";
 import { story } from "@/lib/elo/story";
 import { closePost, openPost, type PostTrade } from "@/lib/elo/post";
@@ -37,7 +38,7 @@ async function daily(k: string): Promise<Bar[]> {
   const { data } = await sb.from("stock_daily").select("t,o,h,l,c").eq("symbol", k).order("t", { ascending: false }).limit(300);
   return ((data ?? []) as Record<string, number>[]).map((r) => ({ time: Number(r.t), open: +r.o, high: +r.h, low: +r.l, close: +r.c, volume: 0 })).reverse();
 }
-const all = async (k: string): Promise<Bars> => { const [m15, h1, h4, d1] = await Promise.all([bars(k, "15m", 300), bars(k, "1h", 500), bars(k, "4h", 400), daily(k)]); return { m15, h1, h4, d1 }; };
+const all = async (k: string): Promise<Bars> => { const [m15, h1, h4, d1] = await Promise.all([bars(k, "15m", 300), bars(k, "1h", 700), bars(k, "4h", 400), daily(k)]); return { m15, h1, h4, d1 }; };
 const vienna = (d = new Date()) => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Vienna", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(d).map((x) => [x.type, x.value])); return { day: `${p.year}-${p.month}-${p.day}`, h: +p.hour, m: +p.minute }; };
 type Note = { id: string; ts: string; kind: string; symbol: string | null; title: string; body: string; data: Record<string, unknown> };
 
@@ -114,13 +115,14 @@ export async function GET(req: Request) {
     if (ok !== "ok") { await no(`Passed: ${mkt(s.symbol)} ${dir}`, ok === "elszaladt" ? "Price has already run too far from the signal. I do not chase entries." : "The setup was invalidated before I could enter."); did.push(ok); continue; }
     const { data: lab } = await sb.from("scalp_trades").select("strategy,side,timeframe").eq("account", "lab").eq("symbol", s.symbol).eq("status", "nyitott");
     const votes = (lab ?? []).filter((x) => x.strategy !== s.strategy), up = votes.filter((x) => x.side === "buy").length;
-    let d: ReturnType<typeof parseChoice> = null, usage: unknown = null, err = "";
+    const open1 = b.h1.filter((x) => marketOpen(s.symbol, x.time + 1800)), state = s.symbol === "GOLD" ? stateOf(open1, b.h4.filter((x) => marketOpen(s.symbol, x.time + 3600))) : null; let d: ReturnType<typeof parseChoice> = null, usage: unknown = null, err = "";
     if (ai) try {
       const r = await ai.messages.create({ model: DECIDER, max_tokens: 4000, system: PERSONA, tools: [{ name: "decide", description: "Record the decision. Always answer with this tool.", input_schema: { type: "object", properties: { decision: { type: "string", enum: ["full", "half", "skip"] }, reason: { type: "string", description: "2-3 short sentences in the first person: what you see, why you decide this way, what speaks against it." }, conviction: { type: "integer", description: "1 = very uncertain, 5 = everything lines up" } }, required: ["decision", "reason", "conviction"] } }],
         messages: [{ role: "user", content: `One of your measured strategies has signalled. Decide: full size (${rule.test ? "0.25% risk" : "1% risk"}), half size, or skip. Call the decide tool.
 ${rule.test ? "This is a TEST trade: the rule is unproven and was about break-even in the backtest, so the size is a quarter of the normal one. It is on the account to find out live whether it works, and that needs trades. Say plainly that it is a test." : "Principle: in the backtest the strategy made its edge by taking every signal."} In the reason, do not name the strategy. Skip or halve only for a concrete reason visible in the data (for example high-impact news shortly ahead, several trend timeframes against it, a strong level in front of the target). Without such a reason, take it.
 SIGNAL: ${JSON.stringify({ strategy: rule.name, logic: rule.how, timeframe: s.timeframe, "signal candle opened": `${vienna(new Date(s.entry_bar * 1000)).day} ${vienna(new Date(s.entry_bar * 1000)).h}:${String(vienna(new Date(s.entry_bar * 1000)).m).padStart(2, "0")} Vienna`, direction: dir, "signal price": fpx(s.symbol, s.entry), "current price": fpx(s.symbol, px), stop: fpx(s.symbol, s.stop), target: fpx(s.symbol, s.target), "backtest expectancy in R": rule.bt[1], "backtest trades": rule.bt[0] })}
 MARKET: ${JSON.stringify(marketView(s.symbol, b, px, nowS))}
+MARKET STATE: ${state ? JSON.stringify(stateView(state, s.side === "buy" ? 1 : -1)) : "unknown"}
 OPEN POSITIONS OF OTHER RULES ON THIS MARKET (mostly unproven): ${up} long, ${votes.length - up} short
 ACCOUNT: ${JSON.stringify(account)}
 NEWS: ${news.length ? news.join(" | ") : "no recent summary"}
@@ -140,7 +142,7 @@ MY JOURNAL: ${lessons.length ? lessons.join(" | ") : "empty"}` }] });
       else failed = z.reason;
     }
     const title = opened ? `${choice === "half" ? `Half-size ${rule.test ? "test " : ""}entry` : rule.test ? "New test trade" : "New position"}: ${mkt(s.symbol)} ${dir}` : `Passed: ${mkt(s.symbol)} ${dir}`;
-    await write({ notes: [{ id: `d-${s.id}`, kind: "döntés", symbol: s.symbol, side: s.side, title, body: stopIt || (weight && !opened ? "Broker sizing rules do not allow this position right now." : why), data: { lab: s.id, weight: opened ? weight : 0, choice, sure: d?.sure ?? null, rule: rule.name, px, usage, err: failed || err || undefined, auto: !!stopIt || !d || !!failed } }] });
+    await write({ notes: [{ id: `d-${s.id}`, kind: "döntés", symbol: s.symbol, side: s.side, title, body: stopIt || (weight && !opened ? "Broker sizing rules do not allow this position right now." : why), data: { lab: s.id, weight: opened ? weight : 0, choice, sure: d?.sure ?? null, rule: rule.name, px, state, usage, err: failed || err || undefined, auto: !!stopIt || !d || !!failed } }] });
     did.push(title);
     } catch (e) { did.push(`döntés hiba: ${String(e).slice(0, 160)}`); await write({ notes: [{ id: `d-${s.id}`, kind: "döntés", symbol: s.symbol, side: s.side, title: `Missed: ${mkt(s.symbol)}`, body: "A technical error kept me out of this signal.", data: { lab: s.id, weight: 0, auto: true, err: String(e).slice(0, 160) } }] }).catch(() => 0); }
   }

@@ -14,7 +14,7 @@ import { CANDLE_RISK, isCandle } from "@/lib/candles";
 import { EARLY, TREND_NAMES, agree, earlyRange, fourTrends } from "@/lib/earlyrange";
 import { CONF, CONF_MARKETS, confluence, trailStop } from "@/lib/confluence";
 import { FAR, FRONT, filled, frontOrders } from "@/lib/frontrun";
-import { bigMove, isNyOpen, minedHourly, type Mined } from "@/lib/mined";
+import { bigMove, isNyOpen, minedHourly, prevDayBreak, type Mined } from "@/lib/mined";
 import { ALL_RULES, SHOW_ID, pickShow, placeOf } from "@/lib/elo/show";
 import { SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
 import { checkAlerts, telegram } from "@/lib/alerts";
@@ -573,7 +573,8 @@ export async function GET(req: Request) {
   } catch (e) { no(`lab:front_run ${String(e).slice(0, 80)}`); }
   // rules found in the data, lab only (lib/mined.ts): hourly ones right after the hour, the afternoon move at 9:30 New York
   if (!goldClosed() && !offHours("GOLD")) try {
-    const g = SYMS.find((x) => x.key === "GOLD")!, H = Math.floor(nowS / 3600) * 3600, Q = Math.floor(nowS / 900) * 900, found: (Mined & { tf: "15m" | "1h"; at: number })[] = [];
+    const g = SYMS.find((x) => x.key === "GOLD")!, H = Math.floor(nowS / 3600) * 3600, Q = Math.floor(nowS / 900) * 900, F = Math.floor(nowS / 14400) * 14400, found: (Mined & { tf: "15m" | "1h" | "4h"; at: number })[] = [];
+    if (nowS - F < 90) found.push(...prevDayBreak((await barsOf(g, "4h", 120)).filter((x) => x.time + 14400 <= F)).map((x) => ({ ...x, tf: "4h" as const, at: F - 14400 })));
     if (nowS - H < 90 && marketOpen("GOLD", H - 60)) found.push(...minedHourly((await barsOf(g, "1h", 1500)).filter((x) => x.time + 3600 <= H)).map((x) => ({ ...x, tf: "1h" as const, at: H - 3600 })));
     if (nowS - Q < 90 && isNyOpen(Q)) found.push(...bigMove((await barsOf(g, "15m", 3300)).filter((x) => x.time + 900 <= Q), Q).map((x) => ({ ...x, tf: "15m" as const, at: Q - 900 })));
     const have = ((open ?? []) as Open[]).filter((o) => o.account === "lab" && !closes.some((x) => x.id === o.id)), ids = found.map((x) => `MN-${x.key}-${x.at}`), { data: was } = ids.length ? await sb.from("scalp_trades").select("id").in("id", ids) : { data: [] };

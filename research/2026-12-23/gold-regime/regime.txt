@@ -1,0 +1,65 @@
+1) 2016–2022 M1 oldalaz: napok 28%, másnap is 70% | átmenet: napok 22%, másnap is 34% | trend: napok 50%, másnap is 80%
+1) 2016–2022 M2 oldalaz: napok 34%, másnap is 50% | közép: napok 33%, másnap is 36% | trend: napok 33%, másnap is 63%
+1) 2016–2022 M3 nyugodt: napok 18%, másnap is 38% | szokásos: napok 70%, másnap is 76% | ideges: napok 12%, másnap is 42%
+   utána 24ó M1 trend: haladás-arány 0.226, a trend irányába -0.6bp | átmenet: haladás-arány 0.238, a trend irányába 2.3bp | oldalaz: haladás-arány 0.229, a trend irányába 5.2bp
+   utána 24ó M2 trend: haladás-arány 0.229, a trend irányába 2.9bp | közép: haladás-arány 0.229, a trend irányába 0.4bp | oldalaz: haladás-arány 0.231, a trend irányába 1.7bp
+   utána 24ó M3 ideges: haladás-arány 0.212, a trend irányába 13.3bp | szokásos: haladás-arány 0.228, a trend irányába -1.2bp | nyugodt: haladás-arány 0.246, a trend irányába 5.0bp
+1) 2022–2026 M1 átmenet: napok 21%, másnap is 34% | trend: napok 49%, másnap is 81% | oldalaz: napok 30%, másnap is 70%
+1) 2022–2026 M2 közép: napok 34%, másnap is 44% | trend: napok 33%, másnap is 65% | oldalaz: napok 32%, másnap is 54%
+1) 2022–2026 M3 szokásos: napok 69%, másnap is 76% | ideges: napok 14%, másnap is 44% | nyugodt: napok 18%, másnap is 46%
+   utána 24ó M1 trend: haladás-arány 0.229, a trend irányába -0.1bp | átmenet: haladás-arány 0.238, a trend irányába -3.6bp | oldalaz: haladás-arány 0.218, a trend irányába 12.3bp
+   utána 24ó M2 trend: haladás-arány 0.233, a trend irányába 7.8bp | közép: haladás-arány 0.231, a trend irányába 2.3bp | oldalaz: haladás-arány 0.218, a trend irányába -1.7bp
+   utána 24ó M3 ideges: haladás-arány 0.233, a trend irányába -25.6bp | szokásos: haladás-arány 0.225, a trend irányába 5.9bp | nyugodt: haladás-arány 0.233, a trend irányába 12.8bp
+
+2) ÖT NYILVÁNOS SZABÁLY új 2076 0.114 régi 2298 0.023
+   M1 trend           új 990 0.153 különbség t 1.1 | régi 1111 -0.015 t -1.1
+   M1 átmenet         új 443 0.07 különbség t -0.7 | régi 518 0.085 t 1
+   M1 oldalaz         új 643 0.084 különbség t -0.6 | régi 669 0.039 t 0.3
+   M2 trend           új 775 0.139 különbség t 0.6 | régi 768 0.051 t 0.8
+   M2 közép           új 638 0.151 különbség t 0.8 | régi 624 0.008 t -0.1
+   M2 oldalaz         új 663 0.049 különbség t -1.4 | régi 604 -0.035 t -0.9
+   M3 ideges          új 302 0.265 különbség t 1.7 | régi 285 0.105 t 0.9
+   M3 szokásos        új 1428 0.072 különbség t -1.9 | régi 1660 -0.006 t -1.4
+   M3 nyugodt         új 346 0.157 különbség t 0.6 | régi 353 0.095 t 0.9
+   M4 5 nap irányába  új 1618 0.123 különbség t 0.6 | régi 1741 0.074 t 2.8
+   M4 5 nap ellen     új 458 0.08 különbség t -0.6 | régi 557 -0.133 t -2.8
+     flag 1h          trend 0.46 (71) / régi 0.02 (167) | átmenet 0.17 (41) / régi 0.21 (64) | oldalaz 0.25 (36) / régi 0.14 (54)
+     turtle55 1h      trend 0.16 (252) / régi 0.02 (439) | átmenet 0.02 (97) / régi 0.04 (215) | oldalaz -0.02 (176) / régi -0.01 (289)
+     day_range 15m    trend 0.08 (258) / régi -0.06 (505) | átmenet 0.12 (127) / régi 0.09 (239) | oldalaz 0.11 (196) / régi 0.06 (326)
+     orb 15m          trend 0.13 (275) / régi - (0) | átmenet 0.04 (119) / régi - (0) | oldalaz 0.05 (162) / régi - (0)
+     early_range 15m  trend 0.17 (134) / régi - (0) | átmenet 0.04 (59) / régi - (0) | oldalaz 0.27 (73) / régi - (0)
+
+2) KÉT 4 ÓRÁS új 300 0.15 régi 486 0.092
+   M1 trend           új 141 0.23 különbség t 0.9 | régi 218 0.171 t 1.1
+   M1 átmenet         új 58 0.006 különbség t -0.8 | régi 115 -0.042 t -1.1
+   M1 oldalaz         új 101 0.12 különbség t -0.3 | régi 153 0.081 t -0.1
+   M2 trend           új 154 0.268 különbség t 1.5 | régi 208 0.05 t -0.9
+   M2 közép           új 89 0.019 különbség t -1 | régi 126 0.201 t 0.8
+   M2 oldalaz         új 57 0.035 különbség t -0.7 | régi 85 0.163 t 0.3
+   M3 ideges          új 46 0.586 különbség t 2.1 | régi 77 0.183 t 0.6
+   M3 szokásos        új 200 0.091 különbség t -1 | régi 333 0.03 t -1.4
+   M3 nyugodt         új 54 -0.003 különbség t -0.9 | régi 76 0.273 t 1.2
+   M4 5 nap irányába  új 257 0.217 különbség t 2.3 | régi 419 0.075 t -0.7
+   M4 5 nap ellen     új 43 -0.254 különbség t -2.3 | régi 67 0.198 t 0.7
+     turtle55 4h      trend 0.21 (86) / régi 0.13 (128) | átmenet -0.15 (32) / régi 0.08 (58) | oldalaz 0.29 (34) / régi -0.01 (55)
+     macd_cross 4h    trend 0.26 (55) / régi 0.23 (90) | átmenet 0.20 (26) / régi -0.16 (57) | oldalaz 0.04 (67) / régi 0.13 (98)
+
+2) OLDALAZÓ SZABÁLYOK új 10041 -0.091 régi 4395 -0.143
+   M1 trend           új 5096 -0.101 különbség t -0.6 | régi 2174 -0.15 t -0.3
+   M1 átmenet         új 1877 -0.034 különbség t 1.6 | régi 967 -0.128 t 0.3
+   M1 oldalaz         új 3068 -0.109 különbség t -0.7 | régi 1254 -0.141 t 0.1
+   M2 trend           új 3444 -0.124 különbség t -1.4 | régi 1239 -0.193 t -1.3
+   M2 közép           új 3345 -0.109 különbség t -0.8 | régi 1351 -0.186 t -1.2
+   M2 oldalaz         új 3252 -0.036 különbség t 2.3 | régi 1229 -0.064 t 2.4
+   M3 ideges          új 1401 -0.077 különbség t 0.3 | régi 551 -0.134 t 0.1
+   M3 szokásos        új 7042 -0.084 különbség t 0.6 | régi 3187 -0.136 t 0.5
+   M3 nyugodt         új 1598 -0.134 különbség t -1.1 | régi 657 -0.18 t -0.7
+   M4 5 nap irányába  új 4741 -0.057 különbség t 1.7 | régi 1777 -0.099 t 1.5
+   M4 5 nap ellen     új 5300 -0.121 különbség t -1.7 | régi 2618 -0.172 t -1.5
+     bb_fade 15m      trend -0.14 (1732) / régi - (0) | átmenet 0.02 (674) / régi - (0) | oldalaz -0.18 (1040) / régi - (0)
+     bb_fade 1h       trend 0.04 (465) / régi -0.18 (846) | átmenet -0.15 (168) / régi -0.21 (423) | oldalaz -0.07 (320) / régi -0.15 (536)
+     rsi2 15m         trend -0.06 (830) / régi - (0) | átmenet -0.06 (276) / régi - (0) | oldalaz -0.10 (368) / régi - (0)
+     rsi2 1h          trend -0.06 (273) / régi -0.02 (490) | átmenet 0.06 (70) / régi -0.05 (152) | oldalaz -0.14 (91) / régi -0.04 (160)
+     vwap_revert 15m  trend -0.12 (1306) / régi - (0) | átmenet -0.08 (518) / régi - (0) | oldalaz -0.04 (930) / régi - (0)
+     vwap_revert 1h   trend -0.08 (392) / régi -0.22 (658) | átmenet -0.04 (142) / régi -0.05 (330) | oldalaz -0.13 (281) / régi -0.17 (506)
+     bb_fade 4h       trend -0.29 (98) / régi -0.14 (180) | átmenet 0.20 (29) / régi -0.13 (62) | oldalaz 0.01 (38) / régi -0.06 (52)

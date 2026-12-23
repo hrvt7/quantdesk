@@ -1,0 +1,56 @@
+A) változat 486 | pluszos 75 | > +0,05R 2 | átment 0 []
+15m átlag -0.031 nyerő% 88 egy belépéssel -0.035 | régi - pluszos 2/162 mindkettőben + 0
+   szorzó 1 átlag -0.034 nyerő 87% régi 0
+   szorzó 1.5 átlag -0.031 nyerő 88% régi 0
+   szorzó 2 átlag -0.028 nyerő 89% régi 0
+   jel bb -0.038 egy belépés -0.038 régi 0 n 4651
+   jel rsi14 -0.031 egy belépés -0.039 régi 0 n 2860
+   jel rsi2 -0.025 egy belépés -0.028 régi 0 n 2801
+1h átlag -0.014 nyerő% 90 egy belépéssel -0.026 | régi -0.04 pluszos 21/162 mindkettőben + 0
+   szorzó 1 átlag -0.017 nyerő 89% régi -0.045
+   szorzó 1.5 átlag -0.014 nyerő 90% régi -0.039
+   szorzó 2 átlag -0.011 nyerő 91% régi -0.036
+   jel bb -0.017 egy belépés -0.028 régi -0.045 n 1551
+   jel rsi14 -0.016 egy belépés -0.035 régi -0.043 n 1013
+   jel rsi2 -0.008 egy belépés -0.014 régi -0.031 n 868
+4h átlag -0.011 nyerő% 90 egy belépéssel -0.028 | régi -0.026 pluszos 52/162 mindkettőben + 1
+   szorzó 1 átlag -0.014 nyerő 89% régi -0.03
+   szorzó 1.5 átlag -0.01 nyerő 90% régi -0.024
+   szorzó 2 átlag -0.009 nyerő 91% régi -0.022
+   jel bb -0.023 egy belépés -0.067 régi -0.022 n 364
+   jel rsi14 -0.015 egy belépés -0.028 régi -0.032 n 315
+   jel rsi2 0.006 egy belépés 0.009 régi -0.024 n 250
+legjobb [{"tf":"4h","k":"rsi2","K":5,"g":0.5,"p":1,"m":1,"n":228,"a":0.066,"t":2,"h1":0.009,"h2":0.121,"w":84,"oa":-0.042,"on":425,"ot":-1.5,"base":0.108,"bt":2.9,"obase":-0.05},{"tf":"4h","k":"rsi2","K":5,"g":0.5,"p":1,"m":1.5,"n":229,"a":0.064,"t":2,"h1":0.054,"h2":0.074,"w":86,"oa":-0.041,"on":435,"ot":-1.5,"base":0.108,"bt":2.9,"obase":-0.05},{"tf":"4h","k":"rsi2","K":3,"g":0.5,"p":1,"m":1,"n":256,"a":0.05,"t":1,"h1":-0.037,"h2":0.144,"w":68,"oa":-0.031,"on":481,"ot":-0.8,"base":0.046,"bt":0.9,"obase":-0.05},{"tf":"4h","k":"rsi2","K":3,"g":1,"p":1,"m":1,"n":217,"a":0.05,"t":1.7,"h1":-0.002,"h2":0.098,"w":85,"oa":-0.036,"on":406,"ot":-1.4,"base":0.069,"bt":1.9,"obase":-0.046},{"tf":"4h","k":"rsi2","K":3,"g":1,"p":1,"m":1.5,"n":218,"a":0.047,"t":1.7,"h1":0.025,"h2":0.068,"w":87,"oa":-0.033,"on":411,"ot":-1.3,"base":0.069,"bt":1.9,"obase":-0.046},{"tf":"4h","k":"rsi2","K":5,"g":0.5,"p":1,"m":2,"n":230,"a":0.037,"t":1.1,"h1":0.034,"h2":0.041,"w":86,"oa":-0.065,"on":436,"ot":-2.5,"base":0.108,"bt":2.9,"obase":-0.05},{"tf":"4h","k":"rsi2","K":3,"g":0.5,"p":1,"m":1.5,"n":256,"a":0.035,"t":0.7,"h1":-0.047,"h2":0.123,"w":69,"oa":-0.034,"on":484,"ot":-0.9,"base":0.046,"bt":0.9,"obase":-0.05},{"tf":"4h","k":"rsi2","K":3,"g":1,"p":1,"m":2,"n":219,"a":0.029,"t":1,"h1":0.011,"h2":0.045,"w":87,"oa":-0.037,"on":412,"ot":-1.5,"base":0.069,"bt":1.9,"obase":-0.046}]
+B) szorzó 1 első rész 5% kosár 2221 nyerő 99.9% havi medián 0.24% legtöbb rész 128 | kényszerzárás 3 2020-01-05 110255→14173 ; 2024-10-21 16283→2505 ; 2025-10-16 2576→481 | legnagyobb visszaesés 100% | vége 481
+B) szorzó 1 első rész 10% kosár 2377 nyerő 99.9% havi medián 0.48% legtöbb rész 92 | kényszerzárás 3 2019-08-07 121524→22023 ; 2024-08-20 29717→5806 ; 2025-10-07 6196→1420 | legnagyobb visszaesés 99% | vége 1420
+B) szorzó 1 első rész 20% kosár 2158 nyerő 99.8% havi medián 0.96% legtöbb rész 62 | kényszerzárás 4 2017-09-03 132386→36967 ; 2019-06-24 40779→11831 ; 2020-08-04 13735→3888 | legnagyobb visszaesés 99% | vége 1312
+B) szorzó 1 első rész 50% kosár 988 nyerő 99.5% havi medián 1.78% legtöbb rész 30 | kényszerzárás 5 2016-02-11 131324→41980 ; 2017-08-11 61041→23236 ; 2018-01-12 25095→9604 | legnagyobb visszaesés 99% | vége 988
+B) szorzó 2 első rész 5% kosár 1876 nyerő 99.8% havi medián 0.80% legtöbb rész 8 | kényszerzárás 4 2018-01-15 144275→46858 ; 2019-06-19 52914→17580 ; 2020-11-27 22125→3775 | legnagyobb visszaesés 99% | vége 1063
+B) szorzó 2 első rész 10% kosár 1654 nyerő 99.7% havi medián 1.35% legtöbb rész 7 | kényszerzárás 5 2016-12-15 153602→43848 ; 2017-08-11 47011→15327 ; 2018-01-15 16511→5527 | legnagyobb visszaesés 100% | vége 421
+B) szorzó 2 első rész 20% kosár 1143 nyerő 99.6% havi medián 2.00% legtöbb rész 6 | kényszerzárás 5 2016-12-15 206582→55630 ; 2017-08-11 63107→20025 ; 2018-01-15 22612→7443 | legnagyobb visszaesés 100% | vége 787
+B) szorzó 2 első rész 50% kosár 928 nyerő 99.5% havi medián 4.86% legtöbb rész 5 | kényszerzárás 5 2015-07-20 149330→17118 ; 2016-12-12 46761→16097 ; 2017-08-01 21709→8590 | legnagyobb visszaesés 99% | vége 1766
+C) 15m új egy rész         {"n":1436,"a":-0.018,"t":-0.4,"h1":-0.057,"h2":0.029,"w":28}
+C) 15m új max 4 rész, +0.5 ATR {"n":1583,"a":0.059,"t":0.4,"h1":-0.007,"h2":0.137,"w":18}
+C) 15m új max 4 rész, +1 ATR {"n":1649,"a":-0.01,"t":-0.1,"h1":0.047,"h2":-0.078,"w":12}
+C) 15m új max 3 rész, +1 ATR {"n":1591,"a":0.015,"t":0.1,"h1":0.021,"h2":0.008,"w":16}
+C) 15m új max 2 rész, +1 ATR {"n":1517,"a":0.059,"t":0.7,"h1":-0.013,"h2":0.145,"w":22}
+C) 1h új egy rész         {"n":359,"a":0.163,"t":1.2,"h1":-0.03,"h2":0.395,"w":30}
+C) 1h új max 4 rész, +0.5 ATR {"n":409,"a":0.453,"t":1.2,"h1":-0.1,"h2":1.116,"w":18}
+C) 1h új max 4 rész, +1 ATR {"n":426,"a":0.464,"t":1.3,"h1":-0.044,"h2":1.083,"w":12}
+C) 1h új max 3 rész, +1 ATR {"n":410,"a":0.399,"t":1.3,"h1":-0.102,"h2":1.014,"w":16}
+C) 1h új max 2 rész, +1 ATR {"n":387,"a":0.246,"t":1.1,"h1":-0.054,"h2":0.601,"w":21}
+C) 1h régi egy rész         {"n":642,"a":0.02,"t":0.2,"h1":-0.051,"h2":0.092,"w":30}
+C) 1h régi max 4 rész, +0.5 ATR {"n":756,"a":-0.061,"t":-0.2,"h1":-0.243,"h2":0.119,"w":16}
+C) 1h régi max 4 rész, +1 ATR {"n":765,"a":0.154,"t":0.7,"h1":-0.104,"h2":0.412,"w":12}
+C) 1h régi max 3 rész, +1 ATR {"n":742,"a":0.037,"t":0.2,"h1":-0.097,"h2":0.168,"w":15}
+C) 1h régi max 2 rész, +1 ATR {"n":703,"a":0.017,"t":0.1,"h1":-0.087,"h2":0.121,"w":21}
+C) 4h új egy rész         {"n":94,"a":0.255,"t":0.8,"h1":0.098,"h2":0.45,"w":30}
+C) 4h új max 4 rész, +0.5 ATR {"n":105,"a":0.857,"t":0.8,"h1":0.588,"h2":1.189,"w":18}
+C) 4h új max 4 rész, +1 ATR {"n":110,"a":0.705,"t":0.8,"h1":0.267,"h2":1.251,"w":15}
+C) 4h új max 3 rész, +1 ATR {"n":106,"a":0.594,"t":0.8,"h1":0.201,"h2":1.106,"w":16}
+C) 4h új max 2 rész, +1 ATR {"n":99,"a":0.498,"t":0.9,"h1":0.236,"h2":0.854,"w":24}
+C) 4h régi egy rész         {"n":172,"a":0.007,"t":0,"h1":0.109,"h2":-0.095,"w":28}
+C) 4h régi max 4 rész, +0.5 ATR {"n":192,"a":0.088,"t":0.2,"h1":0.371,"h2":-0.183,"w":19}
+C) 4h régi max 4 rész, +1 ATR {"n":204,"a":0.137,"t":0.3,"h1":0.172,"h2":0.101,"w":10}
+C) 4h régi max 3 rész, +1 ATR {"n":197,"a":-0.009,"t":0,"h1":0.138,"h2":-0.151,"w":15}
+C) 4h régi max 2 rész, +1 ATR {"n":187,"a":-0.098,"t":-0.4,"h1":0.091,"h2":-0.276,"w":20}
