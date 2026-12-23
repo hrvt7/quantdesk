@@ -88,12 +88,12 @@ export default function Trades({ account, px, onShow }: { account: string; px: R
   const pick = (k: typeof tab) => { setTab(k); setF("mind"); setN(20); };
 
   const item = (x: Item) => {
-    const t = x.t, goal = t.targets?.length ? Number(t.targets[t.targets.length - 1]) : Number(t.target);
+    const t = x.t, goal = t.strategy === "confluence" ? 0 : t.targets?.length ? Number(t.targets[t.targets.length - 1]) : Number(t.target);
     return (
       <li key={t.id}><button onClick={() => onShow?.(t.symbol === "GLD" ? "GOLD" : t.symbol === "SLV" ? "SILVER" : t.symbol, t.timeframe)} aria-label={`${mkt(t.symbol)} megnyitása a grafikonon`}>
         <span className="nm"><em className={`side ${t.side === "buy" ? "b" : "s"}`}>{t.side === "buy" ? "Long" : "Short"}</em><b>{mkt(t.symbol)}</b> {t.timeframe}<small>{name(t)}{!isO && t.exit_reason ? `, ${t.exit_reason}` : ""}</small></span>
         <span className="px">{fpx(t.symbol, Number(t.entry))} → {isO ? (x.now != null ? fpx(t.symbol, x.now) : "—") : t.exit != null ? fpx(t.symbol, Number(t.exit)) : "—"}
-          <small>{isO ? `stop ${fpx(t.symbol, Number(t.stop))}, cél ${goal ? fpx(t.symbol, goal) : "—"}` : when(t.closed_at!)}</small></span>
+          <small>{isO ? `stop ${fpx(t.symbol, Number(t.stop))}, ${goal ? `cél ${fpx(t.symbol, goal)}` : t.strategy === "confluence" ? "követi az árat" : "cél —"}` : when(t.closed_at!)}</small></span>
         <span className={`res ${tone(x.v)}`}><b>{amt(x.v)}</b><small>{x.r == null ? "" : `${sgn(x.r)}${n2(Math.abs(x.r))}R`}</small></span>
       </button></li>);
   };

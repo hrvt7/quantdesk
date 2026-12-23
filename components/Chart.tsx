@@ -20,7 +20,7 @@ type CType = "candle" | "ha" | "line";
 export type LabTrade = { id: string; strategy: string; symbol: string; timeframe: string; side: string; entry: number; stop: number; target: number;
   opened_at: string; closed_at: string | null; exit: number | null; pnl: number | null; r: number | null; status: string;
   targets?: number[] | null; tp_hit?: number | null; init_stop?: number | null; max_bars?: number | null; entry_bar?: number | null; exit_reason?: string | null };
-const LAB_SHORT: Record<string, string> = { ema_cross: "EMA×", vwap_revert: "VWAP", rsi2: "RSI2", bb_fade: "BB", momentum: "Δ", donchian: "20k", fib_pullback: "Fib", ema_pullback: "EMA20", turtle55: "55k", macd_cross: "MACD", inside_bar: "IB", double_top: "2×", fvg: "FVG", rsi_div: "DIV", pd_sweep: "PDS", asian_sweep: "ÁZS", orb: "ORB", squeeze: "SQZ", macd_div: "MDIV", flag: "ZÁSZ", head_shoulders: "FV", day_range: "NAP", ai_demo: "AI", orderflow: "OF", szerkezet: "SZK", funding: "FR", toptrader: "TT", liq_cascade: "LIQ", oi_follow: "OI↓", oi_capit: "OIk", crowd_long: "TÖM" };
+const LAB_SHORT: Record<string, string> = { confluence: "Közös döntés", ema_cross: "EMA×", vwap_revert: "VWAP", rsi2: "RSI2", bb_fade: "BB", momentum: "Δ", donchian: "20k", fib_pullback: "Fib", ema_pullback: "EMA20", turtle55: "55k", macd_cross: "MACD", inside_bar: "IB", double_top: "2×", fvg: "FVG", rsi_div: "DIV", pd_sweep: "PDS", asian_sweep: "ÁZS", orb: "ORB", squeeze: "SQZ", macd_div: "MDIV", flag: "ZÁSZ", head_shoulders: "FV", day_range: "NAP", ai_demo: "AI", orderflow: "OF", szerkezet: "SZK", funding: "FR", toptrader: "TT", liq_cascade: "LIQ", oi_follow: "OI↓", oi_capit: "OIk", crowd_long: "TÖM" };
 type UserDrawing = { id: number; kind: "level"; price: number } | { id: number; kind: "line"; t1: number; p1: number; t2: number; p2: number };
 type Tool = "none" | "level" | "trend" | "alert";
 const SPEEDS = [{ k: "1×", ms: 900 }, { k: "2×", ms: 450 }, { k: "5×", ms: 160 }];
@@ -311,7 +311,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
   // open positions on this market (AI demo + the selected account); the phone draws one of them at a time
   const positions = useMemo<Pos[]>(() => [
     ...lab.filter((t) => t.symbol === cfg.instrument && t.status === "nyitott").map((t) => ({ id: t.id, who: `${labName} · ${LAB_SHORT[t.strategy] ?? t.strategy} · ${TIMEFRAMES.find((x) => x.key === t.timeframe)?.label ?? t.timeframe}`,
-      buy: t.side === "buy", entry: Number(t.entry), stop: Number(t.stop), init: Number(t.init_stop ?? t.stop), targets: (t.targets?.length ? t.targets : [t.target]).map(Number), hit: Number(t.tp_hit ?? 0) })),
+      buy: t.side === "buy", entry: Number(t.entry), stop: Number(t.stop), init: Number(t.init_stop ?? t.stop), targets: (t.strategy === "confluence" ? [] : t.targets?.length ? t.targets : [t.target]).map(Number), hit: Number(t.tp_hit ?? 0) })),
     ...paper.filter((t) => t.symbol === cfg.instrument && t.status === "nyitott").map((t) => ({ id: t.id, who: `${t.id.startsWith("OF-") ? "Orderflow" : t.id.startsWith("SB-") ? "Szerkezet" : "AI-demó"} · ${TIMEFRAMES.find((x) => x.key === t.timeframe)?.label ?? t.timeframe}`,
       buy: t.side === "buy", entry: Number(t.entry), stop: Number(t.stop), init: Number(t.init_stop ?? t.stop), targets: (t.targets?.length ? t.targets : [t.target]).map(Number), hit: Number(t.tp_hit ?? 0) })),
   ], [lab, paper, labName, cfg.instrument]);
@@ -439,7 +439,8 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
       if (b <= a) return;
       const seg = (p: number, col: string, st = LineStyle.Dashed, w = 1) => addLine([{ time: a, value: p }, { time: b, value: p }], col, w, st);
       const entry = Number(t.entry), init = Number(t.init_stop ?? t.stop), hit = Number(t.tp_hit ?? 0);
-      const tg = t.targets && t.targets.length ? t.targets.map(Number) : [Number(t.target)];
+      const trail = t.strategy === "confluence";   // trailing stop, no target (the stored one is a placeholder)
+      const tg = trail ? [] : t.targets && t.targets.length ? t.targets.map(Number) : [Number(t.target)];
       seg(entry, "rgba(90,176,255,.7)", LineStyle.Solid);
       seg(init, "rgba(255,94,87,.75)");
       if (Number(t.stop) !== init) seg(Number(t.stop), "rgba(255,184,107,.8)", LineStyle.Dotted);   // stop pulled to the entry
@@ -448,7 +449,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
       if (open && rp === null && !mob) {
         const tag = `${labName} ${LAB_SHORT[t.strategy] ?? t.strategy}`;
         plines.current.push(cs.createPriceLine({ price: entry, color: "rgba(90,176,255,.85)", lineWidth: 1, lineStyle: LineStyle.Solid, axisLabelVisible: true, title: `${tag} ${t.side === "buy" ? "long" : "short"}${limit ? ` · időkorlát ${hhmm(limit)}` : ""}` }));
-        plines.current.push(cs.createPriceLine({ price: Number(t.stop), color: Number(t.stop) !== init ? "rgba(255,184,107,.8)" : "rgba(255,94,87,.7)", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: `${tag} ${Number(t.stop) !== init ? "stop a belépőn" : "stop"}` }));
+        plines.current.push(cs.createPriceLine({ price: Number(t.stop), color: Number(t.stop) !== init ? "rgba(255,184,107,.8)" : "rgba(255,94,87,.7)", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: `${tag} ${trail ? "követő stop" : Number(t.stop) !== init ? "stop a belépőn" : "stop"}` }));
         tg.forEach((x, k) => plines.current.push(cs.createPriceLine({ price: x, color: k < hit ? "rgba(61,220,151,.35)" : "rgba(61,220,151,.75)", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: `${tag} ${tg.length > 1 ? `${k + 1}. cél` : "cél"}${k < hit ? " ✓" : ""}` })));
       }
     });
@@ -782,7 +783,7 @@ export default function Chart({ idx, cfg, onCfg, overlays, setOverlays, drawings
               <button key={p.id} className={p === shownPos ? "on" : ""} aria-pressed={p === shownPos} onClick={() => setSelPos(p.id)}>
                 <span className="a"><em className={p.buy ? "up" : "dn"}>{p.buy ? "Long" : "Short"}</em>{p.who}</span>
                 <b className={rr >= 0 ? "up" : "dn"}>{rr >= 0 ? "+" : "−"}{fmtN(Math.abs(rr), 2)}R</b>
-                <span className="l">Belépő <i>{fmtN(p.entry, inst.digits)}</i></span><span className="l">Stop <i>{fmtN(p.stop, inst.digits)}</i></span><span className="l">Cél <i>{fmtN(tgt, inst.digits)}</i></span>
+                <span className="l">Belépő <i>{fmtN(p.entry, inst.digits)}</i></span><span className="l">Stop <i>{fmtN(p.stop, inst.digits)}</i></span><span className="l">Cél <i>{tgt == null ? "követő stop" : fmtN(tgt, inst.digits)}</i></span>
               </button>
             );
           })}

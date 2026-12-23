@@ -12,3 +12,5 @@ Adatjavítás az első futás után: az SMCI 2019–2020-as szakaszán közel nu
 
 EREDMÉNY (2026-12-23): mind a 4 próba ELUTASÍTVA. W1 4ó +0,038R (1687 kötés, t 0,85, első időfél −0,061R); W2 napi −0,046R (202, t −0,5); W3 napi részvény −0,046R (5047), többlet az aznapi átlaghoz +0,002R (t 0,2); W4 tanult −0,054R (6716), többlet −0,002R.
 A részvényvételek +0,11R-je a piac emelkedése és a mai nagyokból válogatott lista: a jelek ehhez semmit nem tesznek hozzá.
+Élő mérés 2026-12-23-tól: a W1 (4ó) a laborban fut (lib/confluence.ts), rendes labor-kockázattal, Ádám kérésére, NEM bizonyított szabályként. Az élő kód 300 gyertyából számol; a kutatás jeleinek 96%-ával egyezik (1608-ból 1539), ellentétes jel 0.
+Felülvizsgálat: 100 lezárt kötésnél. Marad, ha az átlag > +0,05R; különben kikerül.

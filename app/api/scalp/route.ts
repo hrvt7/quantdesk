@@ -11,6 +11,7 @@ import { paperCryptoBuy, paperBracket, paperClose, paperFlatten, paperOrder, pap
 import { FX, tdSeries } from "@/lib/twelvedata";
 import { FX_PAIRS } from "@/lib/market";
 import { CANDLE_RISK, isCandle } from "@/lib/candles";
+import { CONF, CONF_MARKETS, confluence, trailStop } from "@/lib/confluence";
 import { SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
 import { checkAlerts, telegram } from "@/lib/alerts";
 import { MACRO, blackout, fmtHu, offHours } from "@/lib/macro";
@@ -354,6 +355,13 @@ export async function GET(req: Request) {
       const gross = cv * side * (exit - entry) * qty * Number(o.remaining ?? 1) + Number(o.realized ?? 0), fee = cv * (tradeCost(s.key, entry, qty, openT(o), nowS, side, o.account === "alpaca" ? "alpaca" : "ic").total + slip(o, 1 + Number(o.remaining ?? 1))), pnl = gross - fee;
       closes.push({ id: o.id, exit: +exit.toFixed(s.d), gross: +gross.toFixed(2), fee: +fee.toFixed(2), pnl: +pnl.toFixed(2), r: +(pnl / (risk * qty * cv)).toFixed(3), exit_reason: "szabály-kilépés" });
     }
+    // combined decision: the stop follows the best 4h close since the entry (recomputed from the bars, so a missed run cannot lose a step)
+    for (const o of mine) {
+      if ((o.strategy as string) !== CONF.key || closes.some((c) => c.id === o.id)) continue;
+      const cl = bars.filter((b) => b.time > Number(o.entry_bar)).map((b) => b.close); if (!cl.length) continue;
+      const stop = +trailStop(o.side === "buy" ? 1 : -1, Number(o.entry), Number(o.init_stop ?? o.stop), Number(o.stop), cl).toFixed(s.d);
+      if (stop !== Number(o.stop)) progress.push({ id: o.id, stop, tp_hit: 0, remaining: 1, realized: 0 });
+    }
     // open: signal on the last closed bar, one position per strategy/market/timeframe
     const i = bars.length - 1;
     const regime = regimeSeries(bars)[i];   // recorded on every trade, so results can be split by market state later
@@ -374,6 +382,16 @@ export async function GET(req: Request) {
             qty: +Math.min((bal * RISK) / risk, (bal * MAX_LEV) / entry, freeQty(s.key, bal, entry, 0)).toFixed(6), entry, stop: +stop.toFixed(s.d), target: +(entry + side * 2 * risk).toFixed(s.d),
             max_bars: 24, entry_bar: bt, account: "lab", regime: `likvidáció long ${Math.round(cur.l)} / short ${Math.round(cur.s)} USD` });
         }
+      }
+    }
+    // combined decision on 4h bars (Dec 23, lab only: +0.038R in the backtest, not proven)
+    if (tf === "4h" && CONF_MARKETS.has(s.key) && !mine.some((o) => o.account === "lab" && (o.strategy as string) === CONF.key && !closes.some((c) => c.id === o.id))) {
+      const g = confluence(bars, sec, s.key), entry = bars[i].close, cvC = convActive() ? quoteUsd(s.key, entry, rates, nowS) : 1;
+      if (g && cvC === null) no("lab:no_fx_rate");
+      if (g && cvC !== null) {
+        const risk = Math.abs(entry - g.stop), qty = Math.min((bal * RISK) / (risk * cvC), (bal * MAX_LEV) / (entry * cvC), freeQty(s.key, bal, entry * cvC, 0));
+        opens.push({ id: `CF-${s.key}-${bars[i].time}`, strategy: CONF.key, symbol: s.key, timeframe: tf, side: g.side > 0 ? "buy" : "sell", qty: +qty.toFixed(6), entry, stop: +g.stop.toFixed(s.d),
+          target: +g.target.toFixed(s.d), max_bars: g.maxBars, entry_bar: bars[i].time, account: "lab", regime: g.note });
       }
     }
     for (const st of SCALPS) {
