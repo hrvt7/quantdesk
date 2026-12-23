@@ -15,7 +15,7 @@ import { Talk } from "./Talk";
 const hm = (t: string | number) => new Date(t).toLocaleTimeString("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" });
 const dm = (t: string) => new Date(t).toLocaleDateString("en-GB", { timeZone: "Europe/Vienna", day: "numeric", month: "short" });
 const dir = (t: ShowTrade) => (t.side === "buy" ? "Long" : "Short");
-export type SideProps = { air: boolean; d: ShowData | null; equity: number | null; px: number | null; market: string; now: number; read: Read | null; rating: Rating | null; sec: number; shut: boolean; levels: { name: string; price: number }[]; news: News[]; events: Ev[]; pick: (e: Ev) => void; go: (k: string) => void; seen: Seen; hang: boolean };
+export type SideProps = { air: boolean; wide: boolean; d: ShowData | null; equity: number | null; px: number | null; market: string; now: number; read: Read | null; rating: Rating | null; sec: number; shut: boolean; levels: { name: string; price: number }[]; news: News[]; events: Ev[]; pick: (e: Ev) => void; go: (k: string) => void; seen: Seen; hang: boolean };
 
 const B: Record<string, [string, string]> = { GOLD: ["Au", "#ffc04a"], QQQ: ["NQ", "#6f9bff"], NVDA: ["NV", "#8fd14f"], ANT: ["An", "#e39a72"], BTC: ["\u20bf", "#ff9d3c"], EURUSD: ["\u20ac", "#b69bff"] };
 /** Round sign of a market. */
@@ -78,7 +78,7 @@ function Turning(p: SideProps & { want: string | null }) {
 }
 export function Side(p: SideProps) {
   const [w, setW] = useState<Say["where"] | null>(null);
-  if (p.air) return <div className="talk" data-say={w ?? undefined}><AccountCard {...p} /><Talk seen={p.seen} auto={p.hang} at={setW} /><CandleCard {...p} /><Turning {...p} want={w} /></div>;
+  if (p.air) return <div className="talk" data-say={w ?? undefined}><AccountCard {...p} /><Talk seen={p.seen} auto={p.hang} at={setW} /><CandleCard {...p} /><Turning {...p} want={w} />{p.wide && (p.d?.trades ?? []).filter((t) => !t.closed_at).length < 2 && <Feed {...p} />}</div>;
   return <><AccountCard {...p} /><CandleCard {...p} />{p.rating && <section className="pn"><Gauge {...p} /></section>}<Feed {...p} /><section className="pn"><Closed d={p.d} n={5} /></section>{!!p.levels.length && <section className="pn"><Levels {...p} /></section>}<section className="pn"><Calendar {...p} /></section>{!!p.d?.lessons.length && <section className="pn"><Journal {...p} /></section>}</>;
 }
 

@@ -34,7 +34,7 @@ const saved = <T,>(k: string, ok: (v: unknown) => v is T, d: T): T => { try { co
 const save = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
 
 export default function Elo({ air, test, hang }: { air: boolean; test: boolean; hang: boolean }) {
-  const [key, setKey] = useState<Key>("GOLD"), [tf, setTf] = useState<TF>("15m"), [open, setOpen] = useState(air), [inds, setInds] = useState<Ind[]>(air ? [...START, "levels"] : START), [menu, setMenu] = useState(false);
+  const [key, setKey] = useState<Key>("GOLD"), [tf, setTf] = useState<TF>("15m"), [open, setOpen] = useState(air), [inds, setInds] = useState<Ind[]>(air ? ["sma200", "dc55", "ema20", "levels", "vol"] : START), [menu, setMenu] = useState(false);
   const [sc, setSc] = useState<Scene | null>(null), [cn, setCn] = useState<Read | null>(null), [rt, setRt] = useState<Rating | null>(null), [d, setD] = useState<ShowData | null>(null), [liveEv, setLiveEv] = useState<Ev[]>([]), [px, setPx] = useState<number | null>(null), [ref0, setRef0] = useState<number | null>(null), [now, setNow] = useState(0), [state, setState] = useState<"load" | "ok" | "err">("load"), [ready, setReady] = useState(false);
   const [grid, setGrid] = useState<Cell[] | null>(null), [step, setStep] = useState(0), [pin, setPin] = useState(0), [pops, setPops] = useState<Pop[]>([]), [ln, setLn] = useState<Lines | null>(null), good = useRef({ px: 0, acc: 0 }), [cut, setCut] = useState<number | null>(null);
   const box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), tv = useRef<TvChart | null>(null), sky = useRef<Stars | null>(null), bars = useRef<Bar[]>([]), side = useRef<{ b15: Bar[]; d1: Bar[] }>({ b15: [], d1: [] }), hit = useRef<Record<string, number>>({}), lastPx = useRef<number | null>(null), lv = useRef<Scene["levels"]>([]), indRef = useRef(inds), dRef = useRef(d);
@@ -44,14 +44,14 @@ export default function Elo({ air, test, hang }: { air: boolean; test: boolean; 
     if (!air) { setKey(saved("elo:m", (v): v is Key => MARKETS.some((m) => m[0] === v), "GOLD")); setTf(saved("elo:tf", (v): v is TF => TFS.some((t) => t[0] === v), "15m")); setInds(saved("elo:ind", (v): v is Ind[] => Array.isArray(v) && v.every((x) => INDS.some((i) => i[0] === x)), START)); setOpen(window.innerWidth >= 1000); }
     setNow(Date.now()); const iv = setInterval(() => setNow(Date.now()), 15000), again = air ? setTimeout(() => { if (!document.querySelector(".c-ai") || document.querySelector(".vo:not(:disabled)")) location.reload(); }, 6 * 3600e3) : null; let dead = false;   // start clean now and then, but not while the voice is on: it may need a click to start again
     const fonts = Promise.all(['600 16px "Geist Mono Variable"', '700 16px "Geist Variable"'].map((f) => document.fonts.load(f, "0123"))).catch(() => null);
-    Promise.all([import("@/lib/elo/tvchart"), fonts]).then(([{ TvChart: C }]) => { if (dead || !box.current) return; tv.current = new C(box.current, air); setReady(true); });
+    Promise.all([import("@/lib/elo/tvchart"), fonts]).then(([{ TvChart: C }]) => { if (dead || !box.current) return; tv.current = new C(box.current, air && window.innerHeight > window.innerWidth); setReady(true); });
     if (air || window.innerWidth >= 1000) Promise.all([import("@/lib/elo/stars"), fonts]).then(([{ Stars: R }]) => { if (dead || !cv.current) return; try { sky.current = new R(cv.current, matchMedia("(prefers-reduced-motion: reduce)").matches); } catch { /* no canvas: no backdrop */ } });
     return () => { dead = true; clearInterval(iv); if (again) clearTimeout(again); tv.current?.dispose(); tv.current = null; sky.current?.dispose(); sky.current = null; };
   }, [air]);
 
-  // the stream view is laid out for 1280 x 720, or 720 x 1280 when the window is taller than wide (TikTok), and grows sharply with any larger size
+  // the stream view is the page as it looks on a 1470 x 827 laptop, or 720 x 1280 when the window is taller than wide (TikTok), and grows sharply with any larger size
   const root = useRef<HTMLDivElement>(null), [tall, setTall] = useState(false);
-  useEffect(() => { if (!air) return; const f = () => { const w = document.documentElement.clientWidth, h = window.innerHeight, t = h > w, z = t ? Math.min(w / 720, h / 1280) : Math.min(w / 1280, h / 720), e = root.current; setTall(t); if (e) { e.style.setProperty("zoom", String(z)); e.style.width = `${w / z}px`; e.style.height = `${h / z}px`; } window.dispatchEvent(new Event("elo:size")); }; f(); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, [air]);
+  useEffect(() => { if (!air) return; const f = () => { const w = document.documentElement.clientWidth, h = window.innerHeight, t = h > w, z = t ? Math.min(w / 720, h / 1280) : Math.min(w / 1470, h / 827), e = root.current; setTall(t); if (e) { e.style.setProperty("zoom", String(z)); e.style.width = `${w / z}px`; e.style.height = `${h / z}px`; } window.dispatchEvent(new Event("elo:size")); }; f(); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, [air]);
 
   const compute = useCallback((k: Key, t: TF) => {
     const n = Date.now() / 1000, s = TF_SEC[t], closed = bars.current.filter((b) => b.time + s <= n && (k !== "GOLD" || marketOpen(k, b.time + s / 2))); if (closed.length < 80) return;
@@ -120,28 +120,28 @@ export default function Elo({ air, test, hang }: { air: boolean; test: boolean; 
   const equity = d ? d.balance + held.reduce((a, t) => a + (t.symbol === key && px != null ? openPnl(t, px, d.fx) : Number(t.upnl ?? 0)), 0) : null;
   const flip = (k: Ind) => { const n = inds.includes(k) ? inds.filter((x) => x !== k) : [...inds, k]; setInds(n); save("elo:ind", n); };
   return (
-    <div className="elo" ref={root} data-tall={tall || undefined} data-open={open} data-air={air || undefined} data-r={sc?.regime} data-cut={cut != null || undefined}>
+    <div className="elo" ref={root} data-tall={tall || undefined} data-open={open} data-air={(air && tall) || undefined} data-wide={(air && !tall) || undefined} data-r={sc?.regime} data-cut={cut != null || undefined}>
       <canvas ref={cv} className="stars" aria-hidden="true" />
       <main>
         <header className="el-head">
-          {!air && <div className="nav" role="group" aria-label="Market">{MARKETS.map(([k, n]) => <button key={k} aria-pressed={k === key} onClick={() => setKey(k)}><Badge k={k} />{n}</button>)}</div>}
+          {!(air && tall) && <div className="nav" role="group" aria-label="Market">{MARKETS.map(([k, n]) => <button key={k} aria-pressed={k === key} onClick={() => setKey(k)}><Badge k={k} />{n}</button>)}</div>}
           <div className="el-px"><h1><Badge k={key} /><span>{mkt(key)}</span>{shown != null ? fpx(key, shown) : "…"}</h1>{chg != null && <em className={chg >= 0 ? "up" : "dn"}>{chg >= 0 ? "+" : "−"}{Math.abs(chg).toFixed(2)}% today</em>}
             <p className="el-state" data-r={sc?.regime}><i aria-hidden="true" />{shut ? "Market closed" : st ? st.title : state === "err" ? "Prices unavailable" : "Reading the market…"}</p>
             {news[0] && <p className="el-news" data-high={news[0].high && news[0].at - now < 24 * 3600e3}><b>{news[0].name}</b> {until(news[0].at - now)}</p>}</div>
         </header>
         <div className="tv" role="img" aria-label={`Live ${tf} candlestick chart: ${mkt(key)}. The live feed describes it in text.`}>
-          <div className="tv-top"><p><b>{CODE[key]}</b>{air ? <i className="tfs">{TFS.map(([k, n]) => <i key={k} data-on={k === tf}>{n}</i>)}</i> : <span className="tfp"><select aria-label="Timeframe" value={tf} onChange={(e) => setTf(e.target.value as TF)}>{TFS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></span>}<span>{INDS.filter((i) => inds.includes(i[0]) && i[0] !== "vol").map((i) => i[1]).join(", ")}</span></p>
+          <div className="tv-top"><p><b>{CODE[key]}</b>{air && !tall ? <span className="tfp"><b>{TFS.find((t) => t[0] === tf)![1]}</b></span> : air ? <i className="tfs">{TFS.map(([k, n]) => <i key={k} data-on={k === tf}>{n}</i>)}</i> : <span className="tfp"><select aria-label="Timeframe" value={tf} onChange={(e) => setTf(e.target.value as TF)}>{TFS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></span>}<span>{INDS.filter((i) => inds.includes(i[0]) && i[0] !== "vol").map((i) => i[1]).join(", ")}</span></p>
             {!air && <div className="tv-menu"><button aria-expanded={menu} onClick={() => setMenu(!menu)}>Indicators</button><button onClick={() => tv.current?.live()}>Live</button><button className="wide" onClick={() => setGrid(FOUR)}>4 markets</button><button className="wide" onClick={() => setGrid(GOLD4)}>4 timeframes</button><a className="wide" href="/elo?adas" target="_blank">Stream view</a><a className="wide" href={`https://www.tradingview.com/symbols/${TV[key]}/`} target="_blank" rel="noopener nofollow">TradingView</a>{menu && <ul>{INDS.map(([k, n]) => <li key={k}><label><input type="checkbox" checked={inds.includes(k)} onChange={() => flip(k)} />{n}</label></li>)}</ul>}</div>}</div>
           <div className="tv-wrap"><div className="tv-box" ref={box} />{air && key === "BTC" && !grid && <Bubbles yOf={yOf} />}</div>
           {grid && <div className="tv-grid">{!air && <p><b>{grid === FOUR ? "Four markets" : "Gold on four timeframes"}</b><button onClick={() => setGrid(null)}>Back to one chart</button></p>}<Grid cells={grid} d={d} load={loadAny} open={air ? undefined : (c) => { setKey(c.k as Key); setTf(c.tf); setGrid(null); }} /></div>}
           {pop && <Alert p={pop} />}
           {cut != null && !pop && <p className="cut" role="status"><i aria-hidden="true" />Reconnecting. Last data at {new Date(cut).toLocaleTimeString("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" })}</p>}
         </div>
-        {air && <Tape market={key} names={MARKETS} load={load15} />}
+        {air && tall && <Tape market={key} names={MARKETS} load={load15} />}
       </main>
       <aside aria-label="Account and live feed">
         {!air && <button className="el-pill" aria-expanded={open} onClick={() => setOpen(!open)}><b>{equity != null ? eur(equity) : "Account"}</b><span>{open ? "Close" : last ? last.title : "Live feed"}</span><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d={open ? "M5 8l5 5 5-5" : "M5 12l5-5 5 5"} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button>}
-        <div className="cards"><Side air={air} d={d} equity={equity} px={shown} market={key} now={now} read={cn} rating={rt} sec={sec} shut={shut} hang={hang} seen={{ key, tf, grid, px: shown, chg, shut, regime: sc?.regime ?? null, read: cn, levels: sc?.levels ?? [], lines: ln, rating: rt, news, now: now || 0, d, equity, pop: pop ?? null }} levels={sc?.levels ?? []} news={news} events={events} pick={(e) => { tv.current?.focus(e.t); if (window.innerWidth < 1000) setOpen(false); }} go={(k) => MARKETS.some((m) => m[0] === k) && setKey(k as Key)} />
+        <div className="cards"><Side air={air} wide={!tall} d={d} equity={equity} px={shown} market={key} now={now} read={cn} rating={rt} sec={sec} shut={shut} hang={hang} seen={{ key, tf, grid, px: shown, chg, shut, regime: sc?.regime ?? null, read: cn, levels: sc?.levels ?? [], lines: ln, rating: rt, news, now: now || 0, d, equity, pop: pop ?? null }} levels={sc?.levels ?? []} news={news} events={events} pick={(e) => { tv.current?.focus(e.t); if (window.innerWidth < 1000) setOpen(false); }} go={(k) => MARKETS.some((m) => m[0] === k) && setKey(k as Key)} />
           <p className="el-foot">{air && <time>{now ? new Date(now).toLocaleTimeString("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" }) : ""}</time>}{air ? "AI voice, virtual money. Not investment advice." : "Virtual money, live prices. Not investment advice."}</p></div>
       </aside>
     </div>
