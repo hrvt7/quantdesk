@@ -6,7 +6,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import type { Bar } from "../market";
 import type { Draw } from "./events";
 
-const STEP = 0.3, MAX = 360, UP = new THREE.Color("#35b5ff"), DOWN = new THREE.Color("#ff4a1c"), INK = "#e6ff5c", FOG = "#0c0f12";
+const STEP = 0.3, MAX = 360, UP = new THREE.Color("#f1f4f8"), DOWN = new THREE.Color("#ff2f55"), INK = "#a9b8ff", FOG = "#0c0f12";
 export type Safe = { l: number; t: number; r: number; b: number };
 type Item = { d: Draw; g: THREE.Group; born: number; dead: number; parts: THREE.Mesh[]; label?: HTMLDivElement };
 const ease = (x: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
@@ -78,7 +78,7 @@ export class EloScene {
     if (d.kind === "line") parts.push(add(this.mat(INK, 1)), add(this.mat(INK, 0.1)));
     if (d.kind === "shelf") parts.push(add(this.mat(INK, 0.55)), add(this.mat(INK, 0.07)));
     if (d.kind === "mark") parts.push(add(this.mat(INK, 1)));
-    if (d.kind === "zone") parts.push(add(this.mat("#35b5ff", 0.17)), add(this.mat("#ff4a1c", 0.17)), add(this.mat("#ffffff", 0.95)), add(this.mat("#8fd9ff", 1)), add(this.mat("#ff8159", 1)));
+    if (d.kind === "zone") parts.push(add(this.mat("#dfe6f2", 0.13)), add(this.mat("#ff2f55", 0.17)), add(this.mat("#ffffff", 0.95)), add(this.mat("#f1f4f8", 1)), add(this.mat("#ff6b85", 1)));
     this.s.add(g); const it: Item = { d, g, born, dead: 0, parts };
     const n = d.kind === "zone" ? 0 : 1; if (n) { it.label = document.createElement("div"); it.label.className = `dl ${d.kind}`; this.over.appendChild(it.label); }
     if (d.kind === "zone") { it.label = document.createElement("div"); it.label.className = "dl zone"; it.label.innerHTML = "<i></i><i></i><i></i>"; this.over.appendChild(it.label); }
@@ -146,7 +146,7 @@ const fill = Math.min(1.3, Math.max(0.75, Math.min(sh0 / Math.max(1, box[3] - bo
     for (let p = Math.ceil((n.mid - n.span / 2) / st) * st; p <= n.mid + n.span / 2 && ti < this.ticks.length; p += st) { const y = this.y(p); seg(x0, y, right, y); const d = this.ticks[ti++], q = this.px(right, y, 0); d.textContent = this.fmt(p); place(d, Math.min(q[0] + 6, this.W - 6 - d.textContent.length * cw), q[1], d.textContent.length * cw, 18, 0); }
     for (; ti < this.ticks.length; ti++) this.ticks[ti].style.opacity = "0";
     const every = [6, 12, 24, 48, 96].find((q) => n.count / q <= (this.W < 760 ? 3 : 6)) ?? 96; let mi = 0;
-    for (let i = Math.ceil(i0 / every) * every; i <= i1 && mi < this.times.length; i += every) { const x = this.x(i); seg(x, -this.hgt / 2, x, this.hgt / 2); const d = this.times[mi++], q = this.px(x, -this.hgt / 2, 0), dt0 = new Date(b[i].time * 1000), tx = this.sec * every >= 86400 ? dt0.toLocaleDateString("hu-HU", { month: "short", day: "numeric" }) : dt0.toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit" }); d.textContent = tx; place(d, q[0], q[1] + 16, tx.length * cw, 18, 0.5); }
+    for (let i = Math.ceil(i0 / every) * every; i <= i1 && mi < this.times.length; i += every) { const x = this.x(i); seg(x, -this.hgt / 2, x, this.hgt / 2); const d = this.times[mi++], q = this.px(x, -this.hgt / 2, 0), dt0 = new Date(b[i].time * 1000), tx = this.sec * every >= 86400 ? dt0.toLocaleDateString("en-GB", { month: "short", day: "numeric" }) : dt0.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); d.textContent = tx; place(d, q[0], q[1] + 16, tx.length * cw, 18, 0.5); }
     for (; mi < this.times.length; mi++) this.times[mi].style.opacity = "0";
     this.grid.geometry.setDrawRange(0, gi / 3); this.grid.geometry.attributes.position.needsUpdate = true;
 
@@ -168,7 +168,7 @@ const fill = Math.min(1.3, Math.max(0.75, Math.min(sh0 / Math.max(1, box[3] - bo
         const vol3 = (m: THREE.Mesh, y0: number, y1: number) => { m.scale.set(Math.max(0.001, bx - ax), Math.max(0.001, Math.abs(y1 - y0)), 0.01); m.position.set((ax + bx) / 2, (y0 + y1) / 2, -0.12); };
         const inside = (p: number) => Math.abs(this.y(p)) < this.hgt * 0.53;
         it.parts[0].visible = yt != null; it.parts[3].visible = d.target != null && inside(d.target); it.parts[4].visible = inside(d.stop); if (yt != null) { vol3(it.parts[0], ye, yt); bar(it.parts[3], ax, yt, bx, yt, 0.035); } vol3(it.parts[1], ye, ys); bar(it.parts[2], ax, ye, bx, ye, 0.045); bar(it.parts[4], ax, ys, bx, ys, 0.035);
-        it.label!.style.opacity = "1"; const ls = it.label!.children; ([["belépő", d.entry, ye], ["stop", d.stop, ys], ["cél", d.target, yt]] as [string, number | null, number | null][]).forEach(([nm, p, y], j) => { const h = ls[j] as HTMLElement; if (p == null || y == null) { h.style.opacity = "0"; return; } const tx = `${nm} ${this.fmt(p)}${inside(p) ? "" : p > d.entry ? " ↑" : " ↓"}`; h.textContent = tx; const q = this.px(Math.min(ax + 0.1, bx), y, 0); place(h, Math.max(q[0], this.safe.l + 2), q[1] + (y >= ye ? -12 : 12), tx.length * 7 + 14, 20, 0); });
+        it.label!.style.opacity = "1"; const ls = it.label!.children; ([["Entry", d.entry, ye], ["SL", d.stop, ys], ["TP", d.target, yt]] as [string, number | null, number | null][]).forEach(([nm, p, y], j) => { const h = ls[j] as HTMLElement; if (p == null || y == null) { h.style.opacity = "0"; return; } const tx = `${nm} ${this.fmt(p)}${inside(p) ? "" : p > d.entry ? " ↑" : " ↓"}`; h.textContent = tx; const q = this.px(Math.min(ax + 0.1, bx), y, 0); place(h, Math.max(q[0], this.safe.l + 2), q[1] + (y >= ye ? -12 : 12), tx.length * 7 + 14, 20, 0); });
       }
     }
     return mv;
@@ -194,8 +194,8 @@ const fill = Math.min(1.3, Math.max(0.75, Math.min(sh0 / Math.max(1, box[3] - bo
   private point(cx: number, cy: number, tap = false) {
     const r = this.canvas.getBoundingClientRect(), mx = cx - r.left, my = cy - r.top, L = this.bars.length - 1, e = L - this.now.end; let best = -1, bd = 26;
     for (let i = Math.max(0, Math.floor(e - this.now.count)); i <= Math.min(L, Math.ceil(e)); i++) { const q = this.bars[i], a = this.px(this.x(i), this.y(q.high), 0.4), z = this.px(this.x(i), this.y(q.low), 0.4), d = Math.abs(a[0] - mx); if (my > Math.min(a[1], z[1]) - 60 && my < Math.max(a[1], z[1]) + 60 && d < bd) { bd = d; best = i; } }
-    if (best < 0 || (tap && best === this.hover && !this.tip.hidden)) { this.tip.hidden = true; this.hover = -1; return; } this.hover = best; const q = this.bars[best], a = this.px(this.x(best), this.y(q.high), 0.4), rows = [["nyitó", q.open], ["csúcs", q.high], ["mélypont", q.low], ["záró", q.close]] as [string, number][];
-    this.tip.replaceChildren(...[["", new Date(q.time * 1000).toLocaleString("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })], ...rows.map(([n, v]) => [n, this.fmt(v)])].map(([n, v]) => { const d = document.createElement("div"), s = document.createElement("span"), w = document.createElement("b"); s.textContent = n; w.textContent = v; d.append(s, w); return d; }));
+    if (best < 0 || (tap && best === this.hover && !this.tip.hidden)) { this.tip.hidden = true; this.hover = -1; return; } this.hover = best; const q = this.bars[best], a = this.px(this.x(best), this.y(q.high), 0.4), rows = [["Open", q.open], ["High", q.high], ["Low", q.low], ["Close", q.close]] as [string, number][];
+    this.tip.replaceChildren(...[["", new Date(q.time * 1000).toLocaleString("en-GB", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })], ...rows.map(([n, v]) => [n, this.fmt(v)])].map(([n, v]) => { const d = document.createElement("div"), s = document.createElement("span"), w = document.createElement("b"); s.textContent = n; w.textContent = v; d.append(s, w); return d; }));
     this.tip.hidden = false; const w = this.tip.offsetWidth, h = this.tip.offsetHeight; this.tip.style.transform = `translate3d(${Math.max(8, Math.min(this.W - w - 8, a[0] + (a[0] > this.W / 2 ? -w - 16 : 16)))}px,${Math.max(this.safe.t, Math.min(this.H - this.safe.b - h, a[1] - h / 2))}px,0)`;
   }
   info() { return { calls: this.r.info.render.calls, tris: this.r.info.render.triangles, dpr: this.dpr, ...this.stats, running: !!this.raf }; }

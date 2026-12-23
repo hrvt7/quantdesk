@@ -4,12 +4,12 @@ export const SHOW_ID = "elo", SHOW_EUR = 100_000, SHOW_RISK = 0.01;
 export type ShowRule = { key: string; strategy: string; symbol: string; tf: string; name: string; how: string; bt: [number, number] };
 /** In order of priority when two signal in the same minute. bt: [trades, average R after costs]. */
 export const SHOW_RULES: ShowRule[] = [
-  { key: "flag:GOLD:1h", strategy: "flag", symbol: "GOLD", tf: "1h", name: "Zászló", how: "Erős lökés után az ár szűk sávban pihen. Ha a lökés irányába tör ki, vele megy.", bt: [145, 0.32] },
-  { key: "turtle55:GOLD:1h", strategy: "turtle55", symbol: "GOLD", tf: "1h", name: "Teknős 55", how: "55 gyertya óta a legmagasabb vagy a legalacsonyabb záró: beszáll a kitörés irányába.", bt: [474, 0.093] },
-  { key: "early_range:GOLD:15m", strategy: "early_range", symbol: "GOLD", tf: "15m", name: "Korai sávbelépés", how: "Reggel az éjszakai sáv széléhez közeledve lép be, ha négy trendből legalább három mellette áll.", bt: [645, 0.132] },
-  { key: "day_range:GOLD:15m", strategy: "day_range", symbol: "GOLD", tf: "15m", name: "Napi sávkitörés", how: "Az éjszakai sáv első kitörése a trend irányába. Este kilenckor mindenképp zár.", bt: [581, 0.109] },
-  { key: "orb:GOLD:15m", strategy: "orb", symbol: "GOLD", tf: "15m", name: "New York-i nyitás", how: "A New York-i nyitás első fél órájának sávjából tör ki, a trend irányába.", bt: [556, 0.103] },
-  { key: "orb_ny:QQQ:15m", strategy: "orb_ny", symbol: "QQQ", tf: "15m", name: "Tőzsdenyitás, Nasdaq", how: "A tőzsde első 15 percének sávjából tör ki a napi trend irányába. Zárásig mindenképp kiszáll.", bt: [601, 0.115] },
+  { key: "flag:GOLD:1h", strategy: "flag", symbol: "GOLD", tf: "1h", name: "Flag Breakout", how: "A tight consolidation after an impulse leg. Enters when price breaks out in the direction of the impulse.", bt: [145, 0.32] },
+  { key: "turtle55:GOLD:1h", strategy: "turtle55", symbol: "GOLD", tf: "1h", name: "55-Bar Donchian Breakout", how: "The Turtle system: enters on the highest or lowest close in 55 bars, in the direction of the breakout.", bt: [474, 0.093] },
+  { key: "early_range:GOLD:15m", strategy: "early_range", symbol: "GOLD", tf: "15m", name: "Overnight Range Early Entry", how: "Enters as price approaches the edge of the overnight range, if at least three of four trend timeframes agree.", bt: [645, 0.132] },
+  { key: "day_range:GOLD:15m", strategy: "day_range", symbol: "GOLD", tf: "15m", name: "Overnight Range Breakout", how: "First breakout of the overnight range, in the direction of the trend. Flat by 21:00 Vienna time.", bt: [581, 0.109] },
+  { key: "orb:GOLD:15m", strategy: "orb", symbol: "GOLD", tf: "15m", name: "NY Opening Range Breakout", how: "Breakout of the first 30 minutes of the New York session, in the direction of the trend.", bt: [556, 0.103] },
+  { key: "orb_ny:QQQ:15m", strategy: "orb_ny", symbol: "QQQ", tf: "15m", name: "Nasdaq Opening Range Breakout", how: "Breakout of the first 15 minutes of the cash session, in the direction of the daily trend. Flat by the close.", bt: [601, 0.115] },
 ];
 export const ruleOf = (t: { strategy: string; symbol: string; timeframe: string }) => SHOW_RULES.find((r) => r.strategy === t.strategy && r.symbol === t.symbol && r.tf === t.timeframe);
 
@@ -38,8 +38,8 @@ export const openPnl = (t: ShowTrade, px: number, fx: number) => ((t.side === "b
 /** Why a trade ended, in a sentence. */
 export function reason(t: ShowTrade) {
   const w = String(t.exit_reason ?? "");
-  if (w.startsWith("stop")) return t.side === "buy" ? "Az ár visszafordult lefelé, és elérte a stopot." : "Az ár visszafordult felfelé, és elérte a stopot.";
-  if (w.startsWith("cél")) return "Az ár elérte a célt.";
-  if (w.startsWith("időkorlát")) return "Lejárt a szabály ideje, ezért az aktuális áron zárt.";
-  return "A szabály kiszálló jele zárta.";
+  if (w.startsWith("stop")) return t.side === "buy" ? "Price reversed lower and hit the stop loss." : "Price reversed higher and hit the stop loss.";
+  if (w.startsWith("cél")) return "Take profit hit.";
+  if (w.startsWith("időkorlát")) return "Time stop: the maximum holding period expired, closed at market.";
+  return "Closed by the strategy's exit signal.";
 }

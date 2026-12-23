@@ -9,7 +9,7 @@ import { barOpen, marketOpen } from "@/lib/hours";
 import { blackout, offHours } from "@/lib/macro";
 import { sizePosition } from "@/lib/broker";
 import { riskFor, usedMargin } from "@/lib/costs";
-import { fpx, mkt } from "@/lib/names";
+import { fpx, mkt } from "@/lib/elo/en";
 import { SHOW_EUR, SHOW_ID, SHOW_RISK, SHOW_RULES, dayStopped, type ShowTrade } from "@/lib/elo/show";
 import { newsFor } from "@/lib/elo/events";
 import { DECIDER, NARRATOR, PERSONA, WEIGHT, accountView, chase, clean, marketView, parseChoice, type Bars, type Signal } from "@/lib/elo/brain";
@@ -38,7 +38,7 @@ export async function GET(req: Request) {
   const token = process.env.SCAN_TOKEN || ""; if (!token || req.headers.get("x-scan-token") !== token) return new Response("unauthorized", { status: 401 });
   const q = new URL(req.url).searchParams, force = q.get("do"), dry = q.get("dry") === "1" || force === "decide", key = process.env.ANTHROPIC_API_KEY, ai = key ? new Anthropic({ apiKey: key, timeout: 40000, maxRetries: 1 }) : null;
   const nowS = Math.floor(Date.now() / 1000), v = vienna(), did: string[] = [], out: unknown[] = [];
-  const write = async (p: Record<string, unknown>) => { if (dry) { out.push(p); return 1; } const { data, error } = await sb.rpc("elo_write", { token, payload: p }); if (error) throw new Error(error.message); return Number(data); };
+  const write = async (p: Record<string, unknown>) => { for (const n of (p.notes ?? []) as { data?: Record<string, unknown> }[]) n.data = { ...n.data, lang: "en" }; if (dry) { out.push(p); return 1; } const { data, error } = await sb.rpc("elo_write", { token, payload: p }); if (error) throw new Error(error.message); return Number(data); };
   let { data: wait } = await sb.from("elo_notes").select("id,ts,data").eq("kind", "jel").eq("done", false).order("ts").limit(5);
   if (force === "decide") {   // rehearsal: the last real signal moved to the current price; writes nothing
     const { data: l } = await sb.from("scalp_trades").select("*").eq("account", "lab").in("strategy", ["flag", "turtle55", "early_range", "day_range", "orb"]).in("timeframe", ["15m", "1h"]).eq("symbol", "GOLD").order("opened_at", { ascending: false }).limit(1), o = l?.[0], one = await bars("GOLD", "1m", 3), d = o ? one[one.length - 1].close - Number(o.entry) : 0;
@@ -50,39 +50,39 @@ export async function GET(req: Request) {
   const [{ data: acc }, { data: tr }, { data: notes }] = await Promise.all([
     sb.from("paper_account").select("start_balance,balance").eq("id", SHOW_ID).single(),
     sb.from("scalp_trades").select("*").eq("account", SHOW_ID).order("opened_at", { ascending: false }).limit(200),
-    sb.from("elo_notes").select("id,ts,kind,symbol,title,body,data").neq("kind", "jel").order("ts", { ascending: false }).limit(60)]);
+    sb.from("elo_notes").select("id,ts,kind,symbol,title,body,data").neq("kind", "jel").eq("data->>lang", "en").order("ts", { ascending: false }).limit(60)]);
   if (!acc) return Response.json({ error: "nincs számla" }, { status: 503 });
   const fx = Number(acc.start_balance) / SHOW_EUR, trades = ((tr ?? []) as ShowTrade[]).map((t) => ({ ...t, pnl: t.pnl == null ? null : Number(t.pnl) / fx })), account = accountView(Number(acc.balance) / fx, trades), N = (notes ?? []) as Note[];
-  const lessons = (N.find((n) => n.kind === "tanulság")?.data?.lessons as string[] | undefined) ?? [], news = N.filter((n) => n.title === "Hírek" && Date.parse(n.ts) > Date.now() - 20 * 3600e3).slice(0, 2).map((n) => `${vienna(new Date(n.ts)).h} óra: ${n.body}`);
+  const lessons = (N.find((n) => n.kind === "tanulság")?.data?.lessons as string[] | undefined) ?? [], news = N.filter((n) => n.title === "Market News" && Date.parse(n.ts) > Date.now() - 20 * 3600e3).slice(0, 2).map((n) => `${vienna(new Date(n.ts)).h}:00: ${n.body}`);
 
   // 1) signals of the rules
   for (const w of (wait ?? []) as { id: string; ts: string; data: Signal }[]) {
     if ((await write({ claim: w.id })) !== 1) continue;
     const s = w.data;
     try {
-    const rule = SHOW_RULES.find((r) => r.strategy === s.strategy && r.symbol === s.symbol && r.tf === s.timeframe), dir = s.side === "buy" ? "vétel" : "eladás", no = (title: string, body: string, weight = 0) => write({ notes: [{ id: `d-${s.id}`, kind: "döntés", symbol: s.symbol, side: s.side, title, body, data: { lab: s.id, weight, auto: true } }] });
-    if (!rule || Date.now() - Date.parse(w.ts) > 12 * 60e3) { await no(`Kimaradt: ${mkt(s.symbol)} ${dir}`, "A jel túl régi volt, mire sorra került."); continue; }
+    const rule = SHOW_RULES.find((r) => r.strategy === s.strategy && r.symbol === s.symbol && r.tf === s.timeframe), dir = s.side === "buy" ? "long" : "short", no = (title: string, body: string, weight = 0) => write({ notes: [{ id: `d-${s.id}`, kind: "döntés", symbol: s.symbol, side: s.side, title, body, data: { lab: s.id, weight, auto: true } }] });
+    if (!rule || Date.now() - Date.parse(w.ts) > 12 * 60e3) { await no(`Missed: ${mkt(s.symbol)} ${dir}`, "The signal was stale by the time I got to it."); continue; }
     const b = await all(s.symbol), one = await bars(s.symbol, "1m", 5), px = one[one.length - 1]?.close ?? s.entry, ok = chase(s, px);
-    if (ok !== "ok") { await no(`Kihagyva: ${rule.name}, ${mkt(s.symbol)}`, ok === "elszaladt" ? "Az ár már túl messze futott a jeltől, ennyivel drágábban nem szállok be." : "Mire odaértem, a jel már nem volt érvényes."); did.push(ok); continue; }
+    if (ok !== "ok") { await no(`Passed: ${mkt(s.symbol)} ${dir}`, ok === "elszaladt" ? "Price has already run too far from the signal. I do not chase entries." : "The setup was invalidated before I could enter."); did.push(ok); continue; }
     const { data: lab } = await sb.from("scalp_trades").select("strategy,side,timeframe").eq("account", "lab").eq("symbol", s.symbol).eq("status", "nyitott");
     const votes = (lab ?? []).filter((x) => x.strategy !== s.strategy), up = votes.filter((x) => x.side === "buy").length;
     let d: ReturnType<typeof parseChoice> = null, usage: unknown = null, err = "";
     if (ai) try {
-      const r = await ai.messages.create({ model: DECIDER, max_tokens: 4000, system: PERSONA, tools: [{ name: "dontes", description: "A döntés rögzítése. Mindig ezzel válaszolj.", input_schema: { type: "object", properties: { dontes: { type: "string", enum: ["teljes", "fél", "kihagy"] }, indoklas: { type: "string", description: "2-3 rövid mondat első személyben: mit látsz, miért így döntesz, mi szól ellene." }, biztossag: { type: "integer", description: "1 = nagyon bizonytalan, 5 = minden egybevág" } }, required: ["dontes", "indoklas", "biztossag"] } }],
-        messages: [{ role: "user", content: `Az egyik lemért szabályod jelzett. Döntsd el: teljes tétel (1% kockázat), fél tétel, vagy kihagyod. Hívd meg a dontes eszközt.
-Alapelv: a szabály a visszatesztben úgy hozott pluszt, hogy minden jelét megkötötte. Kihagyni csak konkrét, az adatokban látható ok miatt érdemes (például közeli fontos hír, több trend is ellene szól, a cél előtt erős szint áll). Ha nincs ilyen ok, kösd meg.
-JEL: ${JSON.stringify({ szabály: rule.name, működése: rule.how, irány: dir, "jel ára": s.entry, "mostani ár": px, stop: s.stop, cél: s.target, "visszateszt átlag R": rule.bt[1], "visszateszt kötésszám": rule.bt[0] })}
-PIAC: ${JSON.stringify(marketView(s.symbol, b, px, nowS))}
-TÖBBI SZABÁLY NYITOTT ÁLLÁSA EZEN A PIACON (többségük nem bizonyított): ${up} vétel, ${votes.length - up} eladás
-SZÁMLA: ${JSON.stringify(account)}
-HÍREK: ${news.length ? news.join(" | ") : "nincs friss összefoglaló"}
-KORÁBBI TANULSÁGAIM: ${lessons.length ? lessons.join(" | ") : "még nincs"}` }] });
+      const r = await ai.messages.create({ model: DECIDER, max_tokens: 4000, system: PERSONA, tools: [{ name: "decide", description: "Record the decision. Always answer with this tool.", input_schema: { type: "object", properties: { decision: { type: "string", enum: ["full", "half", "skip"] }, reason: { type: "string", description: "2-3 short sentences in the first person: what you see, why you decide this way, what speaks against it." }, conviction: { type: "integer", description: "1 = very uncertain, 5 = everything lines up" } }, required: ["decision", "reason", "conviction"] } }],
+        messages: [{ role: "user", content: `One of your measured strategies has signalled. Decide: full size (1% risk), half size, or skip. Call the decide tool.
+Principle: in the backtest the strategy made its edge by taking every signal. Skip or halve only for a concrete reason visible in the data (for example high-impact news shortly ahead, several trend timeframes against it, a strong level in front of the target). Without such a reason, take it.
+SIGNAL: ${JSON.stringify({ strategy: rule.name, logic: rule.how, direction: dir, "signal price": s.entry, "current price": px, stop: s.stop, target: s.target, "backtest expectancy in R": rule.bt[1], "backtest trades": rule.bt[0] })}
+MARKET: ${JSON.stringify(marketView(s.symbol, b, px, nowS))}
+OPEN POSITIONS OF OTHER RULES ON THIS MARKET (mostly unproven): ${up} long, ${votes.length - up} short
+ACCOUNT: ${JSON.stringify(account)}
+NEWS: ${news.length ? news.join(" | ") : "no recent summary"}
+MY JOURNAL: ${lessons.length ? lessons.join(" | ") : "empty"}` }] });
       usage = r.usage; d = parseChoice((r.content.find((x) => x.type === "tool_use") as Anthropic.ToolUseBlock | undefined)?.input);
     } catch (e) { err = String(e).slice(0, 160); }
-    const choice = d?.choice ?? "teljes", weight = WEIGHT[choice], why = d?.why ?? "Most nem tudtam átgondolni, ezért a szabály szerint, teljes tétellel kötöttem.";
+    const choice = d?.choice ?? "full", weight = WEIGHT[choice], why = d?.why ?? "I could not review this one in time, so I followed the strategy at full size.";
     // the checks are repeated here: another trade may have opened since the signal
     const mine = trades.filter((t) => !t.closed_at), today = trades.filter((t) => t.closed_at && vienna(new Date(t.closed_at)).day === v.day).reverse().map((t) => Number(t.r));
-    const stopIt = mine.some((t) => t.symbol === s.symbol) ? "Ezen a piacon már van nyitott kötésem." : dayStopped(today) ? "Mára elértem a napi veszteséghatárt, ma már nem nyitok." : blackout(s.symbol) ? "Fontos hír közeleg, ilyenkor nem nyitok." : offHours(s.symbol) || !marketOpen(s.symbol, nowS) ? "Ilyenkor nem nyitok új kötést." : "";
+    const stopIt = mine.some((t) => t.symbol === s.symbol) ? "I already hold a position on this market." : dayStopped(today) ? "I hit my daily loss limit. No new trades today." : blackout(s.symbol) ? "High-impact news is close. I do not open positions around it." : offHours(s.symbol) || !marketOpen(s.symbol, nowS) ? "Outside my trading hours. No new positions." : "";
     let opened = false, failed = "";
     if (weight && !stopIt) {
       const z = sizePosition({ symbol: s.symbol, equity: Number(acc.balance), riskPct: riskFor(s.symbol, SHOW_RISK) * weight, entry: px, stop: s.stop, usedMargin: usedMargin(mine as never) });
@@ -91,10 +91,10 @@ KORÁBBI TANULSÁGAIM: ${lessons.length ? lessons.join(" | ") : "még nincs"}` }
         opened = !failed; if (opened) trades.unshift({ ...row, closed_at: null, exit: null, pnl: null, r: null, exit_reason: null, upnl: 0, opened_at: new Date().toISOString() } as ShowTrade); }
       else failed = z.reason;
     }
-    const title = opened ? `${choice === "fél" ? "Fél tétellel beszálltam" : "Beszálltam"}: ${mkt(s.symbol)} ${dir}` : `Kihagytam: ${mkt(s.symbol)} ${dir}`;
-    await write({ notes: [{ id: `d-${s.id}`, kind: "döntés", symbol: s.symbol, side: s.side, title, body: stopIt || (weight && !opened ? "A bróker szabályai szerint ezt a méretet most nem tudom megnyitni." : why), data: { lab: s.id, weight: opened ? weight : 0, choice, sure: d?.sure ?? null, rule: rule.name, px, usage, err: failed || err || undefined, auto: !!stopIt || !d || !!failed } }] });
+    const title = opened ? `${choice === "half" ? "Half-size entry" : "New position"}: ${mkt(s.symbol)} ${dir}` : `Passed: ${mkt(s.symbol)} ${dir}`;
+    await write({ notes: [{ id: `d-${s.id}`, kind: "döntés", symbol: s.symbol, side: s.side, title, body: stopIt || (weight && !opened ? "Broker sizing rules do not allow this position right now." : why), data: { lab: s.id, weight: opened ? weight : 0, choice, sure: d?.sure ?? null, rule: rule.name, px, usage, err: failed || err || undefined, auto: !!stopIt || !d || !!failed } }] });
     did.push(title);
-    } catch (e) { did.push(`döntés hiba: ${String(e).slice(0, 160)}`); await write({ notes: [{ id: `d-${s.id}`, kind: "döntés", symbol: s.symbol, side: s.side, title: `Kimaradt: ${mkt(s.symbol)}`, body: "Technikai hiba miatt ezt a jelet nem tudtam megkötni.", data: { lab: s.id, weight: 0, auto: true, err: String(e).slice(0, 160) } }] }).catch(() => 0); }
+    } catch (e) { did.push(`döntés hiba: ${String(e).slice(0, 160)}`); await write({ notes: [{ id: `d-${s.id}`, kind: "döntés", symbol: s.symbol, side: s.side, title: `Missed: ${mkt(s.symbol)}`, body: "A technical error kept me out of this signal.", data: { lab: s.id, weight: 0, auto: true, err: String(e).slice(0, 160) } }] }).catch(() => 0); }
   }
 
   // 2) a comment on the market that moves the most, never the same one twice in a row
@@ -104,12 +104,12 @@ KORÁBBI TANULSÁGAIM: ${lessons.length ? lessons.join(" | ") : "még nincs"}` }
     const k = pick.sort((a, b) => b.z - a.z)[0]?.k;
     if (k) try {
       const b = await all(k), px = b.m15[b.m15.length - 1].close, t = trades.find((x) => !x.closed_at && x.symbol === k);
-      const r = await ai.messages.create({ model: NARRATOR, max_tokens: 2500, system: PERSONA, messages: [{ role: "user", content: `Mondj 1-2 rövid mondatot (legfeljebb 220 karakter) arról, mit látsz most ezen a piacon, és mire vársz. Ne ismételd a korábbi megjegyzéseidet. Csak a szöveget írd.
-PIAC: ${JSON.stringify(marketView(k, b, px, nowS))}
-NYITOTT KÖTÉSEM ITT: ${t ? `${t.side === "buy" ? "vétel" : "eladás"} ${fpx(k, Number(t.entry))}, stop ${fpx(k, Number(t.stop))}, cél ${fpx(k, Number(t.target))}` : "nincs"}
-SZABÁLYAIM EZEN A PIACON: ${SHOW_RULES.filter((x) => x.symbol === k).map((x) => `${x.name}: ${x.how}`).join(" ") || "nincs, itt csak figyelek, nem kereskedem"}
-HÍREK: ${news[0] ?? "nincs friss"}
-KORÁBBI MEGJEGYZÉSEIM: ${N.filter((n) => n.kind === "gondolat").slice(0, 5).map((n) => n.body).join(" | ") || "nincs"}` }] });
+      const r = await ai.messages.create({ model: NARRATOR, max_tokens: 2500, system: PERSONA, messages: [{ role: "user", content: `Say in 1-2 short sentences (220 characters at most) what you see on this market right now and what you are waiting for. Do not repeat your earlier comments. Write only the text.
+MARKET: ${JSON.stringify(marketView(k, b, px, nowS))}
+MY OPEN POSITION HERE: ${t ? `${t.side === "buy" ? "long" : "short"} from ${fpx(k, Number(t.entry))}, stop ${fpx(k, Number(t.stop))}, target ${fpx(k, Number(t.target))}` : "none"}
+MY STRATEGIES ON THIS MARKET: ${SHOW_RULES.filter((x) => x.symbol === k).map((x) => `${x.name}: ${x.how}`).join(" ") || "none, I only watch this market and do not trade it"}
+NEWS: ${news[0] ?? "none"}
+MY EARLIER COMMENTS: ${N.filter((n) => n.kind === "gondolat").slice(0, 5).map((n) => n.body).join(" | ") || "none"}` }] });
       const text = clean(r.content.filter((x): x is Anthropic.TextBlock => x.type === "text").map((x) => x.text).join(" "), 320);
       if (text) { await write({ notes: [{ id: `t-${force ? nowS : slot}`, kind: "gondolat", symbol: k, title: mkt(k), body: text, data: { usage: r.usage } }] }); did.push("gondolat"); }
     } catch (e) { did.push(`gondolat hiba: ${String(e).slice(0, 160)}`); }
@@ -117,24 +117,24 @@ KORÁBBI MEGJEGYZÉSEIM: ${N.filter((n) => n.kind === "gondolat").slice(0, 5).ma
 
   // 3) the day's news, looked up on the web
   if (brief && ai) try {
-    const r = await ai.messages.create({ model: DECIDER, max_tokens: 6000, system: PERSONA, tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 3 } as unknown as Anthropic.Tool], messages: [{ role: "user", content: `Ma ${v.day}, ${v.h}:${String(v.m).padStart(2, "0")} van Bécsben. Keresd meg, milyen mai hírek mozgathatják az aranyat, a Nasdaq-100-at, a Bitcoint és az EUR/USD-t. A naptáram szerint ezek a biztos időpontok, ezeket használd: ${[...new Set(["GOLD", "QQQ", "BTC", "EURUSD"].flatMap((k) => newsFor(k, nowS * 1000).map((n) => `${n.name}, ${n.when}`)))].join("; ")}. Foglald össze saját szavaiddal 3-4 rövid mondatban, legfeljebb 500 karakterben: mi történt, mikor jön fontos adat, és melyik piacot érinti. Ha valami nem biztos, mondd ki. Csak az összefoglalót írd, bevezetés nélkül.` }] });
+    const r = await ai.messages.create({ model: DECIDER, max_tokens: 6000, system: PERSONA, tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 3 } as unknown as Anthropic.Tool], messages: [{ role: "user", content: `It is ${v.day}, ${v.h}:${String(v.m).padStart(2, "0")} in Vienna. Find today's news that could move gold, the Nasdaq 100, Bitcoin and EUR/USD. These release times come from my calendar and are certain (Vienna time), use them: ${[...new Set(["GOLD", "QQQ", "BTC", "EURUSD"].flatMap((k) => newsFor(k, nowS * 1000).map((n) => `${n.name}, ${n.when}`)))].join("; ")}. Summarise in your own words in 3-4 short sentences, 450 characters at most: what happened, when key data is due, and which market it affects. If something is not certain, say so. Write only the summary, no introduction.` }] });
     const parts = r.content.filter((x): x is Anthropic.TextBlock => x.type === "text"), lastTool = r.content.map((x) => x.type).lastIndexOf("web_search_tool_result"), text = clean(r.content.slice(lastTool + 1).filter((x): x is Anthropic.TextBlock => x.type === "text").map((x) => x.text).join(""), 620);
     const src = [...new Map(parts.flatMap((p) => p.citations ?? []).filter((c) => c.type === "web_search_result_location").map((c) => [c.url, { url: c.url, title: c.title }])).values()].slice(0, 4);
-    if (text) { await write({ notes: [{ id: `n-${v.day}-${force ? nowS : v.h}`, kind: "gondolat", title: "Hírek", body: text, data: { src, usage: r.usage } }] }); did.push("hírek"); }
+    if (text) { await write({ notes: [{ id: `n-${v.day}-${force ? nowS : v.h}`, kind: "gondolat", title: "Market News", body: text, data: { src, usage: r.usage } }] }); did.push("hírek"); }
   } catch (e) { did.push(`hírek hiba: ${String(e).slice(0, 160)}`); }
 
   // 4) lessons from the closed trades and from the signals it skipped
   const ds = N.filter((n) => n.kind === "döntés"), fresh = trades.some((t) => t.closed_at && vienna(new Date(t.closed_at)).day === v.day) || ds.some((n) => vienna(new Date(n.ts)).day === v.day);
   if (learn && ai && (fresh || force)) try {
     const ids = ds.map((n) => String(n.data.lab)), { data: lr } = ids.length ? await sb.from("scalp_trades").select("id,r").in("id", ids).eq("status", "lezárt") : { data: [] }, R = Object.fromEntries((lr ?? []).map((x) => [x.id, Number(x.r)]));
-    const r = await ai.messages.create({ model: DECIDER, max_tokens: 5000, system: PERSONA, tools: [{ name: "tanulsag", description: "A nap tanulságának rögzítése. Mindig ezzel válaszolj.", input_schema: { type: "object", properties: { osszegzes: { type: "string", description: "2-3 mondat a napról, a veszteséget is kimondva" }, tanulsagok: { type: "array", items: { type: "string" }, maxItems: 6, description: "a teljes, frissített jegyzetfüzet; egy mondat pontonként" } }, required: ["osszegzes", "tanulsagok"] } }],
-      messages: [{ role: "user", content: `Vége a napnak. Nézd át a döntéseidet, és frissítsd a jegyzetfüzetedet. Hívd meg a tanulsag eszközt.
-Fontos: néhány kötésből nem lehet szabályt levonni. Ami 20-nál kevesebb esetre épül, azt megfigyelésnek nevezd, és írd mellé, hány esetből látod. Régi pontot csak akkor törölj, ha az adat cáfolja.
-DÖNTÉSEIM (R = mit hozott volna teljes tétellel; üres = még nem dőlt el): ${JSON.stringify(ds.slice(0, 40).map((n) => ({ mikor: n.ts.slice(5, 16), mit: n.title, miért: n.body, R: R[String(n.data.lab)] ?? null })))}
-SZÁMLA: ${JSON.stringify(account)}
-JEGYZETFÜZET: ${lessons.join(" | ") || "még üres"}` }] });
-    const o = (r.content.find((x) => x.type === "tool_use") as Anthropic.ToolUseBlock | undefined)?.input as { osszegzes?: string; tanulsagok?: string[] } | undefined;
-    if (o?.osszegzes) { await write({ notes: [{ id: `l-${v.day}${force ? `-${nowS}` : ""}`, kind: "tanulság", title: "A nap tanulsága", body: clean(o.osszegzes, 500), data: { lessons: (o.tanulsagok ?? []).slice(0, 6).map((x) => clean(x, 220)), usage: r.usage } }] }); did.push("tanulság"); }
+    const r = await ai.messages.create({ model: DECIDER, max_tokens: 5000, system: PERSONA, tools: [{ name: "review", description: "Record the review of the day. Always answer with this tool.", input_schema: { type: "object", properties: { summary: { type: "string", description: "2-3 sentences on the day, losses stated plainly" }, lessons: { type: "array", items: { type: "string" }, maxItems: 6, description: "the full updated journal, one sentence per point" } }, required: ["summary", "lessons"] } }],
+      messages: [{ role: "user", content: `The day is over. Review your decisions and update your trading journal. Call the review tool.
+Important: a handful of trades proves nothing. Anything based on fewer than 20 cases is an observation: call it that and say how many cases it rests on. Remove an old point only if the data contradicts it.
+MY DECISIONS (R = result at full size; null = not resolved yet): ${JSON.stringify(ds.slice(0, 40).map((n) => ({ when: n.ts.slice(5, 16), what: n.title, why: n.body, R: R[String(n.data.lab)] ?? null })))}
+ACCOUNT: ${JSON.stringify(account)}
+JOURNAL: ${lessons.join(" | ") || "empty"}` }] });
+    const o = (r.content.find((x) => x.type === "tool_use") as Anthropic.ToolUseBlock | undefined)?.input as { summary?: string; lessons?: string[] } | undefined;
+    if (o?.summary) { await write({ notes: [{ id: `l-${v.day}${force ? `-${nowS}` : ""}`, kind: "tanulság", title: "End-of-Day Review", body: clean(o.summary, 500), data: { lessons: (o.lessons ?? []).slice(0, 6).map((x) => clean(x, 220)), usage: r.usage } }] }); did.push("tanulság"); }
   } catch (e) { did.push(`tanulság hiba: ${String(e).slice(0, 160)}`); }
   return Response.json({ did, ...(dry ? { out } : {}) });
 }

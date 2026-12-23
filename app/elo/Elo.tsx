@@ -2,18 +2,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { INSTRUMENTS, TF_SEC, loadBars, type Bar, type TF } from "@/lib/market";
 import { barOpen, marketOpen } from "@/lib/hours";
-import { fpx } from "@/lib/names";
+import { CODE, eur, fpx, mkt } from "@/lib/elo/en";
 import { onTicks } from "@/lib/ticks";
-import { STATE, eur, newsEvents, newsFor, read, showEvents, until, type Ev, type Scene } from "@/lib/elo/events";
+import { STATE, newsEvents, newsFor, read, showEvents, until, type Ev, type Scene } from "@/lib/elo/events";
 import { SHOW_EUR, openPnl, type ShowData } from "@/lib/elo/show";
 import { Account, Air, Rules } from "./Desk";
 import type { EloScene } from "@/lib/elo/scene";
 
-const MARKETS = [["GOLD", "Arany"], ["QQQ", "Nasdaq"], ["BTC", "Bitcoin"], ["ETH", "Ether"], ["EURUSD", "EUR/USD"]] as const;
-const TFS = [["5m", "5p"], ["15m", "15p"], ["1h", "1ó"], ["4h", "4ó"]] as const;
+const MARKETS = [["GOLD", "Gold"], ["QQQ", "Nasdaq"], ["BTC", "Bitcoin"], ["ETH", "Ether"], ["EURUSD", "EUR/USD"]] as const;
+const TFS = [["5m", "5m"], ["15m", "15m"], ["1h", "1H"], ["4h", "4H"]] as const;
 type Key = (typeof MARKETS)[number][0];
-const hm = (t: number) => new Date(t * 1000).toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit" });
-const dayOf = (t: number) => { const d = new Date(t * 1000), n = new Date(), y = new Date(Date.now() - 864e5); return d.toDateString() === n.toDateString() ? "Ma" : d.toDateString() === y.toDateString() ? "Tegnap" : d.toLocaleDateString("hu-HU", { month: "long", day: "numeric" }); };
+const hm = (t: number) => new Date(t * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+const dayOf = (t: number) => { const d = new Date(t * 1000), n = new Date(), y = new Date(Date.now() - 864e5); return d.toDateString() === n.toDateString() ? "Today" : d.toDateString() === y.toDateString() ? "Yesterday" : d.toLocaleDateString("en-GB", { month: "long", day: "numeric" }); };
 
 /** Bars of a market: crypto and gold straight from the exchange, the Nasdaq fund through our own route, regular session only. */
 async function barsOf(i: (typeof INSTRUMENTS)[number], tf: TF, n: number): Promise<Bar[]> {
@@ -21,7 +21,7 @@ async function barsOf(i: (typeof INSTRUMENTS)[number], tf: TF, n: number): Promi
   const r = await fetch(`/api/stock?symbol=${i.stock}&tf=${tf}&limit=${Math.min(1000, tf === "1d" ? n : n * 2 + 20)}`); if (!r.ok) throw new Error("stock"); const b = (await r.json()) as Bar[];
   return tf === "1d" ? b : b.filter((x) => barOpen(i.key, x.time, TF_SEC[tf])).slice(-n);
 }
-const AIR = ["GOLD", "BTC", "QQQ", "GOLD", "EURUSD", "ETH"] as Key[], TABS = [["elo", "Élő"], ["szamla", "Számla"], ["szabaly", "Stratégiák"]] as const;
+const AIR = ["GOLD", "BTC", "QQQ", "GOLD", "EURUSD", "ETH"] as Key[], TABS = [["elo", "Live"], ["szamla", "Account"], ["szabaly", "Strategies"]] as const;
 
 export default function Elo({ air }: { air: boolean }) {
   const [key, setKey] = useState<Key>("GOLD"), [tf, setTf] = useState<TF>("15m"), [three, setThree] = useState(true), [open, setOpen] = useState(false), [tab, setTab] = useState<(typeof TABS)[number][0]>("elo"), [show_, setShow_] = useState<ShowData | null>(null), [away, setAway] = useState(false), [newsOpen, setNewsOpen] = useState(false);
@@ -75,7 +75,7 @@ export default function Elo({ air }: { air: boolean }) {
       if (slot > L.time && inst.stock) return; if (slot > L.time) { b.push({ time: slot, open: p, high: p, low: p, close: p, volume: 0 }); if (b.length > 560) b.shift(); scene.current?.data(b, sec, false); setTimeout(() => !off && compute(key, tf), 400); }
       else { L.close = p; L.high = Math.max(L.high, p); L.low = Math.min(L.low, p); scene.current?.wake(); }
       setPx(p); const was = lastPx.current; lastPx.current = p; if (was == null) return;
-      for (const l of levels.current) if ((was - l.price) * (p - l.price) < 0 && Date.now() - (hit.current[l.name] ?? 0) > 15 * 60e3) { hit.current[l.name] = Date.now(); const t = Date.now() / 1000, u = p > l.price; setLiveEv((e) => [...e, { id: `live-${l.name}-${Math.round(t)}`, t, kind: "szint", side: 0, title: `Az ár elérte: ${l.name}`, text: `${u ? "Alulról" : "Felülről"} érte el a ${fpx(key, l.price)} szintet. Áttörés csak akkor, ha a gyertya is túl zár rajta.`, price: l.price }]); }
+      for (const l of levels.current) if ((was - l.price) * (p - l.price) < 0 && Date.now() - (hit.current[l.name] ?? 0) > 15 * 60e3) { hit.current[l.name] = Date.now(); const t = Date.now() / 1000, u = p > l.price; setLiveEv((e) => [...e, { id: `live-${l.name}-${Math.round(t)}`, t, kind: "szint", side: 0, title: `Testing ${l.name}`, text: `Price reached ${fpx(key, l.price)} from ${u ? "below" : "above"}. Only a candle close beyond it confirms a break.`, price: l.price }]); }
     };
     const un = onTicks((o) => { if (o[key]) tick(o[key]); });
     const iv = setInterval(async () => {
@@ -120,36 +120,36 @@ export default function Elo({ air }: { air: boolean }) {
 
   const news = now ? newsFor(key, now) : [], chg = px != null && ref0 ? (px / ref0 - 1) * 100 : null, st = sc ? STATE[sc.regime] : null, last = events[events.length - 1], shut = !!now && !marketOpen(key, now / 1000);
   const equity = show_ ? show_.balance + held.reduce((a, t) => a + (t.symbol === key && px != null ? openPnl(t, px, show_.fx) : Number(t.upnl ?? 0)), 0) : null, gain = equity != null ? (equity / SHOW_EUR - 1) * 100 : 0;
-  const pct = `${gain < 0 ? "−" : "+"}${Math.abs(gain).toFixed(2).replace(".", ",")}%`;
+  const pct = `${gain < 0 ? "−" : "+"}${Math.abs(gain).toFixed(2)}%`;
   let day = "";
   return (
     <div className="elo" ref={root} data-open={open} data-air={air || undefined}>
-      <canvas ref={cv} role="img" aria-label={`Élő ${tf} gyertyagrafikon: ${inst.label}. A gép megfigyeléseit az értesítések listája írja le.`} />
+      <canvas ref={cv} role="img" aria-label={`Live ${tf} candlestick chart: ${mkt(key)}. The Live panel lists the observations in text.`} />
       <div className="el-over" ref={over} aria-hidden="true" />
 
       <header ref={head} className="el-head">
 {!air && <div className="el-row">
-          <div className="glass elseg" role="group" aria-label="Piac">{MARKETS.map(([k, n]) => <button key={k} aria-pressed={k === key} onClick={() => setKey(k)}>{n}</button>)}</div>
-          <div className="glass elseg sm" role="group" aria-label="Gyertya hossza">{TFS.map(([k, n]) => <button key={k} aria-pressed={k === tf} onClick={() => setTf(k)}>{n}</button>)}</div>
+          <div className="glass elseg" role="group" aria-label="Market">{MARKETS.map(([k, n]) => <button key={k} aria-pressed={k === key} onClick={() => setKey(k)}>{n}</button>)}</div>
+          <div className="glass elseg sm" role="group" aria-label="Timeframe">{TFS.map(([k, n]) => <button key={k} aria-pressed={k === tf} onClick={() => setTf(k)}>{n}</button>)}</div>
         </div>}
-        {air && <p className="el-mk">{MARKETS.find((m) => m[0] === key)![1]} <span>{TFS.find((t) => t[0] === tf)![0] === "15m" ? "15 perces gyertyák" : ""}</span></p>}
+        {air && <p className="el-mk">{mkt(key)} <span>{CODE[key]} · 15m</span></p>}
         <div className="el-row el-now">
-          <div className="el-px"><h1><span className="vh">{inst.label} </span>{px != null ? fpx(key, px) : "…"}</h1>{chg != null && <span className={chg >= 0 ? "up" : "dn"}>{chg >= 0 ? "+" : "−"}{Math.abs(chg).toFixed(2).replace(".", ",")}% ma</span>}</div>
-          {!air && <button className="glass el-3d" aria-pressed={three} onClick={() => setThree(!three)}>{three ? "Szemből" : "3D"}</button>}
+          <div className="el-px"><h1><span className="vh">{mkt(key)} </span>{px != null ? fpx(key, px) : "…"}</h1>{chg != null && <span className={chg >= 0 ? "up" : "dn"}>{chg >= 0 ? "+" : "−"}{Math.abs(chg).toFixed(2)}% today</span>}</div>
+          {!air && <button className="glass el-3d" aria-pressed={three} onClick={() => setThree(!three)}>{three ? "Front" : "3D"}</button>}
         </div>
         <div className="el-facts">
-          <p className="el-state" data-r={sc?.regime}><i aria-hidden="true" />{shut ? "Zárva a piac" : st ? st.title : state === "err" ? "Az árak most nem érhetők el" : "Olvasom a piacot…"}{st && !shut && <span>{st.text}</span>}</p>
+          <p className="el-state" data-r={sc?.regime}><i aria-hidden="true" />{shut ? "Market closed" : st ? st.title : state === "err" ? "Prices unavailable" : "Reading the market…"}{st && !shut && <span>{st.text}</span>}</p>
           {news[0] && <button className="el-news" data-high={news[0].high && news[0].at - now < 24 * 3600e3} aria-expanded={newsOpen} onClick={() => setNewsOpen(!newsOpen)}><b>{news[0].name}</b> {until(news[0].at - now)}</button>}
           {newsOpen && <ul className="el-nl">{news.map((n) => <li key={n.key}><b>{n.name}</b><span>{n.when}</span></li>)}</ul>}
         </div>
       </header>
 
-      {away && !air && <button className="glass el-live" onClick={() => scene.current?.live()}>Vissza az élőhöz</button>}
+      {away && !air && <button className="glass el-live" onClick={() => scene.current?.live()}>Back to live</button>}
       <div className="el-toasts" role="status">{!open && !air && toasts.map((e) => <button key={e.id} className="glass el-toast" data-k={e.kind} data-s={e.side} onClick={() => { setToasts([]); pick(e); }}><b>{e.title}</b><span>{e.text}</span></button>)}</div>
 
-      <aside ref={panel} className="glass el-panel" aria-label="Az AI-kereskedő számlája és megjegyzései">
+      <aside ref={panel} className="glass el-panel" aria-label="The AI trader's account and commentary">
         {air ? <Air d={show_} equity={equity} pct={pct} up={gain >= 0} px={px} now={now} market={key} /> : open ? <>
-          <div className="el-eq"><div><span>Virtuális számla</span><strong>{equity != null ? eur(equity) : "…"}</strong>{equity != null && <em className={gain >= 0 ? "up" : "dn"}>{pct}</em>}</div><button onClick={() => show(false)} aria-label="Panel becsukása"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button></div>
+          <div className="el-eq"><div><span>Virtual account</span><strong>{equity != null ? eur(equity) : "…"}</strong>{equity != null && <em className={gain >= 0 ? "up" : "dn"}>{pct}</em>}</div><button onClick={() => show(false)} aria-label="Close panel"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button></div>
           <div className="el-tabs" role="tablist" aria-label="Panel">{TABS.map(([k, n]) => <button key={k} role="tab" aria-selected={k === tab} onClick={() => { stick.current = true; setTab(k); }}>{n}</button>)}</div>
           {tab === "szamla" && <Account d={show_} px={px} market={key} go={(k) => MARKETS.some((m) => m[0] === k) && setKey(k as Key)} />}
           {tab === "szabaly" && <Rules d={show_} />}
@@ -158,17 +158,17 @@ export default function Elo({ air }: { air: boolean }) {
               <li key={e.id}>{sep && <p className="el-day">{d}</p>}
                 <button className="el-ev" data-k={e.kind} data-s={e.side} aria-pressed={e.id === active?.id} onClick={() => pick(e)}>
                   <time>{hm(e.t)}</time><b>{e.title}</b><span>{e.text}</span>
-                  {e.entry && <span className="el-lv"><em>belépő <strong>{fpx(key, e.entry.entry)}</strong></em><em>stop <strong>{fpx(key, e.entry.stop)}</strong></em>{e.entry.target != null && <em>cél <strong>{fpx(key, e.entry.target)}</strong></em>}</span>}
+                  {e.entry && <span className="el-lv"><em>Entry <strong>{fpx(key, e.entry.entry)}</strong></em><em>SL <strong>{fpx(key, e.entry.stop)}</strong></em>{e.entry.target != null && <em>TP <strong>{fpx(key, e.entry.target)}</strong></em>}</span>}
                   {e.note && <small>{e.note}</small>}
                 </button></li>); })}
-            {!events.length && <li className="el-empty">{state === "err" ? "Az árak most nem érhetők el, húsz másodperc múlva újra megpróbálom." : "Még nincs mit mutatni ezen a piacon."}</li>}
+            {!events.length && <li className="el-empty">{state === "err" ? "Prices are unavailable. Retrying in 20 seconds." : "Nothing to show on this market yet."}</li>}
           </ol>}
-          <p className="el-foot">Virtuális pénz, élő piaci árak. Nem befektetési tanács.</p>
-        </> : <button className="el-pill" onClick={() => show(true)} aria-label={`Számla és értesítések megnyitása${unread ? `, ${unread} új` : ""}`}>
-          {unread > 0 && <em>{unread}</em>}<span><b>{equity != null ? eur(equity) : "Számla"}</b> {last ? <><time>{hm(last.t)}</time> {last.title}</> : null}</span>
+          <p className="el-foot">Virtual money, live market prices. Not investment advice.</p>
+        </> : <button className="el-pill" onClick={() => show(true)} aria-label={`Open account and live feed${unread ? `, ${unread} new` : ""}`}>
+          {unread > 0 && <em>{unread}</em>}<span><b>{equity != null ? eur(equity) : "Account"}</b> {last ? <><time>{hm(last.t)}</time> {last.title}</> : null}</span>
           <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M5 12l5-5 5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button>}
       </aside>
-      {no3d && <p className="el-no">Ez a böngésző nem tud 3D-t megjeleníteni, de az értesítések így is működnek.</p>}
+      {no3d && <p className="el-no">This browser cannot show 3D, but the live feed still works.</p>}
     </div>
   );
 }

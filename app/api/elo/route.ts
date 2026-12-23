@@ -13,7 +13,7 @@ export async function GET() {
   const [a, t, n, d] = await Promise.all([
     sb.from("paper_account").select("start_balance,balance").eq("id", SHOW_ID).maybeSingle(),
     sb.from("scalp_trades").select("id,strategy,symbol,timeframe,side,qty,entry,stop,init_stop,target,opened_at,closed_at,exit,pnl,r,exit_reason,upnl,status").eq("account", SHOW_ID).order("opened_at", { ascending: false }).limit(500),
-    sb.from("elo_notes").select("id,ts,kind,symbol,side,title,body,data").neq("kind", "jel").order("ts", { ascending: false }).limit(80),
+    sb.from("elo_notes").select("id,ts,kind,symbol,side,title,body,data").neq("kind", "jel").eq("data->>lang", "en").order("ts", { ascending: false }).limit(80),
     sb.from("elo_notes").select("symbol,data").eq("kind", "döntés").order("ts", { ascending: false }).limit(300),
   ]);
   if (a.error || t.error || !a.data) return Response.json({ error: "Az adatok most nem érhetők el." }, { status: 503 });
