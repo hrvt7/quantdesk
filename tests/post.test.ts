@@ -12,3 +12,9 @@ test("closing post says a loss plainly and counts winners and losers", () => {
   assert.match(s, /❌ <b>XAU\/USD SHORT {2}−\$1,070/); assert.match(s, /Held +3h 20m/); assert.match(s, /hit the stop loss/); assert.match(s, /1 won, 1 lost<\/b> · account −1\.00%/); assert.match(s, /Paper account/);
 });
 test("holding time over days", () => assert.equal(held("2026-12-21T10:00:00Z", "2026-12-23T13:05:00Z"), "2d 3h"));
+import { readFileSync } from "node:fs";
+test("nothing that goes to the public carries a web address", () => {
+  const c = { ...t, closed_at: "2026-12-23T18:36:07Z", exit: 3615.6, pnl: -1070, r: -1, exit_reason: "stop" }, url = /https?:|www\.|vercel|quantdesk|\.app\b/i;
+  assert.doesNotMatch(openPost(t, "why") + closePost(c, [c], 107_160, 106_000), url);
+  for (const f of ["story", "card"]) assert.doesNotMatch(readFileSync(`lib/elo/${f}.tsx`, "utf8").replace(/http:\/\/www\.w3\.org\/2000\/svg/g, ""), url);
+});

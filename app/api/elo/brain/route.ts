@@ -57,15 +57,15 @@ async function announce() {
   if (!acc) return out;
   const mark = (id: string, msg?: number) => sb.rpc("elo_write", { token: process.env.SCAN_TOKEN, payload: { notes: [{ id, kind: "jel", title: "channel", done: true, data: msg ? { msg } : {} }] } });
   for (const x of left) {
-    if (x.id.startsWith("st-")) {   // the share picture for a story, to the owner only
-      const tf = x.t.timeframe as "15m" | "1h" | "4h", b = await bars(x.t.symbol, tf, Math.min(300, Math.ceil(((Date.now() - Date.parse(x.t.opened_at)) / 1000 / SEC[tf]) * 1.8) + 20));
-      const png = await story(x.t, b, (all ?? []) as PostTrade[], Number(acc.start_balance), Number(acc.balance));
-      if (!(await ownerFile(png, `HRVT-${x.t.symbol}-${x.t.closed_at!.slice(0, 10)}.png`, "Story-kép a lezárt kötésről, mehet Instára."))) throw new Error("a story-kép nem ment el");
+    const tf = x.t.timeframe as "15m" | "1h" | "4h", old = Math.ceil((Date.now() - Date.parse(x.t.opened_at)) / 1000 / SEC[tf]);
+    // a closed trade gets the share picture: in the channel under its opening post, and as a file to the owner
+    const share = async () => story(x.t, await bars(x.t.symbol, tf, Math.min(300, Math.ceil(old * 1.8) + 30)), (all ?? []) as PostTrade[]);
+    if (x.id.startsWith("st-")) {
+      if (!(await ownerFile(await share(), `HRVT-${x.t.symbol}-${x.t.closed_at!.slice(0, 10)}.png`, "Story-kép a lezárt kötésről, mehet Instára."))) throw new Error("a story-kép nem ment el");
       await mark(x.id); out.push("story-kép"); continue;
     }
     const { data: n } = x.close ? { data: null } : await sb.from("elo_notes").select("body").eq("id", `d-${x.t.id.replace(/^ELO-/, "")}`).maybeSingle();
-    const tf = x.t.timeframe as "15m" | "1h" | "4h", old = Math.ceil((Date.now() - Date.parse(x.t.opened_at)) / 1000 / SEC[tf]);
-    const png = await bars(x.t.symbol, tf, Math.min(140, Math.max(60, old + 25))).then((b) => (b.length > 20 ? card(x.close ? x.t : { ...x.t, closed_at: null }, b) : null)).catch(() => null);
+    const png = await (x.close ? share() : bars(x.t.symbol, tf, Math.min(140, Math.max(60, old + 25))).then((b) => (b.length > 20 ? card({ ...x.t, closed_at: null }, b) : null))).catch(() => null);
     // the result answers the opening post, so everyone sees the call was public before the outcome was known
     const first = x.close ? Number((await sb.from("elo_notes").select("data").eq("id", `ch-o-${x.t.id}`).maybeSingle()).data?.data?.msg) || null : null;
     const ok = await channel(x.close ? closePost(x.t, (all ?? []) as PostTrade[], Number(acc.start_balance), Number(acc.balance)) : openPost(x.t, n?.body), png, first);
