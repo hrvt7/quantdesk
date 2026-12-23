@@ -53,3 +53,13 @@ export type Decision = { lab: string; weight: number; symbol: string };
 export function aiValue(ds: Decision[], labR: Record<string, number>) {
   const d = ds.filter((x) => x.lab in labR && x.weight < 1); return { judged: ds.filter((x) => x.lab in labR).length, changed: d.length, r: d.reduce((a, x) => a + (x.weight - 1) * labR[x.lab], 0) };
 }
+
+type Held = { symbol: string; side: string; entry: number | string; stop: number | string; init_stop?: number | string | null; target: number | string; qty: number | string };
+const share = (x: number) => x < 0.1 ? "almost none" : x < 0.38 ? "about a quarter" : x < 0.62 ? "about half" : x < 0.88 ? "about three quarters" : "almost all";
+/** How an open trade stands, in facts the narrator can say aloud. `perEur` = dollars per euro. */
+export function holdView(t: Held, px: number, perEur: number, f: (k: string, x: number) => string) {
+  const d = t.side === "buy" ? 1 : -1, e = Number(t.entry), move = d * (px - e), won = move >= 0, way = Math.abs((won ? Number(t.target) : Number(t.stop)) - e);
+  return { market: t.symbol, direction: d > 0 ? "long" : "short", entry: f(t.symbol, e), now: f(t.symbol, px), stop: f(t.symbol, Number(t.stop)), target: f(t.symbol, Number(t.target)), "open result": `${won ? "+" : "-"}€${Math.round(Math.abs(move) * Number(t.qty) / perEur).toLocaleString("en-US")}`, standing: way > 0 ? `${won ? "in profit" : "losing"}, ${share(Math.abs(move) / way)} of the way to the ${won ? "target" : "stop"}` : won ? "in profit" : "losing" };
+}
+/** A comment on a market with an open trade has to mention the trade. If the narrator forgot, the fact goes in front. */
+export const withPosition = (text: string, h: { direction: string; entry: string } | null) => !h || new RegExp(`\\b(my|am|i'm|still|holding|in a|hold a|the)( open| gold)? ${h.direction}\\b`, "i").test(text) ? text : `I am ${h.direction} from ${h.entry}. ${text}`;

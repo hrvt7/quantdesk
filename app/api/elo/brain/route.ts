@@ -15,7 +15,7 @@ import { goldGap } from "@/lib/elo/spot";
 import { ALL_RULES, SHOW_EUR, SHOW_ID, SHOW_RISK, TEST_RISK, dayStopped, isTest, placeOf, type ShowTrade } from "@/lib/elo/show";
 import { readCandle } from "@/lib/elo/candle";
 import { newsFor } from "@/lib/elo/events";
-import { DECIDER, NARRATOR, PERSONA, WEIGHT, accountView, chase, clean, marketView, parseChoice, type Bars, type Signal } from "@/lib/elo/brain";
+import { DECIDER, NARRATOR, PERSONA, WEIGHT, accountView, chase, clean, holdView, marketView, parseChoice, withPosition, type Bars, type Signal } from "@/lib/elo/brain";
 
 export const runtime = "nodejs";
 export const preferredRegion = "fra1";
@@ -110,16 +110,18 @@ MY JOURNAL: ${lessons.length ? lessons.join(" | ") : "empty"}` }] });
     const pick = await Promise.all(open.map(async (k) => { const b = await bars(k, "15m", 40).catch(() => [] as Bar[]); if (b.length < 30) return { k, z: -1 }; const r = b.slice(-29, -1).reduce((a, x) => a + x.high - x.low, 0) / 28, L = b[b.length - 1]; return { k, z: (Math.abs(L.close - b[b.length - 4].close) / r) * (k === prev ? 0.4 : 1) * (k === held ? 1.8 : k === "GOLD" ? 1.2 : 1) }; }));
     const k = pick.sort((a, b) => b.z - a.z)[0]?.k;
     if (k) try {
-      const b = await all(k), px = b.m15[b.m15.length - 1].close, t = trades.find((x) => !x.closed_at && x.symbol === k);
+      const b = await all(k), px = b.m15[b.m15.length - 1].close, t = trades.find((x) => !x.closed_at && x.symbol === k), hold = t ? holdView(t as never, px, fx, fpx) : null;
+      const others = trades.filter((x) => !x.closed_at && x.symbol !== k).map((x) => `${mkt(x.symbol)} ${x.side === "buy" ? "long" : "short"} from ${fpx(x.symbol, Number(x.entry))}`);
       const r = await ai.messages.create({ model: NARRATOR, max_tokens: 5000, system: PERSONA, tools: [{ name: "speak", description: "Record the comment and the spoken lines. Always answer with this tool.", input_schema: { type: "object", properties: { comment: { type: "string", description: "the 1-2 sentence comment" }, lines: { type: "array", maxItems: 5, items: { type: "object", properties: { title: { type: "string", description: "2-4 words" }, text: { type: "string", description: "2-4 spoken sentences, 160-320 characters" } }, required: ["title", "text"] } } }, required: ["comment", "lines"] } }],
-        messages: [{ role: "user", content: `COMMENT: say in 1-2 short sentences (200 characters at most, one or two price levels only) what you see on this market right now and what you are waiting for. Do not repeat your earlier comments. A 15-minute candle has just closed: ${JSON.stringify((({ name, text, facts }) => ({ name, text, facts }))(readCandle(b.m15)!))}. If its shape or size matters, say what it tells you. Never name my strategies in the comment.
+        messages: [{ role: "user", content: `COMMENT: say in 1-2 short sentences (200 characters at most, one or two price levels only) ${hold ? `how your OPEN ${hold.direction.toUpperCase()} on this market stands and the one thing that speaks for or against it right now. You are already in this trade: say "my ${hold.direction}", never sound as if you were waiting to enter, and admit it plainly when the candle or the price goes against you. The stop and target stay where they are, do not announce changes` : "what you see on this market right now and what you are waiting for. You hold no position here, so do not talk as if you did"}. Do not repeat your earlier comments. A 15-minute candle has just closed: ${JSON.stringify((({ name, text, facts }) => ({ name, text, facts }))(readCandle(b.m15)!))}. If its shape or size matters, say what it tells you. Never name my strategies in the comment.
 LINES: also write five different things to say aloud on the live stream in the next fifteen minutes. Use these subjects, one line each, in this order: ${THEMES.map((_, i) => THEMES[(slot * 5 + i) % THEMES.length]).slice(0, 5).join("; ")}. Tie a line to today's numbers below only when it fits, and then use exactly those numbers. Do not mention prices that will be old in a few minutes. Every line must stand on its own, sound like a person talking, and open differently. Explain any term in plain words. No greetings, no questions to a named viewer, no call to follow or buy.
 MARKET: ${JSON.stringify(marketView(k, b, px, nowS))}
-MY OPEN POSITION HERE: ${t ? `${t.side === "buy" ? "long" : "short"} from ${fpx(k, Number(t.entry))}, stop ${fpx(k, Number(t.stop))}, target ${fpx(k, Number(t.target))}` : "none"}
+MY OPEN POSITION HERE: ${hold ? JSON.stringify(hold) : "none"}
+MY OPEN POSITIONS ON OTHER MARKETS: ${others.join("; ") || "none"}. The spoken lines must not contradict any open position.
 MY STRATEGIES ON THIS MARKET: ${ALL_RULES.filter((x) => x.symbol === k).map((x) => `${x.name}${x.test ? " (test)" : ""}: ${x.how}`).join(" ") || "none, I only watch this market and do not trade it"}
 NEWS: ${news[0] ?? "none"}
 MY EARLIER COMMENTS: ${N.filter((n) => n.kind === "gondolat").slice(0, 5).map((n) => n.body).join(" | ") || "none"}` }] });
-      const sp = (r.content.find((x) => x.type === "tool_use") as Anthropic.ToolUseBlock | undefined)?.input as { comment?: string; lines?: { title?: string; text?: string }[] } | undefined, text = clean(sp?.comment ?? "", 320), talkLines = (Array.isArray(sp?.lines) ? sp.lines : []).filter((x) => x?.title && x.text).slice(0, 5).map((x) => ({ title: clean(x.title!, 40), text: clean(x.text!, 420) }));
+      const sp = (r.content.find((x) => x.type === "tool_use") as Anthropic.ToolUseBlock | undefined)?.input as { comment?: string; lines?: { title?: string; text?: string }[] } | undefined, raw = clean(sp?.comment ?? "", 320), text = raw && withPosition(raw, hold), talkLines = (Array.isArray(sp?.lines) ? sp.lines : []).filter((x) => x?.title && x.text).slice(0, 5).map((x) => ({ title: clean(x.title!, 40), text: clean(x.text!, 420) }));
       if (!text) throw new Error("üres válasz");
       if (text) { await write({ notes: [{ id: `t-${force ? nowS : slot}`, kind: "gondolat", symbol: k, title: mkt(k), body: text, data: { usage: r.usage, talk: talkLines } }] }); did.push(`gondolat, ${talkLines.length} mondanivaló`); }
     } catch (e) { did.push(`gondolat hiba: ${String(e).slice(0, 160)}`); }
