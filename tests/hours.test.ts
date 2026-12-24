@@ -12,3 +12,14 @@ test("trades opened earlier keep the clock", () => assert.equal(tradeLimit({ sym
 test("gap fills", () => { assert.equal(stopFill(1, 100, 97), 97); assert.equal(stopFill(1, 100, 101), 100); assert.equal(stopFill(-1, 100, 103), 103); });
 import { slipCost } from "../lib/costs";
 test("slippage: per market fill, at least one spread", () => { assert.ok(Math.abs(slipCost("GOLD", 3600, 1, 2) - 0.216) < 1e-9); assert.ok(Math.abs(slipCost("BTC", 45000, 1, 1) - 12.05) < 1e-9); });
+import { closingSoon } from "../lib/hours";
+import { offHours } from "../lib/macro";
+test("gold at Christmas and New Year: early close, no evening session before the holiday, open again on Sunday", () => {
+  const o = (s: string) => marketOpen("GOLD", T(s));
+  assert.equal(o("2026-12-24T18:44Z"), true); assert.equal(o("2026-12-24T18:45Z"), false); assert.equal(o("2026-12-24T23:30Z"), false); assert.equal(o("2026-12-25T03:00Z"), false); assert.equal(o("2026-12-25T15:00Z"), false); assert.equal(o("2026-12-27T22:59Z"), false); assert.equal(o("2026-12-27T23:00Z"), true);
+  assert.equal(o("2026-12-31T21:59Z"), true); assert.equal(o("2026-12-31T23:30Z"), false); assert.equal(o("2027-01-01T12:00Z"), false); assert.equal(o("2027-01-03T23:00Z"), true);
+  assert.equal(o("2027-01-18T19:29Z"), true); assert.equal(o("2027-01-18T19:30Z"), false); assert.equal(o("2027-01-18T23:00Z"), true); assert.equal(o("2027-03-25T22:30Z"), false); assert.equal(marketOpen("EURUSD", T("2026-12-24T23:00Z")), false);
+});
+test("nothing new on gold in the last hour before a close or on a closed market; bitcoin is not touched", () => {
+  assert.equal(closingSoon("GOLD", T("2026-12-24T17:30Z")), false); assert.equal(closingSoon("GOLD", T("2026-12-24T17:50Z")), true); assert.equal(offHours("GOLD", new Date("2026-12-24T18:30Z")), true); assert.equal(offHours("GOLD", new Date("2026-12-24T19:30Z")), true); assert.equal(offHours("BTC", new Date("2026-12-25T19:30Z")), false); assert.equal(offHours("GOLD", new Date("2026-12-28T10:00Z")), false); assert.equal(offHours("GOLD", new Date("2026-12-23T19:59Z")), false);
+});

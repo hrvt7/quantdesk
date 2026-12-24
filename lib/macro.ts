@@ -1,5 +1,6 @@
 // Macro calendar: central-bank decisions and key US data (official schedules, fetched Dec 20, 2026).
 // Times are the announcement in UTC. BoJ has no fixed hour; ~03:00 UTC is typical.
+import { closingSoon } from "./hours";
 export type MacroEvent = { key: string; name: string; at: string; impact: "magas" | "közepes"; hits: string[] };
 
 const FOMC = ["2027-01-27", "2027-03-17", "2027-04-28", "2027-06-09", "2027-07-28", "2027-09-15", "2027-11-17"]; // Oct 26–27 is strategy-only, no decision
@@ -41,5 +42,5 @@ export const fmtHu = (iso: string) => new Date(iso).toLocaleString("hu-HU", { ti
 export function offHours(symbol?: string, now = new Date()) {
   if (symbol === "BTC") return false;   // Dec 23 (Ádám): Bitcoin may open at any hour, every other market keeps 8:00–22:00
   const h = +new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", hour12: false }).format(now) % 24;
-  return h < 8 || h >= 22;
+  return h < 8 || h >= 22 || (!!symbol && closingSoon(symbol, now.getTime() / 1000));   // Dec 24 (Ádám): nothing new on a closed market or in the last hour before a holiday close
 }

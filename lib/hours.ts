@@ -11,7 +11,9 @@ export const kindOf = (key: string): Kind => (key === "BTC" || key === "ETH" ? "
 // NYSE full holidays and early closes (13:00); metals and forex: Christmas and New Year's Day, metals also Good Friday
 const NYSE = new Set(["2026-12-25", "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24"]);
 const EARLY = new Set(["2026-12-24", "2027-11-26"]);
-const SPOT = new Set(["2026-12-25", "2027-01-01"]), METAL = new Set([...SPOT, "2027-03-26"]);
+const SPOT = new Set(["2026-12-25", "2027-01-01"]), METAL = new Set([...SPOT, "2027-03-26", "2027-12-24"]);
+// Gold on US holidays (CME schedule, checked Dec 24, 2026): the minute of the New York day when it closes early. The evening before a full holiday has no session either.
+const METAL_EARLY: Record<string, number> = { "2026-12-24": 825, "2027-01-18": 870, "2027-02-15": 870, "2027-05-31": 870, "2027-06-18": 780, "2027-07-05": 870, "2027-09-06": 870, "2027-11-25": 870, "2027-11-26": 885 };
 
 /** New York UTC offset in hours: daylight time from the 2nd Sunday of March to the 1st Sunday of November. */
 function nyOffset(t: number) {
@@ -27,8 +29,11 @@ export function marketOpen(key: string, t: number): boolean {
   if (k === "stock") return wd >= 1 && wd <= 5 && !NYSE.has(day) && m >= 570 && m < (EARLY.has(day) ? 780 : 960);
   if (wd === 6 || (wd === 5 && m >= 1020) || (wd === 0 && m < (k === "metal" ? 1080 : 1020))) return false;
   if ((k === "metal" ? METAL : SPOT).has(day)) return false;
-  return k !== "metal" || m < 1020 || m >= 1080;
+  if (m >= 1020 && (k === "metal" ? METAL : SPOT).has(new Date(d.getTime() + 864e5).toISOString().slice(0, 10))) return false;
+  return k !== "metal" || m < Math.min(1020, METAL_EARLY[day] ?? 1020) || m >= 1080;
 }
+/** Closed, or closing within the hour: brokers pull their prices before a close (Dec 24, 2026: 16 dollars between bid and ask on gold), so nothing new is opened. */
+export const closingSoon = (key: string, t: number) => kindOf(key) === "metal" && (!marketOpen(key, t) || !marketOpen(key, t + 3600));
 
 /** Does the bar [t, t + sec) contain any trading time? */
 export function barOpen(key: string, t: number, sec: number) {

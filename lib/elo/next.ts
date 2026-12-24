@@ -2,7 +2,7 @@
 // Every level is confirmed by the rule itself: a made-up close just beyond it goes through the same code that trades (lib/scalp.ts, lib/earlyrange.ts),
 // so trend filters, time windows and "first breakout only" are never guessed here.
 import { agree, earlyRange } from "../earlyrange";
-import { marketOpen } from "../hours";
+import { closingSoon, marketOpen } from "../hours";
 import { blackout, offHours } from "../macro";
 import type { Bar } from "../market";
 import { berlinMin, prepare, signal } from "../scalp";
@@ -45,6 +45,7 @@ export function nextView(k: "GOLD", all: Trigger[], f: Facts, now: number): Next
   if (!open) return no("The market is closed. I wait for it to open again.");
   if (f.stopped) return no("My daily stop is reached. I take no new trades until tomorrow.");
   const e = blackout(k, now * 1000); if (e) return no(`${macro(e.key, e.name)} is close. I take no new trades until ${hm(Date.parse(e.at) / 1000 + 3600)} Vienna time.`);
+  if (closingSoon(k, now) && !offHours(undefined, new Date(now * 1000))) return no("The market closes early today. I take no new trades in the last hour, because prices get unreliable then.");
   if (offHours(k, new Date(now * 1000))) return no("I open no new trades between 22:00 and 8:00 Vienna time. Open trades are still managed.");
   const list = all.filter((t) => !f.busy.includes(t.rule) && marketOpen(k, t.at - 1) && !offHours(k, new Date((t.at + 30) * 1000)) && !blackout(k, (t.at + 30) * 1000));
   if (list.length) return { list, note: null, ...(f.held ? { after: true as const } : {}) };
