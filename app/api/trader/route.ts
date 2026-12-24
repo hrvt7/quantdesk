@@ -16,6 +16,7 @@ import { telegram } from "@/lib/alerts";
 import { blackout, offHours, upcoming } from "@/lib/macro";
 import { riskFor, slipCost, tradeCost, usedMargin } from "@/lib/costs";
 import { sizePosition } from "@/lib/broker";
+import { OWN_HOLD, ownRecent, ownRule, type OwnSignal } from "@/lib/own";
 import { marketOpen, realRules, stopFill } from "@/lib/hours";
 
 export const runtime = "nodejs";
@@ -148,7 +149,7 @@ export async function GET(req: Request) {
         }
         if (rem <= 1e-9) { mktRem = 0; exitPx = tg[tg.length - 1]; closedWhy = `mind a ${tg.length} cél`; break; }
       }
-      if (!closedWhy && rem > 0 && Date.now() / 1000 - since > MAX_HOLD[t.timeframe] && (!real1 || marketOpen(t.symbol, Date.now() / 1000))) {
+      if (!closedWhy && rem > 0 && Date.now() / 1000 - since > (ownRule(String((t as { reason?: string }).reason ?? "").split(":")[0]) ? OWN_HOLD : MAX_HOLD[t.timeframe]) && (!real1 || marketOpen(t.symbol, Date.now() / 1000))) {
         realized += side * (price - t.entry) * t.qty * rem; mktRem = rem; rem = 0; closedWhy = `időkorlát (${hit}/${tg.length} cél)`;
       }
       if (!closedWhy && rem > 0) {
@@ -218,11 +219,18 @@ export async function GET(req: Request) {
     if (!client) continue;
     // Dec 22: the paid model is asked only when the code sees a fresh break or a rejection at a level. Replay on its first 379 decisions:
     // 148 calls instead of 379 (−61 %); 16 of the 26 trades it opened would still have been asked about.
-    if (!freshSetup({ "15m": c15, "1h": c1, "4h": c4 })) { quiet++; continue; }
+    // Dec 24: our own two gold rules (lib/own.ts, not proven) are shown to the analyst; a signal on the hour that just closed wakes it up
+    let own: OwnSignal[] = [];
+    if (inst.key === "GOLD") { try { own = ownRecent((await history(inst.binance, "1h", 1000)).filter((x) => x.time <= c1.at(-1)!.time)); } catch { own = []; } }
+    const ownNow = own.filter((x) => x.bar === c1.at(-1)!.time);
+    const ownWake = ownNow.length > 0 && Date.now() / 1000 - (ownNow[0].bar + 3600) < 900;
+    if (!ownWake && !freshSetup({ "15m": c15, "1h": c1, "4h": c4 })) { quiet++; continue; }
 
     // 2) ask the analyst
     const ctx = { instrument: inst.key, feed: inst.sub, price, now: new Date().toISOString(), account_equity: Math.round(balance),
       levels: levels(price, [c1, c4], inst.digits),
+      ...(inst.key === "GOLD" ? { own_rules: { note: "Két saját, kódból számolt szabály 1 órás aranyon, 2015-2026 között díjakkal mérve: HRVT Lépcső átlag +0,15R (526 kötés), HRVT Második esély +0,14R (593 kötés). Pluszosak, de NEM bizonyítottak. Ha fresh=true, beléphetsz rá a jel irányába: setup = pontosan a szabály neve, timeframe = 1h; a stopot és a célokat (3R, 5R) a kód adja. fresh=false jelre ne lépj be, csak tájékoztató. Szabálynevet csak friss jelnél írj.",
+        signals_last_24h: own.map((x) => ({ rule: x.rule, side: x.side > 0 ? "long" : "short", candle: x.bar, price: +x.entry.toFixed(inst.digits), stop: +x.stop.toFixed(inst.digits), fresh: ownNow.includes(x) })) } } : {}),
       tf15m: summary(c15, 60, inst.digits), tf1h: summary(c1, 48, inst.digits), tf4h: summary(c4, 30, inst.digits) };
     let d: { action?: string; timeframe?: string; setup?: string; broken_level?: number; stop?: number; targets?: number[]; confidence?: number; reason?: string } = {};
     try {
@@ -231,6 +239,10 @@ export async function GET(req: Request) {
       d = ((r.content.find((b) => b.type === "tool_use") as Anthropic.ToolUseBlock | undefined)?.input ?? {}) as typeof d;
     } catch (e) { d = { action: "wait", confidence: 0, reason: `hiba: ${String(e).slice(0, 200)}` }; }
 
+    const named = d.action === "open_long" || d.action === "open_short" ? ownRule(d.setup ?? "") : null;
+    const ownHit = named ? ownNow.find((x) => x.rule === named && x.side === (d.action === "open_long" ? 1 : -1)) : undefined;
+    if (named) d = { ...d, timeframe: "1h", setup: named, broken_level: undefined };
+    if (ownHit) d = { ...d, stop: ownHit.side > 0 ? price - Math.abs(ownHit.entry - ownHit.stop) : price + Math.abs(ownHit.entry - ownHit.stop), targets: [3, 5].map((k) => price + ownHit.side * k * Math.abs(ownHit.entry - ownHit.stop)) };
     const tf = d.timeframe ?? "1h";
     const a = atr(tf === "15m" ? c15 : tf === "4h" ? c4 : c1);
     let action = d.action ?? "wait";
@@ -246,7 +258,7 @@ export async function GET(req: Request) {
       // the idea's own claims are checked against the candles; one direction at a time in gold and silver (AI trades only)
       const isAI = (t: { id?: unknown; status?: unknown }) => t.status === "nyitott" && !/^(OF|SB)-/.test(String(t.id));
       const aiOpen = [...((open ?? []) as PTrade[]), ...(writes as PTrade[]).filter((w) => !((open ?? []) as PTrade[]).some((t) => t.id === w.id))].filter(isAI);
-      const no = rejectIdea({ symbol: inst.key, side, setup: d.setup ?? "", brokenLevel: d.broken_level, bars: tf === "15m" ? c15 : tf === "4h" ? c4 : c1, targets: tg, open: aiOpen });
+      const no = named && !ownHit ? `${named}: nincs ilyen friss jel ebbe az irányba` : rejectIdea({ symbol: inst.key, side, setup: d.setup ?? "", brokenLevel: d.broken_level, bars: tf === "15m" ? c15 : tf === "4h" ? c4 : c1, targets: tg, open: aiOpen });
       if (no) {
         decisions.push({ symbol: inst.key, timeframe: tf, bar_time: new Date(c15.at(-1)!.time * 1000).toISOString(), action: "vár",
           confidence: d.confidence ?? 0, reason: `Elutasítva: ${no}. Ötlet: ${side > 0 ? "long" : "short"} · ${d.setup ?? ""}: ${d.reason ?? ""}`, price, model });
@@ -274,7 +286,7 @@ export async function GET(req: Request) {
     const usedE: Record<string, number> = { eur500: usedMargin((openE ?? []).filter((o) => o.account === "eur500")), eur500x: usedMargin((openE ?? []).filter((o) => o.account === "eur500x")) };
     const takeE = (acc: string, sym: string, bal: number, price: number, riskPct: number, dist: number) => { const z = sizePosition({ symbol: sym, equity: bal, riskPct, entry: price, stop: price - dist, usedMargin: usedE[acc] }); if (!z.ok) return 0; usedE[acc] += usedMargin([{ symbol: sym, qty: z.volume, entry: price }]); return z.volume; };
     const secs: Record<string, number> = { "15m": 900, "1h": 3600, "4h": 14400 };
-    const mirror = (writes as Record<string, unknown>[]).filter((w) => !before.has(String(w.id)) && ["BTC", "ETH", "GOLD"].includes(String(w.symbol)) && secs[String(w.timeframe)]).map((w) => {
+    const mirror = (writes as Record<string, unknown>[]).filter((w) => !before.has(String(w.id)) && !ownRule(String(w.reason ?? "").split(":")[0]) && ["BTC", "ETH", "GOLD"].includes(String(w.symbol)) && secs[String(w.timeframe)]).map((w) => {
       const id = String(w.id), entry = Number(w.entry), stop = Number(w.stop), tf = String(w.timeframe), risk = Math.abs(entry - stop);
       const qty = takeE("eur500", String(w.symbol), balE, entry, 0.005, risk);
       return { id: `E5-${id}`, strategy: id.startsWith("OF-") ? "orderflow" : id.startsWith("SB-") ? "szerkezet" : "ai_demo", symbol: w.symbol, timeframe: tf, side: w.side,

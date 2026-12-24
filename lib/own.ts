@@ -35,3 +35,18 @@ export function ownHourly(h: Bar[]): Mined[] {
   const A = atrs(b), e = b[i].close, d = 2 * A[i], mk = (key: string, x: Hit | undefined, note: string): Mined[] => (x && x.i === i ? [{ key, side: x.s, entry: e, stop: e - x.s * d, targets: [e + x.s * 3 * d, e + x.s * 5 * d], maxBars: 96, note }] : []);
   return [...mk("stairs", stairs(b, A, i).at(-1), "24 órás sima mozgás, pihenő, majd folytatás"), ...mk("second_chance", secondChance(b, A, i - 200).at(-1), "kitörés után visszatért a szintre, és újra elindult")];
 }
+
+export type OwnSignal = { rule: string; side: 1 | -1; bar: number; entry: number; stop: number; targets: number[] };
+/** Signals of the last `hours` hourly candles, newest last (for the AI analyst; one per rule, the freshest). */
+export function ownRecent(h: Bar[], hours = 24): OwnSignal[] {
+  const out: OwnSignal[] = [];
+  for (let k = Math.min(hours, h.length) - 1; k >= 0; k--) {
+    const b = k ? h.slice(0, -k) : h, t = b.at(-1)!.time;
+    if (!marketOpen("GOLD", t + 1800)) continue;   // a closed hour would repeat the signal before it
+    for (const x of ownHourly(b)) { const i = out.findIndex((o) => o.rule === OWN_NAMES[x.key]); if (i >= 0) out.splice(i, 1); out.push({ rule: OWN_NAMES[x.key], side: x.side as 1 | -1, bar: t, entry: x.entry, stop: x.stop, targets: x.targets }); }
+  }
+  return out;
+}
+/** The rule an AI idea names, or null. */
+export const ownRule = (setup: string): string | null => Object.values(OWN_NAMES).find((n) => setup.toLowerCase().includes(n.replace("HRVT ", "").toLowerCase())) ?? null;
+export const OWN_HOLD = 96 * 3600;
