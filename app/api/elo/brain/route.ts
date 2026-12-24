@@ -20,6 +20,7 @@ import { card } from "@/lib/elo/card";
 import { story } from "@/lib/elo/story";
 import { closePost, openPost, type PostTrade } from "@/lib/elo/post";
 import { newsFor } from "@/lib/elo/events";
+import { checkReleases, freshNews } from "@/lib/elo/fresh";
 import { onShow } from "@/lib/elo/plan";
 import { DECIDER, NARRATOR, PERSONA, WEIGHT, accountView, chase, clean, holdView, marketView, parseChoice, withPosition, type Bars, type Signal } from "@/lib/elo/brain";
 
@@ -120,7 +121,7 @@ export async function GET(req: Request) {
     sb.from("elo_notes").select("id,ts,kind,symbol,title,body,data").neq("kind", "jel").eq("data->>lang", "en").order("ts", { ascending: false }).limit(60)]);
   if (!acc) return Response.json({ error: "nincs számla" }, { status: 503 });
   const fx = Number(acc.start_balance) / SHOW_EUR, trades = ((tr ?? []) as ShowTrade[]).map((t) => ({ ...t, pnl: t.pnl == null ? null : Number(t.pnl) / fx })), account = accountView(Number(acc.balance) / fx, trades), N = (notes ?? []) as Note[];
-  const lessons = (N.find((n) => n.kind === "tanulság")?.data?.lessons as string[] | undefined) ?? [], news = N.filter((n) => n.title === "Market News" && Date.parse(n.ts) > Date.now() - 20 * 3600e3).slice(0, 2).map((n) => `${vienna(new Date(n.ts)).h}:00: ${n.body}`);
+  const lessons = (N.find((n) => n.kind === "tanulság")?.data?.lessons as string[] | undefined) ?? [], news = N.filter((n) => n.title === "Market News" && freshNews(n.ts)).slice(0, 2).map((n) => `${vienna(new Date(n.ts)).h}:00: ${n.body}`);
 
   // 1) signals of the rules
   for (const w of (wait ?? []) as { id: string; ts: string; data: Signal }[]) {
@@ -137,7 +138,7 @@ export async function GET(req: Request) {
     if (ai) try {
       const r = await ai.messages.create({ model: DECIDER, max_tokens: 4000, system: PERSONA, tools: [{ name: "decide", description: "Record the decision. Always answer with this tool.", input_schema: { type: "object", properties: { decision: { type: "string", enum: ["full", "half", "skip"] }, reason: { type: "string", description: "2-3 short sentences in the first person: what you see, why you decide this way, what speaks against it." }, conviction: { type: "integer", description: "1 = very uncertain, 5 = everything lines up" } }, required: ["decision", "reason", "conviction"] } }],
         messages: [{ role: "user", content: `One of your measured strategies has signalled. Decide: full size (${rule.test ? "0.25% risk" : "1% risk"}), half size, or skip. Call the decide tool.
-${rule.test ? "This is a TEST trade: the rule is unproven and was about break-even in the backtest, so the size is a quarter of the normal one. It is on the account to find out live whether it works, and that needs trades. Say plainly that it is a test." : "Principle: in the backtest the strategy made its edge by taking every signal."} In the reason, do not name the strategy. Skip or halve only for a concrete reason visible in the data (for example high-impact news shortly ahead, several trend timeframes against it, a strong level in front of the target). Without such a reason, take it.
+${rule.test ? "This is a TEST trade: the rule is unproven and was about break-even in the backtest, so the size is a quarter of the normal one. It is on the account to find out live whether it works, and that needs trades. Say plainly that it is a test." : "Principle: in the backtest the strategy made its edge by taking every signal."} In the reason, do not name the strategy, and do not repeat the entry, stop or target price: they stand next to your text. Releases still ahead are only those in the economic calendar of MARKET, on the dates given there. Skip or halve only for a concrete reason visible in the data (for example high-impact news shortly ahead, several trend timeframes against it, a strong level in front of the target). Without such a reason, take it.
 SIGNAL: ${JSON.stringify({ strategy: rule.name, logic: rule.how, timeframe: s.timeframe, "signal candle opened": `${vienna(new Date(s.entry_bar * 1000)).day} ${vienna(new Date(s.entry_bar * 1000)).h}:${String(vienna(new Date(s.entry_bar * 1000)).m).padStart(2, "0")} Vienna`, direction: dir, "signal price": fpx(s.symbol, s.entry), "current price": fpx(s.symbol, px), stop: fpx(s.symbol, s.stop), target: fpx(s.symbol, s.target), "backtest expectancy in R": rule.bt[1], "backtest trades": rule.bt[0] })}
 MARKET: ${JSON.stringify(marketView(s.symbol, b, px, nowS))}
 MARKET STATE: ${state ? JSON.stringify(stateView(state, s.side === "buy" ? 1 : -1)) : "unknown"}
@@ -147,7 +148,7 @@ NEWS: ${news.length ? news.join(" | ") : "no recent summary"}
 MY JOURNAL: ${lessons.length ? lessons.join(" | ") : "empty"}` }] });
       usage = r.usage; d = parseChoice((r.content.find((x) => x.type === "tool_use") as Anthropic.ToolUseBlock | undefined)?.input);
     } catch (e) { err = String(e).slice(0, 160); did.push(`AI-döntés hiba, teljes mérettel ment tovább: ${err}`); }
-    const choice = d?.choice ?? "full", weight = WEIGHT[choice], why = d?.why ?? "I could not review this one in time, so I followed the strategy at full size.";
+    const choice = d?.choice ?? "full", weight = WEIGHT[choice], why = (d?.why && checkReleases(d.why)) || "I could not review this one in time, so I followed the strategy at full size.";
     // the checks are repeated here: another trade may have opened since the signal
     const mine = trades.filter((t) => !t.closed_at), today = trades.filter((t) => t.closed_at && vienna(new Date(t.closed_at)).day === v.day && isTest(t) === !!rule.test).reverse().map((t) => Number(t.r));
     const stopIt = mine.some((t) => placeOf(t) === placeOf(s)) ? "I already hold a position on this market." : dayStopped(today, rule.test) ? "I hit my daily loss limit. No new trades today." : blackout(s.symbol) ? "High-impact news is close. I do not open positions around it." : offHours(s.symbol) || !marketOpen(s.symbol, nowS) ? "Outside my trading hours. No new positions." : "";
@@ -184,9 +185,9 @@ MY OPEN POSITIONS ON OTHER MARKETS: ${others.join("; ") || "none"}. The spoken l
 MY STRATEGIES ON THIS MARKET: ${ALL_RULES.filter((x) => x.symbol === k).map((x) => `${x.name}${x.test ? " (test)" : ""}: ${x.how}`).join(" ") || "none, I only watch this market and do not trade it"}
 TIME NOW: ${v.h}:${String(v.m).padStart(2, "0")} in Vienna
 NEWS, written at ${news[0] ?? "none"}
-The news was written earlier today or yesterday. A release whose time has passed is already out: never announce it as still to come. If the news does not give its result, say it is out and do not guess the figure.
-MY EARLIER COMMENTS: ${N.filter((n) => n.kind === "gondolat").slice(0, 5).map((n) => n.body).join(" | ") || "none"}` }] });
-      const sp = (r.content.find((x) => x.type === "tool_use") as Anthropic.ToolUseBlock | undefined)?.input as { comment?: string; lines?: { title?: string; text?: string }[] } | undefined, raw = clean(sp?.comment ?? "", 320), text = raw && withPosition(raw, hold), talkLines = (Array.isArray(sp?.lines) ? sp.lines : []).filter((x) => x?.title && x.text).slice(0, 5).map((x) => ({ title: clean(x.title!, 40), text: clean(x.text!, 420) }));
+Releases still ahead are only those in the economic calendar of MARKET, on the dates given there, whatever the news or your earlier comments say. A release whose time has passed is already out: never announce it as still to come. If the news does not give its result, say it is out and do not guess the figure.
+MY EARLIER COMMENTS: ${N.filter((n) => n.kind === "gondolat").slice(0, 5).map((n) => checkReleases(n.body)).join(" | ") || "none"}` }] });
+      const sp = (r.content.find((x) => x.type === "tool_use") as Anthropic.ToolUseBlock | undefined)?.input as { comment?: string; lines?: { title?: string; text?: string }[] } | undefined, raw = clean(sp?.comment ?? "", 320), text = raw && withPosition(checkReleases(raw), hold), talkLines = (Array.isArray(sp?.lines) ? sp.lines : []).filter((x) => x?.title && x.text).slice(0, 5).map((x) => ({ title: clean(x.title!, 40), text: checkReleases(clean(x.text!, 420)) })).filter((x) => x.text);
       if (!text) throw new Error("üres válasz");
       if (text) { await write({ notes: [{ id: `t-${force ? nowS : slot}`, kind: "gondolat", symbol: k, title: mkt(k), body: text, data: { usage: r.usage, talk: talkLines } }] }); did.push(`gondolat, ${talkLines.length} mondanivaló`); }
     } catch (e) { did.push(`gondolat hiba: ${String(e).slice(0, 160)}`); }
