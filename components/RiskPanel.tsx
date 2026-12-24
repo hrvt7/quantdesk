@@ -4,7 +4,7 @@ import { supabase } from "@/lib/supabase";
 import { NAMES, n2, rTxt } from "@/lib/names";
 import { kelly, MIN_TRADES } from "@/lib/kelly";
 
-const RISK: Record<string, number> = { lab: 0.0025, eur500: 0.005, eur500x: 0.02, alpaca: 0.007 };
+const RISK: Record<string, number> = { lab: 0.0025, eur500: 0.005, eur500x: 0.02, ai2k: 0.02, alpaca: 0.007 };
 const pct = (x: number, d = 1) => `${n2(x * 100, d)}%`;
 
 /** Kelly-based risk advisor: recomputed live from this account's closed trades (R after fees). */

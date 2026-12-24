@@ -15,7 +15,7 @@ const group = (rows: Closed[], key: (r: Closed) => string, name: (k: string) => 
 /** What earns and what loses: closed trades of one account and period, by strategy and by market, on a shared zero line. */
 export default function Earn({ rows, acc, dayStart, fx }: { rows: Closed[]; acc: string; dayStart: string; fx: number }) {
   const [per, setPer] = useState("all");
-  const cur = acc.startsWith("eur500") ? "€" : "$", conv = (x: number) => (cur === "€" ? x / fx : x);
+  const cur = acc.startsWith("eur500") || acc === "ai2k" ? "€" : "$", conv = (x: number) => (cur === "€" ? x / fx : x);
   const s = useMemo(() => {
     const from = per === "day" ? Date.parse(dayStart) : per === "week" ? Date.now() - 7 * 864e5 : 0;
     const c = rows.filter((r) => r.account === acc && Date.parse(r.closed_at) >= from);

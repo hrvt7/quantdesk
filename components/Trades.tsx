@@ -8,7 +8,7 @@ import { NAMES, fpx, liveOf, mkt, n2, sgn, when } from "@/lib/names";
 type Row = { id: string; account?: string; strategy?: string; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; init_stop: number | null; target: number | null; targets?: number[] | null;
   remaining?: number | null; realized?: number | null; mark?: number | null; upnl?: number | null; upnl_r?: number | null; exit: number | null; opened_at: string; closed_at: string | null; pnl: number | null; r: number | null; exit_reason: string | null; reason?: string | null };
 type Item = { t: Row; v: number; r: number | null; now?: number | null };
-export const ACCOUNTS = [["eur500x", "Agresszív 500 €", 500], ["alpaca", "Alpaca", 100000], ["eur500", "500 € számla", 500], ["ai", "AI-demó", 100000]] as const;
+export const ACCOUNTS = [["ai2k", "AI 2000 €", 2000], ["eur500x", "Agresszív 500 €", 500], ["alpaca", "Alpaca", 100000], ["eur500", "500 € számla", 500], ["ai", "AI-demó", 100000]] as const;
 const START_USD = 533.25;
 const useFx = () => { const [fx, set] = useState(1.0673); useEffect(() => { fetch("https://data-api.binance.vision/api/v3/ticker/price?symbol=EURUSDT").then((r) => r.json()).then((j) => j.price && set(+j.price)).catch(() => {}); }, []); return fx; };
 const tone = (x: number) => (Math.abs(x) < 0.005 ? "" : x > 0 ? "up" : "dn");
@@ -21,7 +21,7 @@ export function AccountTabs({ value, px, onPick }: { value: string; px: Record<s
     const load = async () => {
       const [pa, sc, ao, ac, al] = await Promise.all([
         supabase.from("paper_account").select("id,start_balance,balance"),
-        fetchAll<Row>((f, t) => supabase.from("scalp_trades").select("*").eq("status", "nyitott").in("account", ["eur500", "eur500x"]).order("id").range(f, t)),
+        fetchAll<Row>((f, t) => supabase.from("scalp_trades").select("*").eq("status", "nyitott").in("account", ["eur500", "eur500x", "ai2k"]).order("id").range(f, t)),
         fetchAll<Row>((f, t) => supabase.from("paper_trades").select("*").eq("status", "nyitott").order("id").range(f, t)),
         fetchAll<{ pnl: number | null }>((f, t) => supabase.from("paper_trades").select("id,pnl").eq("status", "lezárt").order("id").range(f, t)),
         supabase.from("accounts").select("equity").eq("id", "alpaca-paper").maybeSingle()]);
@@ -38,7 +38,7 @@ export function AccountTabs({ value, px, onPick }: { value: string; px: Record<s
   return (
     <div className="atabs" role="group" aria-label="Számla">
       {ACCOUNTS.map(([k, l, st]) => {
-        const eur = st === 500, ch = d[k], base = eur ? START_USD : st, v = ch == null ? null : (base + ch) / (eur ? fx : 1), p = ch == null ? 0 : ch / base;
+        const eur = st <= 2000, ch = d[k], base = st === 2000 ? 2143.2 : eur ? START_USD : st, v = ch == null ? null : (base + ch) / (st === 2000 ? 1.0716 : eur ? fx : 1), p = ch == null ? 0 : ch / base;
         return <button key={k} className={value === k ? "on" : ""} aria-pressed={value === k} onClick={() => onPick(k as never)}>
           <span>{l}</span><b>{v == null ? "…" : `${n2(v, eur ? 2 : 0)} ${eur ? "€" : "$"}`}</b><em className={tone(p * 100)}>{ch == null ? "" : `${sgn(p)}${n2(Math.abs(p) * 100, 1)}%`}</em>
         </button>; })}
@@ -52,7 +52,7 @@ const dayName = (k: string) => { const t = day(new Date().toISOString()), y = da
 
 /** Open and closed trades of one account, with their sums; closed ones by day, filterable to winners or losers. */
 export default function Trades({ account, px, onShow }: { account: string; px: Record<string, number>; onShow?: (symbol: string, tf: string) => void }) {
-  const ai = account === "ai", eur = account.startsWith("eur"), fx = useFx();
+  const ai = account === "ai", eur = account.startsWith("eur") || account === "ai2k", fx = useFx();
   const [open, setOpen] = useState<Row[] | null>(null), [closed, setClosed] = useState<Row[] | null>(null);
   const [tab, setTab] = useState<"nyitott" | "zart">("nyitott"), [f, setF] = useState<"mind" | "plusz" | "minusz">("mind"), [n, setN] = useState(20);
   useEffect(() => {
@@ -75,7 +75,7 @@ export default function Trades({ account, px, onShow }: { account: string; px: R
     const now = px[p.symbol] || p.price; return [{ s: p.symbol, q, entry: p.entry, now, v: q * (now - p.entry), mixed: ours.length > 0 }];
   }) : [];
 
-  const conv = (usd: number) => (eur ? usd / fx : usd), cur = eur ? "€" : "$";
+  const conv = (usd: number) => (eur ? usd / (account === "ai2k" ? 1.0716 : fx) : usd), cur = eur ? "€" : "$";
   const amt = (x: number) => `${Math.abs(x) < 0.005 ? "" : sgn(x)}${n2(Math.abs(x), Math.abs(x) >= 1000 ? 0 : 2)} ${cur}`;
   // positions of practically zero size (no margin was free) carry no result: counted in a note, not listed
   const real = (t: Row) => t.exit_reason === "kézi zárás" || Number(t.qty) * Math.abs(Number(t.entry) - Number(t.init_stop ?? t.stop)) >= 0.05;

@@ -9,6 +9,7 @@ const ACCTS = [
   { id: "ai", cur: "$", start: 100000, fx: false },
   { id: "alpaca", cur: "$", start: 100000, fx: false },
   { id: "eur500", cur: "€", start: 500, fx: true },
+  { id: "ai2k", cur: "€", start: 2000, fx: true },
   { id: "eur500x", cur: "€", start: 500, fx: true },
 ];
 const START_USD = 533.25;
@@ -27,7 +28,7 @@ export default function Performance({ account: acct, px = {}, children }: { acco
   const [broker, setBroker] = useState<number | null>(null);   // Alpaca: the equity the broker reports
   const now = new Date();
   const [ym, setYm] = useState({ y: now.getFullYear(), m: now.getMonth() });
-  const A0 = ACCTS.find((a) => a.id === acct)!, A = { ...A0, start: A0.fx ? START_USD / fx : A0.start };   // €500 accounts trade in USD, shown at the live rate
+  const A0 = ACCTS.find((a) => a.id === acct)!, A = { ...A0, start: A0.fx ? acct === "ai2k" ? 2000 : START_USD / fx : A0.start };   // €500 accounts trade in USD, shown at the live rate
 
   useEffect(() => {
     fetch("https://data-api.binance.vision/api/v3/ticker/price?symbol=EURUSDT").then((r) => r.json()).then((j) => j.price && setFx(+j.price)).catch(() => {});
@@ -48,7 +49,7 @@ export default function Performance({ account: acct, px = {}, children }: { acco
     return () => { supabase.removeChannel(ch); clearInterval(iv); if (tm) clearTimeout(tm); };
   }, [acct]);
 
-  const conv = (usd: number) => (A.fx ? usd / fx : usd);
+  const conv = (usd: number) => (A.fx ? usd / (acct === "ai2k" ? 1.0716 : fx) : usd);
   const money = (x: number, sign = false) => `${sign ? sgn(x) : x < 0 ? "−" : ""}${n2(Math.abs(x), Math.abs(x) >= 1000 ? 0 : 2)} ${A.cur}`;
   const pc = (x: number, d = 2) => `${sgn(x)}${n2(Math.abs(x) * 100, d)}%`;
 

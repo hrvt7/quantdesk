@@ -1,5 +1,6 @@
 // Micro-trading lab, every minute (pg_cron): manages and opens scalps for 6 strategies on BTC/ETH 1m and 5m,
 // on a separate virtual 100k account. Fees are booked per trade. Also runs the price-alert check.
+import { AI2K, ai2kSignals } from "@/lib/ai2k";
 import { goldGap } from "@/lib/elo/spot";
 import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
@@ -199,7 +200,7 @@ export async function GET(req: Request) {
   /** Slippage of a trade; the Alpaca rows already carry the broker's real fills. */
   const slip = (o: Open, fills: number) => (o.account !== "alpaca" && realRules(o.opened_at) ? slipCost(o.symbol, Number(o.entry), Number(o.qty), fills) : 0);
   // only the live accounts are managed; archived experiments stay frozen as they were
-  const LIVE = new Set(["lab", "eur500", "eur500x", "alpaca", SHOW_ID]);
+  const LIVE = new Set(["lab", "eur500", "eur500x", "alpaca", SHOW_ID, AI2K]);
   // margin in use per account, kept up to date as this run opens trades (a broker refuses orders beyond free margin)
   const used: Record<string, number> = Object.fromEntries([...LIVE].map((a) => [a, usedMargin(((open ?? []) as Open[]).filter((o) => o.account === a))]));
   // the 500 € accounts take only what the broker would: valid lots, at most 30 % of the account as margin per trade, no crumbs (lib/broker.ts)
@@ -596,6 +597,9 @@ export async function GET(req: Request) {
     const go = pickShow(opens.filter((x) => x.account === "lab") as { id: string; strategy: string; symbol: string; timeframe: string; side: string }[], held, (k) => !!blackout(k) || (k === "GOLD" && goldFresh()));
     if (go.length) await sb.rpc("elo_write", { token, payload: { notes: go.map((o) => ({ id: `j-${o.id}`, kind: "jel", symbol: o.symbol, side: o.side, done: false, data: o })) } }).then(({ error: e }) => (e ? telegram(`⚠️ Élő számla: a jel nem ment át az AI-hoz (${e.message.slice(0, 100)})`).then(() => null, () => null) : null), () => null);
   }
+  // the AI analyst's 2 000 € account (lib/ai2k.ts): the same five rules; it decides within a minute (/api/ai2k)
+  { const go = blackout("GOLD") || goldFresh() ? [] : ai2kSignals(opens.filter((x) => x.account === "lab") as { id: string; strategy: string; symbol: string; timeframe: string; side: string }[]);
+    if (go.length) await sb.rpc("elo_write", { token, payload: { notes: go.map((o) => ({ id: `j2-${o.id}`, kind: "jel2", symbol: o.symbol, side: o.side, done: false, data: o })) } }).then(({ error: e }) => (e ? telegram(`⚠️ AI 2000 €: a jel nem ment át (${e.message.slice(0, 100)})`).then(() => null, () => null) : null), () => null); }
   const { error } = await sb.rpc("scalp_write", { token, payload: { opens, closes, progress } });
   if (marks.length) await sb.rpc("mark_write", { token, payload: { table: "scalp_trades", marks } }).then(() => null, () => null);   // best effort, never blocks trading
   // Alpaca paper: the lab's share trades as real paper bracket orders (one position per share, whole shares), our manager mirrors them

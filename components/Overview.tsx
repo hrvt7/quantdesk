@@ -10,11 +10,12 @@ type Acc = { id: string; label: string; sub: string; cur: "€" | "$"; primary?:
 const ACCS: Acc[] = [
   { id: "lab", label: "Stratégia-labor", sub: "minden stratégia mérése, 100 000 $", cur: "$", primary: true },
   { id: "alpaca", label: "Alpaca 100 000 $", sub: "QQQ nyitási sáv + 5 próba szabály, 0,7%", cur: "$", primary: true },
+  { id: "ai2k", label: "AI elemző 2000 €", sub: "a szabályok jeleznek, az AI dönt", cur: "€" },
   { id: "eur500x", label: "Agresszív 500 €", sub: "csak az öt jelölt", cur: "€" },
   { id: "eur500", label: "500 € számla", sub: "minden rendszer", cur: "€" },
   { id: "ai", label: "AI-demó", sub: "az AI elemző döntései", cur: "$" },
 ];
-const BAL_ID: Record<string, string> = { lab: "scalp", eur500: "eur500", eur500x: "eur500x", ai: "ai" };
+const BAL_ID: Record<string, string> = { lab: "scalp", eur500: "eur500", eur500x: "eur500x", ai: "ai", ai2k: "ai2k" };
 // the AI demo account also runs two rule systems, marked by the id prefix
 const aiSys = (id: string) => (id.startsWith("OF-") ? "orderflow" : id.startsWith("SB-") ? "szerkezet" : "ai_demo");
 const ALP_START = 100000;
@@ -44,7 +45,7 @@ export default function Overview({ px, onShow, status }: { px: Record<string, nu
   const [sort, setSort] = useState<"r" | "t">("r");
 
   const load = useCallback(async () => {
-    const acct = ["lab", "eur500", "eur500x", "alpaca"];
+    const acct = ["lab", "eur500", "eur500x", "alpaca", "ai2k"];
     const [b, o, p, e, h, ph] = await Promise.all([
       supabase.from("paper_account").select("id,balance,start_balance"),
       supabase.from("scalp_trades").select("*").eq("status", "nyitott").in("account", acct),
@@ -71,7 +72,7 @@ export default function Overview({ px, onShow, status }: { px: Record<string, nu
   const liveOf = (r: Row) => live1(r, px);
   const dayStart = vDayStart();
   const open = rows;
-  const conv = (acc: string, usd: number) => (ACCS.find((a) => a.id === acc)?.cur === "€" ? usd / fx : usd);
+  const conv = (acc: string, usd: number) => (ACCS.find((a) => a.id === acc)?.cur === "€" ? usd / (acc === "ai2k" ? 1.0716 : fx) : usd);
 
   const cards = ACCS.map((a) => {
     const o = open.filter((r) => r.account === a.id), h = hist.filter((r) => r.account === a.id).slice().reverse(), t = h.filter((r) => r.closed_at >= dayStart || Date.parse(r.closed_at) >= Date.parse(dayStart));
@@ -123,7 +124,7 @@ export default function Overview({ px, onShow, status }: { px: Record<string, nu
           <thead><tr><th>Számla</th><th>Érték</th><th>Ma</th><th>Nyitott</th></tr></thead>
           <tbody>{rest.map((c) => (
             <tr key={c.id}>
-              <th scope="row">{c.label}<small>{c.sub}</small></th>
+              <th scope="row">{c.id === "ai2k" ? <a href="/ai">{c.label}</a> : c.label}<small>{c.sub}</small></th>
               <td><b>{c.ready ? `${n2(c.eq, c.cur === "€" ? 2 : 0)} ${c.cur}` : "—"}</b><small className={c.ret >= 0 ? "up" : "dn"}>{sgn(c.ret)}{n2(Math.abs(c.ret))}%</small></td>
               <td><b className={c.dayN ? (c.dayR >= 0 ? "up" : "dn") : ""}>{c.dayN ? `${sgn(c.dayR)}${n2(Math.abs(c.dayR), 1)}R` : "—"}</b><small>{c.dayN} zárt</small></td>
               <td><b className={c.nOpen ? (c.unreal >= 0 ? "up" : "dn") : ""}>{c.nOpen ? money(c.unreal, c.cur, Math.abs(c.unreal) >= 100 ? 0 : 2) : "—"}</b><small>{c.nOpen} db</small></td>
@@ -133,7 +134,7 @@ export default function Overview({ px, onShow, status }: { px: Record<string, nu
 
       <div className="ov-sel">
         <div className="seg sm" role="group" aria-label="Számla">
-          {[["lab", "Labor"], ["alpaca", "Alpaca"], ["eur500x", "Agresszív"], ["eur500", "500 €"], ["ai", "AI-demó"]].map(([k, l]) => <button key={k} className={sel === k ? "on" : ""} aria-pressed={sel === k} onClick={() => setSel(k)}>{l}</button>)}
+          {[["lab", "Labor"], ["alpaca", "Alpaca"], ["ai2k", "AI 2000 €"], ["eur500x", "Agresszív"], ["eur500", "500 €"], ["ai", "AI-demó"]].map(([k, l]) => <button key={k} className={sel === k ? "on" : ""} aria-pressed={sel === k} onClick={() => setSel(k)}>{l}</button>)}
         </div>
       </div>
 

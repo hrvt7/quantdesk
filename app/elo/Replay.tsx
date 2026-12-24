@@ -11,7 +11,7 @@ import type { TvChart } from "@/lib/elo/tvchart";
 /** The closed trade whose turn it is, with its candles: the newest first, then further back, then again from the newest. */
 export function useReplay(d: ShowData | null, on: boolean, turn: number): R | null {
   const list = on ? (d?.trades ?? []).filter((t) => t.closed_at && t.symbol === "GOLD" && TF_S[t.timeframe]).sort((a, b) => b.closed_at!.localeCompare(a.closed_at!)).slice(0, 12) : [], t = list.length ? list[turn % list.length] : null, [r, setR] = useState<R | null>(null), id = t?.id;
-  useEffect(() => { let off = false; setR(null); if (!t) return; fetch(`/api/elo/replay?id=${encodeURIComponent(t.id)}`).then((x) => (x.ok ? x.json() : null)).then((b: Bar[] | null) => { if (!off && Array.isArray(b)) setR(cut(t, b.filter((x) => barOpen("GOLD", x.time, TF_S[t.timeframe])))); }).catch(() => null); return () => { off = true; }; }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { let off = false; setR(null); if (!t) return; fetch(`/api/elo/replay?id=${encodeURIComponent(t.id)}${t.id.startsWith("A2-") ? "&acc=ai2k" : ""}`).then((x) => (x.ok ? x.json() : null)).then((b: Bar[] | null) => { if (!off && Array.isArray(b)) setR(cut(t, b.filter((x) => barOpen("GOLD", x.time, TF_S[t.timeframe])))); }).catch(() => null); return () => { off = true; }; }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   return r;
 }
 export function Replay({ r, ms, fx, tall }: { r: R; ms: number; fx: number; tall: boolean }) {

@@ -1,0 +1,95 @@
+// The AI analyst's 2 000 € account, every minute (pg_cron). It wakes only for a signal of a coded rule and decides: full, half or skip. No signal, no cost.
+import Anthropic from "@anthropic-ai/sdk";
+import { createClient } from "@supabase/supabase-js";
+import { AI2K, AI2K_EUR, AI2K_USD, ai2kRule, ai2kSignals, ai2kSize, ai2kStopped, tooDear } from "@/lib/ai2k";
+import { telegram } from "@/lib/alerts";
+import { costShare, usedMargin } from "@/lib/costs";
+import { DECIDER, WEIGHT, accountView, chase, clean, marketView, parseChoice, type Bars, type Signal } from "@/lib/elo/brain";
+import { checkReleases } from "@/lib/elo/fresh";
+import { eur, fpx, mkt, setGap } from "@/lib/elo/en";
+import type { ShowTrade } from "@/lib/elo/show";
+import { goldGap } from "@/lib/elo/spot";
+import { stateOf, stateView } from "@/lib/elo/state";
+import { marketOpen } from "@/lib/hours";
+import { blackout, offHours } from "@/lib/macro";
+import { loadBars, type Bar, type TF } from "@/lib/market";
+import { ownRecent } from "@/lib/own";
+import { MIND, desk, unargued, type Argument } from "@/lib/mind";
+import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
+
+export const runtime = "nodejs";
+export const preferredRegion = "fra1";
+export const dynamic = "force-dynamic";
+export const maxDuration = 120;
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } }), SRC = "OKX:XAU-USDT-SWAP", SEC: Record<string, number> = { "1m": 60, "15m": 900, "1h": 3600, "4h": 14400 };
+const bars = async (tf: string, n: number): Promise<Bar[]> => { const now = Date.now() / 1000; return (await loadBars(SRC, tf as TF, n)).filter((x) => x.time + SEC[tf] <= now); };
+const vol = (b: Bar[], n = 14) => { let s = 0; for (let i = b.length - n; i < b.length; i++) s += Math.max(b[i].high, b[i - 1].close) - Math.min(b[i].low, b[i - 1].close); return s / n; };
+const str = (d: string) => ({ type: "string" as const, description: d });
+const TOOL: Anthropic.Tool = { name: "decide", description: "Record the decision. Always answer with this tool.", input_schema: { type: "object", properties: {
+  context: str("Steps 1 and 2, one English sentence: direction of the daily and 4-hour picture, and where price stands between the levels."),
+  thesis: str("Steps 3 and 4, one English sentence: what exactly happened, and why price should continue."),
+  against: str("Step 8, one English sentence: the strongest concrete argument against this trade, with a level or a fact."),
+  invalidation: str("Step 5, one short English sentence: at which PRICE the idea is wrong, and why there. Must contain a number."),
+  decision: { type: "string", enum: ["full", "half", "skip"] }, reason: str("2-3 short English sentences in the first person for the viewer: what you see, why you decide this way, what speaks against it."),
+  conviction: { type: "integer", description: "1 = very uncertain, 5 = everything lines up" } }, required: ["context", "thesis", "against", "invalidation", "decision", "reason", "conviction"] } };
+const SYSTEM = `${MIND}
+
+# Ezen a számlán (ez felülírja a fentieket, ahol eltér)
+- Ez nem a nagy demószámla, hanem a saját 2000 eurós virtuális számlád. Csak arannyal kereskedsz. A trade_decision helyett a decide eszközt használod.
+- Kötést nem te találsz ki: egy kódolt szabály jelzett, és te döntesz róla. Teljes méret (legfeljebb 2% kockázat), fél, vagy kihagyod.
+- A stop és a cél a szabályé, ezeket nem változtatod. Az 5. és 6. lépésnél azt ítéled meg, hogy a kapott stop jó helyen van-e, és szabad-e az út a célig.
+- A szabályok előnye kicsi, és a visszatesztben minden jel felvételéből jött össze. Kihagyni vagy felezni csak konkrét, az adatokban látható okból szabad. A két HRVT-szabály friss jele csak második vélemény: nem bizonyítottak, magukban sem mellette, sem ellene nem döntenek.
+- Every text you write is in ENGLISH, first person, calm, without dashes, lists or emoji. Never advise the viewer, never promise a result, never invent news. In the reason, do not repeat the entry, stop or target price.`;
+
+export async function GET(req: Request) {
+  const token = process.env.SCAN_TOKEN || ""; if (!token || req.headers.get("x-scan-token") !== token) return new Response("unauthorized", { status: 401 });
+  const dry = new URL(req.url).searchParams.get("do") === "decide", nowS = Math.floor(Date.now() / 1000), did: string[] = [], out: unknown[] = [];
+  const write = async (p: Record<string, unknown>) => { for (const n of (p.notes ?? []) as { data?: Record<string, unknown> }[]) n.data = { ...n.data, lang: AI2K }; if (dry) { out.push(p); return 1; } const { data, error } = await sb.rpc("elo_write", { token, payload: p }); if (error) throw new Error(error.message); return Number(data); };
+  let { data: wait } = await sb.from("elo_notes").select("id,ts,data").eq("kind", "jel2").eq("done", false).order("ts").limit(5);
+  if (dry) {   // rehearsal: the last real signal of a rule, moved to the current price; writes nothing
+    const { data: l } = await sb.from("scalp_trades").select("*").eq("account", "lab").eq("symbol", "GOLD").in("strategy", ["flag", "turtle55", "early_range", "day_range", "orb"]).in("timeframe", ["15m", "1h"]).order("opened_at", { ascending: false }).limit(1), one = await bars("1m", 3), o = l?.[0] && ai2kSignals([l[0]])[0], d = o ? one[one.length - 1].close - Number(o.entry) : 0;
+    wait = o ? [{ id: "próba", ts: new Date().toISOString(), data: { ...o, id: `proba-${o.id}`, entry: Number(o.entry) + d, stop: Number(o.init_stop ?? o.stop) + d, target: Number(o.target) + d } }] : [];
+  }
+  if (!wait?.length) return Response.json({ idle: true });
+  setGap("GOLD", await goldGap());
+  const key = process.env.ANTHROPIC_API_KEY, ai = key ? new Anthropic({ apiKey: key, timeout: 60000, maxRetries: 1 }) : null, [{ data: acc, error: e1 }, { data: tr, error: e2 }] = await Promise.all([sb.from("paper_account").select("start_balance,balance").eq("id", AI2K).single(), sb.from("scalp_trades").select("*").eq("account", AI2K).order("opened_at", { ascending: false }).limit(500)]);
+  if (!acc || e1 || e2) return Response.json({ error: "nincs számla" }, { status: 503 });
+  const fx = AI2K_USD / AI2K_EUR, bal = Number(acc.balance), raw = tr ?? [], trades = (raw as ShowTrade[]).map((t) => ({ ...t, pnl: t.pnl == null ? null : Number(t.pnl) / fx }));
+  for (const w of wait as { id: string; ts: string; data: Signal }[]) {
+    if ((await write({ claim: w.id })) !== 1) continue;
+    const s = w.data, rule = ai2kRule(s), long = s.side === "buy", dir = long ? "long" : "short", note = (title: string, body: string, data: Record<string, unknown> = {}) => write({ notes: [{ id: `d2-${s.id}`, kind: "döntés", symbol: s.symbol, side: s.side, title, body, data: { lab: s.id, weight: 0, auto: true, rule: rule?.name, ...data } }] });
+    try {
+      const pass = async (why: string) => { await note(`Passed: ${mkt(s.symbol)} ${dir}`, why); did.push(why); };
+      if (!rule || Date.now() - Date.parse(w.ts) > 12 * 60e3) { await pass("The signal was stale by the time I got to it."); continue; }
+      const one = await bars("1m", 5), px = one[one.length - 1]?.close ?? s.entry, near = chase(s, px), open = trades.filter((t) => !t.closed_at);
+      const no = near === "elszaladt" ? "Price has already run too far from the signal. I do not chase entries." : near !== "ok" ? "The setup was invalidated before I could enter." : open.length ? "I already hold a position. One trade at a time on this account."
+        : ai2kStopped((raw as { closed_at: string | null; pnl: unknown }[]).filter((t) => t.closed_at).map((t) => ({ closed_at: t.closed_at!, pnl: Number(t.pnl) })), bal, Date.now()) ?? (blackout(s.symbol) ? "High-impact news is close. I do not open positions around it." : offHours(s.symbol) || !marketOpen(s.symbol, nowS) ? "Outside my trading hours. No new positions." : tooDear(px, s.stop) ? "The costs would eat more than a fifth of the risk. Not worth it." : !ai2kSize(bal, px, s.stop, 1, 0) ? "The stop is too far away for this account. Even the smallest lot would risk more than two percent." : null);
+      if (no && !dry) { await pass(no); continue; }
+      if (!ai) { await pass("I could not review this one in time, so I stay out."); await telegram("⚠️ AI 2000 €: nincs AI-kulcs, a jel kimaradt.").catch(() => false); continue; }
+      const [m15, long1, h4, d1] = await Promise.all([bars("15m", 300), bars("1h", 1000), bars("4h", 400), loadBars(SRC, "1Dutc" as TF, 300)]), h1 = long1.slice(-700), b: Bars = { m15, h1, h4, d1 }, on = (x: Bar[], sec: number) => x.filter((q) => marketOpen("GOLD", q.time + sec / 2)), state = stateOf(on(h1, 3600), on(h4, 14400));
+      const { data: lab } = await sb.from("scalp_trades").select("strategy,side").eq("account", "lab").eq("symbol", s.symbol).eq("status", "nyitott"), votes = (lab ?? []).filter((x) => x.strategy !== s.strategy), up = votes.filter((x) => x.side === "buy").length, risk = Math.abs(px - s.stop);
+      const r = await ai.messages.create({ model: DECIDER, max_tokens: 5000, system: SYSTEM, tools: [TOOL], messages: [{ role: "user", content: `A coded rule has signalled on gold. Walk through the routine in order, then call the decide tool.
+SIGNAL: ${JSON.stringify({ rule: rule.name, logic: rule.how, timeframe: s.timeframe, direction: dir, "signal price": fpx("GOLD", s.entry), "current price": fpx("GOLD", px), stop: fpx("GOLD", s.stop), target: fpx("GOLD", s.target), "reward to risk": +(Math.abs(s.target - px) / risk).toFixed(2), "costs as % of the risk": Math.round(costShare("GOLD", px, s.stop) * 100), "backtest average result in R": rule.bt[1], "backtest trades": rule.bt[0] })}
+MARKET: ${JSON.stringify(marketView("GOLD", b, px, nowS))}
+MARKET STATE: ${JSON.stringify(state ? stateView(state, long ? 1 : -1) : "unknown")}
+DESK (prices here are the exchange contract, a few dollars above spot): ${JSON.stringify(desk({ symbol: "GOLD", price: px, digits: 2, now: nowS, m15: on(m15, 900), h1: on(h1, 3600), d1: d1.filter((x) => x.time + 86400 <= nowS), atr: { "15m": vol(m15), "1h": vol(h1), "4h": vol(h4) }, open: [] }))}
+OUR OWN TWO UNPROVEN HOURLY RULES, signals of the last 24 hours (second opinion only): ${JSON.stringify(ownRecent(long1).map((x) => ({ rule: x.rule, side: x.side > 0 ? "long" : "short", "hours ago": Math.round((nowS - x.bar - 3600) / 3600) })))}
+OPEN POSITIONS OF OTHER LAB RULES (mostly unproven): ${up} long, ${votes.length - up} short
+ACCOUNT: ${JSON.stringify(accountView(bal / fx, trades))}` }] });
+      const q = (r.content.find((x) => x.type === "tool_use") as Anthropic.ToolUseBlock | undefined)?.input as (Argument & { decision?: string }) | undefined, d = parseChoice(q), lack = q ? unargued(q) : "nincs válasz", arg = q && { context: clean(q.context ?? "", 300), thesis: clean(q.thesis ?? "", 300), against: clean(q.against ?? "", 300), invalidation: clean(q.invalidation ?? "", 300) };
+      if (!d || (d.choice !== "skip" && lack)) { await note(`Passed: ${mkt(s.symbol)} ${dir}`, "I could not give a complete argument for this trade, so I stay out.", { arg, lack, usage: r.usage }); did.push(`hiányos érvelés: ${lack}`); continue; }
+      const why = checkReleases(d.why) || "I decided from the levels and the trend on the chart.", weight = WEIGHT[d.choice], z = weight ? ai2kSize(bal, px, s.stop, weight, usedMargin(raw.filter((t) => !t.closed_at) as never)) : null;
+      let opened = false, failed = "";
+      if (z) {
+        const row = { id: `A2-${s.id}`, strategy: s.strategy, symbol: s.symbol, timeframe: s.timeframe, side: s.side, qty: z.qty, entry: px, stop: s.stop, target: s.target, max_bars: s.max_bars, entry_bar: s.entry_bar, account: AI2K, regime: `AI: ${d.choice}` };
+        if (dry) out.push(row); else { const { error } = await sb.rpc("scalp_write", { token, payload: { opens: [row] } }); if (error) failed = error.message; }
+        opened = !failed; if (opened) trades.unshift({ ...row, closed_at: null, exit: null, pnl: null, r: null, exit_reason: null, upnl: 0, opened_at: new Date().toISOString() } as ShowTrade);
+      }
+      await note(opened ? `${d.choice === "half" ? "Half-size entry" : "New position"}: ${mkt(s.symbol)} ${dir}` : `Passed: ${mkt(s.symbol)} ${dir}`, weight && !opened ? "Broker sizing rules do not allow this position right now." : opened ? `${why} I risk ${eur((z!.risk * bal) / fx)}, ${(z!.risk * 100).toFixed(1)}% of the account.` : why, { weight: opened ? weight : 0, choice: d.choice, sure: d.sure, px, state, arg, risk: z?.risk, usage: r.usage, err: failed || undefined, auto: !!failed });
+      did.push(`${opened ? "nyitás" : "kihagyva"}: ${rule.name} ${dir}`); if (dry) did.push(`élesben: ${no ?? "mehetne"}`);
+    } catch (e) {
+      did.push(`hiba: ${String(e).slice(0, 160)}`); await note(`Missed: ${mkt(s.symbol)} ${dir}`, "A technical error kept me out of this signal.", { err: String(e).slice(0, 160) }).catch(() => 0); if (!dry) await telegram(`⚠️ AI 2000 €: hiba, a jel kimaradt. ${String(e).replace(/[<>&]/g, " ").slice(0, 160)}`).catch(() => false);
+    }
+  }
+  return Response.json({ did, ...(dry ? { out } : {}) });
+}

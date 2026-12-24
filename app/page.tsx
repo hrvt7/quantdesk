@@ -74,7 +74,7 @@ export default function Page() {
   const [trades, setTrades] = useState<Trade[]>([]);
   const [paper, setPaper] = useState<PaperTrade[]>([]);
   const [alerts, setAlerts] = useState<Alert[]>([]);
-  const [acct, setAcct] = useState<"ai" | "eur500" | "eur500x" | "alpaca">("eur500x");
+  const [acct, setAcct] = useState<"ai" | "ai2k" | "eur500" | "eur500x" | "alpaca">("eur500x");
   const [labTrades, setLabTrades] = useState<LabTrade[]>([]);
   useEffect(() => {
     if (acct === "ai") { setLabTrades([]); return; }
@@ -242,7 +242,7 @@ export default function Page() {
               {wins.slice(0, layout).map((w, i) => (
                 <Chart key={i} idx={i} cfg={w} compact={layout === 4}
                   onCfg={(c) => { setWins((ws) => ws.map((x, k) => (k === i ? c : x))); setDrawings((d) => d.map((arr, k) => (k === i ? [] : arr))); }}
-                  overlays={overlays} drawings={drawings[i]} signals={signals} paper={paper} lab={labTrades} labName={acct === "eur500x" ? "500€ agr." : acct === "eur500" ? "500€" : acct === "alpaca" ? "Alpaca" : ""} alerts={alerts} onContext={onContext} setOverlays={setOverlays} />
+                  overlays={overlays} drawings={drawings[i]} signals={signals} paper={paper} lab={labTrades} labName={acct === "ai2k" ? "AI 2000€" : acct === "eur500x" ? "500€ agr." : acct === "eur500" ? "500€" : acct === "alpaca" ? "Alpaca" : ""} alerts={alerts} onContext={onContext} setOverlays={setOverlays} />
               ))}
             </div>
             {layout === 1 && <Watchlist active={wins[0].instrument} onPick={(k) => { setWins((ws) => ws.map((x, i) => (i === 0 ? { ...x, instrument: k } : x))); setDrawings((d) => d.map((arr, i) => (i === 0 ? [] : arr))); }} />}
