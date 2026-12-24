@@ -1,0 +1,38 @@
+2022-09-14T17:30:00.000Z 2026-12-22T09:30:00.000Z 2015-01-02T07:00:00.000Z
+15p új   söpréssel S1 EMA20  n  1024 nyert 31% -0.162R t -3.68 félidők -0.113 -0.210 díj nélkül -0.081
+15p új   söpréssel S1 EMA9   n  1573 nyert 30% -0.186R t -5.36 félidők -0.180 -0.192 díj nélkül -0.116
+15p új   söpréssel S1 EMA50  n   563 nyert 33% -0.112R t -1.86 félidők -0.182 -0.042 díj nélkül -0.023
+15p új   söpréssel S2 EMA20  n   816 nyert 35% -0.063R t -1.36 félidők -0.087 -0.039 díj nélkül -0.039
+15p új   söpréssel S2 EMA9   n  1222 nyert 35% -0.072R t -1.92 félidők -0.061 -0.084 díj nélkül -0.044
+15p új   söpréssel S2 EMA50  n   450 nyert 37% -0.056R t -0.94 félidők -0.036 -0.076 díj nélkül -0.036
+15p új   söprés nélkül S1 EMA20  n  2504 nyert 33% -0.104R t -3.62 félidők -0.130 -0.078 díj nélkül -0.014
+15p új   söprés nélkül S1 EMA9   n  3175 nyert 31% -0.159R t -6.45 félidők -0.181 -0.138 díj nélkül -0.082
+15p új   söprés nélkül S1 EMA50  n  1591 nyert 30% -0.200R t -5.63 félidők -0.259 -0.141 díj nélkül -0.098
+15p új   söprés nélkül S2 EMA20  n  1564 nyert 35% -0.059R t -1.69 félidők -0.067 -0.050 díj nélkül -0.018
+15p új   söprés nélkül S2 EMA9   n  1927 nyert 34% -0.075R t -2.43 félidők -0.112 -0.038 díj nélkül -0.040
+15p új   söprés nélkül S2 EMA50  n  1075 nyert 33% -0.114R t -2.78 félidők -0.094 -0.134 díj nélkül -0.069
+1h új    söpréssel S1 EMA20  n   560 nyert 36% 0.033R t 0.54 félidők 0.077 -0.011 díj nélkül 0.082
+1h új    söpréssel S1 EMA9   n   753 nyert 33% -0.052R t -1.02 félidők -0.080 -0.025 díj nélkül -0.009
+1h új    söpréssel S1 EMA50  n   327 nyert 34% -0.039R t -0.50 félidők -0.149 0.070 díj nélkül 0.013
+1h új    söpréssel S2 EMA20  n   363 nyert 40% 0.089R t 1.22 félidők 0.119 0.059 díj nélkül 0.108
+1h új    söpréssel S2 EMA9   n   444 nyert 36% -0.013R t -0.21 félidők 0.038 -0.065 díj nélkül 0.004
+1h új    söpréssel S2 EMA50  n   207 nyert 35% 0.000R t 0.00 félidők -0.214 0.213 díj nélkül 0.021
+1h új    söprés nélkül S1 EMA20  n   759 nyert 34% -0.034R t -0.64 félidők -0.091 0.024 díj nélkül 0.020
+1h új    söprés nélkül S1 EMA9   n   971 nyert 32% -0.101R t -2.25 félidők -0.147 -0.055 díj nélkül -0.054
+1h új    söprés nélkül S1 EMA50  n   466 nyert 35% -0.018R t -0.27 félidők -0.187 0.151 díj nélkül 0.039
+1h új    söprés nélkül S2 EMA20  n   437 nyert 37% 0.036R t 0.54 félidők 0.027 0.045 díj nélkül 0.061
+1h új    söprés nélkül S2 EMA9   n   533 nyert 34% -0.087R t -1.50 félidők -0.110 -0.063 díj nélkül -0.065
+1h új    söprés nélkül S2 EMA50  n   278 nyert 39% 0.122R t 1.43 félidők -0.054 0.297 díj nélkül 0.150
+1h régi  söpréssel S1 EMA20  n   966 nyert 33% -0.137R t -2.95 félidők -0.178 -0.095 díj nélkül -0.025
+1h régi  söpréssel S1 EMA9   n  1264 nyert 33% -0.114R t -2.80 félidők -0.126 -0.102 díj nélkül -0.020
+1h régi  söpréssel S1 EMA50  n   598 nyert 29% -0.255R t -4.43 félidők -0.262 -0.248 díj nélkül -0.128
+1h régi  söpréssel S2 EMA20  n   632 nyert 38% 0.039R t 0.70 félidők -0.097 0.175 díj nélkül 0.074
+1h régi  söpréssel S2 EMA9   n   839 nyert 39% 0.054R t 1.11 félidők 0.020 0.089 díj nélkül 0.092
+1h régi  söpréssel S2 EMA50  n   377 nyert 34% -0.081R t -1.19 félidők -0.126 -0.036 díj nélkül -0.049
+1h régi  söprés nélkül S1 EMA20  n  1319 nyert 31% -0.201R t -5.16 félidők -0.251 -0.152 díj nélkül -0.083
+1h régi  söprés nélkül S1 EMA9   n  1654 nyert 30% -0.194R t -5.64 félidők -0.229 -0.160 díj nélkül -0.098
+1h régi  söprés nélkül S1 EMA50  n   831 nyert 28% -0.292R t -6.05 félidők -0.321 -0.263 díj nélkül -0.156
+1h régi  söprés nélkül S2 EMA20  n   790 nyert 38% 0.047R t 0.93 félidők -0.051 0.146 díj nélkül 0.094
+1h régi  söprés nélkül S2 EMA9   n   971 nyert 38% 0.050R t 1.09 félidők -0.005 0.104 díj nélkül 0.088
+1h régi  söprés nélkül S2 EMA50  n   477 nyert 32% -0.130R t -2.14 félidők -0.181 -0.080 díj nélkül -0.089
+9-ből legjobb: 7
