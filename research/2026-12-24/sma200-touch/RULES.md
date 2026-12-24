@@ -7,4 +7,4 @@ Mérjük: hozam az érintés napjának zárójától 5, 20, 60, 120 és 250 kere
 Csak akkor mondjuk, hogy „jelent valamit”, ha a véletlen húzások legfelső vagy legalsó 2,5%-ában van, és mindkét félidőben ugyanabba az irányba mutat.
 Adat (futtatás előtt rögzítve): 1950-01-03 → 2018-12-21 nyitó/csúcs/mély/záró (vijinho/sp500), utána 2022-12-28-ig csak záró (skfolio), ott a záró számít csúcsnak. 2023 utáni napi adat nincs, a 2025-ös és 2026-os eset nincs benne. Osztalék nélkül.
 
-EREDMÉNY (2026-12-24): az érintés önmagában semmit nem jelez (82 eset, 60 nap: +1,98% a szokásos +2,02% mellett). Ha az 50 napos is 1%-on belül van (21 eset), a folytatás gyengébb volt (60 nap: −0,52%, 63% helyett 52% pozitív), de 5. körüli helyezéssel nem éri el az előre leírt 2,5%-os határt: nem bizonyított. Nem lesz belőle szabály.
+EREDMÉNY (2026-12-24): az érintés önmagában semmit nem jelez (82 eset, 60 nap: +1,98% a szokásos +2,02% mellett). Ha az 50 napos is 1%-on belül van (21 eset), a folytatás gyengébb volt (60 nap: −0,52%, a szokásos 66% helyett 52% pozitív), de 5. körüli helyezéssel nem éri el az előre leírt 2,5%-os határt: nem bizonyított. Nem lesz belőle szabály.
