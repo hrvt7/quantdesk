@@ -1,0 +1,69 @@
+import { readFileSync } from "fs";
+import { csv, uniq, agg, inHours, type Bar } from "./bt";
+import { writeFileSync } from "fs";
+import { SCALPS } from "/home/claude/quantdesk/lib/scalp";
+import { prepare, signal } from "/home/claude/quantdesk/lib/scalp";
+import { earlyRange, fourTrends, agree } from "/home/claude/quantdesk/lib/earlyrange";
+import { tradeCost, slipCost } from "/home/claude/quantdesk/lib/costs";
+const U="/mnt/user-data/uploads/projects/mt5-quant-engine/research/",old=uniq(csv(U+"gold_entries/data/XAUUSD_H1.csv")),m15=uniq([...csv(U+"gold_entries/data/XAUUSD_M15.csv"),...csv(U+"ideas_dec22/XAUUSD_M15.csv")]),CUT=Date.parse("2022-09-14T17:00Z")/1000;
+type E={rule:string;i:number;side:number;e:number;stop:number;own:number;end:number;t:number};
+type V={n:string;tp:[number|"own",number][];be?:number;beTo?:number;be2?:number;arm?:number;trail?:number};   // tp: level in R and share; be: after which target the stop moves to beTo (R)
+const T3=1/3,VS:V[]=[{n:"0 MOST: egy cél",tp:[["own",1]]},{n:"1 mostani 3 cél 0,7/2/3",tp:[[.7,.25],[2,.375],[3,.375]],be:1},{n:"2 harmadok 1/2/3, BE 1. után",tp:[[1,T3],[2,T3],[3,T3]],be:1},{n:"3 harmadok 1/2/3, stop marad",tp:[[1,T3],[2,T3],[3,T3]]},{n:"4 harmadok 1/2/3, BE 2. után",tp:[[1,T3],[2,T3],[3,T3]],be:2},{n:"5 1,5/2,5/4, stop −0,5 majd BE",tp:[[1.5,.25],[2.5,.25],[4,.5]],be:1,beTo:-.5,be2:2},{n:"6 fele 2R, fele 4R, BE",tp:[[2,.5],[4,.5]],be:1},{n:"7 egy cél, BE +1R-nél",tp:[["own",1]],arm:1},{n:"8 egy cél, BE +1,5R-nél",tp:[["own",1]],arm:1.5},{n:"9 egy cél 3R",tp:[[3,1]]},{n:"10 nincs cél, csak idő",tp:[]},{n:"11 fele célnál, fele követő 1R",tp:[["own",.5]],trail:1}];
+function sim(b:Bar[],x:E,v:V,sec:number):{r:number;j:number}{const k=Math.abs(x.e-x.stop),s=x.side,own=s*(x.own-x.e)/k,tp=v.tp.map(([a,f])=>[a==="own"?own:a,f]) as [number,number][];let st=-1,rem=1,hit=0,r=0,best=0,armed=false,j=x.i+1;const end=Math.min(x.end,b.length-1),R=(p:number)=>s*(p-x.e)/k;
+ const out=(lv:number,f:number,q:number,slip:boolean)=>{r+=f*lv-(tradeCost("GOLD",x.e,f,x.t,b[q].time+sec,s).total+slipCost("GOLD",x.e,f,slip?2:1))/k;rem-=f;};
+ for(;j<=end;j++){const lo=s>0?R(b[j].low):R(b[j].high),hi=s>0?R(b[j].high):R(b[j].low),o=R(b[j].open),c=R(b[j].close);
+  if(lo<=st){out(Math.min(st,o),rem,j,true);return{r,j};}
+  let ns=st;while(hit<tp.length&&hi>=tp[hit][0]){out(tp[hit][0],Math.min(rem,tp[hit][1]),j,false);hit++;if(v.be===hit)ns=Math.max(ns,v.beTo??0);if(v.be2===hit)ns=Math.max(ns,0);if(rem<1e-9)return{r,j};}
+  if(v.arm&&!armed&&hi>=v.arm){armed=true;ns=Math.max(ns,0);}
+  if(v.trail&&hit>0){best=Math.max(best,c);ns=Math.max(ns,best-v.trail);}
+  if(ns>st){if(c<=ns&&!(v.trail&&hit>0&&c>best-v.trail)){out(Math.min(ns,Math.max(ns,c)),rem,j,true);return{r,j};}st=ns;}
+ }
+ out(R(b[end].close),rem,end,true);return{r,j:end};}
+/** entries of a live rule on bars b; busy = the present single-target exit, walked on w (index mapping by time) */
+function live(b:Bar[],key:string,sec:number,w:Bar[],wsec:number,from=0,to=9e9):E[]{const ix=new Map(w.map((x,i)=>[x.time,i])),at=(t:number)=>{let l=0,r=w.length-1,z=w.length;while(l<=r){const m=(l+r)>>1;if(w[m].time>=t){z=m;r=m-1;}else l=m+1;}return z;};const out:E[]=[];let busy=0;
+ for(let a=0;a<b.length;a+=4000){const s0=Math.max(0,a-300),part=b.slice(s0,Math.min(b.length,a+4200)),p=prepare(part as never);for(let i=Math.max(220,a-s0);i<part.length-1&&i+s0<a+4000;i++){const t=part[i].time+sec;if(!inHours(t)||t<busy||t<from||t>=to)continue;const g=signal(key as never,p,i);if(!g)continue;const e=part[i].close;if(!(Math.abs(e-g.stop)>.0003*e))continue;
+  const lb=b[Math.min(b.length-1,i+s0+g.maxBars)].time+sec,x:E={rule:key,i:at(t)-1,side:g.side,e,stop:g.stop,own:g.target,end:at(lb)-1,t};if(x.end<=x.i)continue;busy=w[sim(w,x,VS[0],wsec).j].time+wsec;out.push(x);}}return out;}
+const f15=live.bind(null) as typeof live,h1=agg(m15,3600);
+const early=():E[]=>{const H=uniq([...old.filter(x=>x.time<CUT),...h1]),H4=agg(H,14400),D=agg(H,86400),out:E[]=[],cut=(q:Bar[],t:number,n:number)=>{let l=0,r=q.length;while(l<r){const m=(l+r)>>1;if(q[m].time<t)l=m+1;else r=m;}return q.slice(Math.max(0,l-n),l);};
+ for(let i=200;i<m15.length-2;i++){const g=earlyRange(m15.slice(i-120,i+1));if(!g)continue;const t=m15[i].time+900,tr=fourTrends(cut(H,t,600),cut(H4,t,500),cut(D,t,300),t);if(agree(tr,g.side)<3)continue;out.push({rule:"early_range",i,side:g.side,e:g.entry,stop:g.stop,own:g.target,end:i+g.maxBars,t});}return out;};
+const bf=new Intl.DateTimeFormat("en-US",{timeZone:"Europe/Berlin",hourCycle:"h23",hour:"2-digit"}),bc=new Map<number,number>();const bh=(t:number)=>{if(!bc.has(t))bc.set(t,+bf.format(new Date(t*1e3)));return bc.get(t)!;};
+function dayH1(b:Bar[]):E[]{const Q=[b[0].close];for(let i=1;i<b.length;i++)Q.push(Q[i-1]+(b[i].close-Q[i-1])*2/51);const out:E[]=[];for(let i=60;i<b.length-1;i++){if(b[i].time>=CUT)break;if(bh(b[i].time)!==8||b[i].time-b[i-1].time!==3600)continue;let hi=-1e9,lo=1e9,n=0;for(let j=i-1;j>=i-10&&b[i].time-b[j].time<=8*3600;j--){hi=Math.max(hi,b[j].high);lo=Math.min(lo,b[j].low);n++;}if(n<7)continue;for(let j=i;j<b.length&&b[j].time-b[i].time<8*3600;j++){const c=b[j].close,s=c>hi?1:c<lo?-1:0;if(!s)continue;if(s*(Q[j]-Q[j-5])<=0)break;const stp=s>0?lo:hi,k=Math.abs(c-stp);let end=j;while(end+1<b.length&&b[end+1].time<b[i].time+13*3600)end++;if(end===j)break;out.push({rule:"day_range",i:j,side:s,e:c,stop:stp,own:c+2*s*k,end,t:b[j].time+3600});break;}}return out;}
+
+const av=(r:number[])=>r.reduce((a,x)=>a+x,0)/(r.length||1),f=(x:number)=>+x.toFixed(3);
+const wkt=(x:{t:number;r:number}[])=>{const n=x.length,m=av(x.map(q=>q.r)),w=new Map<number,number>();for(const q of x){const k=Math.floor(q.t/604800);w.set(k,(w.get(k)??0)+q.r-m);}let v=0;for(const z of w.values())v+=z*z;return v?m/(Math.sqrt(v)/n):0;};
+
+const h4=agg(m15,14400),oH=old.filter(x=>x.time<CUT),o4=agg(oH,14400),SECS={"15m":900,"1h":3600,"4h":14400} as Record<string,number>;
+const atrS=(b:Bar[],n=14)=>{const o=Array(b.length).fill(NaN);let s=0;const tr=(i:number)=>i?Math.max(b[i].high,b[i-1].close)-Math.min(b[i].low,b[i-1].close):b[0].high-b[0].low;for(let i=0;i<b.length;i++){s+=tr(i);if(i>=n)s-=tr(i-n);if(i>=n-1)o[i]=s/n;}return o as number[];};
+const emaS=(c:number[],n:number)=>{const o=[c[0]];for(let i=1;i<c.length;i++)o.push(o[i-1]+(c[i]-o[i-1])*2/(n+1));return o;};
+const rsiS=(c:number[],n:number)=>{const o=Array(c.length).fill(50);let g=0,l=0;for(let i=1;i<c.length;i++){const d=c[i]-c[i-1],u=Math.max(d,0),w=Math.max(-d,0);if(i<=n){g+=u/n;l+=w/n;}else{g=(g*(n-1)+u)/n;l=(l*(n-1)+w)/n;}if(i>=n)o[i]=l>0?100-100/(1+g/l):100;}return o as number[];};
+const bbS=(c:number[],n=20)=>c.map((_,i)=>{if(i<n)return[NaN,NaN];const w=c.slice(i-n+1,i+1),m=av(w),s=Math.sqrt(av(w.map(x=>(x-m)**2)));return[m,s];});
+const idx=(w:Bar[],t:number)=>{let l=0,r=w.length;while(l<r){const m=(l+r)>>1;if(w[m].time<t)l=m+1;else r=m;}return l;};
+const summ=(x:{t:number;r:number}[])=>{if(!x.length)return{n:0,a:0,t:0,h1:0,h2:0,w:0};x=[...x].sort((a,b)=>a.t-b.t);const mid=(x[0].t+x.at(-1)!.t)/2;return{n:x.length,a:f(av(x.map(q=>q.r))),t:+wkt(x).toFixed(1),h1:f(av(x.filter(q=>q.t<mid).map(q=>q.r))),h2:f(av(x.filter(q=>q.t>=mid).map(q=>q.r))),w:Math.round(100*x.filter(q=>q.r>0).length/x.length)};};
+const cost=(e:number,q:number,t0:number,t1:number,s:number)=>tradeCost("GOLD",e,q,t0,t1,s).total,sl1=(e:number,q:number)=>slipCost("GOLD",e,q,1);
+
+import { adxSeries } from "/home/claude/quantdesk/lib/regime";
+const all=uniq([...oH,...h1]),a4=agg(all,14400),adx=adxSeries(a4 as never),C=all.map(x=>x.close);const cum=[0];for(let i=1;i<C.length;i++)cum.push(cum[i-1]+Math.abs(C[i]-C[i-1]));const tr=all.map((x,i)=>i?(Math.max(x.high,C[i-1])-Math.min(x.low,C[i-1]))/x.close:0),ct=[0];for(const v of tr)ct.push(ct.at(-1)!+v);
+const ER=C.map((c,i)=>i<120?NaN:Math.abs(c-C[i-120])/(cum[i]-cum[i-120]));
+// thirds against the last 250 days, one value a day
+const T1=C.map(()=>NaN),T2=C.map(()=>NaN);{let last=-1,lo=NaN,hi=NaN;for(let i=6000;i<C.length;i++){const d=Math.floor(all[i].time/86400);if(d!==last){last=d;const w:number[]=[];for(let j=i-1;j>i-5750;j-=23)w.push(ER[j]);w.sort((a,b)=>a-b);lo=w[Math.floor(w.length/3)];hi=w[Math.floor(w.length*2/3)];}T1[i]=lo;T2[i]=hi;}}
+const st=(t:number)=>{const i=idx(all,t-3599+0)-0;let k=i;while(k>=0&&all[k].time+3600>t)k--;let j=idx(a4,t)-1;while(j>=0&&a4[j].time+14400>t)j--;const v=(ct[k+1]-ct[k-23])/24/((ct[k+1]-ct[k-459])/460);return{M1:adx[j]>=25?"trend":adx[j]<20?"oldalaz":"átmenet",M2:!(T1[k]>0)?"?":ER[k]>=T2[k]?"trend":ER[k]<=T1[k]?"oldalaz":"közép",M3:v>1.25?"ideges":v<.8?"nyugodt":"szokásos",dir:Math.sign(C[k]-C[k-120])};};
+// 2 rules by state
+const ru=(b:Bar[],k:string,sec:number,W:Bar[],ws:number,a:number,z:number)=>live(b,k,sec,W,ws,a,z).map(x=>({t:x.t,side:x.side,r:sim(W,x,VS[0],ws).r}));type X={t:number;side:number;r:number;rule:string};
+const tag=(x:any[],n:string):X[]=>x.map(q=>({t:q.t,side:q.side,r:q.r,rule:n}));
+const N1=[...tag(ru(h1,"flag",3600,m15,900,0,9e9),"flag 1h"),...tag(ru(h1,"turtle55",3600,m15,900,0,9e9),"turtle55 1h"),...tag(ru(m15,"day_range",900,m15,900,0,9e9),"day_range 15m"),...tag(ru(m15,"orb",900,m15,900,0,9e9),"orb 15m"),...tag(early().map(x=>({...x,r:sim(m15,x,VS[0],900).r})),"early_range 15m")],O1=[...tag(ru(oH,"flag",3600,oH,3600,0,CUT),"flag 1h"),...tag(ru(oH,"turtle55",3600,oH,3600,0,CUT),"turtle55 1h"),...tag(dayH1(oH).map(x=>({...x,r:sim(oH,x,VS[0],3600).r})),"day_range 15m")];
+const dt=(a:any[],b:any[])=>{const ma=av(a.map(x=>x.r)),mb=av(b.map(x=>x.r)),w=new Map<number,number>();for(const q of a){const k=Math.floor(q.t/604800);w.set(k,(w.get(k)??0)+(q.r-ma)/a.length);}for(const q of b){const k=Math.floor(q.t/604800);w.set(k,(w.get(k)??0)-(q.r-mb)/b.length);}let v=0;for(const z of w.values())v+=z*z;return (ma-mb)/Math.sqrt(v);};
+
+const fred=(n:string)=>readFileSync("/home/claude/ideas/"+n+".csv","utf8").trim().split("\n").slice(1).map(l=>l.split(",")).filter(x=>x[1]&&x[1]!==".").map(x=>({t:Date.parse(x[0])/1000,v:+x[1]}));
+const S:Record<string,{t:number;v:number}[]>=Object.fromEntries(["DFII10","DTWEXBGS","T10YIE","DGS2"].map(k=>[k,fred(k)]));
+const lastI=(q:{t:number}[],t:number)=>{let l=0,r=q.length;while(l<r){const m=(l+r)>>1;if(q[m].t<=t)l=m+1;else r=m;}return l-1;};
+const chg=(k:string,n:number,t:number,lag=2)=>{const q=S[k],i=lastI(q,Math.floor(t/86400)*86400-lag*86400);return i>=n?q[i].v-q[i-n].v:NaN;};
+// A: market. gold close at 22:00 UTC each day
+const dc=new Map<number,number>();for(const x of all){const d=Math.floor(x.time/86400)*86400;if(new Date(x.time*1e3).getUTCHours()<=20)dc.set(d,x.close);}
+const corr=(p:[number,number][])=>{const mx=av(p.map(x=>x[0])),my=av(p.map(x=>x[1]));let a=0,b=0,c=0;for(const[x,y]of p){a+=(x-mx)*(y-my);b+=(x-mx)**2;c+=(y-my)**2;}return a/Math.sqrt(b*c);};
+for(const k of ["DFII10","DTWEXBGS","T10YIE","DGS2"])for(const[n,z0,z1]of[["2015–2022",0,CUT],["2022–2026",CUT,9e9]] as [string,number,number][]){const q=S[k],same:[number,number][]=[],next:[number,number][]=[],mo:[number,number][]=[];for(let i=21;i<q.length-22;i++){if(q[i].t<z0||q[i].t>=z1)continue;const g0=dc.get(q[i-1].t),g1=dc.get(q[i].t),g2=dc.get(q[i+1].t),g20=dc.get(q[i-20].t),f20=dc.get(q[i+20].t);const d=q[i].v-q[i-1].v;if(g0&&g1)same.push([d,g1/g0-1]);if(g1&&g2)next.push([d,g2/g1-1]);if(g1&&f20&&i%5===0)mo.push([q[i].v-q[i-20].v,f20/g1-1]);}console.log("A",k,n,"aznap",corr(same).toFixed(2),"másnap",corr(next).toFixed(2),"| 20 nap változás → köv. 20 nap arany",corr(mo).toFixed(2),"napok",same.length);}
+// B: trades
+const K:Record<string,(t:number,s:number)=>number>={"K1 inf. feletti kamat 20n":(t,s)=>-s*Math.sign(chg("DFII10",20,t)),"K2 inf. feletti kamat 5n":(t,s)=>-s*Math.sign(chg("DFII10",5,t)),"K3 dollár 20n":(t,s)=>-s*Math.sign(chg("DTWEXBGS",20,t,7)),"K4 várt infláció 20n":(t,s)=>s*Math.sign(chg("T10YIE",20,t)),"K5 kétéves hozam 20n":(t,s)=>-s*Math.sign(chg("DGS2",20,t))};
+K["K6 K1 és K3 együtt"]=(t,s)=>{const a=K["K1 inf. feletti kamat 20n"](t,s),b=K["K3 dollár 20n"](t,s);return a===b?a:0;};
+console.log("kötés új",N1.length,f(av(N1.map(x=>x.r))),"régi",O1.length,f(av(O1.map(x=>x.r))));
+for(const[k,fn]of Object.entries(K)){const g=(T:X[])=>[1,-1].map(v=>T.filter(x=>fn(x.t,x.side)===v)),[p,q]=g(N1),[op,oq]=g(O1);console.log("B",k.padEnd(27),"új mellette",p.length,f(av(p.map(x=>x.r))),"ellene",q.length,f(av(q.map(x=>x.r))),"t",dt(p,q).toFixed(1),"| régi mellette",op.length,f(av(op.map(x=>x.r))),"ellene",oq.length,f(av(oq.map(x=>x.r))),"t",dt(op,oq).toFixed(1));}
+for(const s of [1,-1])for(const v of [1,-1]){const p=N1.filter(x=>x.side===s&&K["K6 K1 és K3 együtt"](x.t,x.side)===v),o=O1.filter(x=>x.side===s&&K["K6 K1 és K3 együtt"](x.t,x.side)===v);console.log("   K6",s>0?"vétel":"eladás",v>0?"mellette":"ellene","új",p.length,f(av(p.map(x=>x.r))),"régi",o.length,f(av(o.map(x=>x.r))));}

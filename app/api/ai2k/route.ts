@@ -12,6 +12,7 @@ import { goldGap } from "@/lib/elo/spot";
 import { stateOf, stateView } from "@/lib/elo/state";
 import { marketOpen } from "@/lib/hours";
 import { blackout, offHours } from "@/lib/macro";
+import { MACRO_NOTE, macroSeries, macroView } from "@/lib/macronow";
 import { loadBars, type Bar, type TF } from "@/lib/market";
 import { ownRecent } from "@/lib/own";
 import { MIND, desk, unargued, type Argument } from "@/lib/mind";
@@ -40,6 +41,7 @@ const SYSTEM = `${MIND}
 - Kötést nem te találsz ki: egy kódolt szabály jelzett, és te döntesz róla. Teljes méret (legfeljebb 2% kockázat), fél, vagy kihagyod.
 - A stop és a cél a szabályé, ezeket nem változtatod. Az 5. és 6. lépésnél azt ítéled meg, hogy a kapott stop jó helyen van-e, és szabad-e az út a célig.
 - A szabályok előnye kicsi, és a visszatesztben minden jel felvételéből jött össze. Kihagyni vagy felezni csak konkrét, az adatokban látható okból szabad. A két HRVT-szabály friss jele csak második vélemény: nem bizonyítottak, magukban sem mellette, sem ellene nem döntenek.
+- Itt látod a kamatot, az inflációt és a dollárt is, hivatalos számokból. Ha beszélsz róluk, csak ezekkel a számokkal. Hírek szövegét itt sem látod, ezért ne írd, hogy valamilyen hír mozgatta az árat.
 - Every text you write is in ENGLISH, first person, calm, without dashes, lists or emoji. Never advise the viewer, never promise a result, never invent news. In the reason, do not repeat the entry, stop or target price.`;
 
 // messages to the owner's own chat, where the demo accounts report too; never to the public channel (Dec 24, Ádám)
@@ -83,13 +85,15 @@ export async function GET(req: Request) {
         : ai2kStopped((raw as { closed_at: string | null; pnl: unknown }[]).filter((t) => t.closed_at).map((t) => ({ closed_at: t.closed_at!, pnl: Number(t.pnl) })), bal, Date.now()) ?? (blackout(s.symbol) ? "High-impact news is close. I do not open positions around it." : offHours(s.symbol) || !marketOpen(s.symbol, nowS) ? "Outside my trading hours. No new positions." : tooDear(px, s.stop) ? "The costs would eat more than a fifth of the risk. Not worth it." : !ai2kSize(bal, px, s.stop, 1, 0) ? "The stop is too far away for this account. Even the smallest lot would risk more than two percent." : null);
       if (no && !dry) { await pass(no); continue; }
       if (!ai) { await pass("I could not review this one in time, so I stay out."); await telegram("⚠️ AI 2000 €: nincs AI-kulcs, a jel kimaradt.").catch(() => false); continue; }
-      const [m15, long1, h4, d1] = await Promise.all([bars("15m", 300), bars("1h", 1000), bars("4h", 400), loadBars(SRC, "1Dutc" as TF, 300)]), h1 = long1.slice(-700), b: Bars = { m15, h1, h4, d1 }, on = (x: Bar[], sec: number) => x.filter((q) => marketOpen("GOLD", q.time + sec / 2)), state = stateOf(on(h1, 3600), on(h4, 14400));
-      const { data: lab } = await sb.from("scalp_trades").select("strategy,side").eq("account", "lab").eq("symbol", s.symbol).eq("status", "nyitott"), votes = (lab ?? []).filter((x) => x.strategy !== s.strategy), up = votes.filter((x) => x.side === "buy").length, risk = Math.abs(px - s.stop);
+      const [m15, long1, h4, d1, ser, eur15] = await Promise.all([bars("15m", 300), bars("1h", 1000), bars("4h", 400), loadBars(SRC, "1Dutc" as TF, 300), macroSeries().catch(() => ({})), loadBars("EURUSDT", "15m", 40).catch(() => [] as Bar[])]), h1 = long1.slice(-700), b: Bars = { m15, h1, h4, d1 }, on = (x: Bar[], sec: number) => x.filter((q) => marketOpen("GOLD", q.time + sec / 2)), state = stateOf(on(h1, 3600), on(h4, 14400));
+      const { data: lab } = await sb.from("scalp_trades").select("strategy,side").eq("account", "lab").eq("symbol", s.symbol).eq("status", "nyitott"), votes = (lab ?? []).filter((x) => x.strategy !== s.strategy), up = votes.filter((x) => x.side === "buy").length, risk = Math.abs(px - s.stop), macro = macroView(ser, Date.now(), eur15);
       const r = await ai.messages.create({ model: DECIDER, max_tokens: 5000, system: SYSTEM, tools: [TOOL], messages: [{ role: "user", content: `A coded rule has signalled on gold. Walk through the routine in order, then call the decide tool.
 SIGNAL: ${JSON.stringify({ rule: rule.name, logic: rule.how, timeframe: s.timeframe, direction: dir, "signal price": fpx("GOLD", s.entry), "current price": fpx("GOLD", px), stop: fpx("GOLD", s.stop), target: fpx("GOLD", s.target), "reward to risk": +(Math.abs(s.target - px) / risk).toFixed(2), "costs as % of the risk": Math.round(costShare("GOLD", px, s.stop) * 100), "backtest average result in R": rule.bt[1], "backtest trades": rule.bt[0] })}
 MARKET: ${JSON.stringify(marketView("GOLD", b, px, nowS))}
 MARKET STATE: ${JSON.stringify(state ? stateView(state, long ? 1 : -1) : "unknown")}
 DESK (prices here are the exchange contract, a few dollars above spot): ${JSON.stringify(desk({ symbol: "GOLD", price: px, digits: 2, now: nowS, m15: on(m15, 900), h1: on(h1, 3600), d1: d1.filter((x) => x.time + 86400 <= nowS), atr: { "15m": vol(m15), "1h": vol(h1), "4h": vol(h4) }, open: [] }))}
+RATES, INFLATION AND THE DOLLAR (official numbers): ${JSON.stringify(macro)}
+${MACRO_NOTE}
 OUR OWN TWO UNPROVEN HOURLY RULES, signals of the last 24 hours (second opinion only): ${JSON.stringify(ownRecent(long1).map((x) => ({ rule: x.rule, side: x.side > 0 ? "long" : "short", "hours ago": Math.round((nowS - x.bar - 3600) / 3600) })))}
 OPEN POSITIONS OF OTHER LAB RULES (mostly unproven): ${up} long, ${votes.length - up} short
 ACCOUNT: ${JSON.stringify(accountView(bal / fx, trades))}` }] });
@@ -102,7 +106,7 @@ ACCOUNT: ${JSON.stringify(accountView(bal / fx, trades))}` }] });
         if (dry) out.push(row); else { const { error } = await sb.rpc("scalp_write", { token, payload: { opens: [row] } }); if (error) failed = error.message; }
         opened = !failed; if (opened) trades.unshift({ ...row, closed_at: null, exit: null, pnl: null, r: null, exit_reason: null, upnl: 0, opened_at: new Date().toISOString() } as ShowTrade);
       }
-      await note(opened ? `${d.choice === "half" ? "Half-size entry" : "New position"}: ${mkt(s.symbol)} ${dir}` : `Passed: ${mkt(s.symbol)} ${dir}`, weight && !opened ? "Broker sizing rules do not allow this position right now." : opened ? `${why} I risk ${eur((z!.risk * bal) / fx)}, ${(z!.risk * 100).toFixed(1)}% of the account.` : why, { weight: opened ? weight : 0, choice: d.choice, sure: d.sure, px, state, arg, risk: z?.risk, usage: r.usage, err: failed || undefined, auto: !!failed });
+      await note(opened ? `${d.choice === "half" ? "Half-size entry" : "New position"}: ${mkt(s.symbol)} ${dir}` : `Passed: ${mkt(s.symbol)} ${dir}`, weight && !opened ? "Broker sizing rules do not allow this position right now." : opened ? `${why} I risk ${eur((z!.risk * bal) / fx)}, ${(z!.risk * 100).toFixed(1)}% of the account.` : why, { weight: opened ? weight : 0, choice: d.choice, sure: d.sure, px, state, arg, macro, risk: z?.risk, usage: r.usage, err: failed || undefined, auto: !!failed });
       if (opened) { const text = openMsg(s, px, z!.risk, bal, d.choice, clean(q!.magyar ?? "", 300)); if (dry) out.push({ telegram: text }); else await telegram(text).catch(() => false); }
       did.push(`${opened ? "nyitás" : "kihagyva"}: ${rule.name} ${dir}`); if (dry) did.push(`élesben: ${no ?? "mehetne"}`);
     } catch (e) {

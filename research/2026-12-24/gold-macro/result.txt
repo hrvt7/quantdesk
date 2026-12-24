@@ -1,0 +1,19 @@
+A DFII10 2015–2022 aznap -0.42 másnap -0.11 | 20 nap változás → köv. 20 nap arany -0.04 napok 1923
+A DFII10 2022–2026 aznap -0.28 másnap 0.04 | 20 nap változás → köv. 20 nap arany 0.02 napok 1040
+A DTWEXBGS 2015–2022 aznap -0.33 másnap -0.02 | 20 nap változás → köv. 20 nap arany 0.09 napok 1901
+A DTWEXBGS 2022–2026 aznap -0.40 másnap 0.03 | 20 nap változás → köv. 20 nap arany -0.06 napok 1035
+A T10YIE 2015–2022 aznap 0.04 másnap 0.09 | 20 nap változás → köv. 20 nap arany -0.21 napok 1923
+A T10YIE 2022–2026 aznap -0.06 másnap 0.04 | 20 nap változás → köv. 20 nap arany 0.02 napok 1041
+A DGS2 2015–2022 aznap -0.32 másnap -0.03 | 20 nap változás → köv. 20 nap arany -0.19 napok 1923
+A DGS2 2022–2026 aznap -0.33 másnap 0.06 | 20 nap változás → köv. 20 nap arany -0.09 napok 1040
+kötés új 2076 0.114 régi 2298 0.023
+B K1 inf. feletti kamat 20n   új mellette 1029 0.09 ellene 1006 0.145 t -0.8 | régi mellette 1250 0.051 ellene 1001 -0.018 t 1.0
+B K2 inf. feletti kamat 5n    új mellette 1082 0.158 ellene 900 0.08 t 1.1 | régi mellette 1162 0.051 ellene 1009 -0.036 t 1.2
+B K3 dollár 20n               új mellette 1107 0.15 ellene 969 0.073 t 1.2 | régi mellette 1137 -0.004 ellene 1161 0.05 t -0.8
+B K4 várt infláció 20n        új mellette 971 0.101 ellene 1025 0.104 t -0.0 | régi mellette 1101 -0.021 ellene 1132 0.053 t -1.1
+B K5 kétéves hozam 20n        új mellette 1126 0.134 ellene 918 0.103 t 0.5 | régi mellette 1105 0.089 ellene 1058 -0.078 t 2.4
+B K6 K1 és K3 együtt          új mellette 766 0.106 ellene 680 0.089 t 0.2 | régi mellette 680 -0.035 ellene 557 -0.066 t 0.3
+   K6 vétel mellette új 427 0.145 régi 327 -0.089
+   K6 vétel ellene új 426 0.142 régi 312 -0.102
+   K6 eladás mellette új 339 0.056 régi 353 0.015
+   K6 eladás ellene új 254 0 régi 245 -0.02
