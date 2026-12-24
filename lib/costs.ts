@@ -66,6 +66,15 @@ const SLIP: Record<string, number> = { NVDA: 0.0002, QQQ: 0.0002, V: 0.0002, ANT
 /** fills: market fills counted by size, 1 = entry only, 2 = entry and the whole exit. In the quote currency, like tradeCost. */
 export const slipCost = (symbol: string, entry: number, qty: number, fills: number) => Math.max((SPEC[symbol] ?? DEF).spread, (SLIP[symbol] ?? 0.00003) * entry) * qty * fills;
 
+/** What a trade is expected to cost (spread, commission, slippage in and out) as a share of what it risks, known before it opens. */
+export const costShare = (symbol: string, entry: number, stop: number) => { const s = SPEC[symbol] ?? DEF, d = Math.abs(entry - stop); return d > 0 ? (s.spread + 2 * s.commSide + slipCost(symbol, entry, 1, 2)) / d : 1; };
+/** The lab's cost filter (research/2026-12-24/cost-filter/RULES.md): counted beside the lab, which keeps taking every signal. */
+export const COST_MAX = 0.2, COST_FROM = Date.parse("2026-12-24T09:30:00Z");
+export function costSplit(rows: { symbol: string; entry: number | string; stop: number | string; init_stop?: number | string | null; opened_at: string; closed_at: string | null; r: number | string | null }[]) {
+  const side = (skip: boolean) => { const a = rows.filter((t) => Date.parse(t.opened_at) >= COST_FROM && costShare(t.symbol, Number(t.entry), Number(t.init_stop ?? t.stop)) > COST_MAX === skip), c = a.filter((t) => t.closed_at && t.r != null), eur = c.reduce((q, t) => q + Number(t.r), 0) * 1000; return { n: c.length, open: a.length - c.length, eur, avg: c.length ? eur / c.length : 0 }; };
+  return { keep: side(false), skip: side(true) };
+}
+
 /** Max position size allowed by the broker's leverage for a given balance. */
 export const maxQty = (symbol: string, balance: number, price: number) => (balance * (SPEC[symbol] ?? DEF).maxLev) / price;
 

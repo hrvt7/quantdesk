@@ -28,3 +28,5 @@ Piacok (19:30, Ádám): a nyilvános oldalon és az adásban csak az arany és a
 CSAK ARANY (2026-12-23 20:20, Ádám: „vegyük ki a Nasdaqot is, specializálódjunk az aranyra”), az első nyilvános kötés ELŐTT: orb_ny QQQ kivéve (a laborban tovább mérjük). Marad öt aranyszabály 1%-kal, az oldalon csak arany (zárt aranypiacnál Bitcoin tölti ki a képet, kötés nélkül).
 
 2026-12-23 21:45: az AI-kereskedő a döntéshez megkapja a piaci állapotot (ADX, 5 napos irány, idegesség) és azt, amit erről mértünk (gold-regime). Szabály, stop, cél, méret nem változott.
+
+2026-12-24 10:09, Ádám döntése: a nyilvános számlát INNENTŐL SOHA nem nullázzuk, jó és rossz eredménynél sem. A december 31-re tervezett nullázás elmarad, a kezdőnap 2026-12-23 marad.

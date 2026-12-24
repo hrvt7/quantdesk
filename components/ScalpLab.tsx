@@ -8,6 +8,7 @@ import { fetchAll } from "@/lib/all";
 import { fit } from "@/lib/btref";
 import { NAMES, fpx, liveOf, mkt, n2, rTxt, when } from "@/lib/names";
 import { tradeLimit } from "@/lib/hours";
+import { costSplit } from "@/lib/costs";
 
 type ST = { id: string; strategy: string; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; target: number;
   opened_at: string; entry_bar?: number; max_bars?: number; closed_at: string | null; exit: number | null; gross: number | null; fee: number | null; pnl: number | null; r: number | null; status: string; exit_reason: string | null };
@@ -58,6 +59,7 @@ export default function ScalpLab({ px = {} }: { px?: Record<string, number> }) {
   const live = stats.filter((s) => s.n), idle = stats.filter((s) => !s.n), mx = Math.max(...live.map((s) => Math.abs(s.net)), 1);
   const wins = closed.filter((r) => Number(r.pnl) > 0).length;
 
+  const cf = costSplit(shown), eur = (x: number) => `${x >= 0 ? "+" : "−"}${n2(Math.abs(x), 0)} €`;
   return (
     <>
       <section className="panel lab-sum" aria-label="Labor összesen">
@@ -68,6 +70,17 @@ export default function ScalpLab({ px = {} }: { px?: Record<string, number> }) {
           <div><dt>Díj</dt><dd>−{n2(tot.fee, 0)} $</dd><small>IC Markets átlagos költségei</small></div>
           <div><dt>Díj után</dt><dd className={tot.net >= 0 ? "up" : "dn"}>{usd(tot.net)}</dd><small>lezárt kötések</small></div>
         </dl>
+      </section>
+
+      <section className="panel lab-sum" aria-label="Díjszűrő">
+        <div className="pf-eq"><span>Díjszűrővel, december 24. 10:30 óta</span><b className={cf.keep.eur >= 0 ? "up" : "dn"}>{eur(cf.keep.eur)}</b><em>1000 € kockázattal kötésenként, {cf.keep.n} lezárt és {cf.keep.open} nyitott kötés</em></div>
+        <dl>
+          <div><dt>Szűrő nélkül</dt><dd className={cf.keep.eur + cf.skip.eur >= 0 ? "up" : "dn"}>{eur(cf.keep.eur + cf.skip.eur)}</dd><small>{cf.keep.n + cf.skip.n} lezárt kötés</small></div>
+          <div><dt>Kihagyta volna</dt><dd className={cf.skip.eur >= 0 ? "up" : "dn"}>{eur(cf.skip.eur)}</dd><small>{cf.skip.n} lezárt, {cf.skip.open} nyitott</small></div>
+          <div><dt>Megtartott átlag</dt><dd className={cf.keep.avg >= 0 ? "up" : "dn"}>{cf.keep.n ? eur(cf.keep.avg) : "nincs még"}</dd><small>kötésenként</small></div>
+          <div><dt>Kihagyott átlag</dt><dd className={cf.skip.avg >= 0 ? "up" : "dn"}>{cf.skip.n ? eur(cf.skip.avg) : "nincs még"}</dd><small>kötésenként</small></div>
+        </dl>
+        <p className="sl-n">Kihagyja azt a kötést, ahol a várható díj a kockázat 20%-ánál több. A labor közben mindent tovább köt. Ítélet 300 új lezárt kötésnél.</p>
       </section>
 
       <section className="panel" aria-label="Stratégiák">
