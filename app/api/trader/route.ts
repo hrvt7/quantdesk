@@ -5,6 +5,7 @@ import { MIN_R, rejectIdea } from "@/lib/guard";
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@supabase/supabase-js";
 import { KB } from "@/lib/kb";
+import { MIND, MIND_FIELDS, argument, desk, unargued } from "@/lib/mind";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
 import { INSTRUMENTS, STOCKS, type Bar } from "@/lib/market";
 import { stockBars } from "@/lib/stocks";
@@ -73,6 +74,7 @@ const TOOL: Anthropic.Tool = {
   name: "trade_decision",
   description: "Decide for this instrument right now. open_long / open_short only with a concrete, rule-based reason; otherwise wait.",
   input_schema: { type: "object", properties: {
+    ...MIND_FIELDS,   // written down before the action, in this order
     action: { type: "string", enum: ["open_long", "open_short", "wait"] },
     timeframe: { type: "string", enum: ["15m", "1h", "4h"], description: "The timeframe whose setup you trade (sets the time exit)." },
     setup: { type: "string", description: "Short name of the setup, e.g. 'IBS-visszafordulás', 'trendvonal-törés', 'CHoCH', 'előző napi csúcs kitörés', 'tartomány-visszapattanás'. Used to measure which setup works." },
@@ -82,7 +84,7 @@ const TOOL: Anthropic.Tool = {
       description: "1-4 scaled take-profit prices in order (nearest first), placed AT real chart levels from the given resistances/supports. Every target must be at least 1 R (entry-stop distance) from the price, nearer ones are dropped and a trade without any is rejected. Equal parts are closed at each; after the first target the stop moves to entry." },
     confidence: { type: "integer", minimum: 0, maximum: 100 },
     reason: { type: "string", description: "2 mondat magyarul." } },
-    required: ["action", "confidence", "reason"] },
+    required: ["context", "thesis", "against", "invalidation", "action", "confidence", "reason"] },
 };
 
 export async function GET(req: Request) {
@@ -227,15 +229,20 @@ export async function GET(req: Request) {
     if (!ownWake && !freshSetup({ "15m": c15, "1h": c1, "4h": c4 })) { quiet++; continue; }
 
     // 2) ask the analyst
+    // beside the candles: hours, relative volume, the daily picture, costs and what is already open (lib/mind.ts)
+    let d1: Bar[] = [];
+    try { d1 = (await history(inst.binance, (inst.binance.startsWith("OKX:") ? "1Dutc" : "1d") as "1d", 60)).filter((x) => x.time + 86400 <= Date.now() / 1000); } catch { d1 = []; }
+    const openNow = [...((open ?? []) as PTrade[]).filter((t) => t.status === "nyitott"), ...(writes as PTrade[]).filter((w) => w.status === "nyitott" && !((open ?? []) as PTrade[]).some((t) => t.id === w.id))];
     const ctx = { instrument: inst.key, feed: inst.sub, price, now: new Date().toISOString(), account_equity: Math.round(balance),
+      desk: desk({ symbol: inst.key, price, digits: inst.digits, now: Date.now() / 1000, m15: c15, h1: c1, d1, atr: { "15m": atr(c15), "1h": atr(c1), "4h": atr(c4) }, open: openNow }),
       levels: levels(price, [c1, c4], inst.digits),
       ...(inst.key === "GOLD" ? { own_rules: { note: "Két saját, kódból számolt szabály 1 órás aranyon, 2015-2026 között díjakkal mérve: HRVT Lépcső átlag +0,15R (526 kötés), HRVT Második esély +0,14R (593 kötés). Pluszosak, de NEM bizonyítottak. Ha fresh=true, beléphetsz rá a jel irányába: setup = pontosan a szabály neve, timeframe = 1h; a stopot és a célokat (3R, 5R) a kód adja. fresh=false jelre ne lépj be, csak tájékoztató. Szabálynevet csak friss jelnél írj.",
         signals_last_24h: own.map((x) => ({ rule: x.rule, side: x.side > 0 ? "long" : "short", candle: x.bar, price: +x.entry.toFixed(inst.digits), stop: +x.stop.toFixed(inst.digits), fresh: ownNow.includes(x) })) } } : {}),
       tf15m: summary(c15, 60, inst.digits), tf1h: summary(c1, 48, inst.digits), tf4h: summary(c4, 30, inst.digits) };
-    let d: { action?: string; timeframe?: string; setup?: string; broken_level?: number; stop?: number; targets?: number[]; confidence?: number; reason?: string } = {};
+    let d: { action?: string; timeframe?: string; setup?: string; broken_level?: number; stop?: number; targets?: number[]; confidence?: number; reason?: string; context?: string; thesis?: string; against?: string; invalidation?: string } = {};
     try {
-      const r = await client.messages.create({ model, max_tokens: 900, system: KB, tools: [TOOL], tool_choice: { type: "tool", name: "trade_decision" },
-        messages: [{ role: "user", content: `Demószámlán kereskedsz (virtuális pénz), a cél kideríteni, melyik setup és idősík működik. Nézd meg a 15 perces, 1 órás és 4 órás adatokat, és döntsd el, nyitsz-e most pozíciót. Rövid, akár pár órás kötés is lehet. FONTOS: ez virtuális demószámla, a célja éppen az, hogy a hipotézis (B kategóriás) setupokat élőben mérjük. Itt a tesztelt (A) szabály hiánya NEM ok a várakozásra: ha tiszta, megnevezhető setupot látsz (trendvonal-törés, CHoCH, háromszög-kitörés, szint-visszapattanás, kitörés-visszateszt stb.), lépj be. Csak akkor várj, ha tényleg nincs értelmezhető setup vagy a kockázat/hozam rossz. A stopot valódi szint mögé tedd, a 1–4 célt pedig valódi chartszintekre (a levels listából), lépcsőzetes kivéttel. Ha a következő 24 órában magas hatású makró-esemény jön (lásd macro), azt vedd figyelembe: kisebb cél, rövidebb kötés, vagy várj, és írd bele az indoklásba. Makró-naptár (UTC): ${JSON.stringify(upcoming(Date.now(), 4).map((e) => ({ esemény: e.name, időpont: e.at, hatás: e.impact })))}. Adatok: ${JSON.stringify(ctx)}` }] });
+      const r = await client.messages.create({ model, max_tokens: 1600, system: [{ type: "text", text: KB }, { type: "text", text: MIND, cache_control: { type: "ephemeral" } }], tools: [TOOL], tool_choice: { type: "tool", name: "trade_decision" },
+        messages: [{ role: "user", content: `Demószámlán kereskedsz (virtuális pénz), a cél kideríteni, melyik setup és idősík működik. Nézd meg a 15 perces, 1 órás és 4 órás adatokat, és döntsd el, nyitsz-e most pozíciót. Rövid, akár pár órás kötés is lehet. FONTOS: ez virtuális demószámla, a célja éppen az, hogy a hipotézis (B kategóriás) setupokat élőben mérjük. Menj végig a „Döntési rend” kilenc lépésén, és előbb írd le a helyzetet, a tézist, az ellenérvet és az érvénytelenítést, csak utána dönts. A desk mezőben ott az idő, a forgalom, a napi kép, a költség és a nyitott kötéseid. Itt a tesztelt (A) szabály hiánya önmagában NEM ok a várakozásra: ha tiszta, megnevezhető setupot látsz (trendvonal-törés, CHoCH, háromszög-kitörés, szint-visszapattanás, kitörés-visszateszt stb.), és az érved mind a kilenc lépésen megáll, lépj be. Várj, ha nincs értelmezhető setup, rossz a kockázat/hozam, vagy az ellenérvre nincs konkrét válaszod. A stopot valódi szint mögé tedd, a 1–4 célt pedig valódi chartszintekre (a levels listából), lépcsőzetes kivéttel. Ha a következő 24 órában magas hatású makró-esemény jön (lásd macro), azt vedd figyelembe: kisebb cél, rövidebb kötés, vagy várj, és írd bele az indoklásba. Makró-naptár (UTC): ${JSON.stringify(upcoming(Date.now(), 4).map((e) => ({ esemény: e.name, időpont: e.at, hatás: e.impact })))}. Adatok: ${JSON.stringify(ctx)}` }] });
       d = ((r.content.find((b) => b.type === "tool_use") as Anthropic.ToolUseBlock | undefined)?.input ?? {}) as typeof d;
     } catch (e) { d = { action: "wait", confidence: 0, reason: `hiba: ${String(e).slice(0, 200)}` }; }
 
@@ -258,10 +265,10 @@ export async function GET(req: Request) {
       // the idea's own claims are checked against the candles; one direction at a time in gold and silver (AI trades only)
       const isAI = (t: { id?: unknown; status?: unknown }) => t.status === "nyitott" && !/^(OF|SB)-/.test(String(t.id));
       const aiOpen = [...((open ?? []) as PTrade[]), ...(writes as PTrade[]).filter((w) => !((open ?? []) as PTrade[]).some((t) => t.id === w.id))].filter(isAI);
-      const no = named && !ownHit ? `${named}: nincs ilyen friss jel ebbe az irányba` : rejectIdea({ symbol: inst.key, side, setup: d.setup ?? "", brokenLevel: d.broken_level, bars: tf === "15m" ? c15 : tf === "4h" ? c4 : c1, targets: tg, open: aiOpen });
+      const no = named && !ownHit ? `${named}: nincs ilyen friss jel ebbe az irányba` : unargued(d) ?? rejectIdea({ symbol: inst.key, side, setup: d.setup ?? "", brokenLevel: d.broken_level, bars: tf === "15m" ? c15 : tf === "4h" ? c4 : c1, targets: tg, open: aiOpen });
       if (no) {
         decisions.push({ symbol: inst.key, timeframe: tf, bar_time: new Date(c15.at(-1)!.time * 1000).toISOString(), action: "vár",
-          confidence: d.confidence ?? 0, reason: `Elutasítva: ${no}. Ötlet: ${side > 0 ? "long" : "short"} · ${d.setup ?? ""}: ${d.reason ?? ""}`, price, model });
+          confidence: d.confidence ?? 0, reason: `Elutasítva: ${no}. Ötlet: ${side > 0 ? "long" : "short"} · ${d.setup ?? ""}: ${d.reason ?? ""} | ${argument(d)}`, price, model });
         continue;
       }
       const qty = size(inst.key, risk, price);
@@ -269,10 +276,10 @@ export async function GET(req: Request) {
       writes.push({ id: `${inst.key}-${Date.now()}`, symbol: inst.key, timeframe: tf, side: side > 0 ? "buy" : "sell", qty: +qty.toFixed(6),
         entry: price, stop: +stop.toFixed(inst.digits), init_stop: +stop.toFixed(inst.digits), target: +tg[tg.length - 1].toFixed(inst.digits),
         targets: tg.map((x) => +x.toFixed(inst.digits)), tp_hit: 0, remaining: 1, realized: 0, opened_at: new Date().toISOString(),
-        status: "nyitott", confidence: d.confidence ?? 0, reason: `${d.setup ?? ""}: ${d.reason ?? ""}`.trim(), model });
+        status: "nyitott", confidence: d.confidence ?? 0, reason: `${d.setup ?? ""}: ${d.reason ?? ""} | ${argument(d)}`.trim(), model });
     } else action = "wait";
     decisions.push({ symbol: inst.key, timeframe: tf, bar_time: new Date(c15.at(-1)!.time * 1000).toISOString(), action: side ? `${action} · ${d.setup ?? ""}` : "vár",
-      confidence: d.confidence ?? 0, reason: d.reason ?? "", price, model });
+      confidence: d.confidence ?? 0, reason: [d.reason ?? "", argument(d)].filter(Boolean).join(" | "), price, model });
   }
 
   const { error } = await sb.rpc("paper_write", { token, payload: { trades: writes, decisions, balance: +balance.toFixed(2) } });
