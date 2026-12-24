@@ -20,3 +20,7 @@ EREDMÉNY (2026-12-24 11:00): EGYIK SEM MENT ÁT (t legfeljebb 1,97; kellett 2,8
 Legjobb: A LÉPCSŐ X2: 526 kötés, +0,154R (régi +0,162R, új +0,141R), t 1,77, 31% nyerő, 12 évből 9 pluszos, vétel és eladás is +, mind a 8 szomszédos beállítás mindkét korszakban +, a véletlen belépések 95%-ánál jobb, 37% átfedés az 55 órás kitöréssel. Ugyanebben a mérésben a sima 55 órás kitörés +0,031 / +0,044R.
 E MÁSODIK ESÉLY X2: +0,135R (593), t 1,76, szomszédok mind +, 61% átfedés. C, D, F gyengébb vagy bizonytalan. Összerakva (G, H) nem lesz jobb.
 Ezen az adaton több próba nem lesz. Következő lépés csak élő mérés a laborban, ha Ádám kéri; nyilvános számlára nem.
+
+LABOR (2026-12-24, Ádám igenje 10:45-kor): stairs (Lépcső) és second_chance (Második esély), lib/own.ts, csak arany 1ó, csak labor, 3R/5R. A kutatás és az élő kód jelei azonosak (1856/1856 és 1409/1409; élő ablakkal 131-ből 130).
+Visszanézve a labor aranykötéseinek idejére (dec. 21–24, 108 lezárt, összesen +0,02R): mindkettő egyszer kötött volna, ugyanazt a dec. 22. 8:00-s eladást, stop: −1,01R és −1,01R. Az utolsó két hónapban (okt. 22. óta): Lépcső 5 kötés +2,5R, Második esély 6 kötés −1,0R.
+Felülvizsgálat 40 lezárt kötésnél szabályonként; nyilvános számlára csak 100 élő kötés után.
