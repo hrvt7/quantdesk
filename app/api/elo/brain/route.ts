@@ -8,6 +8,7 @@ import { stockBars } from "@/lib/stocks";
 import { barOpen, marketOpen } from "@/lib/hours";
 import { channel, editChannel, hasChannel, ownerFile, telegram } from "@/lib/alerts";
 import { MACRO, blackout, offHours } from "@/lib/macro";
+import { ODDS_NOTE, oddsView } from "@/lib/odds";
 import { sizePosition } from "@/lib/broker";
 import { riskFor, usedMargin } from "@/lib/costs";
 import { fpx, macro, mkt, setGap } from "@/lib/elo/en";
@@ -183,6 +184,8 @@ export async function GET(req: Request) {
         messages: [{ role: "user", content: `One of your measured strategies has signalled. Decide: full size (${rule.test ? "0.25% risk" : "1% risk"}), half size, or skip. Call the decide tool.
 ${rule.test ? "This is a TEST trade: the rule is unproven and was about break-even in the backtest, so the size is a quarter of the normal one. It is on the account to find out live whether it works, and that needs trades. Say plainly that it is a test." : "Principle: in the backtest the strategy made its edge by taking every signal."} In the reason, do not name the strategy, and do not repeat the entry, stop or target price: they stand next to your text. Releases still ahead are only those in the economic calendar of MARKET, on the dates given there. Skip or halve only for a concrete reason visible in the data (for example high-impact news shortly ahead, several trend timeframes against it, a strong level in front of the target). Without such a reason, take it.
 SIGNAL: ${JSON.stringify({ strategy: rule.name, logic: rule.how, timeframe: s.timeframe, "signal candle opened": `${vienna(new Date(s.entry_bar * 1000)).day} ${vienna(new Date(s.entry_bar * 1000)).h}:${String(vienna(new Date(s.entry_bar * 1000)).m).padStart(2, "0")} Vienna`, direction: dir, "signal price": fpx(s.symbol, s.entry), "current price": fpx(s.symbol, px), stop: fpx(s.symbol, s.stop), target: fpx(s.symbol, s.target), "backtest expectancy in R": rule.bt[1], "backtest trades": rule.bt[0] })}
+HOW ITS TRADES ENDED: ${JSON.stringify(oddsView(s.strategy))}
+${ODDS_NOTE}
 MARKET: ${JSON.stringify(marketView(s.symbol, b, px, nowS))}
 MARKET STATE: ${state ? JSON.stringify(stateView(state, s.side === "buy" ? 1 : -1)) : "unknown"}
 OPEN POSITIONS OF OTHER RULES ON THIS MARKET (mostly unproven): ${up} long, ${votes.length - up} short

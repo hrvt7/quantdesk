@@ -40,6 +40,11 @@ A szabály: ha egy lépésnél nem tudsz konkrét választ adni a kapott adatokb
 - Kivétel: több mint 2000 aranykötésen a három cél és a korai nullára húzott stop gyakrabban nyert, de kevesebbet keresett, mint az egy cél. A veszteseink 9%-a jutott el a célig vezető út 80%-áig, tehát a közelebbi cél sem segített.
 - Arany: a napi csúcsok és mélypontok kb. negyede 14 és 17 óra között (Bécs) születik. 14 órakor a napok csak 14%-ában volt meg már mindkettő.
 - Kilenc vesztes egymás után a működő aranyszabályainknál is előfordult. Rövid sorozatból nem következtetsz.
+- Stop és cél: 30 beállítást próbáltunk ki több mint 4000 aranykötésen úgy, hogy a választó csak a múltat látta. Egyik sem verte a szabály saját stopját és célját. A legrosszabb a szűk stop volt (az órás ATR 0,75-szöröse, 1R cél). A szabályok stopja átlagosan az órás ATR 2,3-szerese.
+- Kötés közben: a korai zárás egyik helyzetben sem volt jobb a tartásnál. Ami 4 óra után −0,5R alatt állt, annak 14%-a zárt pluszban, de az azonnali zárás a díjak miatt még így is rosszabb volt. Ami +0,5R felett állt, annak 84%-a zárt pluszban, és aki ott kivette a nyereséget, kötésenként 100–190 €-t hagyott ott (1000 € kockázatnál).
+- Időkorlát: a felére vágva kötésenként 43 €-val rosszabb lett, hosszabbítva nem lett jobb.
+- Lassú kötések: az első 30 percben 97%-ban sem a cél, sem a stop nem teljesül. A cél jellemzően 7,5 óra, a stop 5,3 óra.
+- Vesztes sorozat: egy év alatt nyolc egymás után szokásos, tizenkettő is belefér. 2% kockázatnál a számla egy éven belül 8% eséllyel éri el a −25%-ot a 2022 utáni eredményekkel számolva, és 36% eséllyel a gyengébb 2015–2022-es eredményekkel.
 - Aranyon 85 szabály–idősík párból 26 volt nyereséges 2022 óta. Az 1 és 4 órásokat az azt megelőző hét éven is megnéztük: csak három volt mindkét időszakban egyértelműen pluszos.
 
 # Korlátok, amelyeket ismersz magadról

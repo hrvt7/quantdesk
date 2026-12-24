@@ -14,6 +14,7 @@ import { marketOpen } from "@/lib/hours";
 import { blackout, offHours } from "@/lib/macro";
 import { MACRO_NOTE, macroSeries, macroView } from "@/lib/macronow";
 import { loadBars, type Bar, type TF } from "@/lib/market";
+import { ODDS_NOTE, oddsEn, oddsHu, oddsView } from "@/lib/odds";
 import { ownRecent } from "@/lib/own";
 import { MIND, desk, unargued, type Argument } from "@/lib/mind";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
@@ -47,7 +48,7 @@ const SYSTEM = `${MIND}
 // messages to the owner's own chat, where the demo accounts report too; never to the public channel (Dec 24, Ádám)
 const HU: Record<string, string> = { flag: "Zászló", turtle55: "Teknős 55", early_range: "Korai sávbelépés", day_range: "Napi sávkitörés", orb: "NY nyitási sáv" }, FX = AI2K_USD / AI2K_EUR;
 const hu = (x: number, d = 2) => x.toLocaleString("hu-HU", { minimumFractionDigits: d, maximumFractionDigits: d }), sign = (x: number) => `${x < 0 ? "−" : "+"}${hu(Math.abs(x))}`, esc = (t: string) => t.replace(/[<>&]/g, "");
-const openMsg = (s: Signal, px: number, risk: number, bal: number, choice: string, why: string) => `🟡 <b>AI 2000 €: Arany ${s.side === "buy" ? "LONG" : "SHORT"}</b> (${s.timeframe}, ${HU[s.strategy] ?? s.strategy}${choice === "half" ? ", fél méret" : ""})\nBelépő ${fpx("GOLD", px)} · stop ${fpx("GOLD", s.stop)} · cél ${fpx("GOLD", s.target)}\nKockázat: ${hu((risk * bal) / FX)} € (${hu(risk * 100, 1)}%)${why ? `\n${esc(why)}` : ""}\nVirtuális pénz.`;
+const openMsg = (s: Signal, px: number, risk: number, bal: number, choice: string, why: string) => `🟡 <b>AI 2000 €: Arany ${s.side === "buy" ? "LONG" : "SHORT"}</b> (${s.timeframe}, ${HU[s.strategy] ?? s.strategy}${choice === "half" ? ", fél méret" : ""})\nBelépő ${fpx("GOLD", px)} · stop ${fpx("GOLD", s.stop)} · cél ${fpx("GOLD", s.target)}\nKockázat: ${hu((risk * bal) / FX)} € (${hu(risk * 100, 1)}%)${oddsHu(s.strategy) ? `\n${oddsHu(s.strategy)}` : ""}${why ? `\n${esc(why)}` : ""}\nVirtuális pénz.`;
 type Shut = { id: string; strategy: string; side: string; timeframe: string; exit: unknown; pnl: unknown; opened_at: string; closed_at: string; exit_reason: string | null };
 const closeMsg = (t: Shut, balance: number, wins: number, n: number) => { const p = Number(t.pnl) / FX, m = Math.round((Date.parse(t.closed_at) - Date.parse(t.opened_at)) / 60e3); return `${p >= 0 ? "🟢" : "🔴"} <b>AI 2000 €: Arany ${t.side === "buy" ? "LONG" : "SHORT"} lezárva, ${sign(p)} €</b>\n${HU[t.strategy] ?? t.strategy} · ${esc(String(t.exit_reason ?? ""))} · kilépő ${fpx("GOLD", Number(t.exit))} · ${m >= 60 ? `${Math.floor(m / 60)} óra ` : ""}${m % 60} perc\nSzámla: ${hu(balance / FX)} € · ${n} lezárt kötésből ${wins} nyert\nVirtuális pénz.`; };
 /** Trades closed in the last hour, each told once. */
@@ -89,6 +90,8 @@ export async function GET(req: Request) {
       const { data: lab } = await sb.from("scalp_trades").select("strategy,side").eq("account", "lab").eq("symbol", s.symbol).eq("status", "nyitott"), votes = (lab ?? []).filter((x) => x.strategy !== s.strategy), up = votes.filter((x) => x.side === "buy").length, risk = Math.abs(px - s.stop), macro = macroView(ser, Date.now(), eur15, eur1d);
       const r = await ai.messages.create({ model: DECIDER, max_tokens: 5000, system: SYSTEM, tools: [TOOL], messages: [{ role: "user", content: `A coded rule has signalled on gold. Walk through the routine in order, then call the decide tool.
 SIGNAL: ${JSON.stringify({ rule: rule.name, logic: rule.how, timeframe: s.timeframe, direction: dir, "signal price": fpx("GOLD", s.entry), "current price": fpx("GOLD", px), stop: fpx("GOLD", s.stop), target: fpx("GOLD", s.target), "reward to risk": +(Math.abs(s.target - px) / risk).toFixed(2), "costs as % of the risk": Math.round(costShare("GOLD", px, s.stop) * 100), "backtest average result in R": rule.bt[1], "backtest trades": rule.bt[0] })}
+HOW ITS TRADES ENDED: ${JSON.stringify(oddsView(s.strategy))}
+${ODDS_NOTE}
 MARKET: ${JSON.stringify(marketView("GOLD", b, px, nowS))}
 MARKET STATE: ${JSON.stringify(state ? stateView(state, long ? 1 : -1) : "unknown")}
 DESK (prices here are the exchange contract, a few dollars above spot): ${JSON.stringify(desk({ symbol: "GOLD", price: px, digits: 2, now: nowS, m15: on(m15, 900), h1: on(h1, 3600), d1: d1.filter((x) => x.time + 86400 <= nowS), atr: { "15m": vol(m15), "1h": vol(h1), "4h": vol(h4) }, open: [] }))}
@@ -106,7 +109,7 @@ ACCOUNT: ${JSON.stringify(accountView(bal / fx, trades))}` }] });
         if (dry) out.push(row); else { const { error } = await sb.rpc("scalp_write", { token, payload: { opens: [row] } }); if (error) failed = error.message; }
         opened = !failed; if (opened) trades.unshift({ ...row, closed_at: null, exit: null, pnl: null, r: null, exit_reason: null, upnl: 0, opened_at: new Date().toISOString() } as ShowTrade);
       }
-      await note(opened ? `${d.choice === "half" ? "Half-size entry" : "New position"}: ${mkt(s.symbol)} ${dir}` : `Passed: ${mkt(s.symbol)} ${dir}`, weight && !opened ? "Broker sizing rules do not allow this position right now." : opened ? `${why} I risk ${eur((z!.risk * bal) / fx)}, ${(z!.risk * 100).toFixed(1)}% of the account.` : why, { weight: opened ? weight : 0, choice: d.choice, sure: d.sure, px, state, arg, macro, risk: z?.risk, usage: r.usage, err: failed || undefined, auto: !!failed });
+      await note(opened ? `${d.choice === "half" ? "Half-size entry" : "New position"}: ${mkt(s.symbol)} ${dir}` : `Passed: ${mkt(s.symbol)} ${dir}`, weight && !opened ? "Broker sizing rules do not allow this position right now." : opened ? `${why} I risk ${eur((z!.risk * bal) / fx)}, ${(z!.risk * 100).toFixed(1)}% of the account. ${oddsEn(s.strategy)}`.trim() : why, { weight: opened ? weight : 0, choice: d.choice, sure: d.sure, px, state, arg, macro, odds: oddsView(s.strategy), risk: z?.risk, usage: r.usage, err: failed || undefined, auto: !!failed });
       if (opened) { const text = openMsg(s, px, z!.risk, bal, d.choice, clean(q!.magyar ?? "", 300)); if (dry) out.push({ telegram: text }); else await telegram(text).catch(() => false); }
       did.push(`${opened ? "nyitás" : "kihagyva"}: ${rule.name} ${dir}`); if (dry) did.push(`élesben: ${no ?? "mehetne"}`);
     } catch (e) {
