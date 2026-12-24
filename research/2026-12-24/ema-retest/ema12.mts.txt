@@ -1,0 +1,29 @@
+import { marketOpen } from "/home/claude/quantdesk/lib/hours";
+import { readFileSync } from "fs";
+import { csv, agg, uniq, inHours, hm, stat, type Bar } from "./bt";
+import { tradeCost, slipCost } from "/home/claude/quantdesk/lib/costs";
+const P="/mnt/user-data/uploads/projects/mt5-quant-engine/research/",m15=uniq([...csv(P+"gold_entries/data/XAUUSD_M15.csv"),...csv(P+"ideas_dec22/XAUUSD_M15.csv")]),h1=agg(m15,3600),oH=csv(P+"gold_entries/data/XAUUSD_H1.csv").filter(b=>b.time<m15[0].time);
+console.log(new Date(m15[0].time*1e3).toISOString(),new Date(m15.at(-1)!.time*1e3).toISOString(),new Date(oH[0].time*1e3).toISOString());
+const okx=(f:string):Bar[]=>readFileSync(f,"utf8").trim().split("\n").map(l=>{const x=l.split(",").map(Number);return{time:x[0],open:x[1],high:x[2],low:x[3],close:x[4],volume:1}});const wk=(b:Bar[])=>b.filter(x=>marketOpen("GOLD",x.time));const m5=wk(okx("okx5.csv")),m1=wk(okx("okx1.csv"));
+function pull(b:Bar[],sec:number,N:number,ny=false){const out:{t:number;r:number;g:number;w:number}[]=[];const k=2/(N+1);let e=b[0].close;const E=b.map(x=>e=x.close*k+e*(1-k));let a=0;const A=b.map((x,i)=>{const tr=i?Math.max(x.high,b[i-1].close)-Math.min(x.low,b[i-1].close):x.high-x.low;return a=i<14?a+tr/14:a+(tr-a)/14;});let run=0,busy=-1;
+ for(let i=0;i<b.length-1;i++){const sd=Math.sign(b[i].close-E[i]);run=sd&&sd===Math.sign(run)?run+sd:sd;const j=i+1;if(i<60||Math.abs(run)<10||j<=busy)continue;const s=Math.sign(run),lv=E[i],x=b[j];if(s>0?x.low>lv:x.high<lv)continue;if(ny){const q=hm(x.time,"America/New_York");if(q<570||q>=660)continue;}
+  const ent=s>0?Math.min(lv,x.open):Math.max(lv,x.open),stop=lv-s*A[i],risk=s*(ent-stop);if(!(risk>0))continue;const tg=ent+s*2*risk;let ex=NaN,z=j,slip=0;for(;z<=Math.min(j+100,b.length-1);z++){const y=b[z];if(s>0?y.low<=stop:y.high>=stop){ex=z===j?stop:s>0?Math.min(stop,y.open):Math.max(stop,y.open);slip=1;break;}if(z>j&&(s>0?y.high>=tg:y.low<=tg)){ex=tg;break;}}
+  if(Number.isNaN(ex)){z=Math.min(j+100,b.length-1);ex=b[z].close;}const c=tradeCost("GOLD",ent,1,x.time,b[z].time+sec,s).total+(slip?slipCost("GOLD",ent,1,1):0),g=s*(ex-ent)/risk;out.push({t:x.time,r:g-c/risk,g,w:g>0?1:0});busy=z;}
+ return out;}
+function run(b:Bar[],sec:number,N:number,S:1|2,sweep:boolean){const out:{t:number;r:number;g:number;w:number}[]=[];const k=2/(N+1);let e=b[0].close;const E=b.map(x=>e=x.close*k+e*(1-k));
+ const day=b.map(x=>Math.floor((x.time-hm(x.time,"America/New_York")*60+(hm(x.time,"America/New_York")>=1020?86400:0))/86400));const pl:number[]=[],ph:number[]=[];let cl=Infinity,ch=-Infinity,L=NaN,H=NaN;b.forEach((x,i)=>{if(i&&day[i]!==day[i-1]){L=cl;H=ch;cl=Infinity;ch=-Infinity;}pl.push(L);ph.push(H);cl=Math.min(cl,x.low);ch=Math.max(ch,x.high);});
+ let busy=-1;for(let i=Math.max(60,N*3);i<b.length-1;i++)for(const s of [1,-1]){if(i<=busy)continue;if(!(s*(b[i].close-E[i])>0&&s*(b[i-1].close-E[i-1])<=0))continue;
+  let q=-1;for(let j=i;j>i-24;j--)if(s>0?b[j].low<pl[j]:b[j].high>ph[j])q=j;if(sweep&&q<0)continue;const from=q>=0?q:i-12;
+  let stop=s>0?b[i].low:b[i].high;if(S===2)for(let j=from;j<=i;j++)stop=s>0?Math.min(stop,b[j].low):Math.max(stop,b[j].high);
+  for(let j=i+1;j<=i+12&&j<b.length-1;j++){const lv=E[j-1],hit=s>0?b[j].low<=lv:b[j].high>=lv;
+   if(j>=i+2&&hit){const ent=s>0?Math.min(lv,b[j].open):Math.max(lv,b[j].open),risk=s*(ent-stop);if(!(risk>.0003*ent)||b[j].time-b[i].time>sec*20)break;const tg=ent+s*2*risk;let ex=NaN,z=j,slip=0;
+    for(z=j;z<=Math.min(j+100,b.length-1);z++){const x=b[z];if(s>0?x.low<=stop:x.high>=stop){ex=z===j?stop:s>0?Math.min(stop,x.open):Math.max(stop,x.open);slip=1;break;}if(z>j&&(s>0?x.high>=tg:x.low<=tg)){ex=tg;break;}}
+    if(Number.isNaN(ex)){z=Math.min(j+100,b.length-1);ex=b[z].close;}const c=tradeCost("GOLD",ent,1,b[j].time,b[z].time+sec,s).total+(slip?slipCost("GOLD",ent,1,1):0),g=s*(ex-ent)/risk;out.push({t:b[j].time,r:g-c/risk,g,w:g>0?1:0});busy=z;break;}
+   if(s*(b[j].close-E[j])<=0||(s>0?b[j].low<=stop:b[j].high>=stop))break;}}
+ return out;}
+
+const show=(name:string,o:{r:number;g:number;w:number}[])=>{if(!o.length)return console.log(name,"nincs kötés");const a=stat(o.map(x=>x.r)),h=o.length>>1,f=(z:typeof o)=>stat(z.map(x=>x.r)).m.toFixed(3);console.log(name.padEnd(30),"n",String(a.n).padStart(5),"nyert",(100*o.filter(x=>x.w).length/o.length).toFixed(0)+"%",a.m.toFixed(3)+"R","t",a.t.toFixed(2),"félidők",f(o.slice(0,h)),f(o.slice(h)),"díj nélkül",stat(o.map(x=>x.g)).m.toFixed(3));};
+const SETS=[["1p",m1,60],["5p",m5,300],["15p",m15,900],["1h",h1,3600],["1h régi",oH,3600]] as [string,Bar[],number][];
+for(const[n,b,s]of SETS)show("A visszahúzás "+n,pull(b,s,12));for(const[n,b,s]of SETS.slice(0,2))show("A visszahúzás NY nyitás "+n,pull(b,s,12,true));
+for(const[n,b,s]of SETS)for(const S of [1,2] as const)show(`B áttörés+visszateszt S${S} ${n}`,run(b,s,12,S,true));
+const o=[h1,m15].map(b=>b.filter(x=>x.time>=Date.parse("2026-11-12T12:00Z")/1e3&&x.time<Date.parse("2026-11-25T00:00Z")/1e3));const hi=Math.max(...o[1].map(x=>x.high)),f=o[1].find(x=>x.low<3700);console.log("arany nov 12-24: max",hi,"min",Math.min(...o[1].map(x=>x.low)),"3700 alatt először",f&&new Date(f.time*1e3).toISOString());

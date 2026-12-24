@@ -1,0 +1,19 @@
+2022-09-14T17:30:00.000Z 2026-12-22T09:30:00.000Z 2015-01-02T07:00:00.000Z
+A visszahúzás 1p               n  2364 nyert 26% -0.402R t -14.10 félidők -0.419 -0.385 díj nélkül -0.215
+A visszahúzás 5p               n  2703 nyert 32% -0.119R t -4.22 félidők -0.189 -0.049 díj nélkül -0.043
+A visszahúzás 15p              n  3659 nyert 33% -0.088R t -3.72 félidők -0.104 -0.072 díj nélkül -0.013
+A visszahúzás 1h               n  1003 nyert 33% -0.068R t -1.51 félidők -0.095 -0.041 díj nélkül -0.030
+A visszahúzás 1h régi          n  1775 nyert 33% -0.093R t -2.74 félidők -0.147 -0.038 díj nélkül -0.016
+A visszahúzás NY nyitás 1p     n   150 nyert 34% -0.069R t -0.58 félidők 0.108 -0.245 díj nélkül 0.020
+A visszahúzás NY nyitás 5p     n   192 nyert 27% -0.250R t -2.58 félidők -0.305 -0.196 díj nélkül -0.203
+B áttörés+visszateszt S1 1p    n   598 nyert 29% -0.228R t -4.07 félidők -0.272 -0.183 díj nélkül -0.129
+B áttörés+visszateszt S2 1p    n   466 nyert 33% -0.139R t -2.28 félidők -0.278 0.001 díj nélkül -0.088
+B áttörés+visszateszt S1 5p    n  1159 nyert 30% -0.184R t -4.59 félidők -0.185 -0.183 díj nélkül -0.126
+B áttörés+visszateszt S2 5p    n   719 nyert 37% -0.090R t -1.80 félidők -0.170 -0.011 díj nélkül -0.069
+B áttörés+visszateszt S1 15p   n  2116 nyert 33% -0.117R t -3.81 félidők -0.113 -0.122 díj nélkül -0.031
+B áttörés+visszateszt S2 15p   n  1434 nyert 36% -0.021R t -0.59 félidők -0.027 -0.015 díj nélkül 0.010
+B áttörés+visszateszt S1 1h    n   834 nyert 33% -0.055R t -1.12 félidők -0.096 -0.014 díj nélkül -0.007
+B áttörés+visszateszt S2 1h    n   495 nyert 35% -0.029R t -0.47 félidők -0.093 0.036 díj nélkül -0.011
+B áttörés+visszateszt S1 1h régi n  1444 nyert 33% -0.138R t -3.66 félidők -0.137 -0.138 díj nélkül -0.033
+B áttörés+visszateszt S2 1h régi n   878 nyert 37% 0.011R t 0.24 félidők -0.026 0.049 díj nélkül 0.051
+arany nov 12-24: max 3948.71 min 3502.81 3700 alatt először 2026-11-19T03:00:00.000Z
