@@ -1,0 +1,15 @@
+bars 70371 2015-01-02T07:00:00.000Z 2026-12-22T09:00:00.000Z
+mérce: 55 órás X1      old   840   0.026 new   487   0.040 all   0.031 t 0.81 win 38%
+mérce: 55 órás X2      old   644  -0.027 new   358   0.173 all   0.044 t 0.78 win 30%
+A X1                   old   390   0.028 new   234   0.124 all   0.064 t 1.15 win 39%
+A X2                   old   330   0.162 new   196   0.141 all   0.154 t 1.77 win 31%
+B X1                   old   425   0.046 new   242   0.052 all   0.048 t 0.90 win 39%
+B X2                   old   367   0.036 new   206   0.067 all   0.047 t 0.62 win 28%
+C X1                   old   421   0.047 new   139   0.123 all   0.066 t 1.12 win 41%
+C X2                   old   355   0.087 new   110   0.148 all   0.102 t 1.19 win 30%
+D X1                   old    91   0.233 new    49   0.031 all   0.162 t 1.38 win 42%
+D X2                   old    91   0.458 new    49  -0.213 all   0.223 t 1.39 win 33%
+E X1                   old   468   0.019 new   264   0.088 all   0.044 t 0.89 win 38%
+E X2                   old   378   0.120 new   215   0.162 all   0.135 t 1.76 win 31%
+F X1                   old   726   0.047 new   394   0.047 all   0.047 t 1.09 win 38%
+F X2                   old   597   0.052 new   322   0.123 all   0.077 t 1.25 win 30%
