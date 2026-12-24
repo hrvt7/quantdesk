@@ -1,0 +1,43 @@
+T1 ÉLETTARTAM
+T1 új időkorlát ×0.5 kötés 2076 mostani 0.114 változat 0.071 különbség -0.043 t -3.16 95% -0.081 … -0.022
+T1 új időkorlát ×1.5 kötés 2076 mostani 0.114 változat 0.122 különbség 0.008 t 0.98 95% -0.004 … 0.022
+T1 új időkorlát ×2 kötés 2076 mostani 0.114 változat 0.126 különbség 0.012 t 1.05 95% -0.005 … 0.032
+T1 régi időkorlát ×0.5 kötés 2298 mostani 0.023 változat 0.02 különbség -0.003 t -0.32 95% -0.023 … 0.013
+T1 régi időkorlát ×1.5 kötés 2298 mostani 0.023 változat 0.024 különbség 0.001 t 0.17 95% -0.012 … 0.011
+T1 régi időkorlát ×2 kötés 2298 mostani 0.023 változat 0.026 különbség 0.003 t 0.37 95% -0.017 … 0.016
+
+T2 KÖTÉS KÖZBEN
+T2 új 2 óra után <= −0,5R  kötés  157 még cél 10% stop 76% pluszban zár 18% | tartás -0.581 azonnali zárás -0.69 különbség 0.109 t 1.36
+T2 új 2 óra után −0,5…0    kötés  640 még cél 14% stop 39% pluszban zár 37% | tartás -0.083 azonnali zárás -0.232 különbség 0.149 t 3.00
+T2 új 2 óra után 0…+0,5    kötés  696 még cél 20% stop 28% pluszban zár 57% | tartás 0.266 azonnali zárás 0.193 különbség 0.073 t 1.61
+T2 új 2 óra után > +0,5R   kötés  333 még cél 42% stop 16% pluszban zár 80% | tartás 0.946 azonnali zárás 0.84 különbség 0.106 t 1.69
+T2 új 4 óra után <= −0,5R  kötés  144 még cél 7% stop 58% pluszban zár 14% | tartás -0.533 azonnali zárás -0.675 különbség 0.142 t 2.00
+T2 új 4 óra után −0,5…0    kötés  527 még cél 12% stop 37% pluszban zár 34% | tartás -0.135 azonnali zárás -0.25 különbség 0.115 t 2.30
+T2 új 4 óra után 0…+0,5    kötés  547 még cél 17% stop 26% pluszban zár 61% | tartás 0.25 azonnali zárás 0.205 különbség 0.045 t 0.94
+T2 új 4 óra után > +0,5R   kötés  397 még cél 38% stop 12% pluszban zár 84% | tartás 1.01 azonnali zárás 0.863 különbség 0.147 t 2.60
+T2 új 8 óra után <= −0,5R  kötés   63 még cél 6% stop 62% pluszban zár 10% | tartás -0.648 azonnali zárás -0.675 különbség 0.028 t 0.28
+T2 új 8 óra után −0,5…0    kötés  203 még cél 13% stop 34% pluszban zár 28% | tartás -0.15 azonnali zárás -0.245 különbség 0.096 t 1.29
+T2 új 8 óra után 0…+0,5    kötés  227 még cél 18% stop 27% pluszban zár 62% | tartás 0.231 azonnali zárás 0.226 különbség 0.005 t 0.07
+T2 új 8 óra után > +0,5R   kötés  300 még cél 42% stop 11% pluszban zár 86% | tartás 1.126 azonnali zárás 0.934 különbség 0.192 t 3.26
+T2 régi 2 óra után <= −0,5R  kötés  150 még cél 5% stop 82% pluszban zár 9% | tartás -0.756 azonnali zárás -0.683 különbség -0.073 t -1.02
+T2 régi 2 óra után −0,5…0    kötés  805 még cél 15% stop 53% pluszban zár 30% | tartás -0.233 azonnali zárás -0.256 különbség 0.024 t 0.50
+T2 régi 2 óra után 0…+0,5    kötés  786 még cél 27% stop 32% pluszban zár 54% | tartás 0.296 azonnali zárás 0.147 különbség 0.15 t 2.86
+T2 régi 2 óra után > +0,5R   kötés  310 még cél 52% stop 24% pluszban zár 72% | tartás 0.905 azonnali zárás 0.784 különbség 0.12 t 1.64
+T2 régi 4 óra után <= −0,5R  kötés  164 még cél 4% stop 80% pluszban zár 10% | tartás -0.776 azonnali zárás -0.714 különbség -0.062 t -1.01
+T2 régi 4 óra után −0,5…0    kötés  647 még cél 15% stop 46% pluszban zár 30% | tartás -0.219 azonnali zárás -0.258 különbség 0.039 t 0.80
+T2 régi 4 óra után 0…+0,5    kötés  602 még cél 25% stop 31% pluszban zár 57% | tartás 0.32 azonnali zárás 0.18 különbség 0.14 t 2.54
+T2 régi 4 óra után > +0,5R   kötés  387 még cél 47% stop 20% pluszban zár 75% | tartás 0.94 azonnali zárás 0.83 különbség 0.11 t 1.70
+T2 régi 8 óra után <= −0,5R  kötés  109 még cél 4% stop 69% pluszban zár 6% | tartás -0.767 azonnali zárás -0.704 különbség -0.063 t -1.09
+T2 régi 8 óra után −0,5…0    kötés  309 még cél 15% stop 41% pluszban zár 23% | tartás -0.249 azonnali zárás -0.278 különbség 0.029 t 0.49
+T2 régi 8 óra után 0…+0,5    kötés  295 még cél 21% stop 34% pluszban zár 57% | tartás 0.187 azonnali zárás 0.203 különbség -0.016 t -0.23
+T2 régi 8 óra után > +0,5R   kötés  393 még cél 45% stop 16% pluszban zár 81% | tartás 1.049 azonnali zárás 0.904 különbség 0.144 t 2.44
+
+T3 SZÁMLAKOCKÁZAT
+T3 új egyszerre egy kötés: 1086 kötés, 4.9 hetente, átlag 0.118 nyerő 47%
+   kockázat 1% | év mediánja 31% legrosszabb 5% -2% legjobb 5% 76% | veszteséges év 6% | −25% elérése 0.5% | legnagyobb visszaesés medián 12% 95% 21% | leghosszabb vesztes sorozat medián 8 95% 12
+   kockázat 2% | év mediánja 65% legrosszabb 5% -7% legjobb 5% 198% | veszteséges év 7% | −25% elérése 8.0% | legnagyobb visszaesés medián 22% 95% 38% | leghosszabb vesztes sorozat medián 8 95% 12
+T3 régi egyszerre egy kötés: 1401 kötés, 3.5 hetente, átlag 0.023 nyerő 40%
+   kockázat 1% | év mediánja 3% legrosszabb 5% -24% legjobb 5% 45% | veszteséges év 44% | −25% elérése 8.3% | legnagyobb visszaesés medián 16% 95% 31% | leghosszabb vesztes sorozat medián 9 95% 15
+   kockázat 2% | év mediánja 3% legrosszabb 5% -43% legjobb 5% 103% | veszteséges év 47% | −25% elérése 36.0% | legnagyobb visszaesés medián 30% 95% 53% | leghosszabb vesztes sorozat medián 9 95% 15
+ODDS {"day_range":{"n":581,"target":10,"stop":27,"time":63,"hTarget":6.3,"hStop":5.5,"timeWin":66},"early_range":{"n":266,"target":19,"stop":39,"time":42,"hTarget":6.8,"hStop":5,"timeWin":71},"orb":{"n":556,"target":13,"stop":29,"time":58,"hTarget":2.3,"hStop":1.8,"timeWin":64},"turtle55":{"n":525,"target":36,"stop":62,"time":2,"hTarget":17.3,"hStop":7.8,"timeWin":89},"flag":{"n":148,"target":37,"stop":48,"time":15,"hTarget":10.8,"hStop":6.8,"timeWin":64}}
+MID {"2":{"<= −0,5R":{"n":157,"tp":10,"sl":76,"win":18},"−0,5…0":{"n":640,"tp":14,"sl":39,"win":37},"0…+0,5":{"n":696,"tp":20,"sl":28,"win":57},"> +0,5R":{"n":333,"tp":42,"sl":16,"win":80}},"4":{"<= −0,5R":{"n":144,"tp":7,"sl":58,"win":14},"−0,5…0":{"n":527,"tp":12,"sl":37,"win":34},"0…+0,5":{"n":547,"tp":17,"sl":26,"win":61},"> +0,5R":{"n":397,"tp":38,"sl":12,"win":84}},"8":{"<= −0,5R":{"n":63,"tp":6,"sl":62,"win":10},"−0,5…0":{"n":203,"tp":13,"sl":34,"win":28},"0…+0,5":{"n":227,"tp":18,"sl":27,"win":62},"> +0,5R":{"n":300,"tp":42,"sl":11,"win":86}}}
