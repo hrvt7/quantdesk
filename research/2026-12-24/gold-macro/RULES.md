@@ -11,4 +11,4 @@ Szűrő csak akkor: az „ellene” csoport átlaga <= 0 az új időszakban, kü
 EREDMÉNY (2026-12-24 14:20)
 A) Aznap együtt mozognak: infl. feletti kamat −0,42 (2015–22) / −0,28 (2022–26), dollár −0,33 / −0,40, kétéves hozam −0,32 / −0,33. MÁSNAP már semmi: −0,11…+0,06. A 20 napos változás sem mondta meg a következő 20 nap aranyát (−0,19…+0,09, a várt inflációnál −0,21 / +0,02, nem tartós).
 B) Szűrőnek egy sem felel meg. K1 mellette +0,090R / ellene +0,145R (t −0,8); K3 +0,150 / +0,073 (t 1,2), régi −0,004 / +0,050; K6 +0,106 / +0,089 (t 0,2). Egyik „ellene” csoport sem veszteséges az új időszakban.
-Következtetés: a hír azonnal benne van az árban. Az ai2k elemző megkapja a hivatalos számokat háttérnek (lib/macronow.ts), a méréssel együtt; önmagában nem ok kihagyásra vagy felezésre. Minden döntés mellé naplózzuk (data.macro), 40 lezárt kötésnél megnézzük.
+Következtetés: a hír azonnal benne van az árban. Az ai2k elemző megkapja a hivatalos számokat (US Treasury, New York Fed, BLS; dollár: euró árfolyam) háttérnek (lib/macronow.ts), a méréssel együtt; önmagában nem ok kihagyásra vagy felezésre. Minden döntés mellé naplózzuk (data.macro), 40 lezárt kötésnél megnézzük.
