@@ -22,13 +22,21 @@ const B: Record<string, [string, string]> = { GOLD: ["Au", "#ffc04a"], QQQ: ["NQ
 /** Round sign of a market. */
 export const Badge = ({ k }: { k: string }) => <i className="bdg" aria-hidden="true" style={{ background: B[k]?.[1] }}>{B[k]?.[0]}</i>;
 /** A row of slanted ticks: lit between two points (0 to 100), a white one where the value stands. */
-function Ticks({ from, to, up, n = 34 }: { from: number; to: number; up: boolean; n?: number }) { const i = (x: number) => Math.round((x / 100) * (n - 1)), a = i(Math.min(from, to)), b = i(Math.max(from, to)), at = i(to); return <span className="tk" data-up={up} aria-hidden="true">{Array.from({ length: n }, (_, j) => <i key={j} data-on={j >= a && j <= b} data-at={j === at} />)}</span>; }
+/** Lit steps from one point to another, and one white marker that glides: a single element, so it can neither vanish between two steps nor stay behind (Dec 24, seen on a phone). */
+function Ticks({ from, to, up, n = 34 }: { from: number; to: number; up: boolean; n?: number }) { const i = (x: number) => Math.round((x / 100) * (n - 1)), a = i(Math.min(from, to)), b = i(Math.max(from, to)); return <span className="tk" data-up={up} aria-hidden="true">{Array.from({ length: n }, (_, j) => <i key={j} data-on={from !== to && j >= a && j <= b} />)}<u style={{ transform: `translateX(${Math.max(1, Math.min(99, to))}%)` }} /></span>; }
 
+/** The way from the stop (left) to the target (right) as a row of small candles: green from the entry to the price in profit, red in loss (Dec 24, Ádám). Their shapes are decoration, not prices. */
+const SHAPE = [[5, 11, 3, 4], [3, 9, 4, 2], [6, 13, 2, 3], [2, 10, 5, 3], [4, 7, 3, 5], [1, 13, 2, 4], [5, 9, 5, 2]];
+function Way({ from, to, up, n = 26 }: { from: number; to: number; up: boolean; n?: number }) {
+  const at = (j: number) => ((j + 0.5) / n) * 100, lo = Math.min(from, to), hi = Math.max(from, to);
+  return <span className="way" data-up={up} aria-hidden="true"><svg viewBox={`0 0 ${n * 10} 24`} preserveAspectRatio="none">{Array.from({ length: n }, (_, j) => { const [y, h, a, b] = SHAPE[(j * 3) % 7]; return <g key={j} data-on={at(j) >= lo && at(j) <= hi}><rect x={j * 10 + 4.3} y={Math.max(0, y - a)} width="1.4" height={h + a + b} /><rect x={j * 10 + 1.6} y={y} width="6.8" height={h} rx="1.4" /></g>; })}</svg><s style={{ transform: `translateX(${from}%)` }} /><u style={{ transform: `translateX(${Math.max(1, Math.min(99, to))}%)` }} /></span>;
+}
 function Position({ t, d, px, market }: { t: ShowTrade; d: ShowData; px: number | null; market: string }) {
   const here = t.symbol === market && px != null, p = here ? openPnl(t, px, d.fx) : Number(t.upnl ?? 0), at = here ? px : t.entry + ((t.side === "buy" ? 1 : -1) * p * d.fx) / t.qty, w = (x: number) => Math.max(0, Math.min(100, ((x - t.stop) / (t.target - t.stop)) * 100)), a = w(t.entry), b = w(at);
-  return <div className="ps"><p><b><Badge k={t.symbol} />{mkt(t.symbol)} {dir(t).toLowerCase()}{isTest(t) && <i className="tst">Test</i>}</b><strong className={p >= 0 ? "up" : "dn"}>{eur(p, true)}</strong></p>
-    <Ticks from={a} to={b} up={p >= 0} />
-    <small><em>SL {fpx(t.symbol, t.stop)}</em><em>Entry {fpx(t.symbol, t.entry)}</em><em>TP {fpx(t.symbol, t.target)}</em></small></div>;
+  const left = b >= a ? (100 - b) / (100 - a || 1) : b / (a || 1), near = left < 0.2 ? (b >= a ? "tp" : "sl") : undefined;   // the last fifth of the way: the card starts to breathe in the colour of the side that is close
+  return <div className="ps" data-near={near} data-up={p >= 0} style={{ "--g": (0.25 + 0.75 * (1 - left)).toFixed(2) } as React.CSSProperties}><p><b><Badge k={t.symbol} />{mkt(t.symbol)} {dir(t).toLowerCase()}{isTest(t) && <i className="tst">Test</i>}{near && <i className="nr">{near === "tp" ? "Close to target" : "Close to stop"}</i>}</b><strong className={p >= 0 ? "up" : "dn"}>{eur(p, true)}</strong></p>
+    <Way from={a} to={b} up={p >= 0} />
+    <small><em>SL {fpx(t.symbol, t.stop)}</em><em style={{ left: `${Math.max(33, Math.min(67, a))}%` }}>Entry {fpx(t.symbol, t.entry)}</em><em>TP {fpx(t.symbol, t.target)}</em></small></div>;
 }
 /** The account from its first trade until now, as a faint line behind the balance. */
 function Curve({ d, equity }: { d: ShowData | null; equity: number | null }) {

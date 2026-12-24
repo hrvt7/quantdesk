@@ -1,0 +1,19 @@
+jelek 2076 időszak 2022-09-19 2026-12-22 év 4.257
+--- fék nélkül (ismert +119,4R)
+0    kötés 1052 ellenkező 25 (5.872/év) fordítás 0 € 119431 I 34679 II 84752 visszaesés 22724 €/visszaesés 5.256 t a 0-hoz - fék miatt kimaradt 0
+A    kötés 1075 ellenkező 23 (5.402/év) fordítás 23 € 124730 I 38473 II 86257 visszaesés 24552 €/visszaesés 5.08 t a 0-hoz 0.749 fék miatt kimaradt 0
+   fordításonként: tartva -265 lezárva -399 új kötés 191 új nyerő% 48 nettó (lezárva+új−tartva) 57
+B    kötés 1056 ellenkező 21 (4.933/év) fordítás 21 € 122391 I 38184 II 84207 visszaesés 23092 €/visszaesés 5.3 t a 0-hoz 0.916 fék miatt kimaradt 0
+C2   kötés 1684 ellenkező 35 (8.221/év) fordítás 0 € 192032 I 46826 II 145206 visszaesés 33158 €/visszaesés 5.791 t a 0-hoz 2.472 fék miatt kimaradt 0
+C3   kötés 1982 ellenkező 40 (9.395/év) fordítás 0 € 228833 I 43442 II 185391 visszaesés 38382 €/visszaesés 5.962 t a 0-hoz 2.605 fék miatt kimaradt 0
+C2e  kötés 1072 ellenkező 27 (6.342/év) fordítás 0 € 121510 I 34734 II 86776 visszaesés 22724 €/visszaesés 5.347 t a 0-hoz 0.404 fék miatt kimaradt 0
+C3e  kötés 1072 ellenkező 27 (6.342/év) fordítás 0 € 124655 I 35907 II 88748 visszaesés 22724 €/visszaesés 5.486 t a 0-hoz 0.893 fék miatt kimaradt 0
+--- napi fékkel
+0    kötés 1052 ellenkező 25 (5.872/év) fordítás 0 € 119431 I 34679 II 84752 visszaesés 22724 €/visszaesés 5.256 t a 0-hoz - fék miatt kimaradt 0
+A    kötés 1075 ellenkező 23 (5.402/év) fordítás 23 € 124730 I 38473 II 86257 visszaesés 24552 €/visszaesés 5.08 t a 0-hoz 0.749 fék miatt kimaradt 0
+   fordításonként: tartva -265 lezárva -399 új kötés 191 új nyerő% 48 nettó (lezárva+új−tartva) 57
+B    kötés 1056 ellenkező 21 (4.933/év) fordítás 21 € 122391 I 38184 II 84207 visszaesés 23092 €/visszaesés 5.3 t a 0-hoz 0.916 fék miatt kimaradt 0
+C2   kötés 1684 ellenkező 35 (8.221/év) fordítás 0 € 190356 I 46836 II 143521 visszaesés 33158 €/visszaesés 5.741 t a 0-hoz 2.413 fék miatt kimaradt 2
+C3   kötés 1973 ellenkező 40 (9.395/év) fordítás 0 € 224260 I 42330 II 181930 visszaesés 38382 €/visszaesés 5.843 t a 0-hoz 2.529 fék miatt kimaradt 12
+C2e  kötés 1072 ellenkező 27 (6.342/év) fordítás 0 € 121510 I 34734 II 86776 visszaesés 22724 €/visszaesés 5.347 t a 0-hoz 0.404 fék miatt kimaradt 0
+C3e  kötés 1072 ellenkező 27 (6.342/év) fordítás 0 € 124655 I 35907 II 88748 visszaesés 22724 €/visszaesés 5.486 t a 0-hoz 0.893 fék miatt kimaradt 0

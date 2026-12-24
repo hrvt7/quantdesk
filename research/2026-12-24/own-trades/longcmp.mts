@@ -1,0 +1,6 @@
+import { readFileSync } from "fs";import { cmp, kind } from "./ctx.mts";
+const M=["GOLD","SILVER","BTC","ETH","EURUSD"],av=(a:number[])=>a.reduce((s,x)=>s+x,0)/(a.length||1),R:any={};
+for(const m of M){const T=JSON.parse(readFileSync(`long_${m}.json`,"utf8")),t=T.map((x:any)=>x.t).sort((a:number,b:number)=>a-b),mid=t[t.length>>1];console.log("\n"+m,T.length,new Date(t[0]*1e3).toISOString().slice(0,10),new Date(t.at(-1)*1e3).toISOString().slice(0,10),"net",Math.round(1000*av(T.map((x:any)=>x.r))),"gross",Math.round(1000*av(T.map((x:any)=>x.r+x.cost))),"| target 70/80/90/100%",[0,1,2].map(q=>Math.round(1000*av(T.map((x:any)=>x.fr[q])))).join(" "),Math.round(1000*av(T.map((x:any)=>x.r))));
+ for(const [n,f] of [["net",(x:any)=>x.r],["gross",(x:any)=>x.r+x.cost]] as const)for(const r of cmp(T,x=>x.side+"_"+x.day,f,x=>x.t<mid?0:1))((R[r.g]??={})[n]??={})[m]=r;}
+console.log("\nDifference to the rest, EUR per trade before costs (t), same sign in both halves marked *; last: net EUR per trade");
+for(const g of Object.keys(R).sort()){console.log(g.padEnd(34),M.map(m=>{const a=R[g].gross?.[m],b=R[g].net?.[m];return a?`${a.diff}(${a.t})${a.h1*a.h2>0?"*":" "} net ${b.eur}`.padEnd(24):"".padEnd(24)}).join(""));}

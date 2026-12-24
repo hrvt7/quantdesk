@@ -1,0 +1,18 @@
+import { readFileSync, writeFileSync } from "fs";import { mk, ctx, cmp, kind, pre } from "./ctx.mts";import { agg } from "./bt.mts";
+const R=JSON.parse(readFileSync("trades.json","utf8")),B=JSON.parse(readFileSync("bars.json","utf8")),SS:any={};
+for(const k in B){const q=B[k];if(!q["1h"]&&q["15m"].length)q["1h"]=agg(q["15m"],3600);if(!q["1h"]?.length||!q["1d"].length)continue;SS[k]=mk(q["1h"],q["4h"]??agg(q["1h"],14400),q["1d"]);}
+const ts=(s:string)=>Date.parse(s)/1000,all=R.map((x:any)=>({...x,t0:ts(x.opened_at),sd:x.side==="buy"?1:-1}));
+const T=all.map((x:any)=>{const stop=+(x.init_stop??x.stop),sec=({"15m":900,"1h":3600,"4h":14400,"5m":300} as any)[x.timeframe],t=x.entry_bar?+x.entry_bar+sec:x.t0,r=+x.r,rk=r?+x.pnl/r:NaN,cost=x.closed_at?(+x.fee)/(rk||200):NaN;
+ const crowd=all.filter((y:any)=>y!==x&&y.symbol===x.symbol&&y.sd===x.sd&&y.t0<=x.t0&&y.t0>x.t0-3600).length,c=SS[x.symbol]&&x.symbol!=="QQQ"?ctx(SS[x.symbol],t,x.sd,+x.entry,stop):null;
+ // excursion on the finest bars we have
+ let mfe=NaN,mae=NaN;const m=B[x.symbol]?.["15m"]?.length&&x.symbol!=="QQQ"?["15m",900]:B[x.symbol]?.["1h"]?["1h",3600]:null;if(x.closed_at&&m){const w=B[x.symbol][m[0]].filter((b:any)=>b.time>=t&&b.time<ts(x.closed_at)),k=Math.abs(+x.entry-stop);if(w.length&&k){mfe=Math.max(...w.map((b:any)=>x.sd*((x.sd>0?b.high:b.low)-+x.entry)))/k;mae=Math.min(...w.map((b:any)=>x.sd*((x.sd>0?b.low:b.high)-+x.entry)))/k;}}
+ return{id:x.id,pre:pre(x.symbol,+x.entry,stop),entry:+x.entry,stop,target:+x.target,t1:x.closed_at?ts(x.closed_at):null,s:x.strategy,sym:x.symbol,tf:x.timeframe,side:x.sd,t,t0:x.t0,r,cost,c,crowd,mfe,mae,hold:x.closed_at?(ts(x.closed_at)-x.t0)/3600:NaN,open:!x.closed_at,exit:x.exit_reason,upnl:x.upnl_r==null?null:+x.upnl_r,day:x.opened_at.slice(0,10)};});
+writeFileSync("live.json",JSON.stringify(T));const C=T.filter((x:any)=>!x.open);
+const av=(a:number[])=>a.reduce((s,x)=>s+x,0)/(a.length||1),sh=(n:string,a:any[])=>console.log(n.padEnd(22),String(a.length).padStart(4),"win",(100*a.filter(x=>x.r>0).length/a.length).toFixed(0)+"%","eur",Math.round(1000*av(a.map(x=>x.r))),"before costs",Math.round(1000*av(a.map(x=>x.r+x.cost))),"clusters",new Set(a.map(x=>x.sym+x.side+x.day)).size);
+sh("ALL",C);const by=(n:string,f:(x:any)=>string)=>{console.log("--",n);const G:any={};for(const x of C)(G[f(x)]??=[]).push(x);for(const k of Object.keys(G).sort((a,b)=>av(G[b].map((x:any)=>x.r))-av(G[a].map((x:any)=>x.r))))sh(k,G[k]);};
+by("day",x=>x.day);by("market",x=>x.sym);by("rule",x=>x.s);by("market side",x=>x.sym+(x.side>0?" long":" short"));
+const O=T.filter((x:any)=>x.open);console.log("open",O.length,"sum R",O.reduce((s:number,x:any)=>s+(x.upnl??0),0).toFixed(1),"plus",O.filter((x:any)=>x.upnl>0).length);
+console.log("context for",C.filter((x:any)=>x.c).length);
+console.log("== groups (net)");for(const r of cmp(C,x=>x.sym+x.side+x.day,x=>x.r,x=>x.day<"2026-12-23"?0:1))console.log(r.g.padEnd(34),"n",String(r.n).padStart(3),"win",r.w,"net",String(r.eur).padStart(5),"gross",String(r.gross).padStart(5),"diff",String(r.diff).padStart(5),"t",String(r.t).padStart(5),"parts",r.h1,r.h2);
+const L=C.filter((x:any)=>x.r<=0&&!Number.isNaN(x.mfe)),W=C.filter((x:any)=>x.r>0&&!Number.isNaN(x.mfe));console.log("losers that were +0.5R",L.filter((x:any)=>x.mfe>=.5).length,"+1R",L.filter((x:any)=>x.mfe>=1).length,"of",L.length,"never +0.25R",L.filter((x:any)=>x.mfe<.25).length,"| winners MAE worse than -0.5",W.filter((x:any)=>x.mae<-.5).length,"of",W.length);
+const med=(a:number[])=>a.sort((x,y)=>x-y)[a.length>>1];console.log("hold h win",med(C.filter((x:any)=>x.r>0).map((x:any)=>x.hold)).toFixed(1),"loss",med(C.filter((x:any)=>x.r<=0).map((x:any)=>x.hold)).toFixed(1));

@@ -1,0 +1,7 @@
+// Minute candles since the lab started, only the missing part is fetched on a later run.
+import { readFileSync, writeFileSync, existsSync } from "fs";
+const F="m1.json",M:any=existsSync(F)?JSON.parse(readFileSync(F,"utf8")):{},T0=Date.parse("2026-12-20T12:00Z");
+for(const [k,s] of [["BTC","BTCUSDT"],["ETH","ETHUSDT"],["EURUSD","EURUSDT"]]){const o=(M[k]??=[]);if(o.length)o.pop();let a=o.length?o.at(-1)[0]*1e3+6e4:T0;for(;;){const j=await(await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${s}&interval=1m&limit=1000&startTime=${a}`)).json() as any[];for(const r of j)o.push([r[0]/1e3,+r[2],+r[3],+r[4]]);if(j.length<1000)break;a=r0(j)+6e4;}}
+function r0(j:any[]){return j.at(-1)[0];}
+for(const [k,s] of [["GOLD","XAU-USDT-SWAP"],["SILVER","XAG-USDT-SWAP"]]){const o=(M[k]??=[]);if(o.length)o.pop();const from=o.length?o.at(-1)[0]*1e3:T0-1,n:any[]=[];let af=String(Date.now());for(;;){const j=await(await fetch(`https://www.okx.com/api/v5/market/history-candles?instId=${s}&bar=1m&limit=100&after=${af}`)).json() as any;if(!j.data?.length){console.log(k,j.code,j.msg);break;}for(const r of j.data)if(+r[0]>from)n.push([+r[0]/1e3,+r[2],+r[3],+r[4]]);af=j.data.at(-1)[0];if(+af<=from)break;await new Promise(z=>setTimeout(z,110));}o.push(...n.reverse());}
+writeFileSync(F,JSON.stringify(M));for(const k in M)console.log(k,M[k].length,new Date(M[k][0][0]*1e3).toISOString(),new Date(M[k].at(-1)[0]*1e3).toISOString());
