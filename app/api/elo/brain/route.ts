@@ -6,7 +6,7 @@ import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
 import { loadBars, type Bar, type TF } from "@/lib/market";
 import { stockBars } from "@/lib/stocks";
 import { barOpen, marketOpen } from "@/lib/hours";
-import { channel, hasChannel, ownerFile, telegram } from "@/lib/alerts";
+import { channel, editChannel, hasChannel, ownerFile, telegram } from "@/lib/alerts";
 import { MACRO, blackout, offHours } from "@/lib/macro";
 import { sizePosition } from "@/lib/broker";
 import { riskFor, usedMargin } from "@/lib/costs";
@@ -19,6 +19,9 @@ import { stateOf, stateView } from "@/lib/elo/state";
 import { card } from "@/lib/elo/card";
 import { story } from "@/lib/elo/story";
 import { closePost, openPost, type PostTrade } from "@/lib/elo/post";
+import { MAX_HEADS, eveningPost, headsPost, headsUp, missPost, morningPost, passPost, wayPost, type Heads } from "@/lib/elo/pulse";
+import { goldNext } from "@/lib/elo/nextload";
+import { sessions } from "@/lib/elo/day";
 import { newsFor } from "@/lib/elo/events";
 import { checkReleases, freshNews } from "@/lib/elo/fresh";
 import { onShow } from "@/lib/elo/plan";
@@ -83,17 +86,51 @@ async function announce() {
       if (!(await ownerFile(await share(), `HRVT-${x.t.symbol}-${x.t.closed_at!.slice(0, 10)}.png`, "Story-kép a lezárt kötésről, mehet Instára."))) throw new Error("a story-kép nem ment el");
       await mark(x.id); out.push("story-kép"); continue;
     }
-    const { data: n } = x.close ? { data: null } : await sb.from("elo_notes").select("body").eq("id", `d-${x.t.id.replace(/^ELO-/, "")}`).maybeSingle();
     const png = await (x.close ? share() : bars(x.t.symbol, tf, Math.min(140, Math.max(60, old + 25))).then((b) => (b.length > 20 ? card({ ...x.t, closed_at: null }, b) : null))).catch(() => null);
     // the result answers the opening post, so everyone sees the call was public before the outcome was known
     const first = x.close ? Number((await sb.from("elo_notes").select("data").eq("id", `ch-o-${x.t.id}`).maybeSingle()).data?.data?.msg) || null : null;
-    const ok = await channel(x.close ? closePost(x.t, (all ?? []) as PostTrade[], Number(acc.start_balance), Number(acc.balance)) : openPost(x.t, n?.body), png, first);
+    const ok = await channel(x.close ? closePost(x.t, (all ?? []) as PostTrade[], Number(acc.start_balance), Number(acc.balance)) : openPost(x.t), png, first);
     if (ok === null) return out;   // no channel connected
     if (ok === false) throw new Error("a Telegram nem fogadta a posztot");
     await mark(x.id, ok);
     out.push(`csatorna: ${x.close ? "zárás" : "nyitás"} ${x.t.symbol}`);
   }
   return out;
+}
+
+/** Life between the trades (lib/elo/pulse.ts): at most one post a minute, each only once, between 8:00 and 22:05 while gold trades. No model, no cost. */
+async function pulse(nowS: number, v: { day: string; h: number; m: number }, dry: boolean): Promise<string[]> {
+  if (v.h < 8 || (v.h >= 22 && !(v.h === 22 && v.m < 6)) || !marketOpen("GOLD", nowS - 300) || (!dry && !(await hasChannel()))) return [];
+  const since = new Date((nowS - 30 * 3600) * 1000).toISOString(), [{ data: tr }, { data: old }, { data: ds }, { data: acc }, one, gap] = await Promise.all([
+    sb.from("scalp_trades").select("*").eq("account", SHOW_ID).eq("symbol", "GOLD").or(`closed_at.is.null,closed_at.gte.${since}`), sb.from("elo_notes").select("id,ts,data").like("id", "pl-%").gte("ts", since),
+    sb.from("elo_notes").select("id,ts,side,title,body,data").eq("kind", "döntés").eq("symbol", "GOLD").gte("ts", new Date((nowS - 1800) * 1000).toISOString()), sb.from("paper_account").select("start_balance,balance").eq("id", SHOW_ID).single(), bars("GOLD", "1m", 3), goldGap()]);
+  const px = one[one.length - 1]; if (gap == null || !px || nowS - px.time > 300 || !acc) return []; setGap("GOLD", gap);
+  const p = px.close, trades = (tr ?? []) as PostTrade[], open = trades.find((t) => !t.closed_at) ?? null, P = (old ?? []) as { id: string; ts: string; data: { heads?: Heads; msg?: number } }[], has = (id: string) => P.some((x) => x.id === id), msgOf = (id: string) => P.find((x) => x.id === `${id}-m`)?.data?.msg ?? null;
+  // the note comes first and only one run can get it: rather one post lost than the same one twice
+  const send = async (id: string, text: string, data: Record<string, unknown> = {}, reply: number | null = null) => {
+    if (dry) return [`${id}: ${text}`];
+    const { data: got, error } = await sb.rpc("elo_write", { token: process.env.SCAN_TOKEN, payload: { notes: [{ id, kind: "jel", title: "channel", done: false, data }], claim: id } }); if (error) throw new Error(error.message); if (Number(got) !== 1) return [];
+    const msg = await channel(text, null, reply); if (msg) await sb.rpc("elo_write", { token: process.env.SCAN_TOKEN, payload: { notes: [{ id: `${id}-m`, kind: "jel", title: "channel", done: true, data: { msg } }] } }); return [`csatorna: ${id.split("-")[1]}`];
+  };
+  if (open) {
+    const w = wayPost(open, p), id = w && `pl-${w.k}-${open.id}`;
+    if (w && id && !has(id)) { const { data: f } = await sb.from("elo_notes").select("data").eq("id", `ch-o-${open.id}`).maybeSingle(); return send(id, w.text, {}, Number(f?.data?.msg) || null); }
+  }
+  for (const d of ds ?? []) { const id = `pl-pass-${d.id}`; if (Number(d.data?.weight) === 0 && String(d.title).startsWith("Passed") && !has(id)) return send(id, passPost(String(d.side), checkReleases(String(d.body)) || "The setup did not fit the market right now.")); }
+  for (const h of P.filter((x) => x.data?.heads)) {
+    const x = h.data.heads!, id = h.id.replace("pl-h-", "pl-miss-"); if (nowS < x.at + 120 || nowS > x.at + 900 || has(id) || trades.some((t) => Date.parse(t.opened_at) > Date.parse(h.ts)) || (ds ?? []).some((d) => Date.parse(d.ts) > Date.parse(h.ts))) continue;
+    const sec = x.tf === "1h" ? 3600 : 900, b = (await bars("GOLD", x.tf as "15m" | "1h", 4)).find((q) => q.time + sec === x.at), text = b && missPost(x, b.close); if (text) return send(id, text, {}, msgOf(h.id));
+  }
+  if (v.h === 8 && v.m >= 5 && v.m < 30 && !has(`pl-am-${v.day}`)) {
+    const from = nowS - (nowS % 60) - (v.h * 60 + v.m) * 60, n = (await bars("GOLD", "15m", 60)).filter((x) => x.time >= from && x.time < from + 8 * 3600); if (n.length >= 20) return send(`pl-am-${v.day}`, morningPost(Math.max(...n.map((x) => x.high)), Math.min(...n.map((x) => x.low)), p, open));
+  }
+  if (v.h === 22 && !has(`pl-pm-${v.day}`)) {
+    const b = await bars("GOLD", "15m", 110), s = sessions(b, nowS), first = s.length ? b.find((x) => x.time >= Math.min(...s.map((q) => q.from))) : null;
+    return send(`pl-pm-${v.day}`, eveningPost(trades.filter((t) => t.closed_at && vienna(new Date(t.closed_at)).day === v.day), open, p, first ? p - first.open : null, Number(acc.balance), Number(acc.start_balance)));
+  }
+  if (open || P.filter((x) => x.data?.heads && vienna(new Date(x.ts)).day === v.day).length >= MAX_HEADS) return [];
+  const h = headsUp((await goldNext(nowS)).list, p, nowS); if (!h || P.some((x) => x.data?.heads?.rule === h.rule && x.data.heads.side === h.side && nowS - Date.parse(x.ts) / 1000 < 3 * 3600)) return [];
+  return send(`pl-h-${h.rule}-${h.side}-${h.at}`, headsPost(h, p), { heads: h });
 }
 
 export async function GET(req: Request) {
@@ -103,6 +140,12 @@ export async function GET(req: Request) {
   const write = async (p: Record<string, unknown>) => { for (const n of (p.notes ?? []) as { data?: Record<string, unknown> }[]) n.data = { ...n.data, lang: "en" }; if (dry) { out.push(p); return 1; } const { data, error } = await sb.rpc("elo_write", { token, payload: p }); if (error) throw new Error(error.message); return Number(data); };
   // 0) the public Telegram channel: open trades and the ones closed in the last hour, each once
   if (!dry && !force) try { did.push(...(await announce())); } catch (e) { did.push(`csatorna hiba: ${String(e).slice(0, 160)}`); }
+  if (force === "fixpost") {   // rewrite the words under an opening post by the rule, with the prices that the post was sent with
+    const id = q.get("id") ?? "", [{ data: t }, { data: n }] = await Promise.all([sb.from("scalp_trades").select("*").eq("id", id).eq("account", SHOW_ID).maybeSingle(), sb.from("elo_notes").select("data").eq("id", `ch-o-${id}`).maybeSingle()]);
+    if (!t || !n?.data?.msg) return Response.json({ error: "nincs ilyen poszt" }, { status: 404 }); setGap("GOLD", Number(q.get("gap")) || (await goldGap())); const text = openPost(t as PostTrade); return Response.json({ text, ok: q.get("dry") === "1" ? null : await editChannel(Number(n.data.msg), text) });
+  }
+  if (force === "pulse") return Response.json({ out: await pulse(nowS, q.get("at") ? { ...v, h: Number(q.get("at")), m: q.get("at") === "8" ? 10 : 1 } : v, true) });
+  if (!dry && !force) try { did.push(...(await pulse(nowS, v, false))); } catch (e) { did.push(`élet-poszt hiba: ${String(e).slice(0, 160)}`); }
   if (!dry || force === "week") try { const x = await week(write, nowS, v, force === "week"); if (x) did.push(x); } catch (e) { did.push(`heti sáv hiba: ${String(e).slice(0, 160)}`); }
   if (force === "week") return Response.json({ did, out });
   let { data: wait } = await sb.from("elo_notes").select("id,ts,data").eq("kind", "jel").eq("done", false).order("ts").limit(5);

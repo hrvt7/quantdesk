@@ -71,6 +71,11 @@ export async function channel(text: string, png?: ArrayBuffer | null, replyTo?: 
   }
   return id(await fetch(`https://api.telegram.org/bot${bot}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: c.channel, text, parse_mode: "HTML", disable_web_page_preview: true, ...(reply ? { reply_parameters: reply } : {}) }) }));
 }
+/** Corrects the words under a post that is already in the channel; its picture stays. */
+export async function editChannel(msg: number, text: string): Promise<boolean> {
+  const { data } = await sb.rpc("get_notify_config", { token: token() }), c = (data ?? {}) as { bot?: string; channel?: string }, bot = process.env.TELEGRAM_BOT_TOKEN || c.bot; if (!bot || !c.channel) return false;
+  return (await fetch(`https://api.telegram.org/bot${bot}/editMessageCaption`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: c.channel, message_id: msg, caption: text, parse_mode: "HTML" }) })).ok;
+}
 /** A picture to the owner's own chat, as a file: a photo would be shrunk. */
 export async function ownerFile(png: ArrayBuffer, name: string, caption: string): Promise<boolean> {
   const { data } = await sb.rpc("get_notify_config", { token: token() }), c = (data ?? {}) as { bot?: string; chat?: string }, bot = process.env.TELEGRAM_BOT_TOKEN || c.bot, chat = process.env.TELEGRAM_CHAT_ID || c.chat;

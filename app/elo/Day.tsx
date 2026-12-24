@@ -13,6 +13,13 @@ export function useDay(air: boolean) {
   useEffect(() => { let off = false; const get = () => fetch("/api/elo/day").then((r) => (r.ok ? r.json() : null)).then((x) => { if (!off && x?.sessions) setV(x); }).catch(() => null); get(); const iv = setInterval(() => { if (!document.hidden || air) get(); }, 60e3); return () => { off = true; clearInterval(iv); }; }, [air]);
   return v;
 }
+/** The same day in one thin line for the stream: how far gold moved up or down in each session, the dollar and the yield. */
+export function DayLine({ v, now, say }: { v: DayView; now: number; say: boolean }) {
+  const t = now / 1000;
+  return <p className="dl" data-say={say || undefined} aria-label="Gold's day"><span>Gold today</span>
+    {v.sessions.map((s) => <span key={s.name} data-on={isOpen(s, t) || undefined}>{s.name}{s.range == null || t < s.from ? <i>from {hm(s.from)}</i> : <b className={tone(s.move!)}>{s.move! < 0 ? "−" : "+"}${Math.abs(s.move!).toFixed(Math.abs(s.move!) < 10 ? 1 : 0)}</b>}</span>)}
+    {v.dollar != null && <span className="o">Dollar<b className={tone(v.dollar)}>{pct(v.dollar)}</b></span>}{v.rate && <span className="o">US 10Y<b>{v.rate.y.toFixed(2)}%</b></span>}</p>;
+}
 export function Day({ v, d, now, px, say }: { v: DayView; d: ShowData | null; now: number; px: number | null; say: boolean }) {
   const t = now / 1000, today = vday(now), tr = d?.trades ?? [], opened = tr.filter((x) => vday(x.opened_at) === today).length, passed = (d?.notes ?? []).filter((n) => n.kind === "döntés" && Number(n.weight) === 0 && vday(n.ts) === today).length;
   const pnl = tr.reduce((a, x) => a + (x.closed_at ? (vday(x.closed_at) === today ? Number(x.pnl) : 0) : x.symbol === "GOLD" && px != null ? openPnl(x, px, d!.fx) : Number(x.upnl ?? 0)), 0);

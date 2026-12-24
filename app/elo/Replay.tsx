@@ -20,14 +20,14 @@ export function Replay({ r, ms, fx, tall }: { r: R; ms: number; fx: number; tall
     let off = false, tv: TvChart | null = null, iv: ReturnType<typeof setInterval> | null = null; const sec = TF_S[t.timeframe], live = { ...t, closed_at: null, upnl: 0 };
     import("@/lib/elo/tvchart").then(({ TvChart: C }) => {
       if (off || !box.current) return; const c = (tv = new C(box.current, tall)), shown = r.bars.slice(0, r.from + 1).map((b) => ({ ...b })), t0 = performance.now(); let at = r.from, sub = 4, entered = false, done = false;
-      c.show([], []); c.set(shown, t.symbol, sec, true);
+      c.auto = true; c.show([], []); c.set(shown, t.symbol, sec, true);
       const step = () => {
         const p = Math.min(1, (performance.now() - t0) / ms); setSt((x) => ({ ...x, p }));
         if (!entered) { if (p < 0.12) return; entered = true; c.trades([live], fx); c.live(); }
         if (done) return; const n = r.to - r.from + 1, want = r.from + ((Math.min(p, 0.68) - 0.12) / 0.56) * n; let px = shown[shown.length - 1].close;
         // each candle grows in four moves: open, one end, the other end, close
         while (!done && at + sub / 4 < want + 0.001) {
-          if (sub === 4) { at++; sub = 0; if (at > r.to) { at = r.to; sub = 4; break; } const b = r.bars[at]; shown.push({ ...b, high: b.open, low: b.open, close: b.open }); c.live(); }
+          if (sub === 4) { at++; sub = 0; if (at > r.to) { at = r.to; sub = 4; break; } const b = r.bars[at]; shown.push({ ...b, high: b.open, low: b.open, close: b.open }); c.follow(); }
           const b = r.bars[at], L = shown[shown.length - 1], up = b.close >= b.open, path = [up ? b.low : b.high, up ? b.high : b.low, b.close]; sub++; px = at === r.to && sub >= 3 ? t.exit! : path[Math.min(2, sub - 1)]; L.close = px; L.high = Math.max(L.high, px); L.low = Math.min(L.low, px); c.tick(); if (at === r.to && sub >= 3) done = true;
         }
         if (p >= 0.68 || done) { done = true; const L = shown[shown.length - 1]; L.close = t.exit!; L.high = Math.max(L.high, t.exit!); L.low = Math.min(L.low, t.exit!); c.tick(); } if (done) { setSt({ p, pnl: Number(t.pnl), end: true }); return; } setSt({ p, pnl: openPnl(t, px, fx), end: false });

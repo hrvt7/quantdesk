@@ -15,7 +15,8 @@ import type { Ind, TvChart } from "@/lib/elo/tvchart";
 import type { NextView } from "@/lib/elo/near";
 import { Alert, popClose, popNews, popOpen, popsOf, type Pop } from "./Alert";
 import { Bubbles } from "./Bubbles";
-import { Day, useDay } from "./Day";
+import { nearest } from "@/lib/elo/near";
+import { Day, DayLine, useDay } from "./Day";
 import Grid from "./Grid";
 import { Replay, useReplay } from "./Replay";
 import { Badge, Side, Tape } from "./Side";
@@ -40,7 +41,7 @@ const save = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.str
 const c15Of = (b: Bar[], now: number) => { for (let i = b.length - 1; i >= 0; i--) if (b[i].time + 900 <= now / 1000) return b[i].close; return null; };
 
 export default function Elo({ air, test, hang }: { air: boolean; test: boolean; hang: boolean }) {
-  const [key, setKey] = useState<Key>("GOLD"), [tf, setTf] = useState<TF>("15m"), [open, setOpen] = useState(air), [inds, setInds] = useState<Ind[]>(air ? ["sma200", "dc55", "ema20", "levels", "vol"] : START), [menu, setMenu] = useState(false);
+  const [key, setKey] = useState<Key>("GOLD"), [tf, setTf] = useState<TF>("15m"), [open, setOpen] = useState(air), [inds, setInds] = useState<Ind[]>(air ? ["ema20", "levels", "vol"] : START), [menu, setMenu] = useState(false);
   const [sc, setSc] = useState<Scene | null>(null), [cn, setCn] = useState<Read | null>(null), [rt, setRt] = useState<Rating | null>(null), [d, setD] = useState<ShowData | null>(null), [liveEv, setLiveEv] = useState<Ev[]>([]), [px, setPx] = useState<number | null>(null), [ref0, setRef0] = useState<number | null>(null), [now, setNow] = useState(0), [state, setState] = useState<"load" | "ok" | "err">("load"), [ready, setReady] = useState(false);
   const [grid, setGrid] = useState<Cell[] | null>(null), [step, setStep] = useState(0), [pin, setPin] = useState(0), [pops, setPops] = useState<Pop[]>([]), [ln, setLn] = useState<Lines | null>(null), good = useRef({ px: 0, acc: 0 }), [cut, setCut] = useState<number | null>(null);
   const box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), tv = useRef<TvChart | null>(null), sky = useRef<Stars | null>(null), bars = useRef<Bar[]>([]), side = useRef<{ b15: Bar[]; d1: Bar[] }>({ b15: [], d1: [] }), hit = useRef<Record<string, number>>({}), lastPx = useRef<number | null>(null), lv = useRef<Scene["levels"]>([]), indRef = useRef(inds), dRef = useRef(d);
@@ -50,7 +51,7 @@ export default function Elo({ air, test, hang }: { air: boolean; test: boolean; 
     if (!air) { setKey(saved("elo:m", (v): v is Key => MARKETS.some((m) => m[0] === v), "GOLD")); setTf(saved("elo:tf", (v): v is TF => TFS.some((t) => t[0] === v), "15m")); setInds(saved("elo:ind", (v): v is Ind[] => Array.isArray(v) && v.every((x) => INDS.some((i) => i[0] === x)), START)); setOpen(window.innerWidth >= 1000); }
     setNow(Date.now()); const iv = setInterval(() => setNow(Date.now()), 15000), again = air ? setTimeout(() => { if (!document.querySelector(".c-ai") || document.querySelector(".vo:not(:disabled)")) location.reload(); }, 6 * 3600e3) : null; let dead = false;   // start clean now and then, but not while the voice is on: it may need a click to start again
     const fonts = Promise.all(['600 16px "Geist Mono Variable"', '700 16px "Geist Variable"'].map((f) => document.fonts.load(f, "0123"))).catch(() => null);
-    Promise.all([import("@/lib/elo/tvchart"), fonts]).then(([{ TvChart: C }]) => { if (dead || !box.current) return; tv.current = new C(box.current, air && window.innerHeight > window.innerWidth); setReady(true); });
+    Promise.all([import("@/lib/elo/tvchart"), fonts]).then(([{ TvChart: C }]) => { if (dead || !box.current) return; tv.current = new C(box.current, air && window.innerHeight > window.innerWidth); tv.current.auto = air; setReady(true); });
     if (air || window.innerWidth >= 1000) Promise.all([import("@/lib/elo/stars"), fonts]).then(([{ Stars: R }]) => { if (dead || !cv.current) return; try { sky.current = new R(cv.current, matchMedia("(prefers-reduced-motion: reduce)").matches); } catch { /* no canvas: no backdrop */ } });
     return () => { dead = true; clearInterval(iv); if (again) clearTimeout(again); tv.current?.dispose(); tv.current = null; sky.current?.dispose(); sky.current = null; };
   }, [air]);
@@ -96,6 +97,7 @@ export default function Elo({ air, test, hang }: { air: boolean; test: boolean; 
   const [next, setNext] = useState<Record<string, NextView> | null>(null); useEffect(() => { let off = false; const get = () => fetch("/api/elo/next").then((r) => (r.ok ? r.json() : null)).then((x) => { if (!off) setNext(x); }).catch(() => null); get(); const iv = setInterval(() => { if (!document.hidden || air) get(); }, 20000); return () => { off = true; clearInterval(iv); }; }, [air]);
   const dv = useDay(air), [said, setSaid] = useState<string | null>(null); const known = d != null; useEffect(() => { if (known && bars.current.length) tv.current?.set(bars.current, key, sec, false); }, [known, key, sec]);   // the spot gap has arrived
   useEffect(() => { tv.current?.show(inds, lv.current); }, [inds]);
+  useEffect(() => { const n = next?.[key], x = n ? nearest(n.list) : null; tv.current?.wait([x?.up, x?.dn].flatMap((q) => (q ? [{ side: q.side, price: q.price }] : []))); }, [next, key, ready]);
   useEffect(() => { tv.current?.trades(d?.trades ?? [], d?.fx ?? 1); }, [d]);
 
   const [turn, setTurn] = useState(0), [film, setFilm] = useState<number | null>(null), filmOn = useRef(false), rp = useReplay(d, air, turn);
@@ -140,6 +142,7 @@ export default function Elo({ air, test, hang }: { air: boolean; test: boolean; 
             <p className="el-state" data-r={sc?.regime}><i aria-hidden="true" />{shut ? "Market closed" : st ? st.title : state === "err" ? "Prices unavailable" : "Reading the market…"}</p>
             {news[0] && <p className="el-news" data-high={news[0].high && news[0].at - now < 24 * 3600e3}><b>{news[0].name}</b> {until(news[0].at - now)}</p>}</div>
         </header>
+        {air && dv && key === "GOLD" && !!now && <DayLine v={dv} now={now} say={said === "day"} />}
         <div className="tv" role="img" aria-label={`Live ${tf} candlestick chart: ${mkt(key)}. The live feed describes it in text.`}>
           <div className="tv-top"><p><b>{CODE[key]}</b>{air && !tall ? <span className="tfp"><b>{TFS.find((t) => t[0] === tf)![1]}</b></span> : air ? <i className="tfs">{TFS.map(([k, n]) => <i key={k} data-on={k === tf}>{n}</i>)}</i> : <span className="tfp"><select aria-label="Timeframe" value={tf} onChange={(e) => setTf(e.target.value as TF)}>{TFS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></span>}<span>{INDS.filter((i) => inds.includes(i[0]) && i[0] !== "vol").map((i) => i[1]).join(", ")}</span></p>
             {!air && <div className="tv-menu"><button aria-expanded={menu} onClick={() => setMenu(!menu)}>Indicators</button><button onClick={() => tv.current?.live()}>Live</button><button className="wide" onClick={() => setGrid(GOLD4)}>4 timeframes</button><a className="wide" href="/elo?adas" target="_blank">Stream view</a><a className="wide" href={`https://www.tradingview.com/symbols/${TV[key]}/`} target="_blank" rel="noopener nofollow">TradingView</a>{menu && <ul>{INDS.map(([k, n]) => <li key={k}><label><input type="checkbox" checked={inds.includes(k)} onChange={() => flip(k)} />{n}</label></li>)}</ul>}</div>}</div>
@@ -149,7 +152,7 @@ export default function Elo({ air, test, hang }: { air: boolean; test: boolean; 
           {pop && <Alert p={pop} />}
           {cut != null && !pop && <p className="cut" role="status"><i aria-hidden="true" />Reconnecting. Last data at {new Date(cut).toLocaleTimeString("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" })}</p>}
         </div>
-        {dv && key === "GOLD" && !!now && <Day v={dv} d={d} now={now} px={px} say={said === "day"} />}
+        {!air && dv && key === "GOLD" && !!now && <Day v={dv} d={d} now={now} px={px} say={said === "day"} />}
         {air && tall && names.length > 1 && <Tape market={key} names={names} load={load15} />}
       </main>
       <aside aria-label="Account and live feed">
