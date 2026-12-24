@@ -1,0 +1,43 @@
+ÚJ 2022–2026 kötés 652 átlag 0.138R évente 153
+mért          A 5% kockázat 0.5 % vizsga 162 1. lépcső 100% MINDKETTŐ 100% bukás napi/teljes 0/0 | idő medián 527 nap | élő év: 129 kapott pénzt 100% elbukta 0% kifizetés a számla %-ában átlag 11.7 medián 11.9
+mért          A 5% kockázat 0.75% vizsga 178 1. lépcső 96% MINDKETTŐ 89% bukás napi/teljes 0/20 | idő medián 304 nap | élő év: 128 kapott pénzt 98% elbukta 3% kifizetés a számla %-ában átlag 17.1 medián 18.1
+mért          A 5% kockázat 1   % vizsga 199 1. lépcső 89% MINDKETTŐ 73% bukás napi/teljes 0/53 | idő medián 204 nap | élő év: 102 kapott pénzt 93% elbukta 15% kifizetés a számla %-ában átlag 20.3 medián 23.8
+mért          A 5% kockázat 1.5 % vizsga 211 1. lépcső 82% MINDKETTŐ 66% bukás napi/teljes 17/55 | idő medián 128 nap | élő év: 90 kapott pénzt 84% elbukta 100% kifizetés a számla %-ában átlag 8.5 medián 5.8
+mért          A 5% kockázat 2   % vizsga 217 1. lépcső 71% MINDKETTŐ 57% bukás napi/teljes 21/72 | idő medián 78 nap | élő év: 85 kapott pénzt 76% elbukta 100% kifizetés a számla %-ában átlag 8.0 medián 6.5
+mért          B 3% kockázat 0.5 % vizsga 159 1. lépcső 100% MINDKETTŐ 100% bukás napi/teljes 0/0 | idő medián 540 nap | élő év: 124 kapott pénzt 100% elbukta 0% kifizetés a számla %-ában átlag 11.3 medián 11.4
+mért          B 3% kockázat 0.75% vizsga 178 1. lépcső 84% MINDKETTŐ 66% bukás napi/teljes 41/20 | idő medián 401 nap | élő év: 96 kapott pénzt 89% elbukta 96% kifizetés a számla %-ában átlag 5.4 medián 6.2
+mért          B 3% kockázat 1   % vizsga 195 1. lépcső 82% MINDKETTŐ 56% bukás napi/teljes 28/57 | idő medián 247 nap | élő év: 72 kapott pénzt 78% elbukta 100% kifizetés a számla %-ában átlag 6.8 medián 5.4
+mért          B 3% kockázat 1.5 % vizsga 208 1. lépcső 58% MINDKETTŐ 39% bukás napi/teljes 77/50 | idő medián 114 nap | élő év: 54 kapott pénzt 85% elbukta 100% kifizetés a számla %-ában átlag 4.4 medián 2.5
+mért          B 3% kockázat 2   % vizsga 217 1. lépcső 37% MINDKETTŐ 24% bukás napi/teljes 138/28 | idő medián 80 nap | élő év: 37 kapott pénzt 76% elbukta 100% kifizetés a számla %-ában átlag 6.5 medián 8.5
+előny nélkül  A 5% kockázat 0.5 % vizsga 44 1. lépcső 0% MINDKETTŐ 0% bukás napi/teljes 0/44 | idő medián NaN nap | élő év: 0 kapott pénzt - elbukta - kifizetés a számla %-ában átlag - medián NaN
+előny nélkül  A 5% kockázat 0.75% vizsga 87 1. lépcső 20% MINDKETTŐ 16% bukás napi/teljes 0/73 | idő medián 630 nap | élő év: 0 kapott pénzt - elbukta - kifizetés a számla %-ában átlag - medián NaN
+előny nélkül  A 5% kockázat 1   % vizsga 163 1. lépcső 51% MINDKETTŐ 40% bukás napi/teljes 0/97 | idő medián 497 nap | élő év: 12 kapott pénzt 100% elbukta 100% kifizetés a számla %-ában átlag 3.8 medián 3.5
+előny nélkül  A 5% kockázat 1.5 % vizsga 206 1. lépcső 42% MINDKETTŐ 5% bukás napi/teljes 44/151 | idő medián 124 nap | élő év: 5 kapott pénzt 40% elbukta 100% kifizetés a számla %-ában átlag 0.7 medián 0.0
+előny nélkül  A 5% kockázat 2   % vizsga 214 1. lépcső 45% MINDKETTŐ 10% bukás napi/teljes 24/168 | idő medián 81 nap | élő év: 12 kapott pénzt 58% elbukta 100% kifizetés a számla %-ában átlag 1.8 medián 0.2
+előny nélkül  B 3% kockázat 0.5 % vizsga 44 1. lépcső 0% MINDKETTŐ 0% bukás napi/teljes 0/44 | idő medián NaN nap | élő év: 0 kapott pénzt - elbukta - kifizetés a számla %-ában átlag - medián NaN
+előny nélkül  B 3% kockázat 0.75% vizsga 157 1. lépcső 2% MINDKETTŐ 0% bukás napi/teljes 84/73 | idő medián NaN nap | élő év: 0 kapott pénzt - elbukta - kifizetés a számla %-ában átlag - medián NaN
+előny nélkül  B 3% kockázat 1   % vizsga 171 1. lépcső 10% MINDKETTŐ 0% bukás napi/teljes 74/97 | idő medián NaN nap | élő év: 0 kapott pénzt - elbukta - kifizetés a számla %-ában átlag - medián NaN
+előny nélkül  B 3% kockázat 1.5 % vizsga 209 1. lépcső 27% MINDKETTŐ 2% bukás napi/teljes 90/115 | idő medián 117 nap | élő év: 3 kapott pénzt 33% elbukta 100% kifizetés a számla %-ában átlag 0.6 medián 0.0
+előny nélkül  B 3% kockázat 2   % vizsga 212 1. lépcső 19% MINDKETTŐ 3% bukás napi/teljes 143/63 | idő medián 101 nap | élő év: 5 kapott pénzt 60% elbukta 100% kifizetés a számla %-ában átlag 0.1 medián 0.2
+
+RÉGI 2015–2022 kötés 683 átlag 0.029R évente 89
+mért          A 5% kockázat 0.5 % vizsga 181 1. lépcső 45% MINDKETTŐ 17% bukás napi/teljes 0/150 | idő medián 643 nap | élő év: 31 kapott pénzt 90% elbukta 0% kifizetés a számla %-ában átlag 2.7 medián 3.1
+mért          A 5% kockázat 0.75% vizsga 296 1. lépcső 25% MINDKETTŐ 13% bukás napi/teljes 39/219 | idő medián 445 nap | élő év: 38 kapott pénzt 63% elbukta 55% kifizetés a számla %-ában átlag 1.0 medián 0.7
+mért          A 5% kockázat 1   % vizsga 359 1. lépcső 28% MINDKETTŐ 12% bukás napi/teljes 51/265 | idő medián 252 nap | élő év: 39 kapott pénzt 72% elbukta 100% kifizetés a számla %-ában átlag 2.5 medián 1.2
+mért          A 5% kockázat 1.5 % vizsga 393 1. lépcső 39% MINDKETTŐ 16% bukás napi/teljes 46/284 | idő medián 124 nap | élő év: 45 kapott pénzt 27% elbukta 100% kifizetés a számla %-ában átlag 0.9 medián 0.0
+mért          A 5% kockázat 2   % vizsga 401 1. lépcső 38% MINDKETTŐ 19% bukás napi/teljes 76/248 | idő medián 76 nap | élő év: 54 kapott pénzt 56% elbukta 100% kifizetés a számla %-ában átlag 2.0 medián 0.1
+mért          B 3% kockázat 0.5 % vizsga 181 1. lépcső 23% MINDKETTŐ 0% bukás napi/teljes 39/142 | idő medián NaN nap | élő év: 0 kapott pénzt - elbukta - kifizetés a számla %-ában átlag - medián NaN
+mért          B 3% kockázat 0.75% vizsga 296 1. lépcső 10% MINDKETTŐ 0% bukás napi/teljes 83/213 | idő medián NaN nap | élő év: 0 kapott pénzt - elbukta - kifizetés a számla %-ában átlag - medián NaN
+mért          B 3% kockázat 1   % vizsga 401 1. lépcső 19% MINDKETTŐ 1% bukás napi/teljes 143/254 | idő medián 230 nap | élő év: 0 kapott pénzt - elbukta - kifizetés a számla %-ában átlag - medián NaN
+mért          B 3% kockázat 1.5 % vizsga 401 1. lépcső 19% MINDKETTŐ 4% bukás napi/teljes 225/160 | idő medián 75 nap | élő év: 12 kapott pénzt 33% elbukta 100% kifizetés a számla %-ában átlag 0.7 medián 0.0
+mért          B 3% kockázat 2   % vizsga 401 1. lépcső 17% MINDKETTŐ 3% bukás napi/teljes 343/46 | idő medián 48 nap | élő év: 8 kapott pénzt 38% elbukta 100% kifizetés a számla %-ában átlag 1.8 medián 0.0
+előny nélkül  A 5% kockázat 0.5 % vizsga 244 1. lépcső 23% MINDKETTŐ 9% bukás napi/teljes 0/221 | idő medián 721 nap | élő év: 23 kapott pénzt 74% elbukta 0% kifizetés a számla %-ában átlag 1.4 medián 2.0
+előny nélkül  A 5% kockázat 0.75% vizsga 335 1. lépcső 20% MINDKETTŐ 3% bukás napi/teljes 39/287 | idő medián 571 nap | élő év: 9 kapott pénzt 22% elbukta 78% kifizetés a számla %-ában átlag 0.2 medián 0.0
+előny nélkül  A 5% kockázat 1   % vizsga 356 1. lépcső 23% MINDKETTŐ 8% bukás napi/teljes 60/266 | idő medián 319 nap | élő év: 30 kapott pénzt 63% elbukta 100% kifizetés a számla %-ában átlag 1.0 medián 1.0
+előny nélkül  A 5% kockázat 1.5 % vizsga 393 1. lépcső 33% MINDKETTŐ 13% bukás napi/teljes 49/293 | idő medián 119 nap | élő év: 36 kapott pénzt 19% elbukta 100% kifizetés a számla %-ában átlag 0.3 medián 0.0
+előny nélkül  A 5% kockázat 2   % vizsga 401 1. lépcső 35% MINDKETTŐ 17% bukás napi/teljes 73/260 | idő medián 76 nap | élő év: 47 kapott pénzt 47% elbukta 100% kifizetés a számla %-ában átlag 1.3 medián 0.0
+előny nélkül  B 3% kockázat 0.5 % vizsga 244 1. lépcső 7% MINDKETTŐ 0% bukás napi/teljes 39/205 | idő medián NaN nap | élő év: 0 kapott pénzt - elbukta - kifizetés a számla %-ában átlag - medián NaN
+előny nélkül  B 3% kockázat 0.75% vizsga 335 1. lépcső 7% MINDKETTŐ 0% bukás napi/teljes 83/252 | idő medián NaN nap | élő év: 0 kapott pénzt - elbukta - kifizetés a számla %-ában átlag - medián NaN
+előny nélkül  B 3% kockázat 1   % vizsga 401 1. lépcső 14% MINDKETTŐ 0% bukás napi/teljes 146/255 | idő medián NaN nap | élő év: 0 kapott pénzt - elbukta - kifizetés a számla %-ában átlag - medián NaN
+előny nélkül  B 3% kockázat 1.5 % vizsga 401 1. lépcső 16% MINDKETTŐ 2% bukás napi/teljes 225/168 | idő medián 69 nap | élő év: 7 kapott pénzt 57% elbukta 100% kifizetés a számla %-ában átlag 1.0 medián 0.1
+előny nélkül  B 3% kockázat 2   % vizsga 401 1. lépcső 16% MINDKETTŐ 3% bukás napi/teljes 337/53 | idő medián 48 nap | élő év: 8 kapott pénzt 38% elbukta 100% kifizetés a számla %-ában átlag 1.6 medián 0.0
