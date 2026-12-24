@@ -1,0 +1,73 @@
+import gzip,json,sys,numpy as np,datetime as dt
+from zoneinfo import ZoneInfo
+NY=ZoneInfo('America/New_York');rows=[]
+for l in gzip.open('/mnt/user-data/uploads/projects/mt5-quant-engine/research/pmh_retest/data/QQQ_5min.jsonl.gz','rt'):
+    q=json.loads(l);t=dt.datetime.fromisoformat(q['t'].replace('Z','+00:00'));n=t.astimezone(NY);m=n.hour*60+n.minute
+    if 240<=m<1200 and n.weekday()<5:rows.append((t.timestamp(),n.toordinal(),m,q['o'],q['h'],q['l'],q['c']))
+A=np.array(rows);T,DAY,M,O,H,L,C=A.T;N=len(A);print('gyertya',N)
+def ema(sec):
+    k=T//sec;out=np.full(N,np.nan);e=None;a=2/51;cur=k[0]
+    for i in range(N):          # value known when bar i has closed: last higher-timeframe bar that is complete at T[i]+300
+        done=(T[i]+300)//sec*sec==T[i]+300
+        if k[i]!=cur:
+            if not flag:e=C[i-1] if e is None else e+a*(C[i-1]-e)
+            cur=k[i]
+        flag=False
+        if done:e=C[i] if e is None else e+a*(C[i]-e);flag=True
+        out[i]=np.nan if e is None else e
+    return out
+E=[ema(s) for s in(900,1800,3600)];days=np.unique(DAY);S={d:np.where(DAY==d)[0] for d in days}
+def run(pre=False,last=900,stop='layers',second=False,bias=True,tgt=2.0,ctrl=None,cost=1e-4,trig=None):
+    out=[];prev=None
+    for d in days:
+        ix=S[d];ref=None
+        if prev is not None:
+            p=S[prev];p=p[M[p]<1080];ref=p[-1] if len(p) else None
+        prev=d;s=ix[(M[ix]>=570)&(M[ix]<960)]
+        if ref is None or len(s)<60 or np.isnan(E[2][ref]) :continue
+        b=ix if pre else s;gaps={1:[],-1:[]};n=0;free=-1;pos0=0
+        for j in range(2,len(b)):
+            i=b[j];a1=b[j-2]
+            sig=None
+            for sd in(1,-1):
+                for g in list(gaps[sd]):
+                    if (C[i]>g[1] if sd>0 else C[i]<g[0]):
+                        gaps[sd].remove(g)
+                        if sig is None:sig=(sd,g)
+            if L[a1]>H[i]:gaps[1].append((H[i],L[a1],i))
+            if H[a1]<L[i]:gaps[-1].append((H[a1],L[i],i))
+            if sig is None or not(585<=M[i]+5<=last) or M[i]<570 or i<=free:continue
+            sd,g=sig
+            if bias and not(sd*(C[i]-E[2][i])>0 and all(sd*(e[i]-e[ref])>0 for e in E)):continue
+            q=[i,i-1] if stop=='layers' else list(range(int(g[2]),i+1))
+            st=min(min(L[q]),g[0]) if sd>0 else max(max(H[q]),g[1]);e0=C[i];k=sd*(e0-st)
+            if k<=2e-4*e0:continue
+            x=i
+            r,x=walk(x,sd,e0,k,s[-1],tgt);out.append((d,i,sd,k/e0,r-cost*e0/k,r));n+=1;free=x
+            if not(second and n<2 and r<0):break
+    return out
+def walk(i,sd,e0,k,end,tgt):
+    end=min(end,i+400)
+    for x in range(i+1,end+1):
+        if M[x]>=955 :return sd*(C[x]-e0)/k,x
+        if (L[x]<=e0-k if sd>0 else H[x]>=e0+k):
+            o=sd*(O[x]-e0)/k;return min(-1.,o),x
+        if (H[x]>=e0+tgt*k if sd>0 else L[x]<=e0-tgt*k):return tgt,x
+    return sd*(C[end]-e0)/k,end
+Y0=dt.date(2021,1,1).toordinal()
+def st(o,c=4):
+    r=np.array([x[c] for x in o]);d=np.array([x[0] for x in o]);return len(r),r.mean(),r.mean()/(r.std(ddof=1)/np.sqrt(len(r))),(r>0).mean(),r[d<Y0].mean(),r[d>=Y0].mean()
+def show(n,o):
+    a=st(o);g=st(o,5);r2=np.mean([x[5]-2e-4/x[3] for x in o]);print(f"{n:34} n {a[0]:5} díjjal {a[1]:+.3f} t {a[2]:+.1f} nyerő {a[3]:.0%} | 16–20 {a[4]:+.3f} 21–25 {a[5]:+.3f} | díj nélkül {g[1]:+.3f} t {g[2]:+.1f} | 2bp {r2:+.3f} | stop {np.median([x[3] for x in o])*100:.2f}%")
+base=run();show('FŐ PRÓBA',base)
+yr={}
+for x in base:yr.setdefault(dt.date.fromordinal(int(x[0])).year,[]).append(x[4])
+print({y:(len(v),round(float(np.mean(v)),3)) for y,v in yr.items()});print('irány', {s:(sum(x[2]==s for x in base),round(float(np.mean([x[4] for x in base if x[2]==s])),3)) for s in(1,-1)})
+rng=np.random.default_rng(3);c=[]
+for _ in range(200):
+    v=[]
+    for x in base:
+        s=S[x[0]];s=s[(M[s]>=580)&(M[s]<=895)];i=int(rng.choice(s));e0=C[i];k=x[3]*e0;end=S[x[0]];end=end[M[end]<960][-1];v.append(walk(i,x[2],e0,k,end,2.)[0]-1e-4/x[3])
+    c.append(np.mean(v))
+print('kontroll (véletlen időpont) átlag %+.3f, 95%% %+.3f'%(np.mean(c),np.quantile(c,.95)))
+for n,kw in {'nyitás előtti résekkel':dict(pre=True),'belépés 11:00-ig':dict(last=660),'nyitás előttiekkel, 11:00-ig':dict(pre=True,last=660),'stop a visszahúzás mögött':dict(stop='swing'),'bukó után második':dict(second=True),'EMA-irány nélkül':dict(bias=False),'cél 1R':dict(tgt=1.),'cél 3R':dict(tgt=3.)}.items():show(n,run(**kw))
