@@ -1,0 +1,14 @@
+import { csv, uniq, agg, lab, stat, walk, inHours, type Bar } from "./bt_s";
+import { earlyRange, fourTrends, agree } from "/home/claude/quantdesk/lib/earlyrange";
+import { tradeCost, slipCost } from "/home/claude/quantdesk/lib/costs";
+const U="/mnt/user-data/uploads/projects/mt5-quant-engine/research/",m15=uniq(csv(U+"ideas_dec22/XAGUSD_M15.csv")),old=uniq(csv(U+"patterns2/data/XAGUSD_H1.csv")),a1=agg(m15,3600);
+const m=new Map(old.map(x=>[x.time,x]));let d=0,n=0;for(const x of a1){const y=m.get(x.time);if(y){n++;d+=Math.abs(x.close-y.close)/y.close;}}console.log("átfedés",n,"átlag eltérés %",(100*d/n).toFixed(4));
+const last=old.at(-1)!.time,H=uniq([...old,...a1.filter(x=>x.time>last)]),iso=(t:number)=>new Date(t*1e3).toISOString().slice(0,10);
+let gap=0;for(let i=1;i<H.length;i++)gap=Math.max(gap,H[i].time-H[i-1].time);console.log("1ó",H.length,iso(H[0].time),iso(H.at(-1)!.time),"legnagyobb hézag nap",(gap/86400).toFixed(1));
+const rows:any[]=[];const add=(T:{s:string;t:number;r:number}[],tf:string,C:number)=>{const by=new Map<string,typeof T>();for(const x of T)(by.get(x.s)??by.set(x.s,[]).get(x.s)!).push(x);for(const [k,x] of by){const a=stat(x.map(q=>q.r)),o=stat(x.filter(q=>q.t<C).map(q=>q.r)),w=stat(x.filter(q=>q.t>=C).map(q=>q.r)),b=a.m>.05&&a.n>=100&&o.m>0&&w.m>0;rows.push({k,tf,a,o,w,ok:b&&a.t>=3&&tf!=="15m"?"ÁTMENT":b&&a.t>=2?"jelölt":""});}};
+const C=Date.UTC(2021,0,1)/1000,C15=Date.UTC(2026,0,1)/1000;
+add(lab(H,"SILVER","1h"),"1h",C);add(lab(agg(H,14400),"SILVER","4h"),"4h",C);add(lab(m15,"SILVER","15m"),"15m",C15);
+{const H4=agg(H,14400),D=agg(H,86400),cut=(q:Bar[],t:number,n:number)=>{let l=0,r=q.length;while(l<r){const k=(l+r)>>1;if(q[k].time<t)l=k+1;else r=k;}return q.slice(Math.max(0,l-n),l);};const T:any[]=[];let busy=0;
+for(let i=200;i<m15.length-2;i++){const t=m15[i].time+900;if(t<busy||!inHours(t))continue;const g=earlyRange(m15.slice(i-120,i+1));if(!g)continue;if(agree(fourTrends(cut(H,t,600),cut(H4,t,500),cut(D,t,300),t),g.side)<3)continue;const k=Math.abs(g.entry-g.stop),{ex,j}=walk(m15,i,g.side,g.stop,g.target,i+g.maxBars);busy=m15[j].time+900;T.push({s:"early_range",t,r:(g.side*(ex-g.entry)-tradeCost("SILVER",g.entry,1,t,busy,g.side).total-slipCost("SILVER",g.entry,1,ex===g.target?1:2))/k});}add(T,"15m",C15);}
+rows.sort((x,y)=>y.a.m-x.a.m);const p=(x:any)=>String(x.n).padStart(5)+x.m.toFixed(3).padStart(8);console.log("cellák",rows.length,"átment",rows.filter(r=>r.ok==="ÁTMENT").length,"jelölt",rows.filter(r=>r.ok==="jelölt").length);
+for(const r of rows)console.log(r.k.padEnd(16),r.tf.padEnd(4),p(r.a),"t",r.a.t.toFixed(1).padStart(5),"| régi",p(r.o),"| új",p(r.w),r.ok);
