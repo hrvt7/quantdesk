@@ -34,7 +34,7 @@ export function pickShow<T extends Sig>(signals: T[], held: Iterable<string>, bl
   return out;
 }
 
-export type ShowTrade = { id: string; strategy: string; symbol: string; timeframe: string; side: "buy" | "sell"; qty: number; entry: number; stop: number; target: number; opened_at: string; closed_at: string | null; exit: number | null; pnl: number | null; r: number | null; exit_reason: string | null; upnl: number | null; why?: string };
+export type ShowTrade = { id: string; strategy: string; symbol: string; timeframe: string; side: "buy" | "sell"; qty: number; entry: number; stop: number; target: number; opened_at: string; closed_at: string | null; exit: number | null; pnl: number | null; r: number | null; exit_reason: string | null; upnl: number | null; why?: string; gap?: number | null };
 /** Money is in euro; fx is the fixed USD per euro the account was opened with. */
 export type ShowData = { started: string; start?: number; name?: string; fx: number; balance: number; trades: ShowTrade[]; notes: ShowNote[]; ai: { judged: number; changed: number; r: number }; lessons: string[]; gap: number | null; week?: Week | null };
 export type ShowNote = { id: string; ts: string; kind: "gondolat" | "döntés" | "tanulság"; symbol: string | null; side: string | null; title: string; body: string; weight: number | null; rule: string | null; src: { url: string; title: string }[]; talk?: { title: string; text: string }[] };

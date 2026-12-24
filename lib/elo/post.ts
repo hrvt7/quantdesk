@@ -1,6 +1,6 @@
 // What the public Telegram channel gets: every opening and every closing of the public account, losers too. English, dollars, short.
 // The words "paper account" stay in every post (Dec 23): posts get forwarded, and dollar results without them would read as real money.
-import { CODE, fpx } from "./en";
+import { CODE, tpx } from "./en";
 import { isTest, reason, ruleOf, type ShowTrade } from "./show";
 export type PostTrade = ShowTrade & { init_stop?: number | null; entry_bar?: number | string | null; regime?: string | null };
 const SEC: Record<string, number> = { "15m": 900, "1h": 3600, "4h": 14400 }, TF = (tf: string) => (tf === "1h" ? "1H" : tf === "4h" ? "4H" : tf);
@@ -18,11 +18,16 @@ export function ruleWhy(t: PostTrade) {
 }
 export function openPost(t: PostTrade) {
   const e = Number(t.entry), s = Number(t.init_stop ?? t.stop), g = Number(t.target), q = Number(t.qty), risk = Math.abs(e - s);
-  return [`${t.side === "buy" ? "📈" : "📉"} <b>${head(t)}</b>`, table([["Entry", fpx(t.symbol, e)], ["Stop", fpx(t.symbol, s), usd(-risk * q)], ["Target", fpx(t.symbol, g), usd(Math.abs(g - e) * q)]]),
+  return [`${t.side === "buy" ? "📈" : "📉"} <b>${head(t)}</b>`, table([["Entry", tpx(t, e)], ["Stop", tpx(t, s), usd(-risk * q)], ["Target", tpx(t, g), usd(Math.abs(g - e) * q)]]),
     [ruleOf(t)?.name, t.timeframe, `${clock(t.opened_at)} Vienna`].filter(Boolean).join(" · "), ...(ruleWhy(t) ? [`<blockquote>${esc(ruleWhy(t))}</blockquote>`] : []), `<i>Paper account${isTest(t) ? ", test size" : ""}</i>`].join("\n");
+}
+/** The exit row and the costs always add up to the result in the headline, to the dollar. The money column also keeps Telegram's own icon in the corner off the prices. */
+export function closeRows(t: PostTrade): [string, string, string?][] {
+  const x = t.exit == null ? null : Number(t.exit), gross = x == null ? null : Math.round((t.side === "buy" ? 1 : -1) * (x - Number(t.entry)) * Number(t.qty)), cost = gross == null ? 0 : Math.round(Number(t.pnl)) - gross;
+  return [["Entry", tpx(t, Number(t.entry))], ["Exit", x == null ? "?" : tpx(t, x), usd(gross ?? Number(t.pnl))], ...(cost ? [["Costs", "", usd(cost)] as [string, string, string]] : []), ["Held", held(t.opened_at, t.closed_at!)]];
 }
 export function closePost(t: PostTrade, all: PostTrade[], startUsd: number, balanceUsd: number) {
   const done = all.filter((x) => x.closed_at), won = done.filter((x) => Number(x.pnl) > 0).length, p = Number(t.pnl), ch = (balanceUsd / startUsd - 1) * 100;
-  return [`${p >= 0 ? "✅" : "❌"} <b>${head(t)}  ${usd(p)}</b>`, table([["Entry", fpx(t.symbol, Number(t.entry))], ["Exit", t.exit == null ? "?" : fpx(t.symbol, Number(t.exit))], ["Held", held(t.opened_at, t.closed_at!)]]),
+  return [`${p >= 0 ? "✅" : "❌"} <b>${head(t)}  ${usd(p)}</b>`, table(closeRows(t)),
     reason(t), "", `<b>${won} won, ${done.length - won} lost</b> · account ${ch < 0 ? "−" : "+"}${Math.abs(ch).toFixed(2)}%`, "<i>Paper account</i>"].join("\n");
 }

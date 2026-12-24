@@ -6,9 +6,10 @@ import { telegram } from "@/lib/alerts";
 import { costShare, usedMargin } from "@/lib/costs";
 import { DECIDER, WEIGHT, accountView, chase, clean, marketView, parseChoice, type Bars, type Signal } from "@/lib/elo/brain";
 import { checkReleases } from "@/lib/elo/fresh";
-import { eur, fpx, mkt, setGap } from "@/lib/elo/en";
+import { eur, fpx, gapOf, mkt, setGap, tpx } from "@/lib/elo/en";
 import type { ShowTrade } from "@/lib/elo/show";
 import { goldGap } from "@/lib/elo/spot";
+import { gapNotes, withGap } from "@/lib/elo/gaps";
 import { stateOf, stateView } from "@/lib/elo/state";
 import { marketOpen } from "@/lib/hours";
 import { blackout, offHours } from "@/lib/macro";
@@ -49,12 +50,12 @@ const SYSTEM = `${MIND}
 const HU: Record<string, string> = { flag: "Zászló", turtle55: "Teknős 55", early_range: "Korai sávbelépés", day_range: "Napi sávkitörés", orb: "NY nyitási sáv" }, FX = AI2K_USD / AI2K_EUR;
 const hu = (x: number, d = 2) => x.toLocaleString("hu-HU", { minimumFractionDigits: d, maximumFractionDigits: d }), sign = (x: number) => `${x < 0 ? "−" : "+"}${hu(Math.abs(x))}`, esc = (t: string) => t.replace(/[<>&]/g, "");
 const openMsg = (s: Signal, px: number, risk: number, bal: number, choice: string, why: string) => `🟡 <b>AI 2000 €: Arany ${s.side === "buy" ? "LONG" : "SHORT"}</b> (${s.timeframe}, ${HU[s.strategy] ?? s.strategy}${choice === "half" ? ", fél méret" : ""})\nBelépő ${fpx("GOLD", px)} · stop ${fpx("GOLD", s.stop)} · cél ${fpx("GOLD", s.target)}\nKockázat: ${hu((risk * bal) / FX)} € (${hu(risk * 100, 1)}%)${oddsHu(s.strategy) ? `\n${oddsHu(s.strategy)}` : ""}${why ? `\n${esc(why)}` : ""}\nVirtuális pénz.`;
-type Shut = { id: string; strategy: string; side: string; timeframe: string; exit: unknown; pnl: unknown; opened_at: string; closed_at: string; exit_reason: string | null };
-const closeMsg = (t: Shut, balance: number, wins: number, n: number) => { const p = Number(t.pnl) / FX, m = Math.round((Date.parse(t.closed_at) - Date.parse(t.opened_at)) / 60e3); return `${p >= 0 ? "🟢" : "🔴"} <b>AI 2000 €: Arany ${t.side === "buy" ? "LONG" : "SHORT"} lezárva, ${sign(p)} €</b>\n${HU[t.strategy] ?? t.strategy} · ${esc(String(t.exit_reason ?? ""))} · kilépő ${fpx("GOLD", Number(t.exit))} · ${m >= 60 ? `${Math.floor(m / 60)} óra ` : ""}${m % 60} perc\nSzámla: ${hu(balance / FX)} € · ${n} lezárt kötésből ${wins} nyert\nVirtuális pénz.`; };
+type Shut = { id: string; strategy: string; side: string; timeframe: string; exit: unknown; pnl: unknown; opened_at: string; closed_at: string; exit_reason: string | null; gap?: number | null };
+const closeMsg = (t: Shut, balance: number, wins: number, n: number) => { const p = Number(t.pnl) / FX, m = Math.round((Date.parse(t.closed_at) - Date.parse(t.opened_at)) / 60e3); return `${p >= 0 ? "🟢" : "🔴"} <b>AI 2000 €: Arany ${t.side === "buy" ? "LONG" : "SHORT"} lezárva, ${sign(p)} €</b>\n${HU[t.strategy] ?? t.strategy} · ${esc(String(t.exit_reason ?? ""))} · kilépő ${tpx({ symbol: "GOLD", gap: t.gap }, Number(t.exit))} · ${m >= 60 ? `${Math.floor(m / 60)} óra ` : ""}${m % 60} perc\nSzámla: ${hu(balance / FX)} € · ${n} lezárt kötésből ${wins} nyert\nVirtuális pénz.`; };
 /** Trades closed in the last hour, each told once. */
 async function closed(token: string): Promise<string[]> {
   const { data } = await sb.from("scalp_trades").select("id,strategy,side,timeframe,exit,pnl,opened_at,closed_at,exit_reason").eq("account", AI2K).eq("status", "lezárt").gte("closed_at", new Date(Date.now() - 3600e3).toISOString()); if (!data?.length) return [];
-  const { data: was } = await sb.from("elo_notes").select("id").in("id", data.map((t) => `t2-${t.id}`)), left = (data as Shut[]).filter((t) => !was?.some((w) => w.id === `t2-${t.id}`)); if (!left.length) return [];
+  const { data: was } = await sb.from("elo_notes").select("id").in("id", data.map((t) => `t2-${t.id}`)), left = withGap(data as Shut[], (await sb.from("elo_notes").select("id,data").in("id", data.flatMap((t) => gapNotes(t.id)))).data).filter((t) => !was?.some((w) => w.id === `t2-${t.id}`)); if (!left.length) return [];
   const [{ data: acc }, { data: all }, gap] = await Promise.all([sb.from("paper_account").select("balance").eq("id", AI2K).single(), sb.from("scalp_trades").select("pnl").eq("account", AI2K).eq("status", "lezárt"), goldGap()]); setGap("GOLD", gap); const out: string[] = [];
   for (const t of left) { const id = `t2-${t.id}`, { data: mine } = await sb.rpc("elo_write", { token, payload: { notes: [{ id, kind: "jel2", title: "telegram", done: false, data: { lang: AI2K, tg: true } }], claim: id } }); if (Number(mine) !== 1) continue; await telegram(closeMsg(t, Number(acc?.balance ?? 0), (all ?? []).filter((x) => Number(x.pnl) > 0).length, (all ?? []).length)).catch(() => false); out.push(`zárás elküldve: ${t.id}`); }
   return out;
@@ -109,7 +110,7 @@ ACCOUNT: ${JSON.stringify(accountView(bal / fx, trades))}` }] });
         if (dry) out.push(row); else { const { error } = await sb.rpc("scalp_write", { token, payload: { opens: [row] } }); if (error) failed = error.message; }
         opened = !failed; if (opened) trades.unshift({ ...row, closed_at: null, exit: null, pnl: null, r: null, exit_reason: null, upnl: 0, opened_at: new Date().toISOString() } as ShowTrade);
       }
-      await note(opened ? `${d.choice === "half" ? "Half-size entry" : "New position"}: ${mkt(s.symbol)} ${dir}` : `Passed: ${mkt(s.symbol)} ${dir}`, weight && !opened ? "Broker sizing rules do not allow this position right now." : opened ? `${why} I risk ${eur((z!.risk * bal) / fx)}, ${(z!.risk * 100).toFixed(1)}% of the account. ${oddsEn(s.strategy)}`.trim() : why, { weight: opened ? weight : 0, choice: d.choice, sure: d.sure, px, state, arg, macro, odds: oddsView(s.strategy), risk: z?.risk, usage: r.usage, err: failed || undefined, auto: !!failed });
+      await note(opened ? `${d.choice === "half" ? "Half-size entry" : "New position"}: ${mkt(s.symbol)} ${dir}` : `Passed: ${mkt(s.symbol)} ${dir}`, weight && !opened ? "Broker sizing rules do not allow this position right now." : opened ? `${why} I risk ${eur((z!.risk * bal) / fx)}, ${(z!.risk * 100).toFixed(1)}% of the account. ${oddsEn(s.strategy)}`.trim() : why, { weight: opened ? weight : 0, gap: gapOf("GOLD"), choice: d.choice, sure: d.sure, px, state, arg, macro, odds: oddsView(s.strategy), risk: z?.risk, usage: r.usage, err: failed || undefined, auto: !!failed });
       if (opened) { const text = openMsg(s, px, z!.risk, bal, d.choice, clean(q!.magyar ?? "", 300)); if (dry) out.push({ telegram: text }); else await telegram(text).catch(() => false); }
       did.push(`${opened ? "nyitás" : "kihagyva"}: ${rule.name} ${dir}`); if (dry) did.push(`élesben: ${no ?? "mehetne"}`);
     } catch (e) {

@@ -9,6 +9,9 @@ const GAP: Record<string, number> = {};
 export const setGap = (s: string, v: number | null | undefined) => { if (v != null && Number.isFinite(v)) GAP[s] = v; };
 export const gapOf = (s: string) => GAP[s] ?? 0;
 export const fpx = (s: string, v: number) => (v - gapOf(s)).toLocaleString("en-US", { minimumFractionDigits: dig(s), maximumFractionDigits: dig(s) });
+/** A trade's own price (entry, stop, target, exit): printed with the gap of its opening, so it never changes later. Use this, never fpx, for prices of a trade. */
+export const tgap = (t: { symbol: string; gap?: number | null }) => t.gap ?? gapOf(t.symbol);
+export const tpx = (t: { symbol: string; gap?: number | null }, v: number) => fpx(t.symbol, v - tgap(t) + gapOf(t.symbol));
 export const eur = (x: number, sign = false) => `${x < 0 ? "−" : sign ? "+" : ""}€${Math.abs(Math.round(x)).toLocaleString("en-US")}`;
 export const TREND = ["1H", "4H", "Daily", "Weekly"];
 const A: Record<string, string> = { éjszakai: "Overnight", "előző napi": "Previous Day", "múlt heti": "Previous Week" };

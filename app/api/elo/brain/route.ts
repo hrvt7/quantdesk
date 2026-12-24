@@ -6,13 +6,14 @@ import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
 import { loadBars, type Bar, type TF } from "@/lib/market";
 import { stockBars } from "@/lib/stocks";
 import { barOpen, marketOpen } from "@/lib/hours";
-import { channel, editChannel, hasChannel, ownerFile, telegram } from "@/lib/alerts";
+import { channel, editChannel, editChannelPhoto, hasChannel, ownerFile, telegram } from "@/lib/alerts";
 import { MACRO, blackout, offHours } from "@/lib/macro";
 import { ODDS_NOTE, oddsView } from "@/lib/odds";
 import { sizePosition } from "@/lib/broker";
 import { riskFor, usedMargin } from "@/lib/costs";
-import { fpx, macro, mkt, setGap } from "@/lib/elo/en";
+import { fpx, gapOf, macro, mkt, setGap, tpx } from "@/lib/elo/en";
 import { goldGap } from "@/lib/elo/spot";
+import { gapNotes, untilExit, withGap } from "@/lib/elo/gaps";
 import { weekBand, weekDone, weekSaid } from "@/lib/elo/week";
 import { ALL_RULES, SHOW_EUR, SHOW_ID, SHOW_RISK, TEST_RISK, dayStopped, isTest, placeOf, type ShowTrade } from "@/lib/elo/show";
 import { readCandle } from "@/lib/elo/candle";
@@ -69,31 +70,40 @@ async function week(write: (p: Record<string, unknown>) => Promise<number>, nowS
   const m15 = (await bars("GOLD", "15m", 300)).filter((x) => barOpen("GOLD", x.time, 900)), close = +(m15[m15.length - 1].close - gap).toFixed(2), r = { lo: Number(w!.lo), hi: Number(w!.hi), close, hit: close >= Number(w!.lo) && close <= Number(w!.hi) }, old = (rows ?? []).filter((x) => x.id.startsWith("weekend-"));
   await write({ notes: [{ id: `weekend-${mon}`, kind: "gondolat", symbol: "GOLD", title: "Checking the week's range", body: weekDone(r, old.filter((x) => x.data?.hit).length + +r.hit, old.length + 1), data: r }] }); return "heti sáv ellenőrizve";
 }
+/** Trades with the gap they were opened with. */
+async function gapped<T extends { id: string }>(t: T[]) { return t.length ? withGap(t, (await sb.from("elo_notes").select("id,data").in("id", t.flatMap((x) => gapNotes(x.id)))).data) : t; }
+/** The share picture of a closed trade, its last candle cut at the exit. */
+async function shareOf(t: PostTrade, all: PostTrade[]) {
+  const tf = t.timeframe as "15m" | "1h" | "4h", sec = SEC[tf], now = Date.now() / 1000, old = Math.ceil((now - Date.parse(t.opened_at) / 1000) / sec), z = Date.parse(t.closed_at!) / 1000, need = Math.ceil((now - Math.floor(z / sec) * sec) / 60) + 3;
+  const [b, m1] = await Promise.all([bars(t.symbol, tf, Math.min(300, Math.ceil(old * 1.8) + 30)), need <= 300 ? bars(t.symbol, "1m", need).catch(() => [] as Bar[]) : []]);
+  return story(t, m1.length ? untilExit(b, m1, t.closed_at!, Number(t.exit), sec) : b, all);
+}
 async function announce() {
   const { data } = await sb.from("scalp_trades").select("*").eq("account", SHOW_ID).or(`closed_at.is.null,closed_at.gte.${new Date(Date.now() - 3600e3).toISOString()}`).order("opened_at"), out: string[] = [];
-  const due = ((data ?? []) as PostTrade[]).flatMap((t) => [{ id: `ch-o-${t.id}`, t, close: false }, ...(t.closed_at ? [{ id: `ch-c-${t.id}`, t, close: true }, { id: `st-${t.id}`, t, close: true }] : [])]);
+  const due = (await gapped((data ?? []) as PostTrade[])).flatMap((t) => [{ id: `ch-o-${t.id}`, t, close: false }, ...(t.closed_at ? [{ id: `ch-c-${t.id}`, t, close: true }, { id: `st-${t.id}`, t, close: true }] : [])]);
   if (!due.length) return out;
   const { data: was } = await sb.from("elo_notes").select("id").in("id", due.map((x) => x.id)), on = await hasChannel(), left = due.filter((x) => (on || x.id.startsWith("st-")) && !was?.some((w) => w.id === x.id));
   if (!left.length) return out;
   setGap("GOLD", await goldGap());
   const [{ data: acc }, { data: all }] = await Promise.all([sb.from("paper_account").select("start_balance,balance").eq("id", SHOW_ID).single(), sb.from("scalp_trades").select("*").eq("account", SHOW_ID)]);
   if (!acc) return out;
-  const mark = (id: string, msg?: number) => sb.rpc("elo_write", { token: process.env.SCAN_TOKEN, payload: { notes: [{ id, kind: "jel", title: "channel", done: true, data: msg ? { msg } : {} }] } });
+  const mark = (id: string, msg?: number, gap?: number | null) => sb.rpc("elo_write", { token: process.env.SCAN_TOKEN, payload: { notes: [{ id, kind: "jel", title: "channel", done: true, data: msg ? { msg, ...(gap != null ? { gap } : {}) } : {} }] } });
   for (const x of left) {
     const tf = x.t.timeframe as "15m" | "1h" | "4h", old = Math.ceil((Date.now() - Date.parse(x.t.opened_at)) / 1000 / SEC[tf]);
     // a closed trade gets the share picture: in the channel under its opening post, and as a file to the owner
-    const share = async () => story(x.t, await bars(x.t.symbol, tf, Math.min(300, Math.ceil(old * 1.8) + 30)), (all ?? []) as PostTrade[]);
+    const share = () => shareOf(x.t, (all ?? []) as PostTrade[]);
     if (x.id.startsWith("st-")) {
       if (!(await ownerFile(await share(), `HRVT-${x.t.symbol}-${x.t.closed_at!.slice(0, 10)}.png`, "Story-kép a lezárt kötésről, mehet Instára."))) throw new Error("a story-kép nem ment el");
       await mark(x.id); out.push("story-kép"); continue;
     }
+    if (!x.close && x.t.gap == null && x.t.symbol === "GOLD") x.t = { ...x.t, gap: gapOf("GOLD") };   // the opening post fixes the numbers if the decision could not
     const png = await (x.close ? share() : bars(x.t.symbol, tf, Math.min(140, Math.max(60, old + 25))).then((b) => (b.length > 20 ? card({ ...x.t, closed_at: null }, b) : null))).catch(() => null);
     // the result answers the opening post, so everyone sees the call was public before the outcome was known
     const first = x.close ? Number((await sb.from("elo_notes").select("data").eq("id", `ch-o-${x.t.id}`).maybeSingle()).data?.data?.msg) || null : null;
     const ok = await channel(x.close ? closePost(x.t, (all ?? []) as PostTrade[], Number(acc.start_balance), Number(acc.balance)) : openPost(x.t), png, first);
     if (ok === null) return out;   // no channel connected
     if (ok === false) throw new Error("a Telegram nem fogadta a posztot");
-    await mark(x.id, ok);
+    await mark(x.id, ok, x.close ? null : x.t.gap);
     out.push(`csatorna: ${x.close ? "zárás" : "nyitás"} ${x.t.symbol}`);
   }
   return out;
@@ -106,7 +116,7 @@ async function pulse(nowS: number, v: { day: string; h: number; m: number }, dry
     sb.from("scalp_trades").select("*").eq("account", SHOW_ID).eq("symbol", "GOLD").or(`closed_at.is.null,closed_at.gte.${since}`), sb.from("elo_notes").select("id,ts,data").like("id", "pl-%").gte("ts", since),
     sb.from("elo_notes").select("id,ts,side,title,body,data").eq("kind", "döntés").eq("symbol", "GOLD").gte("ts", new Date((nowS - 1800) * 1000).toISOString()), sb.from("paper_account").select("start_balance,balance").eq("id", SHOW_ID).single(), bars("GOLD", "1m", 3), goldGap()]);
   const px = one[one.length - 1]; if (gap == null || !px || nowS - px.time > 300 || !acc) return []; setGap("GOLD", gap);
-  const p = px.close, trades = (tr ?? []) as PostTrade[], open = trades.find((t) => !t.closed_at) ?? null, P = (old ?? []) as { id: string; ts: string; data: { heads?: Heads; msg?: number } }[], has = (id: string) => P.some((x) => x.id === id), msgOf = (id: string) => P.find((x) => x.id === `${id}-m`)?.data?.msg ?? null;
+  const p = px.close, trades = (await gapped((tr ?? []) as PostTrade[])), open = trades.find((t) => !t.closed_at) ?? null, P = (old ?? []) as { id: string; ts: string; data: { heads?: Heads; msg?: number } }[], has = (id: string) => P.some((x) => x.id === id), msgOf = (id: string) => P.find((x) => x.id === `${id}-m`)?.data?.msg ?? null;
   // the note comes first and only one run can get it: rather one post lost than the same one twice
   const send = async (id: string, text: string, data: Record<string, unknown> = {}, reply: number | null = null) => {
     if (dry) return [`${id}: ${text}`];
@@ -141,9 +151,13 @@ export async function GET(req: Request) {
   const write = async (p: Record<string, unknown>) => { for (const n of (p.notes ?? []) as { data?: Record<string, unknown> }[]) n.data = { ...n.data, lang: "en" }; if (dry) { out.push(p); return 1; } const { data, error } = await sb.rpc("elo_write", { token, payload: p }); if (error) throw new Error(error.message); return Number(data); };
   // 0) the public Telegram channel: open trades and the ones closed in the last hour, each once
   if (!dry && !force) try { did.push(...(await announce())); } catch (e) { did.push(`csatorna hiba: ${String(e).slice(0, 160)}`); }
-  if (force === "fixpost") {   // rewrite the words under an opening post by the rule, with the prices that the post was sent with
-    const id = q.get("id") ?? "", [{ data: t }, { data: n }] = await Promise.all([sb.from("scalp_trades").select("*").eq("id", id).eq("account", SHOW_ID).maybeSingle(), sb.from("elo_notes").select("data").eq("id", `ch-o-${id}`).maybeSingle()]);
-    if (!t || !n?.data?.msg) return Response.json({ error: "nincs ilyen poszt" }, { status: 404 }); setGap("GOLD", Number(q.get("gap")) || (await goldGap())); const text = openPost(t as PostTrade); return Response.json({ text, ok: q.get("dry") === "1" ? null : await editChannel(Number(n.data.msg), text) });
+  if (force === "fixpost") {   // rewrite the opening (or with close=1 the closing) post of a trade by the present rules, with the prices of its opening; dry=1 only shows the words
+    const id = q.get("id") ?? "", close = q.get("close") === "1", [{ data: raw }, { data: n }, { data: acc }] = await Promise.all([sb.from("scalp_trades").select("*").eq("account", SHOW_ID), sb.from("elo_notes").select("data").eq("id", `ch-${close ? "c" : "o"}-${id}`).maybeSingle(), sb.from("paper_account").select("start_balance").eq("id", SHOW_ID).single()]);
+    const all = await gapped((raw ?? []) as PostTrade[]), t = all.find((x) => x.id === id); if (!t || !n?.data?.msg || !acc || (close && !t.closed_at)) return Response.json({ error: "nincs ilyen poszt" }, { status: 404 }); if (t.gap == null) return Response.json({ error: "a nyitáskori különbség nincs meg" }, { status: 409 });
+    if (!close) { const text = openPost(t); return Response.json({ text, ok: q.get("dry") === "1" ? null : await editChannel(Number(n.data.msg), text) }); }
+    // the record as it stood at that closing
+    const then = all.filter((x) => x.closed_at && x.closed_at <= t.closed_at!), start = Number(acc.start_balance), text = closePost(t, then, start, start + then.reduce((a, x) => a + Number(x.pnl), 0)), png = await shareOf(t, then);
+    return Response.json({ text, png: png.byteLength, ok: q.get("dry") === "1" ? null : await editChannelPhoto(Number(n.data.msg), text, png) });
   }
   if (force === "pulse") return Response.json({ out: await pulse(nowS, q.get("at") ? { ...v, h: Number(q.get("at")), m: q.get("at") === "8" ? 10 : 1 } : v, true) });
   if (!dry && !force) try { did.push(...(await pulse(nowS, v, false))); } catch (e) { did.push(`élet-poszt hiba: ${String(e).slice(0, 160)}`); }
@@ -164,7 +178,7 @@ export async function GET(req: Request) {
     sb.from("scalp_trades").select("*").eq("account", SHOW_ID).order("opened_at", { ascending: false }).limit(200),
     sb.from("elo_notes").select("id,ts,kind,symbol,title,body,data").neq("kind", "jel").eq("data->>lang", "en").order("ts", { ascending: false }).limit(60)]);
   if (!acc) return Response.json({ error: "nincs számla" }, { status: 503 });
-  const fx = Number(acc.start_balance) / SHOW_EUR, trades = ((tr ?? []) as ShowTrade[]).map((t) => ({ ...t, pnl: t.pnl == null ? null : Number(t.pnl) / fx })), account = accountView(Number(acc.balance) / fx, trades), N = (notes ?? []) as Note[];
+  const fx = Number(acc.start_balance) / SHOW_EUR, own = await gapped(((tr ?? []) as ShowTrade[]).filter((t) => !t.closed_at)), trades = ((tr ?? []) as ShowTrade[]).map((t) => own.find((x) => x.id === t.id) ?? t).map((t) => ({ ...t, pnl: t.pnl == null ? null : Number(t.pnl) / fx })), account = accountView(Number(acc.balance) / fx, trades), N = (notes ?? []) as Note[];
   const lessons = (N.find((n) => n.kind === "tanulság")?.data?.lessons as string[] | undefined) ?? [], news = N.filter((n) => n.title === "Market News" && freshNews(n.ts)).slice(0, 2).map((n) => `${vienna(new Date(n.ts)).h}:00: ${n.body}`);
 
   // 1) signals of the rules
@@ -198,16 +212,16 @@ MY JOURNAL: ${lessons.length ? lessons.join(" | ") : "empty"}` }] });
     // the checks are repeated here: another trade may have opened since the signal
     const mine = trades.filter((t) => !t.closed_at), today = trades.filter((t) => t.closed_at && vienna(new Date(t.closed_at)).day === v.day && isTest(t) === !!rule.test).reverse().map((t) => Number(t.r));
     const stopIt = mine.some((t) => placeOf(t) === placeOf(s)) ? "I already hold a position on this market." : dayStopped(today, rule.test) ? "I hit my daily loss limit. No new trades today." : blackout(s.symbol) ? "High-impact news is close. I do not open positions around it." : offHours(s.symbol) || !marketOpen(s.symbol, nowS) ? "Outside my trading hours. No new positions." : "";
-    let opened = false, failed = "";
+    let opened = false, failed = ""; const gap0 = s.symbol === "GOLD" ? await goldGap() : null;
     if (weight && !stopIt) {
       const z = sizePosition({ symbol: s.symbol, equity: Number(acc.balance), riskPct: riskFor(s.symbol, rule.test ? TEST_RISK : SHOW_RISK) * weight, entry: px, stop: s.stop, usedMargin: usedMargin(mine as never) });
       if (z.ok) { const row = { id: `ELO-${s.id}`, strategy: s.strategy, symbol: s.symbol, timeframe: s.timeframe, side: s.side, qty: +z.volume.toFixed(8), entry: px, stop: s.stop, target: s.target, max_bars: s.max_bars, entry_bar: s.entry_bar, account: SHOW_ID, regime: `AI: ${choice}` };
         if (dry) out.push(row); else { const { error } = await sb.rpc("scalp_write", { token, payload: { opens: [row] } }); if (error) failed = error.message; }
-        opened = !failed; if (opened) trades.unshift({ ...row, closed_at: null, exit: null, pnl: null, r: null, exit_reason: null, upnl: 0, opened_at: new Date().toISOString() } as ShowTrade); }
+        opened = !failed; if (opened) trades.unshift({ ...row, closed_at: null, exit: null, pnl: null, r: null, exit_reason: null, upnl: 0, opened_at: new Date().toISOString(), gap: gap0 } as ShowTrade); }
       else failed = z.reason;
     }
     const title = opened ? `${choice === "half" ? `Half-size ${rule.test ? "test " : ""}entry` : rule.test ? "New test trade" : "New position"}: ${mkt(s.symbol)} ${dir}` : `Passed: ${mkt(s.symbol)} ${dir}`;
-    await write({ notes: [{ id: `d-${s.id}`, kind: "döntés", symbol: s.symbol, side: s.side, title, body: stopIt || (weight && !opened ? "Broker sizing rules do not allow this position right now." : why), data: { lab: s.id, weight: opened ? weight : 0, ...(opened && s.symbol === "GOLD" ? { gap: await goldGap() } : {}), choice, sure: d?.sure ?? null, rule: rule.name, px, state, usage, err: failed || err || undefined, auto: !!stopIt || !d || !!failed } }] });
+    await write({ notes: [{ id: `d-${s.id}`, kind: "döntés", symbol: s.symbol, side: s.side, title, body: stopIt || (weight && !opened ? "Broker sizing rules do not allow this position right now." : why), data: { lab: s.id, weight: opened ? weight : 0, ...(opened && s.symbol === "GOLD" ? { gap: gap0 } : {}), choice, sure: d?.sure ?? null, rule: rule.name, px, state, usage, err: failed || err || undefined, auto: !!stopIt || !d || !!failed } }] });
     did.push(title);
     } catch (e) { did.push(`döntés hiba: ${String(e).slice(0, 160)}`); await write({ notes: [{ id: `d-${s.id}`, kind: "döntés", symbol: s.symbol, side: s.side, title: `Missed: ${mkt(s.symbol)}`, body: "A technical error kept me out of this signal.", data: { lab: s.id, weight: 0, auto: true, err: String(e).slice(0, 160) } }] }).catch(() => 0); }
   }
@@ -221,7 +235,7 @@ MY JOURNAL: ${lessons.length ? lessons.join(" | ") : "empty"}` }] });
     const best = pick.sort((a, b) => b.z - a.z), k = held && held !== prev && best.some((x) => x.k === held && x.z >= 0) ? held : best[0]?.k;
     if (k) try {
       const b = await all(k), px = b.m15[b.m15.length - 1].close, t = trades.find((x) => !x.closed_at && x.symbol === k), hold = t ? holdView(t as never, px, fx, fpx) : null;
-      const others = trades.filter((x) => !x.closed_at && x.symbol !== k).map((x) => `${mkt(x.symbol)} ${x.side === "buy" ? "long" : "short"} from ${fpx(x.symbol, Number(x.entry))}`);
+      const others = trades.filter((x) => !x.closed_at && x.symbol !== k).map((x) => `${mkt(x.symbol)} ${x.side === "buy" ? "long" : "short"} from ${tpx(x, Number(x.entry))}`);
       const r = await ai.messages.create({ model: NARRATOR, max_tokens: 5000, system: PERSONA, tools: [{ name: "speak", description: "Record the comment and the spoken lines. Always answer with this tool.", input_schema: { type: "object", properties: { comment: { type: "string", description: "the 1-2 sentence comment" }, lines: { type: "array", maxItems: 3, items: { type: "object", properties: { title: { type: "string", description: "2-4 words" }, text: { type: "string", description: "2-4 spoken sentences, 160-320 characters" } }, required: ["title", "text"] } } }, required: ["comment", "lines"] } }],
         messages: [{ role: "user", content: `COMMENT: say in 1-2 short sentences (200 characters at most, one or two price levels only) ${hold ? `how your OPEN ${hold.direction.toUpperCase()} on this market stands and the one thing that speaks for or against it right now. You are already in this trade: say "my ${hold.direction}", never sound as if you were waiting to enter, and admit it plainly when the candle or the price goes against you. The stop and target stay where they are, do not announce changes` : "what you see on this market right now. You hold no position here, so do not talk as if you did"}. Do not repeat your earlier comments. A 15-minute candle has just closed: ${JSON.stringify((({ name, text, facts }) => ({ name, text, facts }))(readCandle(b.m15)!))}. If its shape or size matters, say what it tells you. Never name my strategies in the comment.
 LINES: also write three different things to say aloud on the live stream in the next fifteen minutes. Use these subjects, one line each, in this order: ${themes.map((_, i) => themes[(slot * 3 + i) % themes.length]).slice(0, 3).join("; ")}. Every claim must come from the MARKET or NEWS data below, with exactly those numbers. If the data says nothing about a subject, choose another one from the data. Never say which price or which close you are waiting for or would act on, neither in the comment nor in the lines: the page announces the exact levels of my rules itself, and any other level would contradict it. You may say where price stands compared with a level. Speak plainly: no "regime", no "the note says", no "the data says", no field names from the data. Do not teach: no general statements about how markets work, no history, no statistics, no studies, no rules of thumb. That part is covered by checked texts. Do not mention prices that will be old in a few minutes. Every line must stand on its own, sound like a person talking, and open differently. Explain any term in plain words. No greetings, no questions to a named viewer, no call to follow or buy.

@@ -1,6 +1,6 @@
 // Posts between two trades (Dec 24, Ádám): a level is close, it came to nothing, a signal was passed, a trade is halfway, the morning and the evening.
 // Written from numbers only: no model, no cost, nothing made up. A heads-up is not a trade and says so.
-import { fpx } from "./en";
+import { fpx, tpx } from "./en";
 import type { Trigger } from "./near";
 import { clock, usd, type PostTrade } from "./post";
 import { openPnl } from "./show";
@@ -22,12 +22,12 @@ export const passPost = (side: string, why: string) => [`✋ <b>Signal, but no t
 /** Once per trade each: half of the way to the target, three quarters of the way to the stop. */
 export function wayPost(t: PostTrade, p: number): { k: "half" | "stop"; text: string } | null {
   const e = Number(t.entry), s = Number(t.init_stop ?? t.stop), g = Number(t.target), up = (p - e) / (g - e), dn = (p - e) / (s - e), m = usd(openPnl(t, p, 1)), head = `XAU/USD ${t.side === "buy" ? "LONG" : "SHORT"}`;
-  if (up >= 0.5) return { k: "half", text: [`🎯 <b>${head}: halfway to the target, ${m}</b>`, `Gold is at ${px(p)}. Target ${px(g)}, stop ${px(s)}. Both stay where they are.`, PAPER].join("\n") };
-  if (dn >= 0.75) return { k: "stop", text: [`⚠️ <b>${head}: close to the stop, ${m}</b>`, `Gold is at ${px(p)}, the stop is at ${px(s)}. I do not move it: the risk was fixed before the entry.`, PAPER].join("\n") };
+  if (up >= 0.5) return { k: "half", text: [`🎯 <b>${head}: halfway to the target, ${m}</b>`, `Gold is at ${px(p)}. Target ${tpx(t, g)}, stop ${tpx(t, s)}. Both stay where they are.`, PAPER].join("\n") };
+  if (dn >= 0.75) return { k: "stop", text: [`⚠️ <b>${head}: close to the stop, ${m}</b>`, `Gold is at ${px(p)}, the stop is at ${tpx(t, s)}. I do not move it: the risk was fixed before the entry.`, PAPER].join("\n") };
   return null;
 }
-export const morningPost = (hi: number, lo: number, p: number, open: PostTrade | null) => [`☀️ <b>Gold this morning: ${px(p)}</b>`, `The overnight range is ${px(lo)} to ${px(hi)}, ${dist(hi - lo)} wide. Price is ${p > hi ? "above it" : p < lo ? "below it" : `in the ${p > (hi + lo) / 2 ? "upper" : "lower"} half`}.`, open ? `I am already ${open.side === "buy" ? "long" : "short"} from ${px(Number(open.entry))}, so I take no new trade until that one is closed.` : "My rules look for new trades from now until 22:00 Vienna.", PAPER].join("\n");
+export const morningPost = (hi: number, lo: number, p: number, open: PostTrade | null) => [`☀️ <b>Gold this morning: ${px(p)}</b>`, `The overnight range is ${px(lo)} to ${px(hi)}, ${dist(hi - lo)} wide. Price is ${p > hi ? "above it" : p < lo ? "below it" : `in the ${p > (hi + lo) / 2 ? "upper" : "lower"} half`}.`, open ? `I am already ${open.side === "buy" ? "long" : "short"} from ${tpx(open, Number(open.entry))}, so I take no new trade until that one is closed.` : "My rules look for new trades from now until 22:00 Vienna.", PAPER].join("\n");
 export function eveningPost(day: PostTrade[], open: PostTrade | null, p: number, move: number | null, balance: number, start: number) {
   const n = day.length, sum = day.reduce((a, t) => a + Number(t.pnl), 0), won = day.filter((t) => Number(t.pnl) > 0).length, ch = (balance / start - 1) * 100;
-  return [`🌙 <b>Day over: ${n ? `${n} trade${n > 1 ? "s" : ""} closed, ${usd(sum)}` : "no trade closed"}</b>`, ...(n ? [`${won} won, ${n - won} lost.`] : []), `Gold is at ${px(p)}${move == null ? "" : `, ${move < 0 ? "down" : "up"} ${dist(Math.abs(move))} today`}.`, open ? `Still open: ${open.side === "buy" ? "long" : "short"} from ${px(Number(open.entry))}, ${usd(openPnl(open, p, 1))} right now.` : "No open position.", `Account ${ch < 0 ? "−" : "+"}${Math.abs(ch).toFixed(2)}% since the start.`, PAPER].join("\n");
+  return [`🌙 <b>Day over: ${n ? `${n} trade${n > 1 ? "s" : ""} closed, ${usd(sum)}` : "no trade closed"}</b>`, ...(n ? [`${won} won, ${n - won} lost.`] : []), `Gold is at ${px(p)}${move == null ? "" : `, ${move < 0 ? "down" : "up"} ${dist(Math.abs(move))} today`}.`, open ? `Still open: ${open.side === "buy" ? "long" : "short"} from ${tpx(open, Number(open.entry))}, ${usd(openPnl(open, p, 1))} right now.` : "No open position.", `Account ${ch < 0 ? "−" : "+"}${Math.abs(ch).toFixed(2)}% since the start.`, PAPER].join("\n");
 }

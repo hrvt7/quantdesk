@@ -76,6 +76,12 @@ export async function editChannel(msg: number, text: string): Promise<boolean> {
   const { data } = await sb.rpc("get_notify_config", { token: token() }), c = (data ?? {}) as { bot?: string; channel?: string }, bot = process.env.TELEGRAM_BOT_TOKEN || c.bot; if (!bot || !c.channel) return false;
   return (await fetch(`https://api.telegram.org/bot${bot}/editMessageCaption`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: c.channel, message_id: msg, caption: text, parse_mode: "HTML" }) })).ok;
 }
+/** The same post with a new picture and new words. */
+export async function editChannelPhoto(msg: number, text: string, png: ArrayBuffer): Promise<boolean> {
+  const { data } = await sb.rpc("get_notify_config", { token: token() }), c = (data ?? {}) as { bot?: string; channel?: string }, bot = process.env.TELEGRAM_BOT_TOKEN || c.bot; if (!bot || !c.channel) return false;
+  const f = new FormData(); f.set("chat_id", c.channel); f.set("message_id", String(msg)); f.set("media", JSON.stringify({ type: "photo", media: "attach://trade", caption: text, parse_mode: "HTML" })); f.set("trade", new Blob([png], { type: "image/png" }), "trade.png");
+  return (await fetch(`https://api.telegram.org/bot${bot}/editMessageMedia`, { method: "POST", body: f })).ok;
+}
 /** A picture to the owner's own chat, as a file: a photo would be shrunk. */
 export async function ownerFile(png: ArrayBuffer, name: string, caption: string): Promise<boolean> {
   const { data } = await sb.rpc("get_notify_config", { token: token() }), c = (data ?? {}) as { bot?: string; chat?: string }, bot = process.env.TELEGRAM_BOT_TOKEN || c.bot, chat = process.env.TELEGRAM_CHAT_ID || c.chat;

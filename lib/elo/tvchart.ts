@@ -5,7 +5,7 @@ import { bollinger, emaLine, vwap } from "../indicators";
 import type { Bar } from "../market";
 import { dig } from "../names";
 import { sma } from "../patterns";
-import { eur, fpx, gapOf } from "./en";
+import { eur, fpx, gapOf, tgap, tpx } from "./en";
 import { isTest, openPnl, type ShowTrade } from "./show";
 
 export const INDS = [["sma200", "SMA 200"], ["dc55", "Donchian Channels 55"], ["ema20", "EMA 20"], ["bb20", "Bollinger Bands 20"], ["vwap", "VWAP"], ["levels", "Key levels"], ["vol", "Volume"]] as const;
@@ -54,11 +54,11 @@ class Position implements ISeriesPrimitive<Time> {
   private draw(c: CanvasRenderingContext2D, W: number, H: number) {
     const { chart, main, big, small } = this.o, fs = big ? 15 : small ? 11 : 12.5, t = this.t, used: number[] = []; c.textBaseline = "middle"; c.textAlign = "right";
     if (t) {
-      const g = gapOf(t.symbol), y = (p: number) => main.priceToCoordinate(p - g) ?? -999, x0 = Math.max(0, chart.timeScale().timeToCoordinate(this.o.slot(Date.parse(t.opened_at) / 1000)) ?? 0), ye = y(t.entry), yp = y(this.px), pnl = openPnl(t, this.px, this.fx), long = t.side === "buy";
+      const g = tgap(t), y = (p: number, k = g) => main.priceToCoordinate(p - k) ?? -999, x0 = Math.max(0, chart.timeScale().timeToCoordinate(this.o.slot(Date.parse(t.opened_at) / 1000)) ?? 0), ye = y(t.entry), yp = y(this.px, gapOf(t.symbol)), pnl = openPnl(t, this.px, this.fx), long = t.side === "buy";
       if (ye > -900 && yp > -900) { c.fillStyle = pnl >= 0 ? "rgba(38,166,154,.17)" : "rgba(239,83,80,.17)"; c.fillRect(x0, Math.min(ye, yp), W - x0, Math.abs(yp - ye)); }
       const rows = [{ p: t.target, c: "#4fd1c0", a: "TP", b: eur(openPnl(t, t.target, this.fx), true) }, { p: t.entry, c: "#86a4ff", a: `${isTest(t) ? "TEST " : ""}${long ? "LONG" : "SHORT"}`, b: eur(pnl, true) }, { p: t.stop, c: "#ff8583", a: "SL", b: eur(openPnl(t, t.stop, this.fx), true) }];
       for (const r of rows) {
-        const yy = y(r.p), off = yy < 2 ? -1 : yy > H - 2 ? 1 : 0, txt = off ? `${off < 0 ? "↑" : "↓"} ${r.a} ${fpx(t.symbol, r.p)}` : `${r.a} ${r.b}`; let ty = off < 0 ? fs : off > 0 ? H - fs : yy - fs * 0.8; while (used.some((u) => Math.abs(u - ty) < fs + 3)) ty += off > 0 ? -(fs + 4) : fs + 4; used.push(ty);
+        const yy = y(r.p), off = yy < 2 ? -1 : yy > H - 2 ? 1 : 0, txt = off ? `${off < 0 ? "↑" : "↓"} ${r.a} ${tpx(t, r.p)}` : `${r.a} ${r.b}`; let ty = off < 0 ? fs : off > 0 ? H - fs : yy - fs * 0.8; while (used.some((u) => Math.abs(u - ty) < fs + 3)) ty += off > 0 ? -(fs + 4) : fs + 4; used.push(ty);
         c.font = `600 ${fs}px "Geist Variable", system-ui`; c.lineWidth = 4; c.lineJoin = "round"; c.strokeStyle = "rgba(10,11,13,.85)"; c.strokeText(txt, W - 7, ty); c.fillStyle = r.c; c.fillText(txt, W - 7, ty);
       }
     }
@@ -86,7 +86,7 @@ export class TvChart {
   private fit(a: AutoscaleInfo | null): AutoscaleInfo | null {
     if (!a?.priceRange) return a; let { minValue: lo, maxValue: hi } = a.priceRange; const n = hi - lo, t = this.pos?.t;
     if (!t) for (const w of this.waiting()) { if (w.p < lo && a.priceRange.minValue - w.p < n * 0.3) lo = w.p; if (w.p > hi && w.p - a.priceRange.maxValue < n * 0.3) hi = w.p; }
-    if (t && n > 0) { const g = gapOf(t.symbol); for (const [p, far] of this.zone ? [[(this.zone === "tp" ? t.target : t.stop) - g, 9]] : [[t.entry - g, 1], [t.stop - g, 0.3], [t.target - g, 0.3]]) { if (p < lo && a.priceRange.minValue - p < n * far) lo = p; if (p > hi && p - a.priceRange.maxValue < n * far) hi = p; } }
+    if (t && n > 0) { const g = tgap(t); for (const [p, far] of this.zone ? [[(this.zone === "tp" ? t.target : t.stop) - g, 9]] : [[t.entry - g, 1], [t.stop - g, 0.3], [t.target - g, 0.3]]) { if (p < lo && a.priceRange.minValue - p < n * far) lo = p; if (p > hi && p - a.priceRange.maxValue < n * far) hi = p; } }
     // the line on show counts too when it is not far; the candles keep most of the picture
     if (this.auto && !this.zone) for (const v of this.ends) { if (v < lo && a.priceRange.minValue - v < n * 0.4) lo = v; if (v > hi && v - a.priceRange.maxValue < n * 0.4) hi = v; }
     this.want = [lo, hi]; if (!this.view || this.calm || this.mini) this.view = this.want; else if (!this.raf && (this.view[0] !== lo || this.view[1] !== hi)) this.raf = requestAnimationFrame(this.step); return { ...a, priceRange: { minValue: this.view[0], maxValue: this.view[1] } };
@@ -145,7 +145,7 @@ export class TvChart {
   }
   trades(tr: ShowTrade[], fx: number) {
     const mine = tr.filter((t) => t.symbol === this.key), first = this.bars[0]?.time ?? Infinity, was = this.pos.t?.id; this.pos.t = mine.filter((t) => !t.closed_at).sort((a, b) => +isTest(a) - +isTest(b))[0] ?? null; this.pos.fx = fx; this.pos.px = this.bars[this.bars.length - 1]?.close ?? 0;
-    const t = this.pos.t, k = t ? `${t.id}|${t.stop}|${t.target}|${gapOf(t.symbol)}` : ""; if (k !== this.lineKey) { this.lineKey = k; this.lines.forEach((l) => this.main.removePriceLine(l)); const g = t ? gapOf(t.symbol) : 0; this.lines = t ? [[t.target, UP, LineStyle.Dashed], [t.entry, "#3d6bff", LineStyle.Solid], [t.stop, DOWN, LineStyle.Dashed]].map(([p, color, lineStyle]) => this.main.createPriceLine({ price: (p as number) - g, color: color as string, lineStyle: lineStyle as LineStyle, lineWidth: 1, axisLabelVisible: true, axisLabelTextColor: "#fff", title: "" })) : []; }
+    const t = this.pos.t, k = t ? `${t.id}|${t.stop}|${t.target}|${tgap(t)}` : ""; if (k !== this.lineKey) { this.lineKey = k; this.lines.forEach((l) => this.main.removePriceLine(l)); const g = t ? tgap(t) : 0; this.lines = t ? [[t.target, UP, LineStyle.Dashed], [t.entry, "#3d6bff", LineStyle.Solid], [t.stop, DOWN, LineStyle.Dashed]].map(([p, color, lineStyle]) => this.main.createPriceLine({ price: (p as number) - g, color: color as string, lineStyle: lineStyle as LineStyle, lineWidth: 1, axisLabelVisible: true, axisLabelTextColor: "#fff", title: "" })) : []; }
     const m: SeriesMarker<Time>[] = []; for (const t of mine) { const o = Date.parse(t.opened_at) / 1000, c = t.closed_at ? Date.parse(t.closed_at) / 1000 : 0, up = t.side === "buy"; if (o > first) m.push({ time: this.slot(o), position: up ? "belowBar" : "aboveBar", shape: up ? "arrowUp" : "arrowDown", color: "#5b85ff", text: "", size: this.big ? 1.3 : 1 }); if (c > first) m.push({ time: this.slot(c), position: up ? "aboveBar" : "belowBar", shape: "circle", color: Number(t.pnl) > 0 ? UP : DOWN, text: eur(Number(t.pnl), true) }); }
     if (was !== this.pos.t?.id && this.bars.length) this.live();
     this.wake(); this.main.setMarkers(m.sort((a, b) => (a.time as number) - (b.time as number)));
@@ -153,6 +153,6 @@ export class TvChart {
   /** Height of a market price on the chart. */
   yOf = (p: number) => this.main.priceToCoordinate(p - gapOf(this.key));
   /** Keeps the breathing dot on the live price. */
-  onPaint = () => { const L = this.bars[this.bars.length - 1]; if (!L || !this.dot) return; { const t = this.pos.t, v = this.zone && t ? this.main.priceToCoordinate((this.zone === "tp" ? t.target : t.stop) - gapOf(this.key)) : null; if (v != null) { this.lvl.dataset.k = this.zone; this.lvl.style.transform = `translateY(${v - 1}px)`; this.lvl.style.width = `${this.chart.timeScale().width()}px`; } else delete this.lvl.dataset.k; } const x = this.chart.timeScale().timeToCoordinate(L.time as UTCTimestamp), y = this.main.priceToCoordinate((this.shown ?? L.close) - gapOf(this.key)), on = x != null && y != null && x > 0 && x < this.chart.timeScale().width(); this.dot.style.opacity = on ? "1" : "0"; if (on) { this.dot.style.transform = `translate(${x}px,${y}px)`; this.dot.dataset.up = L.close >= L.open ? "1" : "0"; } };
+  onPaint = () => { const L = this.bars[this.bars.length - 1]; if (!L || !this.dot) return; { const t = this.pos.t, v = this.zone && t ? this.main.priceToCoordinate((this.zone === "tp" ? t.target : t.stop) - tgap(t)) : null; if (v != null) { this.lvl.dataset.k = this.zone; this.lvl.style.transform = `translateY(${v - 1}px)`; this.lvl.style.width = `${this.chart.timeScale().width()}px`; } else delete this.lvl.dataset.k; } const x = this.chart.timeScale().timeToCoordinate(L.time as UTCTimestamp), y = this.main.priceToCoordinate((this.shown ?? L.close) - gapOf(this.key)), on = x != null && y != null && x > 0 && x < this.chart.timeScale().width(); this.dot.style.opacity = on ? "1" : "0"; if (on) { this.dot.style.transform = `translate(${x}px,${y}px)`; this.dot.dataset.up = L.close >= L.open ? "1" : "0"; } };
   dispose() { this.rev = null; if (this.beat) clearInterval(this.beat); cancelAnimationFrame(this.raf); this.chart.remove(); this.dot.remove(); this.lvl.remove(); }
 }

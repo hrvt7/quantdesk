@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
 import { accountOf } from "@/lib/elo/accounts";
 import { type ShowData, type ShowNote, type ShowTrade } from "@/lib/elo/show";
+import { withGap } from "@/lib/elo/gaps";
 import { goldGap } from "@/lib/elo/spot";
 import { aiValue } from "@/lib/elo/brain";
 import { weekOf } from "@/lib/elo/week";
@@ -28,6 +29,6 @@ export async function GET(req: Request) {
   const ds = (d.data ?? []).filter((x) => x.data?.lab && !x.data.auto).map((x) => ({ lab: String(x.data.lab), weight: Number(x.data.weight), symbol: String(x.symbol) })), lab = ds.length ? await sb.from("scalp_trades").select("id,r").in("id", ds.map((x) => x.lab)).eq("status", "lezárt") : { data: [] };
   const labR = Object.fromEntries((lab.data ?? []).map((x) => [x.id, Number(x.r)])), rows = n.data ?? [], why = new Map((d.data ?? []).filter((x) => !x.data?.auto).map((x) => [String(x.id).replace(A.note, A.trade), String(x.body)]));
   const notes = rows.map((x) => ({ id: x.id, ts: x.ts, kind: x.kind, symbol: x.symbol, side: x.side, title: x.title, body: x.body, weight: x.data?.weight ?? null, rule: x.data?.rule ?? null, src: x.data?.src ?? [], ...(x.data?.talk && Date.now() - Date.parse(x.ts) < 60 * 60e3 ? { talk: x.data.talk } : {}) })) as ShowNote[];
-  const body: ShowData = { started: A.started, start: A.eur, name: A.name, fx, balance: eur(a.data.balance)!, trades: (t.data ?? []).map((x) => ({ id: x.id, strategy: x.strategy, symbol: x.symbol, timeframe: x.timeframe, side: x.side, qty: Number(x.qty), entry: Number(x.entry), stop: Number(x.init_stop ?? x.stop), target: Number(x.target), opened_at: x.opened_at, closed_at: x.closed_at, exit: num(x.exit), pnl: eur(x.pnl), r: num(x.r), exit_reason: x.exit_reason, upnl: x.closed_at ? null : eur(x.upnl), ...(x.closed_at && why.has(x.id) ? { why: why.get(x.id) } : {}) }) as ShowTrade), notes, ai: aiValue(ds, labR), lessons: rows.find((x) => x.kind === "tanulság")?.data?.lessons ?? [], gap, week: weekOf(w.data ?? []) };
+  const body: ShowData = { started: A.started, start: A.eur, name: A.name, fx, balance: eur(a.data.balance)!, trades: withGap(t.data ?? [], d.data).map((x) => ({ id: x.id, gap: x.gap ?? null, strategy: x.strategy, symbol: x.symbol, timeframe: x.timeframe, side: x.side, qty: Number(x.qty), entry: Number(x.entry), stop: Number(x.init_stop ?? x.stop), target: Number(x.target), opened_at: x.opened_at, closed_at: x.closed_at, exit: num(x.exit), pnl: eur(x.pnl), r: num(x.r), exit_reason: x.exit_reason, upnl: x.closed_at ? null : eur(x.upnl), ...(x.closed_at && why.has(x.id) ? { why: why.get(x.id) } : {}) }) as ShowTrade), notes, ai: aiValue(ds, labR), lessons: rows.find((x) => x.kind === "tanulság")?.data?.lessons ?? [], gap, week: weekOf(w.data ?? []) };
   return Response.json(body, { headers: { "Cache-Control": "public, s-maxage=8, stale-while-revalidate=20" } });
 }

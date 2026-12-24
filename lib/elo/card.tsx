@@ -2,7 +2,7 @@
 import * as React from "react";
 import { ImageResponse } from "next/og";
 import type { Bar } from "../market";
-import { CODE, fpx } from "./en";
+import { CODE, tpx } from "./en";
 import { GEIST } from "./geist";
 import type { PostTrade } from "./post";
 const W = 1200, H = 750, L = 48, R = 962, T = 168, B = 690, UP = "#2fbfae", DN = "#ff6b6b", GOLD = "#f2c069";
@@ -36,7 +36,7 @@ export async function card(t: PostTrade, bars: Bar[]): Promise<ArrayBuffer> {
       {done ? <span style={{ fontSize: 76, letterSpacing: -3, color: p >= 0 ? UP : DN, lineHeight: 1, marginRight: 30 }}>{`${p < 0 ? "−" : "+"}$${Math.abs(Math.round(p)).toLocaleString("en-US")}`}</span> : null}
       <img src={uri(MARK)} width={62} height={80} />
     </div>
-    {tags.map((l) => <div key={l.n} style={{ position: "absolute", left: R + 6, top: l.y, width: W - R - 30, height: 54, borderRadius: 10, background: l.c, color: l.f, display: "flex", flexDirection: "column", justifyContent: "center", paddingLeft: 14 }}><span style={{ fontSize: 14, lineHeight: 1, opacity: 0.75 }}>{l.n}</span><span style={{ fontSize: 27, lineHeight: 1.05, letterSpacing: -0.5 }}>{fpx(t.symbol, l.v)}</span></div>)}
+    {tags.map((l) => <div key={l.n} style={{ position: "absolute", left: R + 6, top: l.y, width: W - R - 30, height: 54, borderRadius: 10, background: l.c, color: l.f, display: "flex", flexDirection: "column", justifyContent: "center", paddingLeft: 14 }}><span style={{ fontSize: 14, lineHeight: 1, opacity: 0.75 }}>{l.n}</span><span style={{ fontSize: 27, lineHeight: 1.05, letterSpacing: -0.5 }}>{tpx(t, l.v)}</span></div>)}
   </div>, { width: W, height: H, fonts: [{ name: "Geist", data: Buffer.from(GEIST, "base64"), weight: 600 }] });
   return res.arrayBuffer();
 }

@@ -5,7 +5,7 @@ import type { Bar } from "@/lib/market";
 import { onTicks } from "@/lib/ticks";
 import type { Read } from "@/lib/elo/candle";
 import { labelOf, type Count, type Rating } from "@/lib/elo/rating";
-import { eur, fpx, gapOf, mkt } from "@/lib/elo/en";
+import { eur, fpx, gapOf, mkt, tpx } from "@/lib/elo/en";
 import { clockTo, dayRef, nextBig, until, type Ev, type News } from "@/lib/elo/events";
 import { isTest, openPnl, reason, stat, type ShowData, type ShowTrade } from "@/lib/elo/show";
 import { nearest, type Trigger } from "@/lib/elo/near";
@@ -37,7 +37,7 @@ function Position({ t, d, px, market }: { t: ShowTrade; d: ShowData; px: number 
   const left = b >= a ? (100 - b) / (100 - a || 1) : b / (a || 1), near = left < 0.2 ? (b >= a ? "tp" : "sl") : undefined;   // the last fifth of the way: the card starts to breathe in the colour of the side that is close
   return <div className="ps" data-near={near} data-up={p >= 0} style={{ "--g": (0.25 + 0.75 * (1 - left)).toFixed(2) } as React.CSSProperties}><p><b><Badge k={t.symbol} />{mkt(t.symbol)} {dir(t).toLowerCase()}{isTest(t) && <i className="tst">Test</i>}{near && <i className="nr">{near === "tp" ? "Close to target" : "Close to stop"}</i>}</b><strong className={p >= 0 ? "up" : "dn"}>{eur(p, true)}</strong></p>
     <Way from={a} to={b} up={p >= 0} />
-    <small><em>SL {fpx(t.symbol, t.stop)}</em><em style={{ left: `${Math.max(33, Math.min(67, a))}%` }}>Entry {fpx(t.symbol, t.entry)}</em><em>TP {fpx(t.symbol, t.target)}</em></small></div>;
+    <small><em>SL {tpx(t, t.stop)}</em><em style={{ left: `${Math.max(33, Math.min(67, a))}%` }}>Entry {tpx(t, t.entry)}</em><em>TP {tpx(t, t.target)}</em></small></div>;
 }
 /** The account from its first trade until now, as a faint line behind the balance. */
 function Curve({ d, equity }: { d: ShowData | null; equity: number | null }) {

@@ -4,7 +4,7 @@
 import * as React from "react";
 import { ImageResponse } from "next/og";
 import type { Bar } from "../market";
-import { CODE, fpx, mkt } from "./en";
+import { CODE, mkt, tpx } from "./en";
 import { FUNNEL } from "./funnel";
 import { GEIST } from "./geist";
 import { held, type PostTrade } from "./post";
@@ -18,8 +18,8 @@ export function scene(t: PostTrade, bars: Bar[]) {
   const e = Number(t.entry), x = Number(t.exit), idx = (q: number) => { let k = 0; bars.forEach((b, i) => { if (b.time <= q) k = i; }); return k; }, a = idx(Date.parse(t.opened_at) / 1000), z = Math.max(a, idx(Date.parse(t.closed_at!) / 1000)), before = Math.max(12, Math.round((z - a) * 0.6)), from = Math.max(0, a - before), v = bars.slice(from, z + 1), n = v.length + 2, w = R / n, X = (i: number) => (i - from + 0.5) * w;
   const hi = Math.max(e, x, ...v.map((q) => q.high)), lo = Math.min(e, x, ...v.map((q) => q.low)), y = (p: number) => T + ((hi - p) / (hi - lo || 1)) * (B - T), win = (t.side === "buy" ? x - e : e - x) >= 0, c = win ? UP : DN;
   const raw = (hi - lo) / 5, p10 = 10 ** Math.floor(Math.log10(raw || 1)), step = [1, 2, 2.5, 5, 10].map((k) => k * p10).find((k) => k >= raw) ?? raw, ticks: Tag[] = [];
-  let s = ""; const g0 = e - Number(fpx(t.symbol, e).replace(/,/g, ""));   // gridlines on round printed prices
-  for (let p = Math.ceil((lo - g0) / step) * step + g0; p <= hi; p += step) { s += `<path d="M0 ${y(p)}H${R}" stroke="#fff" stroke-opacity=".07" stroke-width="2"/>`; if (Math.abs(y(p) - y(e)) > 40 && Math.abs(y(p) - y(x)) > 40) ticks.push({ y: y(p), text: fpx(t.symbol, p) }); }
+  let s = ""; const g0 = e - Number(tpx(t, e).replace(/,/g, ""));   // gridlines on round printed prices
+  for (let p = Math.ceil((lo - g0) / step) * step + g0; p <= hi; p += step) { s += `<path d="M0 ${y(p)}H${R}" stroke="#fff" stroke-opacity=".07" stroke-width="2"/>`; if (Math.abs(y(p) - y(e)) > 40 && Math.abs(y(p) - y(x)) > 40) ticks.push({ y: y(p), text: tpx(t, p) }); }
   const hours: { x: number; text: string }[] = [], every = Math.max(1, Math.ceil(v.length / 4)), days = v[v.length - 1].time - v[0].time > 2.5 * 86400;
   for (let i = Math.floor(every / 2); i < v.length; i += every) { const m = (i + 0.5) * w; s += `<path d="M${m} ${T - 30}V${B + 26}" stroke="#fff" stroke-opacity=".05" stroke-width="2"/>`; hours.push({ x: m, text: days ? clock(v[i].time, { day: "numeric", month: "short" }) : hm(v[i].time) }); }
   s += `<rect x="${X(a)}" y="${Math.min(y(e), y(x))}" width="${R - X(a)}" height="${Math.abs(y(e) - y(x))}" fill="${c}" fill-opacity=".14"/>`;
@@ -42,7 +42,7 @@ export async function story(t: PostTrade, bars: Bar[], all: PostTrade[]): Promis
     <div style={{ position: "absolute", left: 72, top: 930, display: "flex", fontSize: 26, color: "#8f979b" }}>{`${CODE[t.symbol] ?? t.symbol}, ${t.timeframe}`}</div>
     {s.ticks.map((k) => <div key={k.y} style={{ position: "absolute", left: R + 20, top: k.y - 17, display: "flex", fontSize: 27, color: "#8f979b", letterSpacing: -0.6 }}>{k.text}</div>)}
     {s.hours.map((k) => <div key={k.x} style={{ position: "absolute", left: k.x - 80, top: B + 34, width: 160, display: "flex", justifyContent: "center", fontSize: 27, color: "#8f979b" }}>{k.text}</div>)}
-    {chip(ye, "Opened", fpx(t.symbol, Number(t.entry)), "#f3f5f4", INK)}{chip(yx, "Closed", fpx(t.symbol, Number(t.exit)), s.c, INK)}
+    {chip(ye, "Opened", tpx(t, Number(t.entry)), "#f3f5f4", INK)}{chip(yx, "Closed", tpx(t, Number(t.exit)), s.c, INK)}
     <div style={{ position: "absolute", left: 72, right: 72, top: 1642, display: "flex", justifyContent: "space-between", fontSize: 30, color: "#a4acae" }}><span>AI trader, paper account</span><span>{`${won} won, ${done.length - won} lost so far`}</span></div>
   </div>, { width: W, height: H, fonts: [{ name: "Geist", data: Buffer.from(GEIST, "base64"), weight: 400 }, { name: "Funnel", data: Buffer.from(FUNNEL, "base64"), weight: 400 }] }).arrayBuffer();
 }

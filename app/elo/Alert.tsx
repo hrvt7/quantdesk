@@ -1,12 +1,12 @@
 "use client";
 // The window that comes up over the chart on the stream when something happens on the account: a trade opened or closed, a signal skipped, big news close.
-import { eur, fpx, mkt } from "@/lib/elo/en";
+import { eur, mkt, tpx } from "@/lib/elo/en";
 import { isTest, openPnl, reason, ruleOf, type ShowData, type ShowTrade } from "@/lib/elo/show";
 import type { News } from "@/lib/elo/events";
 
 export type Pop = { id: string; symbol: string; tf?: string; tone: 1 | -1 | 0; head: string; title: string; big?: string; rows?: [string, string, string, number][]; text: string; test?: boolean };
 const dir = (t: ShowTrade) => (t.side === "buy" ? "long" : "short");
-export const popOpen = (t: ShowTrade, fx: number, test = false): Pop => ({ id: `o${t.id}`, symbol: t.symbol, tf: t.timeframe, tone: t.side === "buy" ? 1 : -1, head: isTest(t) ? "New test trade" : "New trade", title: `${mkt(t.symbol)} ${dir(t)}`, rows: [["Entry", fpx(t.symbol, t.entry), "", 0], ["Take profit", fpx(t.symbol, t.target), eur(openPnl(t, t.target, fx), true), 1], ["Stop loss", fpx(t.symbol, t.stop), eur(openPnl(t, t.stop, fx), true), -1]], text: `${ruleOf(t)?.name ?? ""}${isTest(t) ? ". An unproven rule, traded at a quarter of the usual size." : ""}`, test });
+export const popOpen = (t: ShowTrade, fx: number, test = false): Pop => ({ id: `o${t.id}`, symbol: t.symbol, tf: t.timeframe, tone: t.side === "buy" ? 1 : -1, head: isTest(t) ? "New test trade" : "New trade", title: `${mkt(t.symbol)} ${dir(t)}`, rows: [["Entry", tpx(t, t.entry), "", 0], ["Take profit", tpx(t, t.target), eur(openPnl(t, t.target, fx), true), 1], ["Stop loss", tpx(t, t.stop), eur(openPnl(t, t.stop, fx), true), -1]], text: `${ruleOf(t)?.name ?? ""}${isTest(t) ? ". An unproven rule, traded at a quarter of the usual size." : ""}`, test });
 export const popClose = (t: ShowTrade, test = false): Pop => { const w = String(t.exit_reason ?? ""); return { id: `c${t.id}`, symbol: t.symbol, tf: t.timeframe, tone: Number(t.pnl) > 0 ? 1 : -1, head: w.startsWith("cél") ? "Take profit hit" : w.startsWith("stop") ? "Stop loss hit" : "Trade closed", title: `${mkt(t.symbol)} ${dir(t)}`, big: eur(Number(t.pnl), true), text: reason(t), test }; };
 /** What is new since the last look; `seen` remembers it. The first look only takes stock. */
 export function popsOf(d: ShowData, seen: Set<string>, first: boolean): Pop[] {
