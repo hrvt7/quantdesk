@@ -1,5 +1,6 @@
 // Micro-trading lab, every minute (pg_cron): manages and opens scalps for 6 strategies on BTC/ETH 1m and 5m,
 // on a separate virtual 100k account. Fees are booked per trade. Also runs the price-alert check.
+import { goldGap } from "@/lib/elo/spot";
 import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
 import { loadBars, type Bar, type TF } from "@/lib/market";
@@ -669,12 +670,14 @@ export async function GET(req: Request) {
       const want = (st: string, sym: string, tf?: string) => (tf && fc.strategies.includes(`${st}:${sym}:${tf}`)) || (fc.strategies.includes(st) && (!fc.symbols || fc.symbols.includes(sym)));
       const NAME: Record<string, string> = { BTC: "Bitcoin", ETH: "Ethereum", GOLD: "Arany (Gold)", SILVER: "Ezüst (Silver)", EURUSD: "EUR/USD", NVDA: "Nvidia", V: "Visa", ANT: "Anthropic" };
       const f = (x: number, d = 2) => x.toLocaleString("hu-HU", { maximumFractionDigits: d });
+      // gold is entered at the broker in spot prices, our contract stands a few dollars away: the ticket prints spot (Dec 24)
+      const gap = [...opens, ...closes].some((x) => String((x as { symbol?: string; id?: string }).symbol ?? x.id).includes("GOLD")) ? await goldGap().catch(() => null) : null, sp = (sym: string, x: number) => (sym === "GOLD" ? x - (gap ?? 0) : x);
       for (const o of opens.filter((x) => x.account === "lab" && want(String(x.strategy), String(x.symbol), String(x.timeframe)))) {
         const e = Number(o.entry), st = Number(o.stop), tg = Number(o.target), risk = Math.abs(e - st), d = e < 5 ? 5 : e < 100 ? 3 : 2;
         const qty = (Number(fc.balance_usd) * Number(fc.risk)) / risk;
         await telegram(`🟦 <b>T212 jegy · ${o.side === "buy" ? "VÉTEL (long)" : "ELADÁS (short)"} ${NAME[String(o.symbol)] ?? o.symbol}</b>\n` +
-          `Stratégia: ${o.strategy} · ${o.timeframe}\nDemó belépő: ${f(e, d)} (a T212 ára kicsit eltérhet)\n` +
-          `Stop: ${f(st, d)} (${f((risk / e) * 100, 2)}% a belépőtől)\nCél: ${f(tg, d)} (${f((Math.abs(tg - e) / e) * 100, 2)}%)\n` +
+          `Stratégia: ${o.strategy} · ${o.timeframe}\nDemó belépő: ${f(sp(String(o.symbol), e), d)} ${o.symbol === "GOLD" && gap == null ? "(határidős ár, a T212-é pár dollárral eltérhet)" : "(a T212 ára kicsit eltérhet)"}\n` +
+          `Stop: ${f(sp(String(o.symbol), st), d)} (${f((risk / e) * 100, 2)}% a belépőtől)\nCél: ${f(sp(String(o.symbol), tg), d)} (${f((Math.abs(tg - e) / e) * 100, 2)}%)\n` +
           `Méret ${Math.round(Number(fc.risk) * 100)}% kockázattal: ${f(qty, 6)} egység ≈ ${f(qty * e, 0)} $ névérték — kerekíts a T212 legkisebb méretére.\n` +
           `Időkorlát: ${o.max_bars} gyertya. Demó kód: ${o.id}\n<i>Nem befektetési tanács.</i>`).catch(() => false);
       }
@@ -682,7 +685,7 @@ export async function GET(req: Request) {
         const o = ((open ?? []) as Open[]).find((x) => x.id === c.id);
         if (!o || o.account !== "lab" || !want(String(o.strategy), o.symbol, o.timeframe)) continue;
         if (Date.parse(String((o as unknown as { opened_at: string }).opened_at)) < Date.parse(fc.updated_at)) continue;   // only trades alerted after switching on
-        await telegram(`⬜ <b>T212 zárás · ${NAME[o.symbol] ?? o.symbol} ${o.side === "buy" ? "long" : "short"}</b>\nOk: ${c.exit_reason} · demó kilépő: ${c.exit} · eredmény ${Number(c.r) >= 0 ? "+" : ""}${Number(c.r).toFixed(2)}R\nZárd a pozíciót a T212-ben is. Demó kód: ${o.id}`).catch(() => false);
+        await telegram(`⬜ <b>T212 zárás · ${NAME[o.symbol] ?? o.symbol} ${o.side === "buy" ? "long" : "short"}</b>\nOk: ${c.exit_reason} · demó kilépő: ${f(sp(o.symbol, Number(c.exit)))} · eredmény ${Number(c.r) >= 0 ? "+" : ""}${Number(c.r).toFixed(2)}R\nZárd a pozíciót a T212-ben is. Demó kód: ${o.id}`).catch(() => false);
       }
     }
   }
