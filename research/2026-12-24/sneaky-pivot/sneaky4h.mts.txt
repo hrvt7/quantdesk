@@ -1,0 +1,34 @@
+import { csv, uniq, agg, inHours, hm, type Bar } from "/home/claude/ideas/bt";
+import { tradeCost, slipCost } from "/home/claude/quantdesk/lib/costs";
+const U="/mnt/user-data/uploads/projects/mt5-quant-engine/research/",h1=uniq(csv(U+"gold_entries/data/XAUUSD_H1.csv")),b=uniq([...agg(uniq([...csv(U+"gold_entries/data/XAUUSD_M15.csv"),...csv(U+"ideas_dec22/XAUUSD_M15.csv")]),3600).filter(x=>x.time>h1[h1.length-1].time),...h1]),N=b.length;
+const ny=b.map(x=>hm(x.time,"America/New_York")),ld=b.map(x=>hm(x.time,"Europe/London")),dow=b.map(x=>new Date(x.time*1e3).getUTCDay());
+type G={a:number;z:number;h:number;l:number};
+const group=(key:(i:number)=>number,min:number)=>{const o:G[]=[];let k=NaN;for(let i=0;i<N;i++){const q=key(i);if(q!==k){k=q;o.push({a:i,z:i,h:-1,l:1e9});}const d=o[o.length-1];d.z=i;d.h=Math.max(d.h,b[i].high);d.l=Math.min(d.l,b[i].low);}return o.filter(d=>d.z-d.a>=min);};
+const days=group(i=>Math.round((b[i].time+(((1440-ny[i]+1020)%1440)||1440)*60)/3600),10),weeks=group(i=>Math.floor((b[i].time-(3*86400+21*3600))/604800),60);
+// 4h bars with their first and last hourly index
+const q4:{t:number;a:number;z:number;o:number;h:number;l:number;c:number}[]=[];const of4=new Int32Array(N);
+for(let i=0;i<N;i++){const t=Math.floor(b[i].time/14400)*14400;let x=q4[q4.length-1];if(!x||x.t!==t){x={t,a:i,z:i,o:b[i].open,h:b[i].high,l:b[i].low,c:0};q4.push(x);}x.z=i;x.h=Math.max(x.h,b[i].high);x.l=Math.min(x.l,b[i].low);x.c=b[i].close;of4[i]=q4.length-1;}
+type P={T:number;w:number};type Tr={t:number;r:number;s:number;i:number;k:number;end:number;tg:number};
+function ex(i:number,s:number,e:number,stop:number,tg:number,end:number){const k=Math.abs(e-stop),q=(p:number)=>s*(p-e)/k;let r=0,sl=1,j=i;for(;j<=end;j++){const lo=s>0?b[j].low:b[j].high,hi=s>0?b[j].high:b[j].low;if(q(lo)<=-1){r=j>i?Math.min(-1,q(b[j].open)):-1;sl=2;break;}if(j>i&&q(hi)>=q(tg)){r=q(tg);break;}}if(j>end){j=end;r=q(b[end].close);sl=2;}return r-(tradeCost("GOLD",e,1,b[i].time,b[j].time+3600,s).total+slipCost("GOLD",e,1,sl))/k;}
+type S="NY"|"LDN"|"HET";
+function run(op:S,x:number,p:P){const out:Tr[]=[],W=op==="HET",A=W?weeks:days;
+ for(let d=15;d<A.length;d++){const y=A[d-1],M=A.slice(d-14,d).reduce((a,g)=>a+g.h-g.l,0)/14,T=p.T*M;let SH=NaN,SL=NaN;for(let k=d-2;k>=Math.max(0,d-61);k--){if(!(SH===SH)&&A[k].h>y.h)SH=A[k].h;if(!(SL===SL)&&A[k].l<y.l)SL=A[k].l;}
+  let oi=-1;for(let i=A[d].a;i<=A[d].z;i++)if(op==="NY"?ny[i]===540:W?ld[i]===480&&dow[i]===1:ld[i]===480){oi=i;break;}if(oi<0)continue;const o=of4[oi];
+  let end=Math.min(N-1,oi+120);if(W){end=A[d].z;for(let i=A[d].a;i<=A[d].z;i++)if(dow[i]===5&&ny[i]<960)end=i;}
+  let done=false;for(const s of [1,-1]){if(done)break;const L=(s>0?[y.l,SL]:[-y.h,-SH]).filter(v=>v===v),near=(m:number)=>L.some(v=>m<=v+T&&m>=v-2*T),lo4=(j:number)=>s>0?q4[j].l:-q4[j].h,hi4=(j:number)=>s>0?q4[j].h:-q4[j].l,lo=(i:number)=>s>0?b[i].low:-b[i].high,hi=(i:number)=>s>0?b[i].high:-b[i].low;
+   let m=lo4(o);if(W)for(let i=A[d].a;i<q4[o].a;i++)m=Math.min(m,lo(i));
+   for(let j=o+1;j<=o+p.w&&j+2<q4.length&&!done;j++){m=Math.min(m,lo4(j));if(!near(m)||!(s*(q4[j].c-q4[j].o)>0))continue;done=true;const tr=hi4(j);let mm=m;
+    for(let i=q4[j+1].a;i<=q4[j+2].z&&i<end;i++){const go=hi(i)>tr,br=lo(i)<mm;if(go){const e=Math.max(tr,s*b[i].open),stop=mm-.02*M,k=e-stop;if(k<.05*M||!inHours(b[i].time))break;const tg=x===1?(s>0?y.h:-y.l):x===2?Math.max(hi4(o),e+k):e+2*k;if(tg<=e+.3*k)break;const en=W?end:Math.min(N-1,i+120);out.push({t:b[i].time,r:ex(i,s,s*e,s*stop,s*tg,en),s,i,k,end:en,tg:(tg-e)/k});break;}if(br)break;}}}}
+ return out;}
+const av=(a:number[])=>a.reduce((s,x)=>s+x,0)/(a.length||1);
+const wt=(T:Tr[])=>{const m=av(T.map(t=>t.r)),w=new Map<number,number>();for(const t of T){const k=Math.floor(t.t/604800);w.set(k,(w.get(k)??0)+t.r-m);}let v=0;for(const z of w.values())v+=z*z;return m/(Math.sqrt(v)/T.length);};
+const mid=(b[0].time+b[N-1].time)/2;
+const show=(n:string,T:Tr[])=>console.log(n.padEnd(20),"n",String(T.length).padStart(4),"átlag",av(T.map(t=>t.r)).toFixed(3).padStart(7),"R t",wt(T).toFixed(2).padStart(5),"nyerő",(100*T.filter(t=>t.r>0).length/T.length).toFixed(0)+"%","félidők",av(T.filter(t=>t.t<mid).map(t=>t.r)).toFixed(3),"/",av(T.filter(t=>t.t>=mid).map(t=>t.r)).toFixed(3),"cél",av(T.map(t=>t.tg)).toFixed(1)+"R");
+console.log("napok",days.length,"hetek",weeks.length,"4h",q4.length);
+for(const op of ["NY","LDN","HET"] as S[])for(const x of [1,2,3]){const w=op==="HET"?6:2,z=run(op,x,{T:.1,w});show(`${op} X${x}`,z);
+ for(const [n,p] of [["T×0,5",{T:.05,w}],["T×1,5",{T:.15,w}],["ablak rövid",{T:.1,w:w===6?3:1}],["ablak hosszú",{T:.1,w:w===6?12:4}]] as [string,P][])show("   "+n,run(op,x,p));
+ for(const s of [1,-1])show(s>0?"   vétel":"   eladás",z.filter(t=>t.s===s));
+ let seed=7;const rnd=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648,R:number[]=[];for(let c=0;c<400;c++)R.push(av(z.map(t=>{const s=rnd()<.5?1:-1,e=b[t.i].open;return ex(t.i,s,e,e-s*t.k,e+s*t.tg*t.k,t.end);})));R.sort((a,c)=>a-c);
+ console.log("   véletlen irány: közép",av(R).toFixed(3),"95%",R[379].toFixed(3));
+ const Y=new Map<number,number[]>();for(const t of z){const q=new Date(t.t*1e3).getUTCFullYear();(Y.get(q)??Y.set(q,[]).get(q)!).push(t.r);}console.log("   évek",[...Y].map(([a,r])=>`${a}: ${av(r).toFixed(2)}/${r.length}`).join("  "));}
+for(const op of ["NY","HET"] as S[]){const t=run(op,1,{T:.1,w:op==="HET"?6:2})[30],A=op==="HET"?weeks:days,d=A.findIndex(g=>g.a<=t.i&&g.z>=t.i);console.log("ELLENŐRZÉS",op,new Date(t.t*1e3).toISOString(),t.s>0?"vétel":"eladás","kockázat",t.k.toFixed(1),"eredmény",t.r.toFixed(2),"előző sáv",A[d-1].h,A[d-1].l);for(let j=of4[t.i]-4;j<=of4[t.i]+1;j++)console.log("  ",new Date(q4[j].t*1e3).toISOString().slice(0,16),q4[j].o,q4[j].h,q4[j].l,q4[j].c);}
