@@ -12,3 +12,13 @@
 - Prices and costs are the broker's own, so results differ slightly from the page.
 - Do not run it next to HRVT Proven on the same account: both would trade the same signals.
 - Check of the reading and entry logic: `test/stream.cpp`. Order handling can only be seen on a demo run.
+
+# HRVT FTMO: the five gold rules for a prop exam (Dec 24, 2026, Ádám)
+
+- `HRVT_FTMO.mq5` + `HRVT_Rules.mqh` (signals, unchanged) + `HRVT_Guard.mqh` (limits). Starts only on simulated accounts whose server or company says FTMO.
+- Risk 0.75 % of the starting balance, one position at a time, same signals, stops, targets and time limits as HRVT Proven. No Nasdaq, no Bitcoin (no Bitcoin rule passed: research/2026-12-24/btc-stream).
+- Daily limit default 3 %: since Dec 17, 2026 paid 2-Step Swing accounts have 3 % for traders of some countries, others 5 %. Counted from the balance at midnight CE(S)T with open trades included. The robot steps in 0.4 % before a limit: closes its own positions and stops for the day, or for good at the total limit.
+- A new trade needs room for its whole risk plus 15 % before the guard. Positions opened by hand count too; one without a stop blocks new trades. The robot never closes a position it did not open.
+- No new trade: spread above 1.00 $ or 10 % of the risk, quote older than 60 s, market closed or closing within the hour (holidays included), 2 h before to 1 h after key news, outside 8 to 22 Vienna.
+- Stops for good when the profit target is reached and the trading days are done.
+- Checked: `test/guard.cpp` (limits, 200,000 random exams, dates, holidays); trading hours identical with lib/hours.ts for every quarter hour from Dec 20, 2026 to the end of 2027. Not checked: order handling, only a trial run can show it.
