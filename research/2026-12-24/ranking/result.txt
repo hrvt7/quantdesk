@@ -1,0 +1,31 @@
+cellák 392 jelek 238279 | indulható cella negyedévente: mind 235 236 258 270 278 284 288 294 294 295 297 308 317 318 319 320 319 323 | pozitív 2 3 5 5 3 4 7 5 4 8 10 9 9 8 11 9 12 10
+== ÖT PIAC
+1 legerősebb           {"n":12527,"tot":-3091772,"h1":-1870450,"h2":-1221322,"dd":3093538,"s1":-13740,"s2":-8971,"st":-22711} véletlen össz átl -3874555 5–95% -4066550 -3689968 egyenlő visszaesésen 95% -22662 jobb a véletlenek 100%-ánál 
+     EURUSD inside_bar 15m:223, BTC bb_fade 15m:218, BTC macd_cross 15m:190, ETH ema_pullback 15m:178, EURUSD day_range 15m:171, BTC inside_bar 15m:165, EURUSD bb_fade 15m:158
+2 top 3 egyszerre      {"n":29121,"tot":-6894474,"h1":-4112471,"h2":-2782002,"dd":6896564,"s1":-13550,"s2":-9167,"st":-22717} véletlen össz átl -7457916 5–95% -7672453 -7274016 egyenlő visszaesésen 95% -22680 jobb a véletlenek 100%-ánál 
+     BTC bb_fade 15m:801, BTC macd_cross 15m:613, BTC inside_bar 15m:592, BTC ema_cross 15m:521, BTC rsi2 15m:498, BTC c_engulf 15m:478, BTC ema_pullback 15m:473
+3 csak pozitív         {"n":1772,"tot":701,"h1":-35793,"h2":36495,"dd":46379,"s1":-17537,"s2":17881,"st":344} véletlen össz átl -486784 5–95% -660816 -307371 egyenlő visszaesésen 95% -20847 jobb a véletlenek 100%-ánál 
+     EURUSD fib_pullback 1h:296, GOLD day_range 15m:203, GOLD orb 15m:178, EURUSD rsi2 15m:153, EURUSD bb_fade 4h:143, EURUSD c_engulf 1h:118, GOLD early_range 15m:87
+3b pozitív, 3 cella    {"n":1628,"tot":-8159,"h1":-36922,"h2":28763,"dd":46379,"s1":-18091,"s2":14093,"st":-3997} véletlen össz átl -471945 5–95% -647708 -317370 egyenlő visszaesésen 95% -20849 jobb a véletlenek 100%-ánál 
+     EURUSD fib_pullback 1h:296, GOLD day_range 15m:204, EURUSD rsi2 15m:153, EURUSD bb_fade 4h:143, EURUSD c_engulf 1h:118, GOLD orb 15m:108, BTC flag 1h:73
+3c pozitív, 3 nyitva   {"n":2470,"tot":62148,"h1":-40743,"h2":102891,"dd":55104,"s1":-16802,"s2":42431,"st":25629} véletlen össz átl -565883 5–95% -751754 -363153 egyenlő visszaesésen 95% -20937 jobb a véletlenek 100%-ánál 
+     EURUSD fib_pullback 1h:385, GOLD day_range 15m:321, GOLD orb 15m:319, EURUSD rsi2 15m:185, EURUSD bb_fade 4h:164, EURUSD c_engulf 1h:143, GOLD early_range 15m:112
+== CSAK ARANY
+1 legerősebb           {"n":2617,"tot":-233012,"h1":-179066,"h2":-53946,"dd":245833,"s1":-16552,"s2":-4987,"st":-21539} véletlen össz átl -219255 5–95% -295439 -142563 egyenlő visszaesésen 95% -17648 jobb a véletlenek 40%-ánál 
+     GOLD rsi2 15m:138, GOLD macd_cross 15m:138, GOLD ema_pullback 15m:136, GOLD bb_fade 15m:136, GOLD c_engulf 15m:124, GOLD inside_bar 15m:119, GOLD ema_cross 15m:104
+2 top 3 egyszerre      {"n":7087,"tot":-446784,"h1":-376873,"h2":-69911,"dd":484283,"s1":-17684,"s2":-3280,"st":-20964} véletlen össz átl -466250 5–95% -567401 -372379 egyenlő visszaesésen 95% -20473 jobb a véletlenek 67%-ánál 
+     GOLD bb_fade 15m:472, GOLD c_engulf 15m:388, GOLD ema_pullback 15m:383, GOLD macd_cross 15m:378, GOLD inside_bar 15m:344, GOLD rsi2 15m:325, GOLD ema_cross 15m:299
+3 csak pozitív         {"n":702,"tot":19853,"h1":-27246,"h2":47099,"dd":29237,"s1":-21177,"s2":36607,"st":15431} véletlen össz átl -85868 5–95% -171933 -10476 egyenlő visszaesésen 95% -3617 jobb a véletlenek 99%-ánál 
+     GOLD day_range 15m:202, GOLD orb 15m:178, GOLD early_range 15m:87, GOLD macd_cross 4h:50, GOLD macd_cross 1h:50, GOLD c_three 1h:38, GOLD turtle55 1h:32
+3b pozitív, 3 cella    {"n":556,"tot":14197,"h1":-28374,"h2":42571,"dd":30365,"s1":-21234,"s2":31858,"st":10624} véletlen össz átl -72924 5–95% -140029 -3375 egyenlő visszaesésen 95% -1327 jobb a véletlenek 99%-ánál 
+     GOLD day_range 15m:204, GOLD orb 15m:108, GOLD macd_cross 4h:53, GOLD early_range 15m:44, GOLD c_three 1h:36, GOLD turtle55 1h:35, GOLD macd_cross 1h:28
+3c pozitív, 3 nyitva   {"n":1179,"tot":79014,"h1":-29016,"h2":108030,"dd":32501,"s1":-20287,"s2":75532,"st":55245} véletlen össz átl -116662 5–95% -214714 -14536 egyenlő visszaesésen 95% -3271 jobb a véletlenek 100%-ánál 
+     GOLD day_range 15m:323, GOLD orb 15m:321, GOLD early_range 15m:112, GOLD macd_cross 1h:105, GOLD macd_cross 4h:83, GOLD turtle55 1h:61, GOLD c_three 1h:48
+5 újraszámolva ezen a motoron {"n":1028,"tot":108756,"h1":22255,"h2":86501,"dd":22732,"s1":22247,"s2":86470,"st":108716}
+   GOLD flag 1h rangsorban pozitív negyedévek 2/18 utolsó {"n":95,"p":0.16449694915254232,"w":3.5427806815598277}
+   GOLD turtle55 1h rangsorban pozitív negyedévek 3/18 utolsó {"n":331,"p":0.08740715630885126,"w":1.8227081773517837}
+   GOLD early_range 15m rangsorban pozitív negyedévek 8/18 utolsó {"n":186,"p":0.09352305699481865,"w":2.3232167504669476}
+   GOLD day_range 15m rangsorban pozitív negyedévek 10/18 utolsó {"n":415,"p":0.07450032520325209,"w":2.4456575073419367}
+   GOLD orb 15m rangsorban pozitív negyedévek 10/18 utolsó {"n":392,"p":0.02955658783783782,"w":0.9425555853373874}
+mostani lista: GOLD donchian 4h n225 pont 0.096 t2.2; GOLD early_range 15m n186 pont 0.094 t2.3; EURUSD bb_fade 4h n179 pont 0.087 t1.6; GOLD turtle55 1h n331 pont 0.087 t1.8; BTC flag 1h n165 pont 0.083 t1.4; GOLD day_range 15m n415 pont 0.075 t2.4; BTC inside_bar 4h n219 pont 0.071 t1.4; BTC turtle55 4h n130 pont 0.064 t1.3; GOLD macd_cross 1h n367 pont 0.058 t1.4; GOLD c_three 1h n110 pont 0.046 t1.3
+következő negyedév átlaga € kötésenként: pont<-0,1 / -0,1..0 / 0.. / pozitív t≥1: -378 (161552) / -92 (51514) / -29 (6001) / 32 (2585)
