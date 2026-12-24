@@ -10,7 +10,7 @@ const model = (async () => {
   const gpu = navigator.gpu && (await navigator.gpu.requestAdapter().catch(() => null));
   if (gpu) try { const m = await load("webgpu", "fp32"), p = await pace(m); how = `webgpu fp32 ${p.toFixed(2)}`; if (p < 0.9) return m; } catch { /* fall back to the processor */ }
   if (self.crossOriginIsolated && navigator.hardwareConcurrency >= 4) try { const m = await load("wasm", "fp32"), p = await pace(m); how = `wasm fp32 ${p.toFixed(2)}`; if (p < 0.9) return m; } catch { /* too little memory */ }
-  const m = await load("wasm", "q8"); how = `wasm q8, after ${how || "nothing"}`; return m;
+  const m = await load("wasm", "q8"), p = await pace(m); how = `wasm q8 ${p.toFixed(2)}, after ${how || "nothing"}`; if (p > 1.1) throw new Error(`too slow: ${how}`); return m;   // slower than speech: only the recordings are played
 })();
-model.then(() => { console.warn(`voice: ${how}`); postMessage({ kind: "ready", how }); }, (e) => postMessage({ kind: "fail", why: String(e).slice(0, 200) }));
+model.then(() => { console.warn(`voice: ${how}`); postMessage({ kind: "ready", how }); }, (e) => { console.warn(`voice: ${e}`); postMessage({ kind: "fail", why: String(e).slice(0, 200) }); });
 onmessage = async ({ data }) => { try { const a = await (await model).generate(data.text, { voice: data.voice, speed: data.speed }); const pcm = a.audio; postMessage({ kind: "sound", id: data.id, pcm, rate: a.sampling_rate }, [pcm.buffer]); } catch (e) { postMessage({ kind: "sound", id: data.id, pcm: null, why: String(e).slice(0, 200) }); } };

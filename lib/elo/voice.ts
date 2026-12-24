@@ -31,12 +31,12 @@ export class Voice {
     const ctx = this.ctx; if (!ctx || !this.rec) return null; if (ctx.state !== "running") { ctx.resume().catch(() => null); await new Promise((r) => setTimeout(r, 300)); if ((ctx.state as string) !== "running") return null; }
     const key = keyOf(text); if ((await this.rec).has(key)) { const b = await fetch(`/voice/${key}.ogg`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())).then((x) => ctx.decodeAudioData(x)).catch(() => null); if (b) return this.sound(b, ctx.destination); }
     if (!this.live) return null;
-    const parts: { pcm: Float32Array; gap: number }[] = []; let rate = 24000;
+    const parts: { pcm: Float32Array; gap: number }[] = [], until = performance.now() + 14e3; let rate = 24000;   // a computer that needs longer for a line would leave silence on the stream
     for (const [i, t] of sentences(text).entries()) {
-      const id = ++this.n, s = await new Promise<Sound>((r) => { this.wait.set(id, r); setTimeout(() => { if (this.wait.delete(id)) r({ pcm: null, rate: 0 }); }, 30e3); this.w?.postMessage({ id, text: t, voice: VOICE, speed: SPEED }); });
-      if (!s.pcm) { if (++this.lost >= 4) this.stopLive(); return null; } this.lost = 0; rate = s.rate; parts.push({ pcm: trim(s.pcm), gap: Math.round(s.rate * pause(t, i)) });
+      const id = ++this.n, s = await new Promise<Sound>((r) => { this.wait.set(id, r); setTimeout(() => { if (this.wait.delete(id)) r({ pcm: null, rate: 0 }); }, Math.max(100, until - performance.now())); this.w?.postMessage({ id, text: t, voice: VOICE, speed: SPEED }); });
+      if (!s.pcm) { if (++this.lost >= 3) this.stopLive(); return null; } rate = s.rate; parts.push({ pcm: trim(s.pcm), gap: Math.round(s.rate * pause(t, i)) });
     }
-    if (!parts.length) return null; const buf = ctx.createBuffer(1, parts.reduce((a, p) => a + p.pcm.length + p.gap, 0), rate); let at = 0; for (const p of parts) { buf.copyToChannel(p.pcm as Float32Array<ArrayBuffer>, 0, at); at += p.pcm.length + p.gap; }
+    this.lost = 0; if (!parts.length) return null; const buf = ctx.createBuffer(1, parts.reduce((a, p) => a + p.pcm.length + p.gap, 0), rate); let at = 0; for (const p of parts) { buf.copyToChannel(p.pcm as Float32Array<ArrayBuffer>, 0, at); at += p.pcm.length + p.gap; }
     return this.sound(buf, this.inp!);
   }
   private sound(b: AudioBuffer, to: AudioNode) { return { sec: b.duration, play: () => new Promise<void>((done) => { const s = this.ctx!.createBufferSource(); s.buffer = b; s.connect(to); s.onended = () => done(); this.src = s; this.cut = () => { try { s.stop(); } catch { /* already over */ } done(); }; s.start(); setTimeout(done, b.duration * 1000 + 3000); }) }; }   // the end is never waited for in vain
