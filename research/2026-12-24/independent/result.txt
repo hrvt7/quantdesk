@@ -1,0 +1,39 @@
+
+Q ÚJ 2022–2026
+Q   öt nyilvános     kötés 2076 átlag 0.114 t 3.36 nyerő 47% átlagos tartás 14 óra
+Q   három lassú      kötés  520 átlag 0.207 t 2.80 nyerő 44% átlagos tartás 86 óra
+Q   Teknős 4ó        kötés  152 átlag 0.152 t 1.33 nyerő 40% átlagos tartás 96 óra
+Q     heti együttjárás az öttel 0.34 | nyitáskor az öt egyike azonos irányban nyitva 95% ellenkező irányban 0%
+Q   MACD 4ó          kötés  148 átlag 0.147 t 1.26 nyerő 45% átlagos tartás 49 óra
+Q     heti együttjárás az öttel 0.28 | nyitáskor az öt egyike azonos irányban nyitva 66% ellenkező irányban 10%
+Q   Tegnapi sáv 4ó   kötés  220 átlag 0.286 t 3.00 nyerő 45% átlagos tartás 104 óra
+Q     heti együttjárás az öttel 0.37 | nyitáskor az öt egyike azonos irányban nyitva 81% ellenkező irányban 5%
+Q   K1 heti együttjárás: három lassú együtt ↔ öt 0.47 | lassúak egymás közt Teknős–MACD 0.12, Teknős–Tegnapi 0.40, MACD–Tegnapi 0.17 | az öt egymás közt átlagosan 0.22
+Q   P0 öt szabály, egy hely      kötés 1052 (4.7/hét) átlag 0.114 | 1%-on: év 30% veszt. év 5% −25% 0.0% visszaesés 11% / 21% sorozat 8 / 11 | AZONOS KOCKÁZATON (1.00%): év 30% legrosszabb 5% 1% veszt. év 5% −25% 0.0%
+Q   P1 nyolc szabály, egy hely   kötés 920 (4.1/hét) átlag 0.105 | 1%-on: év 22% veszt. év 10% −25% 0.5% visszaesés 12% / 22% sorozat 8 / 12 | AZONOS KOCKÁZATON (0.97%): év 21% legrosszabb 5% -5% veszt. év 10% −25% 0.4%
+Q   P2 két hely (gyors + lassú)  kötés 1317 (5.9/hét) átlag 0.139 | 1%-on: év 49% veszt. év 3% −25% 1.1% visszaesés 14% / 25% sorozat 9 / 13 | AZONOS KOCKÁZATON (0.83%): év 39% legrosszabb 5% 4% veszt. év 3% −25% 0.5%
+
+Q RÉGI 2015–2022
+Q   öt nyilvános     kötés 2298 átlag 0.023 t 0.70 nyerő 41% átlagos tartás 17 óra
+Q   három lassú      kötés  870 átlag 0.098 t 1.73 nyerő 40% átlagos tartás 99 óra
+Q   Teknős 4ó        kötés  241 átlag 0.086 t 0.93 nyerő 38% átlagos tartás 119 óra
+Q     heti együttjárás az öttel 0.30 | nyitáskor az öt egyike azonos irányban nyitva 95% ellenkező irányban 0%
+Q   MACD 4ó          kötés  245 átlag 0.099 t 1.20 nyerő 43% átlagos tartás 56 óra
+Q     heti együttjárás az öttel 0.16 | nyitáskor az öt egyike azonos irányban nyitva 62% ellenkező irányban 5%
+Q   Tegnapi sáv 4ó   kötés  384 átlag 0.105 t 1.51 nyerő 40% átlagos tartás 114 óra
+Q     heti együttjárás az öttel 0.40 | nyitáskor az öt egyike azonos irányban nyitva 77% ellenkező irányban 2%
+Q   K1 heti együttjárás: három lassú együtt ↔ öt 0.41 | lassúak egymás közt Teknős–MACD 0.11, Teknős–Tegnapi 0.43, MACD–Tegnapi 0.21 | az öt egymás közt átlagosan 0.35
+Q   P0 öt szabály, egy hely      kötés 1345 (3.4/hét) átlag 0.017 | 1%-on: év 2% veszt. év 47% −25% 8.2% visszaesés 16% / 31% sorozat 9 / 15 | AZONOS KOCKÁZATON (1.00%): év 2% legrosszabb 5% -24% veszt. év 47% −25% 8.2%
+Q   P1 nyolc szabály, egy hely   kötés 1172 (2.9/hét) átlag 0.069 | 1%-on: év 8% veszt. év 32% −25% 2.3% visszaesés 13% / 25% sorozat 8 / 13 | AZONOS KOCKÁZATON (1.26%): év 10% legrosszabb 5% -21% veszt. év 33% −25% 6.0%
+Q   P2 két hely (gyors + lassú)  kötés 1803 (4.5/hét) átlag 0.056 | 1%-on: év 11% veszt. év 34% −25% 9.2% visszaesés 18% / 35% sorozat 11 / 16 | AZONOS KOCKÁZATON (0.86%): év 10% legrosszabb 5% -20% veszt. év 33% −25% 5.8%
+
+Q  három lassú 2015–2026: 1390 kötés, átlag 0.139 heti t 3.08 félidők 0.1 / 0.175
+Q  évek 2015: -0.08/118  2016: 0.13/113  2017: 0.28/110  2018: 0.07/113  2019: -0.07/109  2020: 0.27/104  2021: 0.13/116  2022: 0.10/111  2023: 0.11/145  2024: 0.21/115  2025: 0.23/121  2026: 0.28/115
+S flag 1h          jel 12 hó  42 stop távolság medián 33 $ (25–75%: 26 – 46) | belefér 2%-ba 2000 €-n (≤ 42,9 $): 67% | 1%-ba 100 000 €-n: mind
+S turtle55 1h      jel 12 hó 109 stop távolság medián 39 $ (25–75%: 34 – 46) | belefér 2%-ba 2000 €-n (≤ 42,9 $): 65% | 1%-ba 100 000 €-n: mind
+S day_range 15m    jel 12 hó 122 stop távolság medián 61 $ (25–75%: 47 – 81) | belefér 2%-ba 2000 €-n (≤ 42,9 $): 17% | 1%-ba 100 000 €-n: mind
+S orb 15m          jel 12 hó 134 stop távolság medián 26 $ (25–75%: 20 – 35) | belefér 2%-ba 2000 €-n (≤ 42,9 $): 87% | 1%-ba 100 000 €-n: mind
+S early_range 15m  jel 12 hó  56 stop távolság medián 44 $ (25–75%: 36 – 60) | belefér 2%-ba 2000 €-n (≤ 42,9 $): 48% | 1%-ba 100 000 €-n: mind
+S Teknős 4ó        jel 12 hó  33 stop távolság medián 77 $ (25–75%: 66 – 92) | belefér 2%-ba 2000 €-n (≤ 42,9 $): 0% | 1%-ba 100 000 €-n: mind
+S MACD 4ó          jel 12 hó  34 stop távolság medián 58 $ (25–75%: 46 – 67) | belefér 2%-ba 2000 €-n (≤ 42,9 $): 9% | 1%-ba 100 000 €-n: mind
+S Tegnapi sáv 4ó   jel 12 hó  52 stop távolság medián 77 $ (25–75%: 67 – 90) | belefér 2%-ba 2000 €-n (≤ 42,9 $): 2% | 1%-ba 100 000 €-n: mind
