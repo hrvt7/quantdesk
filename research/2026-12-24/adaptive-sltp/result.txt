@@ -1,0 +1,56 @@
+adat 1ó 2015-01-02 → 2026-12-22 70371 | 15p 2022-09-14 100131
+1) 15 perc   db 100131 átl.elm% 0.08 medián 0.05 átl.sáv% 0.16 p25/50/75/90/95 elm% 0.02 / 0.05 / 0.10 / 0.17 / 0.24 max + 4.40 − 3.59
+1) 1 óra     db  70371 átl.elm% 0.13 medián 0.08 átl.sáv% 0.27 p25/50/75/90/95 elm% 0.04 / 0.08 / 0.17 / 0.29 / 0.41 max + 3.04 − 5.71
+1) 4 óra     db  19047 átl.elm% 0.26 medián 0.16 átl.sáv% 0.53 p25/50/75/90/95 elm% 0.07 / 0.16 / 0.33 / 0.58 / 0.80 max + 5.47 − 6.15
+1) nap       db   3716 átl.elm% 0.64 medián 0.43 átl.sáv% 1.26 p25/50/75/90/95 elm% 0.17 / 0.43 / 0.86 / 1.48 / 1.89 max + 6.59 − 10.00
+1) hét       db    626 átl.elm% 1.69 medián 1.31 átl.sáv% 3.32 p25/50/75/90/95 elm% 0.59 / 1.31 / 2.34 / 3.60 / 4.46 max + 8.80 − 13.36
+1) hónap     db    144 átl.elm% 3.54 medián 2.61 átl.sáv% 7.26 p25/50/75/90/95 elm% 1.45 / 2.61 / 5.28 / 7.85 / 9.87 max + 13.33 − 11.76
+1) negyedév  db     48 átl.elm% 6.73 medián 5.88 átl.sáv% 12.42 p25/50/75/90/95 elm% 3.17 / 5.88 / 9.80 / 13.57 / 16.10 max + 18.91 − 14.70
+1) év        db     12 átl.elm% 17.47 medián 13.13 átl.sáv% 27.43 p25/50/75/90/95 elm% 3.45 / 13.13 / 24.57 / 27.21 / 64.56 max + 64.56 − 16.83
+1) ablak teljes  1ó átl.sáv% 0.27 p95 0.66 | napi átl.sáv% 1.26 p95 2.80
+1) ablak 3 év    1ó átl.sáv% 0.36 p95 0.86 | napi átl.sáv% 1.69 p95 3.86
+1) ablak 12 hó   1ó átl.sáv% 0.51 p95 1.20 | napi átl.sáv% 2.38 p95 5.02
+1) óránként (Bécs, 1ó sáv%, 3 év) 0:0.40 1:0.29 2:0.40 3:0.42 4:0.32 5:0.27 6:0.28 7:0.34 8:0.34 9:0.34 10:0.33 11:0.29 12:0.31 13:0.35 14:0.54 15:0.57 16:0.55 17:0.43 18:0.35 19:0.31 20:0.30 21:0.29 22:0.21 23:0.32
+1) hét napja (1=hétfő) 0:0.60 1:0.36 2:0.34 3:0.35 4:0.37 5:0.36
+1) szakasz 0 Ázsia 0–8, 1 London 8–14, 2 New York 14–22, 3 este 0:0.34 1:0.33 2:0.42 3:0.22
+
+2) mérce (saját stop és cél): új 2076 0.114 régi 2298 0.023 | saját stop átlagosan 2.32 × ATR, medián 2.00
+3) utólag nézve legjobb fix beállítások új stop saját, cél 3R: 0.133 | stop 2×ATR, cél 3R: 0.128 | stop 2×ATR, cél saját: 0.116 | stop saját, cél saját: 0.114 | stop saját, cél 2R: 0.111 … legrosszabb stop 0.75×ATR, cél 1R -0.026
+3) utólag nézve legjobb fix beállítások régi stop 2×ATR, cél 3R: 0.055 | stop 1.5×ATR, cél saját: 0.054 | stop 1.5×ATR, cél 3R: 0.052 | stop saját, cél 3R: 0.049 | stop 1×ATR, cél saját: 0.045 … legrosszabb stop 0.75×ATR, cél 1R -0.148
+3) a 30 beállítás sorrendje a két időszakban mennyire egyezik (rangkorreláció): 0.84
+5) régi időszak legjobbja day_range 15m stop 2×ATR, cél 3R 0.042 → ugyanez az újon 0.099 a saját ott 0.098
+5) régi időszak legjobbja turtle55 1h stop 1×ATR, cél saját 0.09 → ugyanez az újon 0.044 a saját ott 0.074
+5) régi időszak legjobbja flag 1h stop 1.5×ATR, cél 3R 0.093 → ugyanez az újon 0.346 a saját ott 0.331
+
+ÚJ 2022–2026
+  V1 kötés 1674 fix 0.119 alkalmazkodó 0.107 különbség -0.012 t -0.51 95% -0.051 … 0.032  | leggyakoribb: stop saját, cél 3R 498; stop 3×ATR, cél 3R 266; stop 1×ATR, cél 1.5R 238
+      day_range 15m    501 fix 0.115 alk. 0.105
+      early_range 15m  186 fix 0.21 alk. 0.211
+      orb 15m          476 fix 0.054 alk. 0.041
+      turtle55 1h      443 fix 0.092 alk. 0.086
+      flag 1h          68 fix 0.518 alk. 0.432
+   7) kalibráció (jósolt cél-előbb arány → tényleges): 0–35%: jósolt 15%, lett 14% (1355) | 35–50%: jósolt 37%, lett 36% (266) | 50–100%: jósolt 59%, lett 58% (53)
+  V2 kötés 1674 fix 0.119 alkalmazkodó 0.12 különbség 0.001 t 0.04 95% -0.055 … 0.074  | leggyakoribb: stop saját, cél 3R 387; stop 3×ATR, cél 3R 242; stop 0.75×ATR, cél saját 226
+  V3 kötés 1674 fix 0.119 alkalmazkodó 0.103 különbség -0.015 t -0.56 95% -0.07 … 0.039  | leggyakoribb: stop 2×ATR, cél 3R 386; stop saját, cél 3R 321; stop 3×ATR, cél 3R 293
+  V4 kötés 1674 fix 0.119 alkalmazkodó 0.104 különbség -0.015 t -0.60 95% -0.059 … 0.031 kihagyva 65 | leggyakoribb: stop saját, cél 3R 498; stop 3×ATR, cél 3R 266; stop 1×ATR, cél 1.5R 238
+  V5 kötés 1012 fix 0.132 alkalmazkodó 0.145 különbség 0.014 t 0.35 95% -0.064 … 0.087  | leggyakoribb: stop 2×ATR, cél 3R 501; stop 1×ATR, cél saját 443; stop 1.5×ATR, cél 3R 68
+
+RÉGI 2015–2022
+  V1 kötés 2057 fix 0.012 alkalmazkodó 0.014 különbség 0.002 t 0.07 95% -0.046 … 0.042  | leggyakoribb: stop 1×ATR, cél saját 725; stop 2×ATR, cél 3R 666; stop saját, cél 3R 365
+      day_range 15m    990 fix 0.005 alk. -0.002
+      turtle55 1h      862 fix 0.013 alk. 0.05
+      flag 1h          205 fix 0.048 alk. -0.055
+   7) kalibráció (jósolt cél-előbb arány → tényleges): 0–35%: jósolt 18%, lett 17% (2057) |  | 
+  V2 kötés 2057 fix 0.012 alkalmazkodó 0.038 különbség 0.026 t 0.98 95% -0.029 … 0.065  | leggyakoribb: stop 2×ATR, cél 3R 435; stop saját, cél 3R 292; stop 0.75×ATR, cél saját 274
+  V3 kötés 2057 fix 0.012 alkalmazkodó 0.03 különbség 0.018 t 0.49 95% -0.036 … 0.084  | leggyakoribb: stop 3×ATR, cél 3R 535; stop 0.75×ATR, cél saját 527; stop 1×ATR, cél saját 420
+  V4 kötés 2057 fix 0.012 alkalmazkodó 0.014 különbség 0.002 t 0.07 95% -0.046 … 0.042 kihagyva 0 | leggyakoribb: stop 1×ATR, cél saját 725; stop 2×ATR, cél 3R 666; stop saját, cél 3R 365
+
+7) lefutás, saját stop/cél, új időszak: cél 21% medián 7.5 óra | stop 39% medián 5.3 óra | időkorlát 40%
+    30 percen belül: cél 0% stop 2% egyik sem 97%
+    60 percen belül: cél 1% stop 5% egyik sem 93%
+    120 percen belül: cél 2% stop 10% egyik sem 88%
+    240 percen belül: cél 5% stop 17% egyik sem 78%
+   a nyerők legmélyebb pontja (a kockázat arányában) p50/p75/p90: -0.31 / -0.56 / -0.78 | a stopoltak legjobb pontja p50/p75/p90: 0.36 / 0.78 / 1.17
+   ingadozás alacsony  új 713 0.085 régi 968 0.061
+   ingadozás normál    új 665 0.087 régi 682 -0.063
+   ingadozás magas     új 698 0.169 régi 533 0.067

@@ -1,0 +1,93 @@
+import { readFileSync } from "fs";
+import { csv, uniq, agg, inHours, type Bar } from "./bt";
+import { writeFileSync } from "fs";
+import { SCALPS } from "/home/claude/quantdesk/lib/scalp";
+import { prepare, signal } from "/home/claude/quantdesk/lib/scalp";
+import { earlyRange, fourTrends, agree } from "/home/claude/quantdesk/lib/earlyrange";
+import { tradeCost, slipCost } from "/home/claude/quantdesk/lib/costs";
+const U="/mnt/user-data/uploads/projects/mt5-quant-engine/research/",old=uniq(csv(U+"gold_entries/data/XAUUSD_H1.csv")),m15=uniq([...csv(U+"gold_entries/data/XAUUSD_M15.csv"),...csv(U+"ideas_dec22/XAUUSD_M15.csv")]),CUT=Date.parse("2022-09-14T17:00Z")/1000;
+type E={rule:string;i:number;side:number;e:number;stop:number;own:number;end:number;t:number};
+type V={n:string;tp:[number|"own",number][];be?:number;beTo?:number;be2?:number;arm?:number;trail?:number};   // tp: level in R and share; be: after which target the stop moves to beTo (R)
+const T3=1/3,VS:V[]=[{n:"0 MOST: egy cél",tp:[["own",1]]},{n:"1 mostani 3 cél 0,7/2/3",tp:[[.7,.25],[2,.375],[3,.375]],be:1},{n:"2 harmadok 1/2/3, BE 1. után",tp:[[1,T3],[2,T3],[3,T3]],be:1},{n:"3 harmadok 1/2/3, stop marad",tp:[[1,T3],[2,T3],[3,T3]]},{n:"4 harmadok 1/2/3, BE 2. után",tp:[[1,T3],[2,T3],[3,T3]],be:2},{n:"5 1,5/2,5/4, stop −0,5 majd BE",tp:[[1.5,.25],[2.5,.25],[4,.5]],be:1,beTo:-.5,be2:2},{n:"6 fele 2R, fele 4R, BE",tp:[[2,.5],[4,.5]],be:1},{n:"7 egy cél, BE +1R-nél",tp:[["own",1]],arm:1},{n:"8 egy cél, BE +1,5R-nél",tp:[["own",1]],arm:1.5},{n:"9 egy cél 3R",tp:[[3,1]]},{n:"10 nincs cél, csak idő",tp:[]},{n:"11 fele célnál, fele követő 1R",tp:[["own",.5]],trail:1}];
+function sim(b:Bar[],x:E,v:V,sec:number):{r:number;j:number}{const k=Math.abs(x.e-x.stop),s=x.side,own=s*(x.own-x.e)/k,tp=v.tp.map(([a,f])=>[a==="own"?own:a,f]) as [number,number][];let st=-1,rem=1,hit=0,r=0,best=0,armed=false,j=x.i+1;const end=Math.min(x.end,b.length-1),R=(p:number)=>s*(p-x.e)/k;
+ const out=(lv:number,f:number,q:number,slip:boolean)=>{r+=f*lv-(tradeCost("GOLD",x.e,f,x.t,b[q].time+sec,s).total+slipCost("GOLD",x.e,f,slip?2:1))/k;rem-=f;};
+ for(;j<=end;j++){const lo=s>0?R(b[j].low):R(b[j].high),hi=s>0?R(b[j].high):R(b[j].low),o=R(b[j].open),c=R(b[j].close);
+  if(lo<=st){out(Math.min(st,o),rem,j,true);return{r,j};}
+  let ns=st;while(hit<tp.length&&hi>=tp[hit][0]){out(tp[hit][0],Math.min(rem,tp[hit][1]),j,false);hit++;if(v.be===hit)ns=Math.max(ns,v.beTo??0);if(v.be2===hit)ns=Math.max(ns,0);if(rem<1e-9)return{r,j};}
+  if(v.arm&&!armed&&hi>=v.arm){armed=true;ns=Math.max(ns,0);}
+  if(v.trail&&hit>0){best=Math.max(best,c);ns=Math.max(ns,best-v.trail);}
+  if(ns>st){if(c<=ns&&!(v.trail&&hit>0&&c>best-v.trail)){out(Math.min(ns,Math.max(ns,c)),rem,j,true);return{r,j};}st=ns;}
+ }
+ out(R(b[end].close),rem,end,true);return{r,j:end};}
+/** entries of a live rule on bars b; busy = the present single-target exit, walked on w (index mapping by time) */
+function live(b:Bar[],key:string,sec:number,w:Bar[],wsec:number,from=0,to=9e9):E[]{const ix=new Map(w.map((x,i)=>[x.time,i])),at=(t:number)=>{let l=0,r=w.length-1,z=w.length;while(l<=r){const m=(l+r)>>1;if(w[m].time>=t){z=m;r=m-1;}else l=m+1;}return z;};const out:E[]=[];let busy=0;
+ for(let a=0;a<b.length;a+=4000){const s0=Math.max(0,a-300),part=b.slice(s0,Math.min(b.length,a+4200)),p=prepare(part as never);for(let i=Math.max(220,a-s0);i<part.length-1&&i+s0<a+4000;i++){const t=part[i].time+sec;if(!inHours(t)||t<busy||t<from||t>=to)continue;const g=signal(key as never,p,i);if(!g)continue;const e=part[i].close;if(!(Math.abs(e-g.stop)>.0003*e))continue;
+  const lb=b[Math.min(b.length-1,i+s0+g.maxBars)].time+sec,x:E={rule:key,i:at(t)-1,side:g.side,e,stop:g.stop,own:g.target,end:at(lb)-1,t};if(x.end<=x.i)continue;busy=w[sim(w,x,VS[0],wsec).j].time+wsec;out.push(x);}}return out;}
+const f15=live.bind(null) as typeof live,h1=agg(m15,3600);
+const early=():E[]=>{const H=uniq([...old.filter(x=>x.time<CUT),...h1]),H4=agg(H,14400),D=agg(H,86400),out:E[]=[],cut=(q:Bar[],t:number,n:number)=>{let l=0,r=q.length;while(l<r){const m=(l+r)>>1;if(q[m].time<t)l=m+1;else r=m;}return q.slice(Math.max(0,l-n),l);};
+ for(let i=200;i<m15.length-2;i++){const g=earlyRange(m15.slice(i-120,i+1));if(!g)continue;const t=m15[i].time+900,tr=fourTrends(cut(H,t,600),cut(H4,t,500),cut(D,t,300),t);if(agree(tr,g.side)<3)continue;out.push({rule:"early_range",i,side:g.side,e:g.entry,stop:g.stop,own:g.target,end:i+g.maxBars,t});}return out;};
+const bf=new Intl.DateTimeFormat("en-US",{timeZone:"Europe/Berlin",hourCycle:"h23",hour:"2-digit"}),bc=new Map<number,number>();const bh=(t:number)=>{if(!bc.has(t))bc.set(t,+bf.format(new Date(t*1e3)));return bc.get(t)!;};
+function dayH1(b:Bar[]):E[]{const Q=[b[0].close];for(let i=1;i<b.length;i++)Q.push(Q[i-1]+(b[i].close-Q[i-1])*2/51);const out:E[]=[];for(let i=60;i<b.length-1;i++){if(b[i].time>=CUT)break;if(bh(b[i].time)!==8||b[i].time-b[i-1].time!==3600)continue;let hi=-1e9,lo=1e9,n=0;for(let j=i-1;j>=i-10&&b[i].time-b[j].time<=8*3600;j--){hi=Math.max(hi,b[j].high);lo=Math.min(lo,b[j].low);n++;}if(n<7)continue;for(let j=i;j<b.length&&b[j].time-b[i].time<8*3600;j++){const c=b[j].close,s=c>hi?1:c<lo?-1:0;if(!s)continue;if(s*(Q[j]-Q[j-5])<=0)break;const stp=s>0?lo:hi,k=Math.abs(c-stp);let end=j;while(end+1<b.length&&b[end+1].time<b[i].time+13*3600)end++;if(end===j)break;out.push({rule:"day_range",i:j,side:s,e:c,stop:stp,own:c+2*s*k,end,t:b[j].time+3600});break;}}return out;}
+
+const av=(r:number[])=>r.reduce((a,x)=>a+x,0)/(r.length||1),f=(x:number)=>+x.toFixed(3);
+const wkt=(x:{t:number;r:number}[])=>{const n=x.length,m=av(x.map(q=>q.r)),w=new Map<number,number>();for(const q of x){const k=Math.floor(q.t/604800);w.set(k,(w.get(k)??0)+q.r-m);}let v=0;for(const z of w.values())v+=z*z;return v?m/(Math.sqrt(v)/n):0;};
+
+const h4=agg(m15,14400),oH=old.filter(x=>x.time<CUT),o4=agg(oH,14400),SECS={"15m":900,"1h":3600,"4h":14400} as Record<string,number>;
+const atrS=(b:Bar[],n=14)=>{const o=Array(b.length).fill(NaN);let s=0;const tr=(i:number)=>i?Math.max(b[i].high,b[i-1].close)-Math.min(b[i].low,b[i-1].close):b[0].high-b[0].low;for(let i=0;i<b.length;i++){s+=tr(i);if(i>=n)s-=tr(i-n);if(i>=n-1)o[i]=s/n;}return o as number[];};
+const emaS=(c:number[],n:number)=>{const o=[c[0]];for(let i=1;i<c.length;i++)o.push(o[i-1]+(c[i]-o[i-1])*2/(n+1));return o;};
+const rsiS=(c:number[],n:number)=>{const o=Array(c.length).fill(50);let g=0,l=0;for(let i=1;i<c.length;i++){const d=c[i]-c[i-1],u=Math.max(d,0),w=Math.max(-d,0);if(i<=n){g+=u/n;l+=w/n;}else{g=(g*(n-1)+u)/n;l=(l*(n-1)+w)/n;}if(i>=n)o[i]=l>0?100-100/(1+g/l):100;}return o as number[];};
+const bbS=(c:number[],n=20)=>c.map((_,i)=>{if(i<n)return[NaN,NaN];const w=c.slice(i-n+1,i+1),m=av(w),s=Math.sqrt(av(w.map(x=>(x-m)**2)));return[m,s];});
+const idx=(w:Bar[],t:number)=>{let l=0,r=w.length;while(l<r){const m=(l+r)>>1;if(w[m].time<t)l=m+1;else r=m;}return l;};
+const summ=(x:{t:number;r:number}[])=>{if(!x.length)return{n:0,a:0,t:0,h1:0,h2:0,w:0};x=[...x].sort((a,b)=>a.t-b.t);const mid=(x[0].t+x.at(-1)!.t)/2;return{n:x.length,a:f(av(x.map(q=>q.r))),t:+wkt(x).toFixed(1),h1:f(av(x.filter(q=>q.t<mid).map(q=>q.r))),h2:f(av(x.filter(q=>q.t>=mid).map(q=>q.r))),w:Math.round(100*x.filter(q=>q.r>0).length/x.length)};};
+const cost=(e:number,q:number,t0:number,t1:number,s:number)=>tradeCost("GOLD",e,q,t0,t1,s).total,sl1=(e:number,q:number)=>slipCost("GOLD",e,q,1);
+
+import { adxSeries } from "/home/claude/quantdesk/lib/regime";
+const all=uniq([...oH,...h1]),a4=agg(all,14400),adx=adxSeries(a4 as never),C=all.map(x=>x.close);const cum=[0];for(let i=1;i<C.length;i++)cum.push(cum[i-1]+Math.abs(C[i]-C[i-1]));const tr=all.map((x,i)=>i?(Math.max(x.high,C[i-1])-Math.min(x.low,C[i-1]))/x.close:0),ct=[0];for(const v of tr)ct.push(ct.at(-1)!+v);
+const ER=C.map((c,i)=>i<120?NaN:Math.abs(c-C[i-120])/(cum[i]-cum[i-120]));
+// thirds against the last 250 days, one value a day
+const T1=C.map(()=>NaN),T2=C.map(()=>NaN);{let last=-1,lo=NaN,hi=NaN;for(let i=6000;i<C.length;i++){const d=Math.floor(all[i].time/86400);if(d!==last){last=d;const w:number[]=[];for(let j=i-1;j>i-5750;j-=23)w.push(ER[j]);w.sort((a,b)=>a-b);lo=w[Math.floor(w.length/3)];hi=w[Math.floor(w.length*2/3)];}T1[i]=lo;T2[i]=hi;}}
+const st=(t:number)=>{const i=idx(all,t-3599+0)-0;let k=i;while(k>=0&&all[k].time+3600>t)k--;let j=idx(a4,t)-1;while(j>=0&&a4[j].time+14400>t)j--;const v=(ct[k+1]-ct[k-23])/24/((ct[k+1]-ct[k-459])/460);return{M1:adx[j]>=25?"trend":adx[j]<20?"oldalaz":"átmenet",M2:!(T1[k]>0)?"?":ER[k]>=T2[k]?"trend":ER[k]<=T1[k]?"oldalaz":"közép",M3:v>1.25?"ideges":v<.8?"nyugodt":"szokásos",dir:Math.sign(C[k]-C[k-120])};};
+
+import { hm } from "./bt";
+const pc=(a:number[],p:number)=>{const q=[...a].sort((x,y)=>x-y);return q[Math.min(q.length-1,Math.floor(p*q.length))];},P2=(x:number)=>(100*x).toFixed(2);
+const aggK=(b:Bar[],key:(t:number)=>number)=>{const o:Bar[]=[];let k=NaN;for(const x of b){const q=key(x.time);if(q!==k){k=q;o.push({...x});}else{const c=o[o.length-1];c.high=Math.max(c.high,x.high);c.low=Math.min(c.low,x.low);c.close=x.close;}}return o;};
+const ym=(t:number)=>{const d=new Date(t*1e3);return d.getUTCFullYear()*12+d.getUTCMonth();};
+const vol=(n:string,b:Bar[])=>{const ch=b.slice(1).map((x,i)=>x.close/b[i].close-1),ab=ch.map(Math.abs),rg=b.map(x=>(x.high-x.low)/x.close);console.log("1)",n.padEnd(9),"db",String(b.length).padStart(6),"átl.elm%",P2(av(ab)),"medián",P2(pc(ab,.5)),"átl.sáv%",P2(av(rg)),"p25/50/75/90/95 elm%",[.25,.5,.75,.9,.95].map(p=>P2(pc(ab,p))).join(" / "),"max +",P2(Math.max(...ch)),"−",P2(-Math.min(...ch)));};
+console.log("adat 1ó",new Date(all[0].time*1e3).toISOString().slice(0,10),"→",new Date(all.at(-1)!.time*1e3).toISOString().slice(0,10),all.length,"| 15p",new Date(m15[0].time*1e3).toISOString().slice(0,10),m15.length);
+vol("15 perc",m15);vol("1 óra",all);vol("4 óra",a4);vol("nap",agg(all,86400));vol("hét",aggK(all,t=>Math.floor((t-345600)/604800)));vol("hónap",aggK(all,ym));vol("negyedév",aggK(all,t=>Math.floor(ym(t)/3)));vol("év",aggK(all,t=>Math.floor(ym(t)/12)));
+{const end=all.at(-1)!.time;for(const[n,from]of[["teljes",0],["3 év",end-3*365*86400],["12 hó",end-365*86400]] as [string,number][]){const h=all.filter(x=>x.time>=from),d=agg(h,86400);console.log("1) ablak",n.padEnd(7),"1ó átl.sáv%",P2(av(h.map(x=>(x.high-x.low)/x.close))),"p95",P2(pc(h.map(x=>(x.high-x.low)/x.close),.95)),"| napi átl.sáv%",P2(av(d.map(x=>(x.high-x.low)/x.close))),"p95",P2(pc(d.map(x=>(x.high-x.low)/x.close),.95)));}
+ const h=all.filter(x=>x.time>=end-3*365*86400),by=(f:(t:number)=>number)=>{const m=new Map<number,number[]>();for(const x of h){const k=f(x.time);(m.get(k)??m.set(k,[]).get(k)!).push((x.high-x.low)/x.close);}return [...m].sort((a,b)=>a[0]-b[0]).map(([k,v])=>`${k}:${P2(av(v))}`).join(" ");};
+ console.log("1) óránként (Bécs, 1ó sáv%, 3 év)",by(t=>Math.floor(hm(t,"Europe/Vienna")/60)));console.log("1) hét napja (1=hétfő)",by(t=>new Date((t+3600)*1e3).getUTCDay()));console.log("1) szakasz 0 Ázsia 0–8, 1 London 8–14, 2 New York 14–22, 3 este",by(t=>{const q=Math.floor(hm(t,"Europe/Vienna")/60);return q<8?0:q<14?1:q<22?2:3;}));}
+const A=atrS(all),kAt=(t:number)=>idx(all,t-3599)-1,reg=(k:number)=>{const v=A[k]/C[k];let lo=0,n=0;for(let j=k-23;j>k-5750&&j>14;j-=23){n++;if(A[j]/C[j]<v)lo++;}return n<100?"?":lo/n<1/3?"alacsony":lo/n>2/3?"magas":"normál";};
+const SM:(number|"own")[]=["own",.75,1,1.5,2,3],TM:(number|"own")[]=["own",1,1.5,2,3],CF=SM.flatMap(a=>TM.map(b=>[a,b] as const)),cn=(c:number)=>`stop ${CF[c][0]==="own"?"saját":CF[c][0]+"×ATR"}, cél ${CF[c][1]==="own"?"saját":CF[c][1]+"R"}`;
+type O={r:number;bars:number;hit:string;mfe:number;mae:number};
+function fp(w:Bar[],x:E,stop:number,tg:number,sec:number):O{const k=Math.abs(x.e-stop),s=x.side,R=(p:number)=>s*(p-x.e)/k,T=R(tg),end=Math.min(x.end,w.length-1);let mfe=0,mae=0;
+ const fin=(lv:number,j:number,slip:boolean,hit:string)=>({r:lv-(tradeCost("GOLD",x.e,1,x.t,w[j].time+sec,s).total+slipCost("GOLD",x.e,1,slip?2:1))/k,bars:j-x.i,hit,mfe,mae});
+ for(let j=x.i+1;j<=end;j++){const lo=R(s>0?w[j].low:w[j].high),hi=R(s>0?w[j].high:w[j].low);mae=Math.min(mae,lo);if(lo<=-1)return fin(Math.min(-1,R(w[j].open)),j,true,"sl");mfe=Math.max(mfe,hi);if(hi>=T)return fin(T,j,false,"tp");}
+ return fin(R(w[end].close),end,true,"idő");}
+type Tr={t:number;endT:number;rule:string;reg:string;k0:number;res:O[]};
+const mk=(rule:string,E0:E[],w:Bar[],sec:number):Tr[]=>E0.map(x=>{const k=kAt(x.t),atr=A[k],s=x.side;return{t:x.t,endT:w[Math.min(x.end,w.length-1)].time+sec,rule,reg:reg(k),k0:Math.abs(x.e-x.stop)/atr,res:CF.map(([a,b])=>{const stop=a==="own"?x.stop:x.e-s*a*atr,kk=Math.abs(x.e-stop),tg=b==="own"?x.own:x.e+s*b*kk;return fp(w,x,stop,tg,sec);})};});
+const NEW=[...mk("flag 1h",live(h1,"flag",3600,m15,900,0,9e9),m15,900),...mk("turtle55 1h",live(h1,"turtle55",3600,m15,900,0,9e9),m15,900),...mk("day_range 15m",live(m15,"day_range",900,m15,900,0,9e9),m15,900),...mk("orb 15m",live(m15,"orb",900,m15,900,0,9e9),m15,900),...mk("early_range 15m",early(),m15,900)].sort((a,b)=>a.t-b.t);
+const OLD=[...mk("flag 1h",live(oH,"flag",3600,oH,3600,0,CUT),oH,3600),...mk("turtle55 1h",live(oH,"turtle55",3600,oH,3600,0,CUT),oH,3600),...mk("day_range 15m",dayH1(oH),oH,3600)].sort((a,b)=>a.t-b.t);
+const mean=(T:Tr[],c:number)=>av(T.map(x=>x.res[c].r));
+console.log("\n2) mérce (saját stop és cél): új",NEW.length,f(mean(NEW,0)),"régi",OLD.length,f(mean(OLD,0)),"| saját stop átlagosan",av(NEW.map(x=>x.k0)).toFixed(2),"× ATR, medián",pc(NEW.map(x=>x.k0),.5).toFixed(2));
+for(const[n,T]of[["új",NEW],["régi",OLD]] as [string,Tr[]][]){const r=CF.map((_,c)=>({c,m:mean(T,c)})).sort((a,b)=>b.m-a.m);console.log("3) utólag nézve legjobb fix beállítások",n,r.slice(0,5).map(x=>`${cn(x.c)}: ${f(x.m)}`).join(" | "),"… legrosszabb",cn(r.at(-1)!.c),f(r.at(-1)!.m));}
+{const rk=(T:Tr[])=>{const r=CF.map((_,c)=>mean(T,c)),o=r.map((_,i)=>i).sort((a,b)=>r[b]-r[a]),k=Array(r.length);o.forEach((c,i)=>k[c]=i);return k as number[];},a=rk(NEW),b=rk(OLD),n=a.length,d=a.reduce((q,x,i)=>q+(x-b[i])**2,0);console.log("3) a 30 beállítás sorrendje a két időszakban mennyire egyezik (rangkorreláció):",(1-6*d/(n*(n*n-1))).toFixed(2));}
+// walk-forward
+const best=(P:Tr[])=>{let bi=0,bm=-1e9;for(let c=0;c<CF.length;c++){const m=mean(P,c);if(m>bm+1e-12){bm=m;bi=c;}}return{c:bi,m:bm};};
+type Pick={c:number;skip?:boolean;pred?:number};
+function run(T:Tr[],mode:string,frozen?:Map<string,number>){const out:(Pick|null)[]=[];for(let n=0;n<T.length;n++){const x=T[n],past=T.slice(0,n).filter(q=>q.endT<=x.t),pr=past.filter(q=>q.rule===x.rule);if(pr.length<80){out.push(null);continue;}
+  let P=pr;if(mode==="V2"){const q=pr.filter(z=>z.reg===x.reg);if(q.length>=40)P=q;}if(mode==="V3"){const q=past.filter(z=>z.reg===x.reg);P=q.length>=100?q:past.length>=200?past:pr;}
+  if(mode==="V5"){out.push(frozen!.has(x.rule)?{c:frozen!.get(x.rule)!}:null);continue;}
+  const b=best(P);out.push({c:b.c,skip:mode==="V4"&&b.m<=0,pred:P.filter(z=>z.res[b.c].hit==="tp").length/P.length});}return out;}
+const boot=(d:{t:number;r:number}[])=>{const w=new Map<number,number[]>();for(const q of d){const k=Math.floor(q.t/604800);(w.get(k)??w.set(k,[0,0]).get(k)!)[0]+=q.r;w.get(k)![1]++;}const W=[...w.values()];let seed=11;const rnd=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648,m:number[]=[];for(let i=0;i<4000;i++){let s=0,n=0;for(let j=0;j<W.length;j++){const q=W[Math.floor(rnd()*W.length)];s+=q[0];n+=q[1];}m.push(s/n);}m.sort((a,b)=>a-b);return[m[100],m[3899]];};
+const frozen=new Map<string,number>();for(const r of new Set(OLD.map(x=>x.rule))){const b=best(OLD.filter(x=>x.rule===r));frozen.set(r,b.c);console.log("5) régi időszak legjobbja",r,cn(b.c),f(b.m),"→ ugyanez az újon",f(mean(NEW.filter(x=>x.rule===r),b.c)),"a saját ott",f(mean(NEW.filter(x=>x.rule===r),0)));}
+for(const[en,T]of[["ÚJ 2022–2026",NEW],["RÉGI 2015–2022",OLD]] as [string,Tr[]][]){console.log("\n"+en);for(const m of ["V1","V2","V3","V4","V5"]){if(m==="V5"&&T===OLD)continue;const p=run(T,m,frozen),ev=T.map((x,i)=>({x,p:p[i]})).filter(q=>q.p),d=ev.map(q=>({t:q.x.t,r:(q.p!.skip?0:q.x.res[q.p!.c].r)-q.x.res[0].r})),own=av(ev.map(q=>q.x.res[0].r)),ad=av(ev.map(q=>q.p!.skip?0:q.x.res[q.p!.c].r)),ci=boot(d),cnt=new Map<number,number>();for(const q of ev)cnt.set(q.p!.c,(cnt.get(q.p!.c)??0)+1);
+  console.log(" ",m,"kötés",ev.length,"fix",f(own),"alkalmazkodó",f(ad),"különbség",f(ad-own),"t",wkt(d).toFixed(2),"95%",f(ci[0]),"…",f(ci[1]),m==="V4"?`kihagyva ${ev.filter(q=>q.p!.skip).length}`:"","| leggyakoribb:",[...cnt].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([c,n])=>`${cn(c)} ${n}`).join("; "));
+  if(m==="V1"){for(const r of new Set(T.map(x=>x.rule))){const e=ev.filter(q=>q.x.rule===r);if(e.length)console.log("     ",r.padEnd(16),e.length,"fix",f(av(e.map(q=>q.x.res[0].r))),"alk.",f(av(e.map(q=>q.x.res[q.p!.c].r))));}
+   const bins=[[0,.35],[.35,.5],[.5,1.01]];console.log("   7) kalibráció (jósolt cél-előbb arány → tényleges):",bins.map(([a,b])=>{const e=ev.filter(q=>q.p!.pred!>=a&&q.p!.pred!<b);return e.length?`${Math.round(a*100)}–${Math.round(Math.min(b,1)*100)}%: jósolt ${(100*av(e.map(q=>q.p!.pred!))).toFixed(0)}%, lett ${(100*e.filter(q=>q.x.res[q.p!.c].hit==="tp").length/e.length).toFixed(0)}% (${e.length})`:"";}).join(" | "));}}}
+// time to hit, own config, new era (15m bars)
+{const o=NEW.map(x=>x.res[0]),n=o.length,sh=(h:string)=>(100*o.filter(x=>x.hit===h).length/n).toFixed(0)+"%",med=(h:string)=>(pc(o.filter(x=>x.hit===h).map(x=>x.bars*15),.5)/60).toFixed(1)+" óra";console.log("\n7) lefutás, saját stop/cél, új időszak: cél",sh("tp"),"medián",med("tp"),"| stop",sh("sl"),"medián",med("sl"),"| időkorlát",sh("idő"));
+ for(const m of [30,60,120,240])console.log("   ",m,"percen belül: cél",(100*o.filter(x=>x.hit==="tp"&&x.bars*15<=m).length/n).toFixed(0)+"%","stop",(100*o.filter(x=>x.hit==="sl"&&x.bars*15<=m).length/n).toFixed(0)+"%","egyik sem",(100*o.filter(x=>x.bars*15>m).length/n).toFixed(0)+"%");
+ const win=NEW.filter(x=>x.res[0].r>0),los=NEW.filter(x=>x.res[0].hit==="sl");console.log("   a nyerők legmélyebb pontja (a kockázat arányában) p50/p75/p90:",[.5,.75,.9].map(p=>(-pc(win.map(x=>-x.res[0].mae),p)).toFixed(2)).join(" / "),"| a stopoltak legjobb pontja p50/p75/p90:",[.5,.75,.9].map(p=>pc(los.map(x=>x.res[0].mfe),p).toFixed(2)).join(" / "));
+ for(const g of ["alacsony","normál","magas"]){const a=NEW.filter(x=>x.reg===g),b=OLD.filter(x=>x.reg===g);console.log("   ingadozás",g.padEnd(9),"új",a.length,f(mean(a,0)),"régi",b.length,f(mean(b,0)));}}
