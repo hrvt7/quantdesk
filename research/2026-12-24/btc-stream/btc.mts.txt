@@ -1,0 +1,10 @@
+import { readFileSync } from "fs";
+import { agg, lab, stat, type Bar } from "/home/claude/ideas/bt";
+import * as BT from "/home/claude/ideas/bt";
+const any=process.argv[2]==="any";
+const m=new Map<number,Bar>();for(const l of readFileSync("/home/claude/pairs-data/BTCUSDT-15m.csv","utf8").split("\n")){const r=l.split(",");if(r.length<6||!(+r[0]>0))continue;const t=+r[0]/1000;m.set(t,{time:t,open:+r[1],high:+r[2],low:+r[3],close:+r[4],volume:+r[5]||1});}
+const b=[...m.values()].sort((a,c)=>a.time-c.time),C=Date.UTC(2025,0,1)/1000;
+console.log(any?"BÁRMELY ÓRA":"8–22",b.length,new Date(b[0].time*1e3).toISOString(),new Date(b.at(-1)!.time*1e3).toISOString());
+const rows:any[]=[];for(const [tf,s] of [["15m",900],["1h",3600],["4h",14400]] as [string,number][]){const T=lab(s===900?b:agg(b,s),"BTC",tf);const by=new Map<string,typeof T>();for(const x of T)(by.get(x.s)??by.set(x.s,[]).get(x.s)!).push(x);
+for(const [k,x] of by){const a=stat(x.map(q=>q.r)),o=stat(x.filter(q=>q.t<C).map(q=>q.r)),n=stat(x.filter(q=>q.t>=C).map(q=>q.r));rows.push({k,tf,n:a.n,a:a.m,t:a.t,on:o.n,o:o.m,nn:n.n,nw:n.m,ok:a.m>.05&&a.n>=100&&o.m>0&&n.m>0&&a.t>=3});}}
+rows.sort((x,y)=>y.a-x.a);console.log("cellák",rows.length,"átment",rows.filter(r=>r.ok).length);for(const r of rows)console.log(r.k.padEnd(16),r.tf.padEnd(4),String(r.n).padStart(5),r.a.toFixed(3).padStart(7),"t",r.t.toFixed(1).padStart(5),"| 20–24",String(r.on).padStart(5),r.o.toFixed(3).padStart(7),"| 25–26",String(r.nn).padStart(5),r.nw.toFixed(3).padStart(7),r.ok?"OK":"");
