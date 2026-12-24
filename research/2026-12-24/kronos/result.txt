@@ -1,0 +1,9 @@
+összes       >50% megtart 144 +0.110 össz +15.9 | kihagy 542 +0.210 | mind +0.189 össz +129.9 t -0.94
+összes       >60% megtart 101 +0.204 össz +20.6 | kihagy 585 +0.187 | mind +0.189 össz +129.9 t +0.14
+day_range    >50% megtart 49 +0.014 össz +0.7 | kihagy 138 +0.146 | mind +0.112 össz +20.9 t -0.99
+early_range  >50% megtart 27 +0.353 össz +9.5 | kihagy 59 +0.324 | mind +0.333 össz +28.6 t +0.12
+flag         >50% megtart 11 +0.341 össz +3.8 | kihagy 45 +0.557 | mind +0.514 össz +28.8 t -0.43
+orb          >50% megtart 37 +0.123 össz +4.6 | kihagy 153 +0.084 | mind +0.091 össz +17.4 t +0.18
+turtle55     >50% megtart 20 -0.133 össz -2.7 | kihagy 147 +0.251 | mind +0.205 össz +34.2 t -1.12
+korreláció -0.03221967759829754 átlag arány 0.21440233236151604
+[('0.00-0.00', np.float64(0.26)), ('0.00-0.02', np.float64(0.224)), ('0.02-0.42', np.float64(0.225)), ('0.42-0.99', np.float64(0.103))]

@@ -1,0 +1,70 @@
+import sys,json,time,math,numpy as np,torch,datetime as D
+sys.path.insert(0,'/home/claude/shiyu-coder/kronos')
+from model.kronos import Kronos,KronosTokenizer,sample_from_logits,auto_regressive_inference
+torch.set_grad_enabled(False);torch.set_num_threads(2)
+tok=KronosTokenizer.from_pretrained('NeoQuasar/Kronos-Tokenizer-base').eval();mod=Kronos.from_pretrained('NeoQuasar/Kronos-small').eval()
+def split(a,x):B,L,_=x.shape;return x.view(B,L,a.n_heads,a.head_dim).transpose(1,2)
+def att(q,kc,vc,kg,vg):   # q [S,h,1,d]; context k/v [1,h,L,d] shared by all samples; generated [S,h,i,d]
+    d=q.shape[-1];Q=q[:,:,0].transpose(0,1)
+    s=torch.bmm(Q,kc[0].transpose(1,2)).transpose(0,1)/math.sqrt(d)
+    if kg is not None:s=torch.cat([s,(kg@q[:,:,0,:,None])[...,0]/math.sqrt(d)],-1)
+    w=s.softmax(-1);L=kc.shape[2];o=torch.bmm(w[...,:L].transpose(0,1),vc[0]).transpose(0,1)
+    if kg is not None:o=o+(w[...,None,L:]@vg)[...,0,:]
+    return o.reshape(o.shape[0],1,-1)
+def rot(a,x,p):
+    r=a.rotary;t=torch.arange(p,p+x.shape[2]).type_as(r.inv_freq);f=torch.einsum('i,j->ij',t,r.inv_freq);e=torch.cat((f,f),-1);return x*e.cos()+r._rotate_half(x)*e.sin()
+def gen(x,xs,ys,n,S,logs=None):
+    x=torch.tensor(x)[None].clip(-5,5);xs=torch.tensor(xs)[None];ys=torch.tensor(ys)[None];t=tok.encode(x,half=True);L=x.shape[1]
+    h=mod.embedding([t[0],t[1]])+mod.time_emb(xs);C=[]
+    for l in mod.transformer:
+        a=l.self_attn;z=l.norm1(h);C.append([rot(a,split(a,a.k_proj(z)),0),split(a,a.v_proj(z)),None,None]);h=l(h)
+    H=mod.norm(h);ca=mod.dep_layer.cross_attn;DC=[split(ca,ca.k_proj(H)),split(ca,ca.v_proj(H)),None,None];last=H[:,-1:].expand(S,-1,-1);G0=[];G1=[]
+    for i in range(n):
+        l1=mod.head(last)[:,-1]
+        if logs is not None:logs.append(l1[0].clone())
+        s1=sample_from_logits(l1.clone(),1.0,0,.9)
+        q=split(ca,ca.q_proj(mod.embedding.emb_s1(s1)));x2=mod.dep_layer.norm(last+ca.out_proj(att(q,*DC)));l2=mod.head.cond_forward(x2)[:,-1]
+        if logs is not None:logs.append((s1[0].clone(),l2[0].clone()))
+        s2=sample_from_logits(l2.clone(),1.0,0,.9);G0.append(s1);G1.append(s2)
+        if i==n-1:break
+        h=mod.embedding([s1,s2])+mod.time_emb(ys[:,i:i+1])
+        for l,c in zip(mod.transformer,C):
+            a=l.self_attn;z=l.norm1(h);k=rot(a,split(a,a.k_proj(z)),L+i);v=split(a,a.v_proj(z));c[2]=k if c[2] is None else torch.cat([c[2],k],2);c[3]=v if c[3] is None else torch.cat([c[3],v],2)
+            h=h+a.out_proj(att(split(a,a.q_proj(z)) if 0 else rot(a,split(a,a.q_proj(z)),L+i),*c));h=h+l.ffn(l.norm2(h))
+        last=mod.norm(h);k=split(ca,ca.k_proj(last));v=split(ca,ca.v_proj(last));DC[2]=k if DC[2] is None else torch.cat([DC[2],k],2);DC[3]=v if DC[3] is None else torch.cat([DC[3],v],2)
+    K=L;p0=torch.cat([t[0][:,-K:].expand(S,-1)]+G0,1);p1=torch.cat([t[1][:,-K:].expand(S,-1)]+G1,1)
+    return tok.decode([p0,p1],half=True)[:,-n:,3],(t,G0,G1,xs,ys)
+def st(ts):
+    o=[]
+    for s in ts:
+        d=D.datetime.fromtimestamp(s,D.timezone.utc);o.append([d.minute,d.hour,d.weekday(),d.day,d.month])
+    return np.array(o,dtype=np.float32)
+def prep(b,i,n,sec,LB=400):   # b[i] = last closed bar
+    w=b[i-LB+1:i+1];x=np.c_[w[:,1:6],w[:,5]*w[:,1:5].mean(1)].astype(np.float32);m,s=x.mean(0),x.std(0);fut=[];t=b[i,0]
+    while len(fut)<n:
+        t+=sec;d=D.datetime.fromtimestamp(t,D.timezone.utc);wd=d.weekday()
+        if wd==5 or (wd==4 and d.hour>=22) or (wd==6 and d.hour<23) or d.hour==22:continue
+        fut.append(t)
+    return ((x-m)/(s+1e-5)),st(w[:,0]),st(fut),m[3],s[3]
+def share(b,i,sec,e,side,n=24,S=100):
+    x,xs,ys,m,s=prep(b,i,n,sec);p=gen(x,xs,ys,n,S)[0][:,-1].numpy()*(s+1e-5)+m;return float((side*(p-e)>0).mean()),float(p.mean())
+J=json.load(open('/home/claude/ideas/kr.json'));B={k:np.array(J[k],dtype=np.float64) for k in('15m','1h')};SEC={'15m':900,'1h':3600}
+if __name__=='__main__':
+    m=sys.argv[1]
+    if m=='test':
+        torch.manual_seed(1);b=B['1h'];lg=[];x,xs,ys,mm,ss=prep(b,2000,6,3600);z,(t,g0,g1,xs,ys)=gen(x,xs,ys,6,4,lg);full0=torch.cat([t[0]]+[g[:1] for g in g0],1);full1=torch.cat([t[1]]+[g[:1] for g in g1],1);fs=torch.cat([xs,ys],1)
+        for i in range(6):
+            L=400+i;a,c=mod.decode_s1(full0[:,:L],full1[:,:L],fs[:,:L]);y=mod.decode_s2(c,g0[i][:1]);print(i,float((a[0,-1]-lg[2*i]).abs().max()),float((y[0,-1]-lg[2*i+1][1]).abs().max()))
+        ref=tok.decode([full0,full1],half=True)[0,-6:,3];print('dekóder eltérés',float((ref-z[0]).abs().max()))
+        q=time.time();print(share(b,2000,3600,b[2000,4],1),'mp',time.time()-q)
+    else:
+        torch.manual_seed(7);out=[];q=time.time()
+        if m=='trades':
+            for x in J['T']:
+                b=B[x['tf']];i=int(np.searchsorted(b[:,0],x['t']))-1
+                assert abs(b[i,4]-x['e'])<1e-6,(x,b[i]);s,mu=share(b,i,SEC[x['tf']],x['e'],x['side']);out.append({**x,'s':s,'mu':mu});open('/home/claude/ideas/kron/trades.json','w').write(json.dumps(out))
+        else:
+            b=B['1h'];F=D.datetime(2025,7,1,tzinfo=D.timezone.utc).timestamp();i=int(np.searchsorted(b[:,0],F))
+            while i<len(b)-24:
+                s,mu=share(b,i,3600,b[i,4],1);out.append([b[i,0],b[i,4],s,mu,b[i+24,4]]);open('/home/claude/ideas/kron/dir.json','w').write(json.dumps(out));i+=8
+        print(m,len(out),time.time()-q)
