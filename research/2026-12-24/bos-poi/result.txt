@@ -1,0 +1,16 @@
+cél 3R likviditással 15p      n 1576 célt ért 24% -0.154R t -3.56 félidők -0.223 -0.086 díj nélkül -0.058
+cél 3R likviditással 30p      n 757 célt ért 25% -0.082R t -1.29 félidők -0.144 -0.020 díj nélkül -0.008
+cél 3R likviditással 1h       n 395 célt ért 27% 0.026R t 0.29 félidők 0.044 0.007 díj nélkül 0.077
+cél 3R likviditással 1h régi  n 761 célt ért 26% -0.082R t -1.28 félidők -0.098 -0.066 díj nélkül 0.025
+cél 3R minden érintés 15p      n 2822 célt ért 24% -0.155R t -4.64 félidők -0.210 -0.101 díj nélkül -0.056
+cél 3R minden érintés 30p      n 1401 célt ért 25% -0.090R t -1.95 félidők -0.184 0.003 díj nélkül -0.017
+cél 3R minden érintés 1h       n 709 célt ért 25% -0.071R t -1.09 félidők -0.093 -0.048 díj nélkül -0.016
+cél 3R minden érintés 1h régi  n 1330 célt ért 26% -0.082R t -1.69 félidők -0.094 -0.069 díj nélkül 0.029
+cél 8R likviditással 15p      n 1394 célt ért 11% -0.084R t -1.10 félidők -0.183 0.016 díj nélkül 0.022
+cél 8R likviditással 30p      n 666 célt ért 11% -0.037R t -0.33 félidők -0.032 -0.041 díj nélkül 0.045
+cél 8R likviditással 1h       n 345 célt ért 13% 0.118R t 0.73 félidők 0.292 -0.054 díj nélkül 0.184
+cél 8R likviditással 1h régi  n 654 célt ért 9% -0.209R t -2.00 félidők -0.154 -0.264 díj nélkül -0.091
+cél 8R minden érintés 15p      n 2271 célt ért 11% -0.048R t -0.78 félidők -0.176 0.079 díj nélkül 0.060
+cél 8R minden érintés 30p      n 1136 célt ért 12% 0.020R t 0.23 félidők -0.058 0.099 díj nélkül 0.100
+cél 8R minden érintés 1h       n 589 célt ért 11% -0.031R t -0.26 félidők 0.027 -0.088 díj nélkül 0.035
+cél 8R minden érintés 1h régi  n 1070 célt ért 11% -0.124R t -1.45 félidők -0.076 -0.173 díj nélkül -0.001
