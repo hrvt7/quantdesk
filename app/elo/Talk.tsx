@@ -6,7 +6,7 @@ import { Voice, type VoiceState } from "@/lib/elo/voice";
 
 const zz = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 export function Talk({ seen, auto, at }: { seen: Seen; auto: boolean; at: (w: Say["where"] | null, id?: string, ms?: number, ind?: Say["ind"]) => void }) {
-  const cur = useRef(seen), v = useRef<Voice | null>(null), [vs, setVs] = useState<VoiceState>({ on: false, ready: false, pct: 0, own: false }), [line, setLine] = useState<Say | null>(null), [n, setN] = useState(0), box = useRef<HTMLDivElement>(null), wake = useRef<(() => void) | null>(null); cur.current = seen;
+  const cur = useRef(seen), v = useRef<Voice | null>(null), [vs, setVs] = useState<VoiceState>({ on: false, ready: false, pct: 0 }), [line, setLine] = useState<Say | null>(null), [n, setN] = useState(0), box = useRef<HTMLDivElement>(null), wake = useRef<(() => void) | null>(null); cur.current = seen;
   useEffect(() => {
     let off = false; const voice = (v.current = new Voice((s) => !off && setVs(s))); if (auto) voice.start().catch(() => null);
     (async () => {

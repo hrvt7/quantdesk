@@ -1,7 +1,7 @@
 // What the AI trader says on the stream: it always talks about something that is on the screen, or explains a term. Every number comes from the data on the page.
 // Nothing here is advice, and Anthropic (whose model writes the AI's part) gets its price and nothing else.
 import { isOpen, type DayView } from "./day";
-import { lessonsFor, type Topic } from "./lessons";
+import { LESSONS, lessonsFor, type Topic } from "./lessons";
 import { nearest, type NextView } from "./near";
 import { onShow } from "./plan";
 import { eur, fpx, gapOf, mkt } from "./en";
@@ -33,6 +33,7 @@ const CANDLE: Record<string, string> = {
 };
 const REGIME: Record<string, string> = { trend_fel: "In an uptrend my breakout rules work with the current, so longs are the side to look at.", trend_le: "In a downtrend the breakout rules look for shorts, and buying dips is fighting the current.", oldalazás: "Breakouts fail more often inside a range, so patience is part of the job here.", átmeneti: "This is the hardest phase to trade, because the old move has ended and the new one has not shown itself." };
 const NEWS: [RegExp, string][] = [[/PCE/, "PCE is the inflation number the Federal Reserve watches most. Higher than expected usually lifts the dollar and pressures gold, lower does the opposite."], [/CPI/, "CPI is consumer inflation. A surprise moves rate expectations, and with them the dollar, gold and tech shares."], [/Payroll/, "Payrolls count the new jobs in the US. A strong number can mean higher rates for longer."], [/PPI/, "PPI is inflation at the producer level. It often hints at what consumer prices do next."], [/FOMC|ECB|BoJ/, "Rate decisions move everything at once, and the press conference often moves more than the decision."]];
+const SMALL_RISK = "On this account I risk two percent on a trade at most. It is a small account, and the smallest gold position is one ounce, so a smaller risk would rule out many trades.";
 const TIPS: [string, string][] = [
   ["Stop loss", "A stop loss is the price where the idea is proven wrong. I set it before I enter, and I never move it further away."],
   ["Risk per trade", "I risk one percent of the account on a full-size trade. Ten losses in a row hurt, but they do not end the game."],
@@ -60,6 +61,9 @@ const TIPS: [string, string][] = [
   ["Doing nothing", "Most of trading is waiting. A day without a trade is a normal day, not a broken system."],
   ["How I decide", "Fixed rules give the signal. Then I look at the trend, the levels and the news, and I may take it in full, take half, or skip it."],
 ];
+const ruleSaid = (r: (typeof ALL_RULES)[number]) => r.test ? `I am also testing the ${r.name} on the ${TFN[r.tf]} chart of ${mkt(r.symbol)}. ${r.how} It is not proven: over ${r.bt[0]} trades in our backtest it averaged ${r.bt[1].toFixed(2)} R after costs. So it only gets a quarter of the usual size.` : `One of my rules is the ${r.name} on ${mkt(r.symbol)}. ${r.how} In our test it made ${r.bt[0]} trades, and after costs the average gain per trade was ${Math.round(r.bt[1] * 100)} percent of the amount at risk. That is a small edge, and it is no guarantee.`;
+/** Every line that never changes: recorded once at full quality (scripts/voice.mts), the rest is spoken live. */
+export const fixedLines = () => [...LESSONS.map((l) => l.text), ...TIPS.map((t) => t[1]), SMALL_RISK, ...ALL_RULES.map(ruleSaid)].map(spoken);
 const usd = (x: number) => `$${Math.abs(x) < 10 ? Math.abs(x).toFixed(1) : Math.round(Math.abs(x))}`;
 /** How an open trade stands, told like a commentator: new words and new numbers every minute, faster when the target or the stop is close. */
 function onTrade(s: Seen, t: ShowTrade): Say {
@@ -126,7 +130,7 @@ export function sayings(s: Seen): Say[] {
   if (s.d && s.equity != null) { const c = stat(s.d.trades), g = (s.equity / (s.d.start ?? 100000) - 1) * 100; add(`account-${c.n}-${Math.round(s.now / 36e5)}`, "The account", `The virtual account stands at ${eur(s.equity)}, ${Math.abs(g) < 0.005 ? "exactly where it started" : `${g < 0 ? "down" : "up"} ${Math.abs(g).toFixed(2)} percent since the start`}. ${c.n ? `${c.wins} closed trades won and ${c.n - c.wins} lost.` : "No trade has been closed yet."} It is virtual money on live prices, so you can watch the rules without the risk.`, "account", 55);
     const l = s.d.trades.filter((x) => x.closed_at).sort((a, b) => b.closed_at!.localeCompare(a.closed_at!))[0]; if (l) add(`last-${l.id}`, "Last closed trade", `The last closed trade was ${mkt(l.symbol)} ${l.side === "buy" ? "long" : "short"}, ${Number(l.pnl) < 0 ? "a loss of" : "a gain of"} ${eur(Math.abs(Number(l.pnl)))}. ${reason(l)}`, "closed", 90); }
   // general talk, in an order that changes from hour to hour
-  const h = Math.floor(s.now / 36e5), now = topics(s), les: Say[] = lessonsFor(now, (x) => hash(x + Math.floor(h / 24))).map((l) => ({ id: `les-${l.id}`, title: l.title, text: l.text, where: "ai" as const, rest: 20, src: l.src })), gen: Say[] = [...TIPS.filter((x) => x[0] !== "Liquidations" || s.key === "BTC").map(([a, b]) => ({ id: `tip-${a}`, title: a, text: a === "Risk per trade" && s.d?.start === 2000 ? "On this account I risk two percent on a trade at most. It is a small account, and the smallest gold position is one ounce, so a smaller risk would rule out many trades." : b, where: "ai" as const, rest: 20, ind: ({ "Donchian channel": "dc55", "Moving average": "sma200" } as Record<string, Ind>)[a] })), ...ALL_RULES.map((r) => ({ id: `rule-${r.key}`, title: r.name, text: r.test ? `I am also testing the ${r.name} on the ${TFN[r.tf]} chart of ${mkt(r.symbol)}. ${r.how} It is not proven: over ${r.bt[0]} trades in our backtest it averaged ${r.bt[1].toFixed(2)} R after costs. So it only gets a quarter of the usual size.` : `One of my rules is the ${r.name} on ${mkt(r.symbol)}. ${r.how} In our test it made ${r.bt[0]} trades, and after costs the average gain per trade was ${Math.round(r.bt[1] * 100)} percent of the amount at risk. That is a small edge, and it is no guarantee.`, where: "ai" as const, rest: 60 }))];
+  const h = Math.floor(s.now / 36e5), now = topics(s), les: Say[] = lessonsFor(now, (x) => hash(x + Math.floor(h / 24))).map((l) => ({ id: `les-${l.id}`, title: l.title, text: l.text, where: "ai" as const, rest: 20, src: l.src })), gen: Say[] = [...TIPS.filter((x) => x[0] !== "Liquidations" || s.key === "BTC").map(([a, b]) => ({ id: `tip-${a}`, title: a, text: a === "Risk per trade" && s.d?.start === 2000 ? SMALL_RISK : b, where: "ai" as const, rest: 20, ind: ({ "Donchian channel": "dc55", "Moving average": "sma200" } as Record<string, Ind>)[a] })), ...ALL_RULES.map((r) => ({ id: `rule-${r.key}`, title: r.name, text: ruleSaid(r), where: "ai" as const, rest: 60 }))];
   gen.sort((a, b) => hash(a.id + h) - hash(b.id + h)); return [...o, ...les, ...gen];
 }
 const hash = (s: string) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return ((h ^ (h >>> 13)) * 2654435761) >>> 0; };
