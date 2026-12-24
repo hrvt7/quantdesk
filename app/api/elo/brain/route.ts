@@ -12,7 +12,9 @@ import { ODDS_NOTE, oddsView } from "@/lib/odds";
 import { sizePosition } from "@/lib/broker";
 import { riskFor, usedMargin } from "@/lib/costs";
 import { fpx, gapOf, macro, mkt, setGap, tpx } from "@/lib/elo/en";
-import { goldGap } from "@/lib/elo/spot";
+import { goldGap, goldSpread } from "@/lib/elo/spot";
+import { judge } from "@/lib/elo/desk";
+import { deskSpread } from "@/lib/elo/deskload";
 import { gapNotes, untilExit, withGap } from "@/lib/elo/gaps";
 import { weekBand, weekDone, weekSaid } from "@/lib/elo/week";
 import { ALL_RULES, SHOW_EUR, SHOW_ID, SHOW_RISK, TEST_RISK, dayStopped, isTest, placeOf, type ShowTrade } from "@/lib/elo/show";
@@ -149,6 +151,8 @@ export async function GET(req: Request) {
   const q = new URL(req.url).searchParams, force = q.get("do"), dry = q.get("dry") === "1" || force === "decide" || force === "week", key = process.env.ANTHROPIC_API_KEY, ai = key ? new Anthropic({ apiKey: key, timeout: 40000, maxRetries: 1 }) : null;
   const nowS = Math.floor(Date.now() / 1000), v = vienna(), did: string[] = ai ? [] : ["hiba: nincs AI-kulcs"], out: unknown[] = [];
   const write = async (p: Record<string, unknown>) => { for (const n of (p.notes ?? []) as { data?: Record<string, unknown> }[]) n.data = { ...n.data, lang: "en" }; if (dry) { out.push(p); return 1; } const { data, error } = await sb.rpc("elo_write", { token, payload: p }); if (error) throw new Error(error.message); return Number(data); };
+  // the spread of gold, kept every minute while it trades: the shadow desk measures itself against it
+  if (!dry && !force && marketOpen("GOLD", nowS)) try { const sp = await goldSpread(); if (sp != null) await sb.rpc("spread_write", { token, sym: "GOLD", val: sp }); } catch { /* the next minute tries again */ }
   // 0) the public Telegram channel: open trades and the ones closed in the last hour, each once
   if (!dry && !force) try { did.push(...(await announce())); } catch (e) { did.push(`csatorna hiba: ${String(e).slice(0, 160)}`); }
   if (force === "fixpost") {   // rewrite the opening (or with close=1 the closing) post of a trade by the present rules, with the prices of its opening; dry=1 only shows the words
@@ -212,6 +216,8 @@ MY JOURNAL: ${lessons.length ? lessons.join(" | ") : "empty"}` }] });
     // the checks are repeated here: another trade may have opened since the signal
     const mine = trades.filter((t) => !t.closed_at), today = trades.filter((t) => t.closed_at && vienna(new Date(t.closed_at)).day === v.day && isTest(t) === !!rule.test).reverse().map((t) => Number(t.r));
     const stopIt = mine.some((t) => placeOf(t) === placeOf(s)) ? "I already hold a position on this market." : dayStopped(today, rule.test) ? "I hit my daily loss limit. No new trades today." : blackout(s.symbol) ? "High-impact news is close. I do not open positions around it." : offHours(s.symbol) || !marketOpen(s.symbol, nowS) ? "Outside my trading hours. No new positions." : "";
+    // shadow desk: what it would have done. It is only written down (lib/elo/desk.ts), nothing below reads it.
+    const shadow = s.symbol === "GOLD" ? judge({ symbol: s.symbol, entry: px, stop: s.stop, bt: rule.bt, block: stopIt, spread: await deskSpread(sb), risk: SHOW_EUR * (rule.test ? TEST_RISK : SHOW_RISK) }) : null;
     let opened = false, failed = ""; const gap0 = s.symbol === "GOLD" ? await goldGap() : null;
     if (weight && !stopIt) {
       const z = sizePosition({ symbol: s.symbol, equity: Number(acc.balance), riskPct: riskFor(s.symbol, rule.test ? TEST_RISK : SHOW_RISK) * weight, entry: px, stop: s.stop, usedMargin: usedMargin(mine as never) });
@@ -221,7 +227,7 @@ MY JOURNAL: ${lessons.length ? lessons.join(" | ") : "empty"}` }] });
       else failed = z.reason;
     }
     const title = opened ? `${choice === "half" ? `Half-size ${rule.test ? "test " : ""}entry` : rule.test ? "New test trade" : "New position"}: ${mkt(s.symbol)} ${dir}` : `Passed: ${mkt(s.symbol)} ${dir}`;
-    await write({ notes: [{ id: `d-${s.id}`, kind: "döntés", symbol: s.symbol, side: s.side, title, body: stopIt || (weight && !opened ? "Broker sizing rules do not allow this position right now." : why), data: { lab: s.id, weight: opened ? weight : 0, ...(opened && s.symbol === "GOLD" ? { gap: gap0 } : {}), choice, sure: d?.sure ?? null, rule: rule.name, px, state, usage, err: failed || err || undefined, auto: !!stopIt || !d || !!failed } }] });
+    await write({ notes: [{ id: `d-${s.id}`, kind: "döntés", symbol: s.symbol, side: s.side, title, body: stopIt || (weight && !opened ? "Broker sizing rules do not allow this position right now." : why), data: { lab: s.id, weight: opened ? weight : 0, ...(opened && s.symbol === "GOLD" ? { gap: gap0 } : {}), choice, sure: d?.sure ?? null, rule: rule.name, px, state, shadow, usage, err: failed || err || undefined, auto: !!stopIt || !d || !!failed } }] });
     did.push(title);
     } catch (e) { did.push(`döntés hiba: ${String(e).slice(0, 160)}`); await write({ notes: [{ id: `d-${s.id}`, kind: "döntés", symbol: s.symbol, side: s.side, title: `Missed: ${mkt(s.symbol)}`, body: "A technical error kept me out of this signal.", data: { lab: s.id, weight: 0, auto: true, err: String(e).slice(0, 160) } }] }).catch(() => 0); }
   }

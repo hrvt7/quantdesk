@@ -28,6 +28,7 @@ import { lastPrices, loadWeekly, refreshStocks, scanWeekly, settleWeekly } from 
 import { freeQty, riskFor, slipCost, tradeCost, usedMargin } from "@/lib/costs";
 import { sizePosition } from "@/lib/broker";
 import { barOpen, marketOpen, realRules, stopFill, tradeLimit } from "@/lib/hours";
+import { wayOf } from "@/lib/elo/desk";
 import { FX_MAX_AGE_S, convActive, quoteUsd, type Rates } from "@/lib/fx";
 
 export const runtime = "nodejs";
@@ -317,7 +318,7 @@ export async function GET(req: Request) {
       if (exit === null) {
         // live mark (unrealized result incl. estimated costs) so open positions are visible in the database
         const up = real + cv * (side * (b.close - entry) * qty * Math.max(rem, 0) - tradeCost(o.symbol, entry, qty, openT(o), b.time + 60, side, o.account === "alpaca" ? "alpaca" : "ic").total - slip(o, 1 + Math.max(rem, 0)));
-        marks.push({ id: o.id, mark: +b.close.toFixed(d), upnl: +up.toFixed(2), upnl_r: +(up / (risk * qty * cv)).toFixed(3) });
+        marks.push({ id: o.id, mark: +b.close.toFixed(d), upnl: +up.toFixed(2), upnl_r: +(up / (risk * qty * cv)).toFixed(3), ...wayOf(b, side, entry, risk, o.opened_at) });
         if (hit !== Number(o.tp_hit ?? 0)) progress.push({ id: o.id, stop: +stop.toFixed(d), tp_hit: hit, remaining: +rem.toFixed(4), realized: +real.toFixed(2) });
         continue;
       }

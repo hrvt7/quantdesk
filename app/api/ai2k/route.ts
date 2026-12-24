@@ -1,7 +1,7 @@
 // The AI analyst's 2 000 € account, every minute (pg_cron). It wakes only for a signal of a coded rule and decides: full, half or skip. No signal, no cost.
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@supabase/supabase-js";
-import { AI2K, AI2K_EUR, AI2K_USD, ai2kRule, ai2kSignals, ai2kSize, ai2kStopped, tooDear } from "@/lib/ai2k";
+import { AI2K, AI2K_EUR, AI2K_USD, MAX_RISK, ai2kRule, ai2kSignals, ai2kSize, ai2kStopped, tooDear } from "@/lib/ai2k";
 import { telegram } from "@/lib/alerts";
 import { costShare, usedMargin } from "@/lib/costs";
 import { DECIDER, WEIGHT, accountView, chase, clean, marketView, parseChoice, type Bars, type Signal } from "@/lib/elo/brain";
@@ -9,6 +9,8 @@ import { checkReleases } from "@/lib/elo/fresh";
 import { eur, fpx, gapOf, mkt, setGap, tpx } from "@/lib/elo/en";
 import type { ShowTrade } from "@/lib/elo/show";
 import { goldGap } from "@/lib/elo/spot";
+import { judge } from "@/lib/elo/desk";
+import { deskSpread } from "@/lib/elo/deskload";
 import { gapNotes, withGap } from "@/lib/elo/gaps";
 import { stateOf, stateView } from "@/lib/elo/state";
 import { marketOpen } from "@/lib/hours";
@@ -104,13 +106,14 @@ ACCOUNT: ${JSON.stringify(accountView(bal / fx, trades))}` }] });
       const q = (r.content.find((x) => x.type === "tool_use") as Anthropic.ToolUseBlock | undefined)?.input as (Argument & { decision?: string; magyar?: string }) | undefined, d = parseChoice(q), lack = q ? unargued(q) : "nincs válasz", arg = q && { context: clean(q.context ?? "", 300), thesis: clean(q.thesis ?? "", 300), against: clean(q.against ?? "", 300), invalidation: clean(q.invalidation ?? "", 300) };
       if (!d || (d.choice !== "skip" && lack)) { await note(`Passed: ${mkt(s.symbol)} ${dir}`, "I could not give a complete argument for this trade, so I stay out.", { arg, lack, usage: r.usage }); did.push(`hiányos érvelés: ${lack}`); continue; }
       const why = checkReleases(d.why) || "I decided from the levels and the trend on the chart.", weight = WEIGHT[d.choice], z = weight ? ai2kSize(bal, px, s.stop, weight, usedMargin(raw.filter((t) => !t.closed_at) as never)) : null;
+      const shadow = judge({ symbol: "GOLD", entry: px, stop: s.stop, bt: rule.bt, block: no ?? "", spread: await deskSpread(sb), risk: (bal / fx) * MAX_RISK });   // only written down (lib/elo/desk.ts)
       let opened = false, failed = "";
       if (z) {
         const row = { id: `A2-${s.id}`, strategy: s.strategy, symbol: s.symbol, timeframe: s.timeframe, side: s.side, qty: z.qty, entry: px, stop: s.stop, target: s.target, max_bars: s.max_bars, entry_bar: s.entry_bar, account: AI2K, regime: `AI: ${d.choice}` };
         if (dry) out.push(row); else { const { error } = await sb.rpc("scalp_write", { token, payload: { opens: [row] } }); if (error) failed = error.message; }
         opened = !failed; if (opened) trades.unshift({ ...row, closed_at: null, exit: null, pnl: null, r: null, exit_reason: null, upnl: 0, opened_at: new Date().toISOString() } as ShowTrade);
       }
-      await note(opened ? `${d.choice === "half" ? "Half-size entry" : "New position"}: ${mkt(s.symbol)} ${dir}` : `Passed: ${mkt(s.symbol)} ${dir}`, weight && !opened ? "Broker sizing rules do not allow this position right now." : opened ? `${why} I risk ${eur((z!.risk * bal) / fx)}, ${(z!.risk * 100).toFixed(1)}% of the account. ${oddsEn(s.strategy)}`.trim() : why, { weight: opened ? weight : 0, gap: gapOf("GOLD"), choice: d.choice, sure: d.sure, px, state, arg, macro, odds: oddsView(s.strategy), risk: z?.risk, usage: r.usage, err: failed || undefined, auto: !!failed });
+      await note(opened ? `${d.choice === "half" ? "Half-size entry" : "New position"}: ${mkt(s.symbol)} ${dir}` : `Passed: ${mkt(s.symbol)} ${dir}`, weight && !opened ? "Broker sizing rules do not allow this position right now." : opened ? `${why} I risk ${eur((z!.risk * bal) / fx)}, ${(z!.risk * 100).toFixed(1)}% of the account. ${oddsEn(s.strategy)}`.trim() : why, { weight: opened ? weight : 0, gap: gapOf("GOLD"), choice: d.choice, sure: d.sure, px, state, arg, macro, shadow, odds: oddsView(s.strategy), risk: z?.risk, usage: r.usage, err: failed || undefined, auto: !!failed });
       if (opened) { const text = openMsg(s, px, z!.risk, bal, d.choice, clean(q!.magyar ?? "", 300)); if (dry) out.push({ telegram: text }); else await telegram(text).catch(() => false); }
       did.push(`${opened ? "nyitás" : "kihagyva"}: ${rule.name} ${dir}`); if (dry) did.push(`élesben: ${no ?? "mehetne"}`);
     } catch (e) {

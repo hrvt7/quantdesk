@@ -5,7 +5,7 @@ import { fetchAll } from "@/lib/all";
 import { useAlpaca } from "@/components/useAlpaca";
 import { NAMES, liveOf, mkt, n2, rTxt, sgn } from "@/lib/names";
 
-type T = { id?: string; regime?: string | null; closed_at: string; opened_at: string; pnl: number; r: number; fee?: number | null; symbol: string; strategy?: string; reason?: string };
+type T = { mfe_r?: number | null; mae_r?: number | null; id?: string; regime?: string | null; closed_at: string; opened_at: string; pnl: number; r: number; fee?: number | null; symbol: string; strategy?: string; reason?: string };
 const ACCTS = [
   { id: "ai", cur: "$", start: 100000, fx: false },
   { id: "alpaca", cur: "$", start: 100000, fx: false },
@@ -37,7 +37,7 @@ export default function Performance({ account: acct, px = {}, children }: { acco
   useEffect(() => {
     const load = () => fetchAll<T>((f, t) => (acct === "ai"
       ? supabase.from("paper_trades").select("closed_at,opened_at,pnl,r,symbol,reason").eq("status", "lezárt")
-      : supabase.from("scalp_trades").select("id,closed_at,opened_at,pnl,r,fee,symbol,strategy,regime").eq("account", acct).eq("status", "lezárt"))
+      : supabase.from("scalp_trades").select("id,closed_at,opened_at,pnl,r,fee,symbol,strategy,regime,mfe_r,mae_r").eq("account", acct).eq("status", "lezárt"))
       .order("closed_at", { ascending: true }).order("id").range(f, t))
       .then((data) => setRows(data.filter((d) => d.closed_at).map((d) => ({ ...d, pnl: Number(d.pnl), r: Number(d.r), regime: acct === "alpaca" ? null : d.regime }))));
     if (acct === "alpaca") supabase.from("accounts").select("equity").eq("id", "alpaca-paper").maybeSingle().then(({ data }) => data && setBroker(Number(data.equity)));
@@ -55,6 +55,7 @@ export default function Performance({ account: acct, px = {}, children }: { acco
   const money = (x: number, sign = false) => `${sign ? sgn(x) : x < 0 ? "−" : ""}${n2(Math.abs(x), Math.abs(x) >= 1000 ? 0 : 2)} ${A.cur}`;
   const pc = (x: number, d = 2) => `${sgn(x)}${n2(Math.abs(x) * 100, d)}%`;
 
+  const way = rows.filter((x) => x.mfe_r != null && x.mae_r != null);
   const s = useMemo(() => {
     const p = rows.map((r) => conv(r.pnl));
     const wins = p.filter((x) => x > 0), losses = p.filter((x) => x <= 0);
@@ -112,6 +113,7 @@ export default function Performance({ account: acct, px = {}, children }: { acco
         <Kpi label="Nyerési arány" value={s.n ? `${(s.win * 100).toFixed(0)}%` : "—"} sub={`${s.wins} nyerő · ${s.losses} vesztes`} spark={sparkWin} />
         <Kpi label="Nyereség / veszteség" value={s.n ? (s.pf === Infinity ? "∞" : n2(s.pf)) : "—"} sub="1 fölött nyereséges" tone={s.pf >= 1 ? "up" : s.n ? "dn" : undefined} />
         <Kpi label="Átlag R / kötés" value={s.n ? rTxt(s.avgR) : "—"} sub={`${s.n} lezárt kötés`} tone={s.avgR >= 0 ? "up" : "dn"} spark={sparkR} />
+        {way.length > 0 && <Kpi label="Legjobb / legrosszabb pont" value={`${rTxt(way.reduce((q, x) => q + Number(x.mfe_r), 0) / way.length)} / ${rTxt(way.reduce((q, x) => q + Number(x.mae_r), 0) / way.length)}`} sub={`útközben, átlag ${way.length} kötésből (MFE / MAE)`} />}
         <Kpi label="Max. visszaesés" value={s.n ? `−${n2(s.dd * 100, 1)}%` : "—"} sub="csúcstól mélypontig" tone="dn" />
       </div>
 

@@ -1,11 +1,12 @@
 // Gold on the public page is shown as spot, like brokers and TradingView show it. Our bars and trades come from the OKX gold contract, which stands
 // a few dollars away from spot; this measures the gap. Trading, stops and results stay on the contract, only the printed prices move.
-type Q = { ts: number; spreadProfilePrices: { bid: number; ask: number }[] };
+export type Q = { ts: number; spreadProfilePrices: { bid: number; ask: number }[] };
+const BANK = "https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/XAU/USD";
 const get = async (u: string) => { const r = await fetch(u, { cache: "no-store", signal: AbortSignal.timeout(4000) }); if (!r.ok) throw new Error(String(r.status)); return r.json(); };
 let last: { at: number; v: number } | null = null;
 /** The contract's price a second quote source would call spot: the middle of a bank's live quote. */
 async function spot(): Promise<{ p: number; ts: number }> {
-  try { const q = ((await get("https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/XAU/USD")) as Q[]).sort((a, b) => b.ts - a.ts)[0], x = q.spreadProfilePrices[0]; if (x.bid > 0 && x.ask >= x.bid) return { p: (x.bid + x.ask) / 2, ts: q.ts }; } catch { /* second source */ }
+  try { const q = ((await get(BANK)) as Q[]).sort((a, b) => b.ts - a.ts)[0], x = q.spreadProfilePrices[0]; if (x.bid > 0 && x.ask >= x.bid) return { p: (x.bid + x.ask) / 2, ts: q.ts }; } catch { /* second source */ }
   const g = await get("https://api.gold-api.com/price/XAU") as { price: number; updatedAt: string }; return { p: Number(g.price), ts: Date.parse(g.updatedAt) };
 }
 export const saneGap = (contract: number, spotP: number) => { const g = contract - spotP; return spotP > 0 && contract > 0 && Math.abs(g) < spotP * 0.012 ? g : null; };
@@ -19,3 +20,10 @@ export async function goldGap(): Promise<number | null> {
     last = { at: Date.now(), v: last && !old ? last.v * 0.6 + g * 0.4 : g }; return +last.v.toFixed(2);
   } catch { return last?.v ?? null; }
 }
+/** The tightest spread among the newest quotes, or null when they are older than 90 seconds or make no sense. */
+export function spreadOf(q: Q[], now = Date.now()): number | null {
+  const x = q.filter((a) => Math.abs(now - a.ts) <= 90000).flatMap((a) => a.spreadProfilePrices).map((a) => (a.bid > 0 ? a.ask - a.bid : NaN)).filter((a) => a >= 0 && a < 200);
+  return x.length ? +Math.min(...x).toFixed(3) : null;
+}
+/** Gold's spread at a bank right now. Not our broker's: there it can be wider, above all before a close. */
+export const goldSpread = async () => { try { return spreadOf((await get(BANK)) as Q[]); } catch { return null; } };

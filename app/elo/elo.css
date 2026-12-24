@@ -216,3 +216,11 @@
 .elo[data-tall]:has(.c-wt[data-held]){grid-template-rows:minmax(0,1fr) 652px}.elo[data-tall]:has(.c-wt[data-held]) .eqt strong{font-size:42px}.elo[data-tall]:has(.c-wt[data-held]) .way{height:32px;margin:8px 0 7px}
 .c-wt[data-held] .wt{gap:8px}.elo:not([data-tall]) .c-wt[data-held] .wt b{font-size:13.5px}.elo:not([data-tall]) .c-wt[data-held] .wt div{gap:5px}.elo:not([data-tall]) .c-wt[data-held] .wt span{font-size:12px}
 .elo[data-tall]:has(.c-wt[data-held]) .th-now>span{font-size:20px;line-height:1.35}.elo[data-tall]:has(.c-wt[data-held]) .c-tu,.elo[data-tall]:has(.c-wt[data-held]) .c-can{max-height:140px;overflow:hidden}
+
+.vd{font-size:11.5px;font-weight:700;letter-spacing:.06em;padding:2px 9px;border-radius:99px;color:#f2c879;background:rgba(242,200,121,.16)}.vd[data-c=TRADE]{color:#7fe3d5;background:rgba(47,191,174,.24)}.vd[data-c=REJECT]{color:#ffa3a3;background:rgba(255,107,107,.22)}.c-wt h2 .vd{margin:0 auto 0 10px}
+.dk{margin-top:9px;padding-top:9px;border-top:1px solid rgba(255,255,255,.09)}.dk>p{display:flex;align-items:center;gap:10px;font-size:13px}.en{display:flex;gap:3px;height:5px}.en u{border-radius:4px;min-width:3px;background:#5b5d65}.en [data-k=t]{background:var(--up)}.en [data-k=s]{background:var(--dn)}.dk>.enl{justify-content:space-between;margin:5px 0 4px;font-size:12.5px;color:#c9cace;font-variant-numeric:tabular-nums}.elo .c-wt .dk small{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;color:#a2a3a9;font-variant-numeric:tabular-nums}.elo .c-wt .dk>p:first-child+small{display:block;margin-top:5px}
+.elo .ps small.exc{display:flex;justify-content:space-between;margin-top:5px;color:#a2a3a9}.elo .ps small.exc span{position:static;transform:none}
+.elo[data-tall] .c-wt .dk small,.elo[data-tall] .dk>.enl{font-size:14.5px}.elo[data-tall] .vd{font-size:13.5px}
+.elo .c-wt .dk small span+span{white-space:nowrap}.elo:is([data-air],[data-wide]) .c-wt:has(.dk)>p{display:none}.elo:is([data-air],[data-wide]) .dk{margin-top:7px;padding-top:8px}
+.elo[data-tall]:has(.c-wt .dk),.elo[data-tall]:has(.exc){grid-template-rows:minmax(0,1fr) 700px}
+.elo .dk small b{white-space:nowrap}.elo[data-air][data-tall]:has(.c-acc .exc){grid-template-rows:minmax(0,1fr) 712px!important}.elo[data-wide]:has(.exc) .c-tu{height:104px}.elo[data-wide]:has(.exc) .c-ai{height:172px}

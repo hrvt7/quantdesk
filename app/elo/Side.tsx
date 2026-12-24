@@ -10,6 +10,8 @@ import { clockTo, dayRef, nextBig, until, type Ev, type News } from "@/lib/elo/e
 import { isTest, openPnl, reason, stat, type ShowData, type ShowTrade } from "@/lib/elo/show";
 import { nearest, type Trigger } from "@/lib/elo/near";
 import type { Say, Seen } from "@/lib/elo/talk";
+import { endings, excursion, type Call, type Desk } from "@/lib/elo/desk";
+import { SHOW_RULES } from "@/lib/elo/show";
 import { liqSum, onLiq, usd } from "@/lib/elo/liq";
 import type { Ind } from "@/lib/elo/tvchart";
 import { Talk } from "./Talk";
@@ -35,9 +37,10 @@ function Way({ from, to, up, n = 26 }: { from: number; to: number; up: boolean; 
 function Position({ t, d, px, market }: { t: ShowTrade; d: ShowData; px: number | null; market: string }) {
   const here = t.symbol === market && px != null, p = here ? openPnl(t, px, d.fx) : Number(t.upnl ?? 0), at = here ? px : t.entry + ((t.side === "buy" ? 1 : -1) * p * d.fx) / t.qty, w = (x: number) => Math.max(0, Math.min(100, ((x - t.stop) / (t.target - t.stop)) * 100)), a = w(t.entry), b = w(at);
   const left = b >= a ? (100 - b) / (100 - a || 1) : b / (a || 1), near = left < 0.2 ? (b >= a ? "tp" : "sl") : undefined;   // the last fifth of the way: the card starts to breathe in the colour of the side that is close
+  const x = excursion(t, d.fx);
   return <div className="ps" data-near={near} data-up={p >= 0} style={{ "--g": (0.25 + 0.75 * (1 - left)).toFixed(2) } as React.CSSProperties}><p><b><Badge k={t.symbol} />{mkt(t.symbol)} {dir(t).toLowerCase()}{isTest(t) && <i className="tst">Test</i>}{near && <i className="nr">{near === "tp" ? "Close to target" : "Close to stop"}</i>}</b><strong className={p >= 0 ? "up" : "dn"}>{eur(p, true)}</strong></p>
     <Way from={a} to={b} up={p >= 0} />
-    <small><em>SL {tpx(t, t.stop)}</em><em style={{ left: `${Math.max(33, Math.min(67, a))}%` }}>Entry {tpx(t, t.entry)}</em><em>TP {tpx(t, t.target)}</em></small></div>;
+    <small><em>SL {tpx(t, t.stop)}</em><em style={{ left: `${Math.max(33, Math.min(67, a))}%` }}>Entry {tpx(t, t.entry)}</em><em>TP {tpx(t, t.target)}</em></small>{x && <small className="exc"><span>Best so far {eur(x.best, true)}</span><span>Worst so far {eur(x.worst, true)}</span></small>}</div>;
 }
 /** The account from its first trade until now, as a faint line behind the balance. */
 function Curve({ d, equity }: { d: ShowData | null; equity: number | null }) {
@@ -49,6 +52,14 @@ function AccountCard({ d, equity, px, market, go, air }: SideProps) {
   return <section className="pn c-acc"><div className="bal"><Curve d={d} equity={equity} /><h2>{d?.name ?? "Virtual account"}<em>{s.n ? `${s.wins} won, ${s.n - s.wins} lost` : `since ${dm(`${d?.started ?? "2026-12-23"}T12:00Z`)}`}</em></h2><div className="eqt"><strong>{equity != null ? eur(equity) : "…"}</strong><em className={g >= 0 ? "up" : "dn"}>{g < 0 ? "−" : "+"}{Math.abs(g).toFixed(2)}%</em></div></div>
     {o.length ? o.slice(0, air ? 3 : 2).map((t, i) => (air && i ? <p className="ps1" key={t.id}><b><Badge k={t.symbol} />{mkt(t.symbol)} {dir(t).toLowerCase()}{isTest(t) && <i className="tst">Test</i>}</b><strong className={(t.symbol === market && px != null ? openPnl(t, px, d!.fx) : Number(t.upnl ?? 0)) >= 0 ? "up" : "dn"}>{eur(t.symbol === market && px != null ? openPnl(t, px, d!.fx) : Number(t.upnl ?? 0), true)}</strong></p> : air ? <Position key={t.id} t={t} d={d!} px={px} market={market} /> : <button key={t.id} onClick={() => go(t.symbol)}><Position t={t} d={d!} px={px} market={market} /></button>)) : <p className="mute">No open position. Waiting for a setup.</p>}{o.length > (air ? 3 : 2) && <p className="more">{o.slice(air ? 3 : 2).map((t) => `${mkt(t.symbol)} ${dir(t).toLowerCase()} ${eur(Number(t.upnl ?? 0), true)}`).join(", ")}</p>}</section>;
 }
+const Verb = ({ c }: { c: Call }) => <b className="vd" data-c={c}>{c}</b>;
+/** How past trades of the nearest rule ended, what they made on average, and the spread now. For the first 15 minutes after a signal: what was decided, and what the shadow check says. */
+function DeskRow({ desk, rule, now }: { desk: Desk; rule: string | null; now: number }) {
+  const l = desk.last && now - desk.last.at < 15 * 60e3 ? desk.last : null, e = rule ? endings(rule) : null, bt = SHOW_RULES.find((r) => r.strategy === rule)?.bt, wide = desk.spread != null && desk.spread > desk.limit, sp = desk.spread == null ? "No fresh spread" : `Spread $${desk.spread.toFixed(2)}${wide ? ", too wide" : ""}`;
+  if (l) return <div className="dk"><p><Verb c={l.call} /><span>{l.side > 0 ? "Long" : "Short"} signal, {hm(l.at)}</span></p>{l.shadow && <small>Shadow check: {l.shadow.call === l.call ? "same decision" : l.shadow.call === "TRADE" ? "would have traded" : "would have rejected"}. {l.shadow.why}</small>}</div>;
+  return <div className="dk">{e && bt && <><i className="en" aria-hidden="true"><u data-k="t" style={{ flex: e.target }} /><u data-k="o" style={{ flex: e.time }} /><u data-k="s" style={{ flex: e.stop }} /></i><p className="enl"><span className="up">{e.target}% target</span><span>{e.time}% time limit</span><span className="dn">{e.stop}% stop</span></p></>}
+    <small>{bt && <span>{SHOW_RULES.find((r) => r.strategy === rule)!.name.replace("Overnight Range", "Overnight")}, past avg <b className={bt[1] >= 0 ? "up" : "dn"}>{eur(bt[1] * desk.risk, true)}</b></span>}<span className={wide ? "dn" : undefined}>{sp}</span></small></div>;
+}
 /** What the AI trader waits for on this market: the nearest close that would give it a signal up and down, and how far price is from it. */
 function Waiting({ market, px, seen }: SideProps) {
   const v = seen.next?.[market], [t, setT] = useState(0); useEffect(() => { const f = () => setT(Date.now() / 1000); f(); const iv = setInterval(f, 1000); return () => clearInterval(iv); }, []);
@@ -56,8 +67,8 @@ function Waiting({ market, px, seen }: SideProps) {
   const { up, dn } = nearest(v.list), far = (x: Trigger) => x.side * (x.price - px!), one = px == null ? null : !up || (dn && far(dn) < far(up)) ? dn : up, s = one ? Math.max(0, Math.ceil(one.at - t)) : 0, span = px == null ? 1 : px * 0.006;
   const lo = dn?.price ?? (up && px != null ? Math.min(px, up.price) - span : 0), hi = up?.price ?? (dn && px != null ? Math.max(px, dn.price) + span : 1), at = px == null ? 50 : Math.max(0, Math.min(100, ((px - lo) / (hi - lo || 1)) * 100)), away = (x: Trigger) => (far(x) <= 0 ? "now beyond it" : `$${far(x).toFixed(far(x) < 10 ? 2 : 1)} away`), near = !held && !!one && px != null && far(one) < px * 0.0008;
   const End = ({ x }: { x: Trigger | null }) => x && <div data-s={x.side}><b>{x.side > 0 ? "Long above" : "Short below"} {fpx(market, x.price)}</b><span>{held && far(x) > 0 ? `$${far(x).toFixed(1)}` : away(x)}</span></div>;
-  return <section className="pn c-wt" data-near={near || undefined} data-held={held || undefined}><h2>{held ? "Next setup, after this trade" : "What I am waiting for"}{one && <time>{one.tf === "1h" ? "1H" : one.tf} close in {Math.floor(s / 60)}:{String(s % 60).padStart(2, "0")}</time>}</h2>
-    {one ? <><div className="wt"><End x={dn} /><End x={up} /></div><Ticks from={50} to={at} up={at >= 50} n={41} mid /><p hidden={held}>{far(one) <= 0 ? `Price is beyond the level. If the candle closes there, my ${one.name} rule signals a ${one.side > 0 ? "long" : "short"}.` : `Nearest: ${one.name}. It needs a ${one.tf === "1h" ? "1H" : one.tf} candle close ${one.side > 0 ? "above" : "below"} the level.`}</p></> : <p>{v.note ?? "Reading the levels."}</p>}</section>;
+  return <section className="pn c-wt" data-near={near || undefined} data-held={held || undefined}><h2>{held ? "Next setup, after this trade" : "What I am waiting for"}{!held && v.desk && !(v.desk.last && t * 1000 - v.desk.last.at < 15 * 60e3) && <Verb c="WAIT" />}{one && <time>{one.tf === "1h" ? "1H" : one.tf} close in {Math.floor(s / 60)}:{String(s % 60).padStart(2, "0")}</time>}</h2>
+    {one ? <><div className="wt"><End x={dn} /><End x={up} /></div><Ticks from={50} to={at} up={at >= 50} n={41} mid /><p hidden={held}>{far(one) <= 0 ? `Price is beyond the level. If the candle closes there, my ${one.name} rule signals a ${one.side > 0 ? "long" : "short"}.` : `Nearest: ${one.name}. It needs a ${one.tf === "1h" ? "1H" : one.tf} candle close ${one.side > 0 ? "above" : "below"} the level.`}</p></> : <p>{v.note ?? "Reading the levels."}</p>}{v.desk && t > 0 && (!!one || !!v.desk.last) && !held && <DeskRow desk={v.desk} rule={one?.rule ?? null} now={t * 1000} />}</section>;
 }
 /** The candle that has just closed, drawn and named, with the time left of the current one. */
 function CandleCard({ read, sec, market, shut }: SideProps) {
