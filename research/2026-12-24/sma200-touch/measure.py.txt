@@ -1,0 +1,35 @@
+import csv,random,statistics as S
+a=[(r['Date'][:10],float(r['High']),float(r['Low']),float(r['Close'])) for r in csv.DictReader(open('f1.csv'))]
+b={r['Date']:float(r['SP500']) for r in csv.DictReader(open('f2.csv'))}
+bad=[(d,c,b[d]) for d,h,l,c in a if d in b and abs(c/b[d]-1)>.002];print('átfedés eltérés >0,2%:',len(bad),bad[:3])
+last=a[-1][0];a+=[(d,c,c,c) for d,c in sorted(b.items()) if d>last]
+d,h,l,c=map(list,zip(*a));n=len(c);print(d[0],d[-1],n)
+def sma(k):
+    o=[None]*n;s=0
+    for i in range(n):
+        s+=c[i]
+        if i>=k:s-=c[i-k]
+        if i>=k-1:o[i]=s/k
+    return o
+s2,s5=sma(200),sma(50);H=[5,20,60,120,250]
+def events(near,gap=10,tol=.995):
+    ev=[];las=-99
+    for i in range(200+gap,n):
+        if i-las>=20 and max(h[i],c[i])>=tol*s2[i] and all(c[j]<s2[j] for j in range(i-gap,i)) and (not near or abs(s5[i]/s2[i]-1)<=.01): ev.append(i);las=i
+    return ev
+f=lambda i,k:c[i+k]/c[i]-1
+rnd=random.Random(7);mid=n//2+100
+def rep(name,ev):
+    br=sum(any(c[j]>s2[j] and c[j+1]>s2[j+1] for j in range(i,min(i+20,n-1))) for i in ev)
+    dd=[min(l[i+1:i+61])/c[i]-1 for i in ev if i+61<=n]
+    print(f'\n{name}: {len(ev)} eset; áttörés 20 napon belül {br} ({100*br/len(ev):.0f}%); legnagyobb esés 60 napon belül: medián {100*S.median(dd):.1f}%, legrosszabb {100*min(dd):.1f}%, 10%-nál mélyebb {sum(x<-.1 for x in dd)}')
+    for k in H:
+        x=[f(i,k) for i in ev if i+k<n];m=S.mean(x);pool=[f(i,k) for i in range(210,n-k)];below=[f(i,k) for i in range(210,n-k) if c[i]<s2[i]]
+        R=sorted(S.mean(rnd.choices(pool,k=len(x))) for _ in range(10000));p=sum(r<m for r in R)/1e4
+        a1=[f(i,k) for i in ev if i+k<n and i<mid];a2=[f(i,k) for i in ev if i+k<n and i>=mid]
+        print(f'  {k:3d} nap: átlag {100*m:5.2f}% medián {100*S.median(x):5.2f}% pozitív {100*sum(v>0 for v in x)/len(x):.0f}% | minden nap {100*S.mean(pool):.2f}% ({100*sum(v>0 for v in pool)/len(pool):.0f}% poz.) | átlag alatti napok {100*S.mean(below):.2f}% | helyezés {100*p:.1f}. | félidők {100*S.mean(a1):.2f}% / {100*S.mean(a2):.2f}%')
+A=events(False);B=events(True);rep('A érintés alulról',A);rep('B és az 50 napos 1%-on belül',B)
+print('\nB dátumok:',[(d[i],f'{100*f(i,60):.0f}%' if i+60<n else '-',f'{100*f(i,250):.0f}%' if i+250<n else '-') for i in B])
+print('\nszomszédok:')
+for g,t in[(5,.995),(20,.995),(10,.99),(10,1)]:
+    e=events(False,g,t);print(g,t,len(e),[f'{100*S.mean([f(i,k) for i in e if i+k<n]):.2f}%' for k in H])
