@@ -2,9 +2,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { supabase } from "@/lib/supabase";
 import { fetchAll } from "@/lib/all";
+import { useAlpaca } from "@/components/useAlpaca";
 import { NAMES, liveOf, mkt, n2, rTxt, sgn } from "@/lib/names";
 
-type T = { regime?: string | null; closed_at: string; opened_at: string; pnl: number; r: number; fee?: number | null; symbol: string; strategy?: string; reason?: string };
+type T = { id?: string; regime?: string | null; closed_at: string; opened_at: string; pnl: number; r: number; fee?: number | null; symbol: string; strategy?: string; reason?: string };
 const ACCTS = [
   { id: "ai", cur: "$", start: 100000, fx: false },
   { id: "alpaca", cur: "$", start: 100000, fx: false },
@@ -36,7 +37,7 @@ export default function Performance({ account: acct, px = {}, children }: { acco
   useEffect(() => {
     const load = () => fetchAll<T>((f, t) => (acct === "ai"
       ? supabase.from("paper_trades").select("closed_at,opened_at,pnl,r,symbol,reason").eq("status", "lezárt")
-      : supabase.from("scalp_trades").select("closed_at,opened_at,pnl,r,fee,symbol,strategy,regime").eq("account", acct).eq("status", "lezárt"))
+      : supabase.from("scalp_trades").select("id,closed_at,opened_at,pnl,r,fee,symbol,strategy,regime").eq("account", acct).eq("status", "lezárt"))
       .order("closed_at", { ascending: true }).order("id").range(f, t))
       .then((data) => setRows(data.filter((d) => d.closed_at).map((d) => ({ ...d, pnl: Number(d.pnl), r: Number(d.r), regime: acct === "alpaca" ? null : d.regime }))));
     if (acct === "alpaca") supabase.from("accounts").select("equity").eq("id", "alpaca-paper").maybeSingle().then(({ data }) => data && setBroker(Number(data.equity)));
@@ -49,6 +50,7 @@ export default function Performance({ account: acct, px = {}, children }: { acco
     return () => { supabase.removeChannel(ch); clearInterval(iv); if (tm) clearTimeout(tm); };
   }, [acct]);
 
+  const br = useAlpaca(acct === "alpaca", open as never);
   const conv = (usd: number) => (A.fx ? usd / (acct === "ai2k" ? 1.0716 : fx) : usd);
   const money = (x: number, sign = false) => `${sign ? sgn(x) : x < 0 ? "−" : ""}${n2(Math.abs(x), Math.abs(x) >= 1000 ? 0 : 2)} ${A.cur}`;
   const pc = (x: number, d = 2) => `${sgn(x)}${n2(Math.abs(x) * 100, d)}%`;
@@ -80,7 +82,9 @@ export default function Performance({ account: acct, px = {}, children }: { acco
 
   // live result of the open positions (price now, partial exits counted)
   const live = open.map((o) => { const l = liveOf(o, px); return { ...o, u: conv(l.pnl), p: l.px, lr: l.r }; }).sort((x, y) => y.lr - x.lr);
-  const unreal = live.reduce((a, o) => a + o.u, 0), liveEq = acct === "alpaca" && broker ? broker : s.eq + unreal;
+  const unreal = live.reduce((a, o) => a + o.u, 0) + br.extra.reduce((a, o) => a + liveOf(o, px).pnl, 0), nLive = open.length + br.extra.length;
+  // Alpaca: hand trades count in the head line only; a trade of ours that the broker has not closed yet is still open
+  const hand = br.hand.reduce((a, o) => a + Number(o.pnl), 0), late = rows.filter((r) => r.id && br.waiting.has(r.id)).reduce((a, r) => a + r.pnl, 0), liveEq = acct === "alpaca" && broker ? broker : s.eq + unreal;
 
   // running series for the KPI sparklines
   const cum = (f: (i: number) => number) => rows.map((_, i) => f(i));
@@ -93,14 +97,15 @@ export default function Performance({ account: acct, px = {}, children }: { acco
       <div className="pf-top">
         <div className="pf-eq"><span>Tőke most</span><b>{money(liveEq)}</b><em className={liveEq >= A.start ? "up" : "dn"}>{pc(liveEq / A.start - 1)} indulás óta</em></div>
         <dl>
-          <div><dt>Lezárt eredmény</dt><dd className={s.net >= 0 ? "up" : "dn"}>{money(s.net, true)}</dd></div>
-          <div><dt>Nyitott most</dt><dd className={unreal >= 0 ? "up" : "dn"}>{open.length ? money(unreal, true) : "—"}</dd></div>
+          <div><dt>Lezárt eredmény</dt><dd className={s.net - late + hand >= 0 ? "up" : "dn"}>{money(s.net - late + hand, true)}</dd>{br.hand.length > 0 && <small>rendszer {money(s.net - late, true)}, kézi {money(hand, true)}</small>}</div>
+          <div><dt>Nyitott most</dt><dd className={unreal >= 0 ? "up" : "dn"}>{nLive ? money(unreal, true) : "—"}</dd>{br.extra.length > 0 && <small>{nLive} pozíció a brókernél</small>}</div>
           {acct !== "ai" && <div><dt>Díj eddig</dt><dd>{money(s.fee)}</dd></div>}
         </dl>
       </div>
     </section>
     {children}
     <section className="perf panel" aria-label="Statisztika">
+      {acct === "alpaca" && <p className="trd-n" style={{ margin: "0 0 10px" }}>Lent csak a rendszer kötései vannak, a kéziek nem.</p>}
       <Equity pts={s.curve} start={A.start} fmt={money} />
 
       <div className="kpis">

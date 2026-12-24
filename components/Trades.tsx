@@ -2,11 +2,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { fetchAll } from "@/lib/all";
-import { useLivePositions } from "@/lib/ticks";
+import { useAlpaca } from "@/components/useAlpaca";
 import { NAMES, fpx, liveOf, mkt, n2, sgn, when } from "@/lib/names";
 
 type Row = { id: string; account?: string; strategy?: string; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; init_stop: number | null; target: number | null; targets?: number[] | null;
-  remaining?: number | null; realized?: number | null; mark?: number | null; upnl?: number | null; upnl_r?: number | null; exit: number | null; opened_at: string; closed_at: string | null; pnl: number | null; r: number | null; exit_reason: string | null; reason?: string | null };
+  remaining?: number | null; realized?: number | null; mark?: number | null; upnl?: number | null; upnl_r?: number | null; exit: number | null; opened_at: string; closed_at: string | null; pnl: number | null; r: number | null; exit_reason: string | null; reason?: string | null; label?: string };
 type Item = { t: Row; v: number; r: number | null; now?: number | null };
 export const ACCOUNTS = [["ai2k", "AI 2000 €", 2000], ["eur500x", "Agresszív 500 €", 500], ["alpaca", "Alpaca", 100000], ["eur500", "500 € számla", 500], ["ai", "AI-demó", 100000]] as const;
 const START_USD = 533.25;
@@ -66,25 +66,20 @@ export default function Trades({ account, px, onShow }: { account: string; px: R
     return () => { supabase.removeChannel(ch); clearInterval(iv); if (tm) clearTimeout(tm); };
   }, [account, ai]);
 
-  // what the broker holds beyond our own rows was opened by hand: shown live, but kept out of the account's strategy sums
-  const lp = useLivePositions(account === "alpaca");
-  const hand = open ? (lp ?? []).flatMap((p) => {
-    const ours = open.filter((t) => t.symbol === p.symbol || (t.symbol === "GOLD" && p.symbol === "GLD") || (t.symbol === "SILVER" && p.symbol === "SLV"));
-    const q = p.qty - (ours.some((t) => t.symbol !== p.symbol) ? p.qty : ours.reduce((a, t) => a + (t.side === "buy" ? 1 : -1) * Number(t.qty), 0));
-    if (Math.abs(q) < 1e-6) return [];
-    const now = px[p.symbol] || p.price; return [{ s: p.symbol, q, entry: p.entry, now, v: q * (now - p.entry), mixed: ours.length > 0 }];
-  }) : [];
+  // what the broker holds beyond our own open rows: hand trades, and ours whose closing order is still waiting. The price outside the session is the broker's own.
+  const br = useAlpaca(account === "alpaca", open as never);
+  const isBr = (t: Row) => t.id.startsWith("br-") || t.id.startsWith("hand-");
 
   const conv = (usd: number) => (eur ? usd / (account === "ai2k" ? 1.0716 : fx) : usd), cur = eur ? "€" : "$";
   const amt = (x: number) => `${Math.abs(x) < 0.005 ? "" : sgn(x)}${n2(Math.abs(x), Math.abs(x) >= 1000 ? 0 : 2)} ${cur}`;
   // positions of practically zero size (no margin was free) carry no result: counted in a note, not listed
-  const real = (t: Row) => t.exit_reason === "kézi zárás" || Number(t.qty) * Math.abs(Number(t.entry) - Number(t.init_stop ?? t.stop)) >= 0.05;
-  const O = useMemo(() => (open ?? []).filter(real).map((t) => { const l = liveOf(t as never, px); return { t, v: conv(l.pnl), r: l.r as number | null, now: l.px }; }).sort((a, b) => b.v - a.v), [open, px, fx]); // eslint-disable-line react-hooks/exhaustive-deps
-  const C = useMemo(() => (closed ?? []).filter(real).map((t) => ({ t, v: conv(Number(t.pnl ?? 0)), r: t.r == null ? null : Number(t.r) })), [closed, fx]); // eslint-disable-line react-hooks/exhaustive-deps
+  const real = (t: Row) => isBr(t) || t.exit_reason === "kézi zárás" || Number(t.qty) * Math.abs(Number(t.entry) - Number(t.init_stop ?? t.stop)) >= 0.05;
+  const O = useMemo(() => [...(open ?? []), ...(br.extra as unknown as Row[])].filter(real).map((t) => { const l = liveOf(t as never, px); return { t, v: conv(l.pnl), r: isBr(t) ? null : (l.r as number | null), now: l.px }; }).sort((a, b) => b.v - a.v), [open, px, fx, br]); // eslint-disable-line react-hooks/exhaustive-deps
+  const C = useMemo(() => [...(closed ?? []).filter((t) => !br.waiting.has(t.id)), ...(br.hand as unknown as Row[])].filter(real).sort((a, b) => Date.parse(b.closed_at!) - Date.parse(a.closed_at!)).map((t) => ({ t, v: conv(Number(t.pnl ?? 0)), r: t.r == null ? null : Number(t.r) })), [closed, fx, br]); // eslint-disable-line react-hooks/exhaustive-deps
   const sum = (a: { v: number }[]) => a.reduce((x, y) => x + y.v, 0), plus = (a: Item[]) => a.filter((x) => x.v > 0), minus = (a: Item[]) => a.filter((x) => x.v <= 0);
   const isO = tab === "nyitott", base: Item[] = isO ? O : C, list = f === "plusz" ? plus(base) : f === "minusz" ? minus(base) : base;
-  const hidden = isO ? (open ?? []).length - O.length : (closed ?? []).length - C.length;
-  const name = (t: Row) => (ai ? (t.reason || "").split(":")[0] || "AI elemző" : NAMES[t.strategy ?? ""] ?? t.strategy ?? "");
+  const hidden = (isO ? open ?? [] : closed ?? []).filter((t) => !real(t)).length;
+  const name = (t: Row) => (t.label ? t.label : ai ? (t.reason || "").split(":")[0] || "AI elemző" : NAMES[t.strategy ?? ""] ?? t.strategy ?? "");
   const pick = (k: typeof tab) => { setTab(k); setF("mind"); setN(20); };
 
   const item = (x: Item) => {
@@ -93,7 +88,7 @@ export default function Trades({ account, px, onShow }: { account: string; px: R
       <li key={t.id}><button onClick={() => onShow?.(t.symbol === "GLD" ? "GOLD" : t.symbol === "SLV" ? "SILVER" : t.symbol, t.timeframe)} aria-label={`${mkt(t.symbol)} megnyitása a grafikonon`}>
         <span className="nm"><em className={`side ${t.side === "buy" ? "b" : "s"}`}>{t.side === "buy" ? "Long" : "Short"}</em><b>{mkt(t.symbol)}</b> {t.timeframe}<small>{name(t)}{!isO && t.exit_reason ? `, ${t.exit_reason}` : ""}</small></span>
         <span className="px">{fpx(t.symbol, Number(t.entry))} → {isO ? (x.now != null ? fpx(t.symbol, x.now) : "—") : t.exit != null ? fpx(t.symbol, Number(t.exit)) : "—"}
-          <small>{isO ? `stop ${fpx(t.symbol, Number(t.stop))}, ${goal ? `cél ${fpx(t.symbol, goal)}` : t.strategy === "confluence" ? "követi az árat" : "cél —"}` : when(t.closed_at!)}</small></span>
+          <small>{isBr(t) ? (isO ? `${n2(Number(t.qty), Number.isInteger(Number(t.qty)) ? 0 : 2)} db, stop nincs` : `${n2(Number(t.qty), Number.isInteger(Number(t.qty)) ? 0 : 2)} db, ${when(t.closed_at!)}`) : isO ? `stop ${fpx(t.symbol, Number(t.stop))}, ${goal ? `cél ${fpx(t.symbol, goal)}` : t.strategy === "confluence" ? "követi az árat" : "cél —"}` : when(t.closed_at!)}</small></span>
         <span className={`res ${tone(x.v)}`}><b>{amt(x.v)}</b><small>{x.r == null ? "" : `${sgn(x.r)}${n2(Math.abs(x.r))}R`}</small></span>
       </button></li>);
   };
@@ -102,19 +97,13 @@ export default function Trades({ account, px, onShow }: { account: string; px: R
 
   return (
     <section className="panel trd" aria-label="Kötések">
-      {hand.length > 0 && <div className="trd-h">
-        <h3>Kézi kötéseid <small>élő ár, a lenti összegekben nincsenek benne</small></h3>
-        <ul className="tr-list">{hand.map((h) => <li key={h.s}><button onClick={() => onShow?.(h.s, "5m")} aria-label={`${mkt(h.s)} megnyitása a grafikonon`}>
-          <span className="nm"><em className={`side ${h.q > 0 ? "b" : "s"}`}>{h.q > 0 ? "Long" : "Short"}</em><b>{mkt(h.s)}</b><small>{n2(Math.abs(h.q), Number.isInteger(h.q) ? 0 : 2)} db{h.mixed ? ", közös átlagár a rendszerével" : ""}</small></span>
-          <span className="px">{fpx(h.s, h.entry)} → <b>{fpx(h.s, h.now)}</b><small>belépő és mostani ár</small></span>
-          <span className={`res ${tone(h.v)}`}><b>{amt(h.v)}</b><small>1 $ mozgás: {n2(Math.abs(h.q), 0)} $</small></span>
-        </button></li>)}</ul></div>}
       <div className="trd-tabs" role="group" aria-label="Nyitott vagy lezárt kötések">
         {([["nyitott", "Nyitott", O, open], ["zart", "Lezárt", C, closed]] as const).map(([k, l, a, raw]) => (
           <button key={k} className={tab === k ? "on" : ""} aria-pressed={tab === k} onClick={() => pick(k)}>
             <span>{l} <i>{raw ? `${a.length} db` : ""}</i></span><b className={tone(sum(a))}>{raw ? amt(sum(a)) : "…"}</b>
           </button>))}
       </div>
+      {account === "alpaca" && base.some((x) => isBr(x.t)) && (() => { const h = base.filter((x) => x.t.strategy === "kezi"), m = base.filter((x) => x.t.strategy !== "kezi"); return <p className="trd-n" style={{ margin: "10px 0" }}>Rendszer: {m.length} db, <b className={tone(sum(m))}>{amt(sum(m))}</b> · Kézi: {h.length} db, <b className={tone(sum(h))}>{amt(sum(h))}</b></p>; })()}
       <div className="trd-f" role="group" aria-label="Szűrés eredmény szerint">
         <button className={f === "mind" ? "on" : ""} aria-pressed={f === "mind"} onClick={() => setF("mind")}>Mind</button>
         <button className={f === "plusz" ? "on" : ""} aria-pressed={f === "plusz"} onClick={() => setF("plusz")}>Plusz <i>{plus(base).length}</i> <b className={tone(sum(plus(base)))}>{amt(sum(plus(base)))}</b></button>

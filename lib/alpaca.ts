@@ -65,3 +65,15 @@ export function realExit(t: { side: string; qty: number; closed_at: string }, le
     .sort((a, b) => Date.parse(a.submitted_at) - Date.parse(b.submitted_at))[0];
   return x ? { fill: Number(x.filled_avg_price), at: x.filled_at as string } : null;
 }
+
+/** Everything filled on the paper account since a day, oldest first, and the market orders still waiting (read only). */
+export async function paperFills(from: string) {
+  const all: POrder[] = []; let after = from;
+  for (let k = 0; k < 8; k++) {
+    const r = await fetch(`${BASE}/orders?status=all&limit=500&nested=false&direction=asc&after=${encodeURIComponent(after)}`, { headers: H(), cache: "no-store" }); if (!r.ok) throw new Error(`Alpaca ${r.status}`);
+    const q = (await r.json()) as POrder[]; all.push(...q.filter((o) => !all.some((x) => x.id === o.id))); if (q.length < 500) break; after = q[q.length - 1].submitted_at;
+  }
+  const sym = (s: string) => s.replace("/", "");
+  return { fills: all.filter((o) => Number(o.filled_qty) > 0 && o.filled_avg_price && o.filled_at).map((o) => ({ symbol: sym(o.symbol), side: o.side as "buy" | "sell", qty: Number(o.filled_qty), price: Number(o.filled_avg_price), at: o.filled_at!, ours: o.client_order_id.startsWith("ALP-") ? o.client_order_id : null })),
+    waiting: all.filter((o) => o.type === "market" && ["new", "accepted", "pending_new", "held"].includes(o.status)).map((o) => ({ symbol: sym(o.symbol), side: o.side, qty: Number(o.qty) - Number(o.filled_qty) })) };
+}

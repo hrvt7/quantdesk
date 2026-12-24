@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase";
 import { upcoming, fmtHu } from "@/lib/macro";
 import { fetchAll } from "@/lib/all";
 import { NAMES, fpx, liveOf as live1, mkt, money, n2, sgn } from "@/lib/names";
+import { useAlpaca } from "@/components/useAlpaca";
 import Earn, { type Closed } from "@/components/Earn";
 
 type Acc = { id: string; label: string; sub: string; cur: "€" | "$"; primary?: boolean };
@@ -36,8 +37,8 @@ function Spark({ pts }: { pts: number[] }) {
 /** Start page: every account at a glance, all open positions in one table, today's result, what is coming. */
 export default function Overview({ px, onShow, status }: { px: Record<string, number>; onShow: (symbol: string, tf: string) => void; status: { label: string; ok: boolean; note: string }[] }) {
   const [bal, setBal] = useState<Record<string, { balance: number; start_balance: number }>>({});
-  const [rows, setRows] = useState<Row[]>([]);
-  const [hist, setHist] = useState<Closed[]>([]);
+  const [rows0, setRows] = useState<Row[]>([]);
+  const [hist0, setHist] = useState<Closed[]>([]);
   const [ext, setExt] = useState<{ id: string; name: string; equity: number; currency: string; profit: number; updated_at: string }[]>([]);
   const [fx, setFx] = useState(1.07);
   const [full, setFull] = useState(false);
@@ -51,7 +52,7 @@ export default function Overview({ px, onShow, status }: { px: Record<string, nu
       supabase.from("scalp_trades").select("*").eq("status", "nyitott").in("account", acct),
       supabase.from("paper_trades").select("*").eq("status", "nyitott"),
       supabase.from("accounts").select("id,name,equity,currency,profit,updated_at"),
-      fetchAll<Closed>((f, t) => supabase.from("scalp_trades").select("account,strategy,symbol,pnl,r,fee,closed_at").eq("status", "lezárt").in("account", acct).order("closed_at", { ascending: false }).order("id").range(f, t)),
+      fetchAll<Closed>((f, t) => supabase.from("scalp_trades").select("id,account,strategy,symbol,pnl,r,fee,closed_at").eq("status", "lezárt").in("account", acct).order("closed_at", { ascending: false }).order("id").range(f, t)),
       fetchAll<Closed>((f, t) => supabase.from("paper_trades").select("id,symbol,pnl,r,closed_at").eq("status", "lezárt").order("closed_at", { ascending: false }).order("id").range(f, t)),
     ]);
     if (b.data) setBal(Object.fromEntries((b.data as { id: string; balance: number; start_balance: number }[]).map((x) => [x.id, x])));
@@ -69,7 +70,11 @@ export default function Overview({ px, onShow, status }: { px: Record<string, nu
     return () => { supabase.removeChannel(ch); clearInterval(t); if (tm) clearTimeout(tm); };
   }, [load]);
 
-  const liveOf = (r: Row) => live1(r, px);
+  // Alpaca: what the broker really holds, hand trades included; a trade of ours counts as closed once the broker has closed it too
+  const mineA = useMemo(() => rows0.filter((r) => r.account === "alpaca"), [rows0]), br = useAlpaca(true, mineA);
+  const rows = useMemo(() => [...rows0, ...(br.extra as unknown as Row[])], [rows0, br]), hist = useMemo(() => hist0.filter((r) => !br.waiting.has((r as Closed & { id?: string }).id ?? "")), [hist0, br]);
+  const isBr = (r: Row) => r.id.startsWith("br-"), hand = br.hand.reduce((a, r) => a + Number(r.pnl), 0);
+  const liveOf = (r: Row) => { const l = live1(r, px); return isBr(r) ? { ...l, r: 0 } : l; };
   const dayStart = vDayStart();
   const open = rows;
   const conv = (acc: string, usd: number) => (ACCS.find((a) => a.id === acc)?.cur === "€" ? usd / (acc === "ai2k" ? 1.0716 : fx) : usd);
@@ -82,8 +87,8 @@ export default function Overview({ px, onShow, status }: { px: Record<string, nu
     const eq = a.id === "alpaca" ? Number(alp?.equity ?? 0) : Number(bal[BAL_ID[a.id]]?.balance ?? 0) + unreal;
     let acc = start; const pts = [start, ...h.map((r) => (acc += Number(r.pnl ?? 0))), ...(start ? [eq] : [])];
     // result of the open trades if every stop is hit from here
-    const atStop = o.reduce((s, r) => s + Number(r.realized ?? 0) + (r.side === "buy" ? 1 : -1) * (Number(r.stop) - Number(r.entry)) * Number(r.qty) * (r.remaining == null ? 1 : Number(r.remaining)), 0);
-    return { ...a, ready: start > 0 && eq > 0, eq: conv(a.id, eq), ret: start ? (eq / start - 1) * 100 : 0, unreal: conv(a.id, unreal), atStop: conv(a.id, atStop), nOpen: o.length,
+    const atStop = o.filter((r) => !isBr(r)).reduce((s, r) => s + Number(r.realized ?? 0) + (r.side === "buy" ? 1 : -1) * (Number(r.stop) - Number(r.entry)) * Number(r.qty) * (r.remaining == null ? 1 : Number(r.remaining)), 0);
+    return { ...a, ready: start > 0 && eq > 0, eq: conv(a.id, eq), ret: start ? (eq / start - 1) * 100 : 0, unreal: conv(a.id, unreal), atStop: conv(a.id, atStop), nOpen: o.length, nStop: o.filter((r) => !isBr(r)).length,
       dayPnl: conv(a.id, t.reduce((s, r) => s + Number(r.pnl ?? 0), 0)), dayR: t.reduce((s, r) => s + Number(r.r ?? 0), 0), dayN: t.length, dayW: t.filter((r) => Number(r.pnl) > 0).length, pts };
   });
   const prime = cards.filter((c) => c.primary), rest = cards.filter((c) => !c.primary);
@@ -114,8 +119,8 @@ export default function Overview({ px, onShow, status }: { px: Record<string, nu
             <Spark pts={c.pts} />
             <dl>
               <div><dt>Ma, éjféltől</dt><dd className={c.dayN ? (c.dayR >= 0 ? "up" : "dn") : ""}>{c.dayN ? money(c.dayPnl, c.cur) : "—"}</dd><small>{c.dayN ? `${sgn(c.dayR)}${n2(Math.abs(c.dayR), 1)}R, ${c.dayW}/${c.dayN} nyerő` : "nincs zárt kötés"}</small></div>
-              <div><dt>Nyitott most</dt><dd className={c.nOpen ? (c.unreal >= 0 ? "up" : "dn") : ""}>{c.nOpen ? money(c.unreal, c.cur) : "—"}</dd><small>{c.nOpen} pozíció</small></div>
-              <div><dt>Ha mind stopol</dt><dd>{c.nOpen ? money(c.atStop, c.cur) : "—"}</dd><small>összesen</small></div>
+              <div><dt>Nyitott most</dt><dd className={c.nOpen ? (c.unreal >= 0 ? "up" : "dn") : ""}>{c.nOpen ? money(c.unreal, c.cur) : "—"}</dd><small>{c.nOpen} pozíció{c.id === "alpaca" && br.extra.some((r) => r.strategy === "kezi") ? `, ebből ${br.extra.filter((r) => r.strategy === "kezi").length} kézi` : ""}</small></div>
+              <div><dt>Ha mind stopol</dt><dd>{c.nStop ? money(c.atStop, c.cur) : "—"}</dd><small>{c.nOpen && !c.nStop ? "nincs stop beállítva" : "összesen"}</small></div>
             </dl>
           </article>
         ))}
@@ -152,9 +157,9 @@ export default function Overview({ px, onShow, status }: { px: Record<string, nu
             <ul className="tr-list pg" key={sel}>{(full || groups.length <= 10 ? groups : sort === "r" ? [...groups.slice(0, 5), ...groups.slice(-4)] : groups.slice(0, 9)).map((g) => {
               const one = g.items.length === 1 ? g.items[0] : null, last = g.items[0].l.px;
               const head = (<>
-                <span className="nm"><em className={`side ${g.side === "buy" ? "b" : "s"}`}>{g.side === "buy" ? "Long" : "Short"}</em><b>{mkt(g.symbol)}</b> {one ? one.r.timeframe : `${g.items.length} kötés`}<small>{one ? NAMES[one.r.strategy] ?? one.r.strategy : [...new Set(g.items.map((x) => NAMES[x.r.strategy] ?? x.r.strategy))].join(", ")}</small></span>
+                <span className="nm"><em className={`side ${g.side === "buy" ? "b" : "s"}`}>{g.side === "buy" ? "Long" : "Short"}</em><b>{mkt(g.symbol)}</b> {one ? one.r.timeframe : `${g.items.length} kötés`}<small>{one ? (one.r as Row & { label?: string }).label ?? NAMES[one.r.strategy] ?? one.r.strategy : [...new Set(g.items.map((x) => NAMES[x.r.strategy] ?? x.r.strategy))].join(", ")}</small></span>
                 <span className="px">{one ? `${fpx(g.symbol, Number(one.r.entry))} → ` : "most "}{last != null ? fpx(g.symbol, last) : "—"}</span>
-                <span className={`res ${g.r >= 0 ? "up" : "dn"}`}><b>{sgn(g.r)}{n2(Math.abs(g.r))}R</b><small>{money(conv(sel, g.pnl), card.cur, sel.startsWith("eur") ? 2 : 0)}</small></span>
+                {one && isBr(one.r) ? <span className={`res ${g.pnl >= 0 ? "up" : "dn"}`}><b>{money(conv(sel, g.pnl), card.cur, 0)}</b><small>stop nincs</small></span> : <span className={`res ${g.r >= 0 ? "up" : "dn"}`}><b>{sgn(g.r)}{n2(Math.abs(g.r))}R</b><small>{money(conv(sel, g.pnl), card.cur, sel.startsWith("eur") ? 2 : 0)}</small></span>}
               </>);
               return <li key={g.k}>{one ? <button onClick={() => onShow(one.r.symbol, one.r.timeframe)} aria-label={`${mkt(g.symbol)} megnyitása a grafikonon`}>{head}</button> : (
                 <details><summary>{head}</summary>
@@ -164,6 +169,7 @@ export default function Overview({ px, onShow, status }: { px: Record<string, nu
                 </details>)}</li>;
             })}</ul>
           )}
+          {sel === "alpaca" && br.hand.length > 0 && <p className="trd-n">Lezárt kézi kötések: {br.hand.length} db, {br.hand.filter((r) => Number(r.pnl) > 0).length} nyerő, összesen {money(hand, "$", 0)}. A „Mi hozza a pénzt” csak a rendszer kötéseit számolja.</p>}
           {groups.length > 10 && <button className="ov-more" onClick={() => setFull((v) => !v)}>{full ? "Kevesebb" : `Mind a ${groups.length} piac`}</button>}
         </section>
 
