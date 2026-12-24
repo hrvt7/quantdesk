@@ -1,6 +1,6 @@
 // Reads one closed candle: which classic shape it is, and what that shape says. Shapes describe what happened; our tests found no edge in trading them.
 import type { Bar } from "../market";
-export type Read = { t: number; name: string; tone: -1 | 0 | 1; text: string; facts: string; bar: Bar };
+export type Read = { t: number; name: string; tone: -1 | 0 | 1; text: string; facts: string; bar: Bar; ch?: number; size?: number; vol?: number };
 /** b: closed candles, oldest first; the last one is described. */
 export function readCandle(b: Bar[]): Read | null {
   const i = b.length - 1; if (i < 21) return null; const q = b[i], p = b[i - 1], rng = q.high - q.low || 1e-9, body = Math.abs(q.close - q.open), up = q.close > q.open, hi = q.high - Math.max(q.open, q.close), lo = Math.min(q.open, q.close) - q.low;
@@ -17,5 +17,5 @@ export function readCandle(b: Bar[]): Read | null {
   else if (body / rng < 0.35 && hi > body && lo > body) set("Spinning top", 0, "Wicks on both sides and a small body. The market is undecided.");
   else if (size < 0.5) set("Narrow-range candle", 0, "Much smaller than usual. The market is quiet.");
   const ch = (q.close / q.open - 1) * 100;
-  return { t: q.time, name, tone, text, bar: q, facts: `${ch < 0 ? "−" : "+"}${Math.abs(ch).toFixed(2)}%, range ${size.toFixed(1)}x${v > 0 ? `, volume ${v.toFixed(1)}x average` : " average"}` };
+  return { t: q.time, name, tone, text, bar: q, ch, size, vol: v, facts: `${ch < 0 ? "−" : "+"}${Math.abs(ch).toFixed(2)}%, range ${size.toFixed(1)}x${v > 0 ? `, volume ${v.toFixed(1)}x average` : " average"}` };
 }

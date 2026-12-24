@@ -8,6 +8,7 @@ import { CODE, eur, fpx, gapOf, mkt, setGap } from "@/lib/elo/en";
 import { STATE, dayRef, newsEvents, newsFor, read, showEvents, until, type Ev, type Scene } from "@/lib/elo/events";
 import { rate, type Rating } from "@/lib/elo/rating";
 import { GOLD4, onShow, shot, type Cell } from "@/lib/elo/plan";
+import { COLOR, valsOf, type Vals } from "@/lib/elo/tour";
 import type { Lines } from "@/lib/elo/talk";
 import type { Stars } from "@/lib/elo/stars";
 import { openPnl, type ShowData } from "@/lib/elo/show";
@@ -41,9 +42,9 @@ const save = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.str
 const c15Of = (b: Bar[], now: number) => { for (let i = b.length - 1; i >= 0; i--) if (b[i].time + 900 <= now / 1000) return b[i].close; return null; };
 
 export default function Elo({ air, test, hang }: { air: boolean; test: boolean; hang: boolean }) {
-  const [key, setKey] = useState<Key>("GOLD"), [tf, setTf] = useState<TF>("15m"), [open, setOpen] = useState(air), [inds, setInds] = useState<Ind[]>(air ? ["ema20", "levels", "vol"] : START), [menu, setMenu] = useState(false);
+  const [key, setKey] = useState<Key>("GOLD"), [tf, setTf] = useState<TF>("15m"), [open, setOpen] = useState(air), [inds, setInds] = useState<Ind[]>(air ? ["levels", "vol"] : START), [menu, setMenu] = useState(false);
   const [sc, setSc] = useState<Scene | null>(null), [cn, setCn] = useState<Read | null>(null), [rt, setRt] = useState<Rating | null>(null), [d, setD] = useState<ShowData | null>(null), [liveEv, setLiveEv] = useState<Ev[]>([]), [px, setPx] = useState<number | null>(null), [ref0, setRef0] = useState<number | null>(null), [now, setNow] = useState(0), [state, setState] = useState<"load" | "ok" | "err">("load"), [ready, setReady] = useState(false);
-  const [grid, setGrid] = useState<Cell[] | null>(null), [step, setStep] = useState(0), [pin, setPin] = useState(0), [pops, setPops] = useState<Pop[]>([]), [ln, setLn] = useState<Lines | null>(null), good = useRef({ px: 0, acc: 0 }), [cut, setCut] = useState<number | null>(null);
+  const [grid, setGrid] = useState<Cell[] | null>(null), [step, setStep] = useState(0), [pin, setPin] = useState(0), [pops, setPops] = useState<Pop[]>([]), [ln, setLn] = useState<Lines | null>(null), [vals, setVals] = useState<Vals | null>(null), busy = useRef(0), good = useRef({ px: 0, acc: 0 }), [cut, setCut] = useState<number | null>(null);
   const box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), tv = useRef<TvChart | null>(null), sky = useRef<Stars | null>(null), bars = useRef<Bar[]>([]), side = useRef<{ b15: Bar[]; d1: Bar[] }>({ b15: [], d1: [] }), hit = useRef<Record<string, number>>({}), lastPx = useRef<number | null>(null), lv = useRef<Scene["levels"]>([]), indRef = useRef(inds), dRef = useRef(d);
   indRef.current = inds; dRef.current = d; const inst = CHART_INSTRUMENTS.find((x) => x.key === key)!, sec = TF_SEC[tf];
 
@@ -62,13 +63,13 @@ export default function Elo({ air, test, hang }: { air: boolean; test: boolean; 
 
   const compute = useCallback((k: Key, t: TF) => {
     const n = Date.now() / 1000, s = TF_SEC[t], closed = bars.current.filter((b) => b.time + s <= n && (k !== "GOLD" || marketOpen(k, b.time + s / 2))); if (closed.length < 80) return;
-    const r = read(closed, s, side.current.b15, side.current.d1, k, n); lv.current = r.levels; setSc(r); setCn(readCandle(closed)); { const w = closed.slice(-55), a = closed.slice(-200); setLn({ hi: Math.max(...w.map((b) => b.high)), lo: Math.min(...w.map((b) => b.low)), sma: a.length === 200 ? a.reduce((q, b) => q + b.close, 0) / 200 : null }); } setRt(rate(closed));
+    const r = read(closed, s, side.current.b15, side.current.d1, k, n); lv.current = r.levels; setSc(r); setCn(readCandle(closed)); setVals(valsOf(bars.current, closed)); { const w = closed.slice(-55), a = closed.slice(-200); setLn({ hi: Math.max(...w.map((b) => b.high)), lo: Math.min(...w.map((b) => b.low)), sma: a.length === 200 ? a.reduce((q, b) => q + b.close, 0) / 200 : null }); } setRt(rate(closed));
     tv.current?.show(indRef.current, r.levels); tv.current?.trades(dRef.current?.trades ?? [], dRef.current?.fx ?? 1);
   }, []);
 
   // bars: load, then ticks between two reloads
   useEffect(() => {
-    if (!ready) return; let off = false; setState("load"); setSc(null); setLn(null); setCn(null); setRt(null); setLiveEv([]); setPx(null); bars.current = []; lastPx.current = null; hit.current = {}; if (!air) { save("elo:m", key); save("elo:tf", tf); }
+    if (!ready) return; let off = false; setState("load"); setSc(null); setLn(null); setVals(null); setCn(null); setRt(null); setLiveEv([]); setPx(null); bars.current = []; lastPx.current = null; hit.current = {}; if (!air) { save("elo:m", key); save("elo:tf", tf); }
     const day = inst.binance.startsWith("OKX:") ? ("1Dutc" as TF) : ("1d" as TF);
     const load = async () => {
       const [b, b15, d1] = await Promise.all([barsOf(inst, tf, 500), barsOf(inst, "15m", 300), barsOf(inst, day, 40)]); if (off) return;
@@ -101,11 +102,11 @@ export default function Elo({ air, test, hang }: { air: boolean; test: boolean; 
   useEffect(() => { tv.current?.trades(d?.trades ?? [], d?.fx ?? 1); }, [d]);
 
   const [turn, setTurn] = useState(0), [film, setFilm] = useState<number | null>(null), filmOn = useRef(false), rp = useReplay(d, air, turn);
-  const play = useCallback((id: string | null, ms: number) => { const on = !!id?.startsWith("replay-"); if (filmOn.current && !on) setTurn((x) => x + 1); filmOn.current = on; setFilm(on ? ms : null); }, []);
+  const play = useCallback((id: string | null, ms: number, ind?: Ind) => { if (ind) setInds(ind === "vol" ? ["vol"] : [ind, "vol"]); const c = id?.startsWith("candle-"); busy.current = ind || c ? Date.now() + ms : 0; tv.current?.point(c ? Number(id!.split("-")[3]) : null, ind ?? null); const on = !!id?.startsWith("replay-"); if (filmOn.current && !on) setTurn((x) => x + 1); filmOn.current = on; setFilm(on ? ms : null); }, []);
   const held = useMemo(() => (d?.trades ?? []).filter((t) => !t.closed_at), [d]), news = now ? newsFor(key, now, 4) : [], pop = pops[0];
   // on air the picture changes by itself; an alert takes over and its market then stays for five minutes
   useEffect(() => {
-    if (!air || pop) return; const iv = setTimeout(() => { const c = shot(step + 1, Date.now() / 1000).cells; if (c.length > 1) { const m = c.find((x) => marketOpen(x.k, Date.now() / 1000)) ?? c[0]; setGrid(c); setKey(m.k as Key); setTf("15m"); } else { setGrid(null); setKey(c[0].k as Key); setTf(c[0].tf); } setPin(0); setStep(step + 1); }, test ? 14e3 : pin ? 300e3 : shot(step, Date.now() / 1000).ms); return () => clearTimeout(iv);
+    if (!air || pop) return; let iv: ReturnType<typeof setTimeout>; const go = () => { const w = busy.current - Date.now(); if (w > 0) { iv = setTimeout(go, w + 400); return; }   /* a line or a candle is being explained: the picture stays */ const c = shot(step + 1, Date.now() / 1000).cells; if (c.length > 1) { const m = c.find((x) => marketOpen(x.k, Date.now() / 1000)) ?? c[0]; setGrid(c); setKey(m.k as Key); setTf("15m"); } else { setGrid(null); setKey(c[0].k as Key); setTf(c[0].tf); } setPin(0); setStep(step + 1); }; iv = setTimeout(go, test ? 14e3 : pin ? 300e3 : shot(step, Date.now() / 1000).ms); return () => clearTimeout(iv);
   }, [air, test, step, pin, pop]);
   // on air: keep the computer awake, start with a market that is open, and say so when prices stop coming; after five minutes load the page anew, but only if our server answers
   useEffect(() => {
@@ -144,7 +145,7 @@ export default function Elo({ air, test, hang }: { air: boolean; test: boolean; 
         </header>
         {air && dv && key === "GOLD" && !!now && <DayLine v={dv} now={now} say={said === "day"} />}
         <div className="tv" role="img" aria-label={`Live ${tf} candlestick chart: ${mkt(key)}. The live feed describes it in text.`}>
-          <div className="tv-top"><p><b>{CODE[key]}</b>{air && !tall ? <span className="tfp"><b>{TFS.find((t) => t[0] === tf)![1]}</b></span> : air ? <i className="tfs">{TFS.map(([k, n]) => <i key={k} data-on={k === tf}>{n}</i>)}</i> : <span className="tfp"><select aria-label="Timeframe" value={tf} onChange={(e) => setTf(e.target.value as TF)}>{TFS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></span>}<span>{INDS.filter((i) => inds.includes(i[0]) && i[0] !== "vol").map((i) => i[1]).join(", ")}</span></p>
+          <div className="tv-top"><p><b>{CODE[key]}</b>{air && !tall ? <span className="tfp"><b>{TFS.find((t) => t[0] === tf)![1]}</b></span> : air ? <i className="tfs">{TFS.map(([k, n]) => <i key={k} data-on={k === tf}>{n}</i>)}</i> : <span className="tfp"><select aria-label="Timeframe" value={tf} onChange={(e) => setTf(e.target.value as TF)}>{TFS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></span>}{air ? INDS.filter((i) => inds.includes(i[0]) && (i[0] !== "vol" || inds.length === 1)).map((i) => <span key={i[0]} className="lg" style={{ color: COLOR[i[0]] }}><i aria-hidden="true" data-dash={i[0] === "levels" || undefined} />{i[1]}</span>) : <span>{INDS.filter((i) => inds.includes(i[0]) && i[0] !== "vol").map((i) => i[1]).join(", ")}</span>}</p>
             {!air && <div className="tv-menu"><button aria-expanded={menu} onClick={() => setMenu(!menu)}>Indicators</button><button onClick={() => tv.current?.live()}>Live</button><button className="wide" onClick={() => setGrid(GOLD4)}>4 timeframes</button><a className="wide" href="/elo?adas" target="_blank">Stream view</a><a className="wide" href={`https://www.tradingview.com/symbols/${TV[key]}/`} target="_blank" rel="noopener nofollow">TradingView</a>{menu && <ul>{INDS.map(([k, n]) => <li key={k}><label><input type="checkbox" checked={inds.includes(k)} onChange={() => flip(k)} />{n}</label></li>)}</ul>}</div>}</div>
           <div className="tv-wrap"><div className="tv-box" ref={box} />{air && key === "BTC" && !grid && <Bubbles yOf={yOf} />}</div>
           {grid && <div className="tv-grid">{!air && <p><b>Gold on four timeframes</b><button onClick={() => setGrid(null)}>Back to one chart</button></p>}<Grid cells={grid} d={d} load={loadAny} open={air ? undefined : (c) => { setKey(c.k as Key); setTf(c.tf); setGrid(null); }} /></div>}
@@ -157,7 +158,7 @@ export default function Elo({ air, test, hang }: { air: boolean; test: boolean; 
       </main>
       <aside aria-label="Account and live feed">
         {!air && <button className="el-pill" aria-expanded={open} onClick={() => setOpen(!open)}><b>{equity != null ? eur(equity) : "Account"}</b><span>{open ? "Close" : last ? last.title : "Live feed"}</span><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d={open ? "M5 8l5 5 5-5" : "M5 12l5-5 5 5"} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button>}
-        <div className="cards"><Side air={air} wide={!tall} d={d} equity={equity} px={shown} market={key} now={now} read={cn} rating={rt} sec={sec} shut={shut} hang={hang} say={setSaid} play={play} seen={{ replay: rp, key, tf, grid, px: shown, chg, shut, regime: sc?.regime ?? null, read: cn, levels: sc?.levels ?? [], lines: ln, rating: rt, news, now: now || 0, d, equity, pop: pop ?? null, next, day: dv, c15: c15Of(side.current.b15, now) }} levels={sc?.levels ?? []} news={news} events={events} pick={(e) => { tv.current?.focus(e.t); if (window.innerWidth < 1000) setOpen(false); }} go={(k) => MARKETS.some((m) => m[0] === k) && setKey(k as Key)} />
+        <div className="cards"><Side air={air} wide={!tall} d={d} equity={equity} px={shown} market={key} now={now} read={cn} rating={rt} sec={sec} shut={shut} hang={hang} say={setSaid} play={play} seen={{ replay: rp, key, tf, grid, px: shown, chg, shut, regime: sc?.regime ?? null, read: cn, levels: sc?.levels ?? [], lines: ln, vals, rating: rt, news, now: now || 0, d, equity, pop: pop ?? null, next, day: dv, c15: c15Of(side.current.b15, now) }} levels={sc?.levels ?? []} news={news} events={events} pick={(e) => { tv.current?.focus(e.t); if (window.innerWidth < 1000) setOpen(false); }} go={(k) => MARKETS.some((m) => m[0] === k) && setKey(k as Key)} />
           <p className="el-foot">{air && <time>{now ? new Date(now).toLocaleTimeString("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" }) : ""}</time>}{air ? "AI voice, virtual money. Not investment advice." : "Virtual money, live prices. Not investment advice."}</p></div>
       </aside>
     </div>

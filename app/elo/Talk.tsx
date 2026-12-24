@@ -5,7 +5,7 @@ import { pick, sayings, spoken, teaches, type Say, type Seen } from "@/lib/elo/t
 import { Voice, type VoiceState } from "@/lib/elo/voice";
 
 const zz = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-export function Talk({ seen, auto, at }: { seen: Seen; auto: boolean; at: (w: Say["where"] | null, id?: string, ms?: number) => void }) {
+export function Talk({ seen, auto, at }: { seen: Seen; auto: boolean; at: (w: Say["where"] | null, id?: string, ms?: number, ind?: Say["ind"]) => void }) {
   const cur = useRef(seen), v = useRef<Voice | null>(null), [vs, setVs] = useState<VoiceState>({ on: false, ready: false, pct: 0, own: false }), [line, setLine] = useState<Say | null>(null), [n, setN] = useState(0), box = useRef<HTMLDivElement>(null), wake = useRef<(() => void) | null>(null); cur.current = seen;
   useEffect(() => {
     let off = false; const voice = (v.current = new Voice((s) => !off && setVs(s))); if (auto) voice.start().catch(() => null);
@@ -15,7 +15,7 @@ export function Talk({ seen, auto, at }: { seen: Seen; auto: boolean; at: (w: Sa
         const s = cur.current, x = s.d && s.px != null ? pick(sayings(s), said, Date.now(), run) : null; if (!x) { at(null); await Promise.race([zz(2000), new Promise<void>((r) => { wake.current = r; })]); continue; }
         const snd = await voice.say(spoken(x.text)).catch(() => null); if (off) return; if (cur.current.pop?.id !== s.pop?.id) continue;   // something happened meanwhile: that comes first
         said.set(x.id, Date.now()); run = teaches(x.id) ? 0 : run + 1; setLine(x); setN(0);
-        const ms = snd ? snd.sec * 940 : x.text.length * 42, t0 = performance.now(); at(x.where, x.id, snd ? snd.sec * 1000 : ms + 4000); const type = setInterval(() => setN(Math.min(x.text.length, Math.ceil(((performance.now() - t0) / ms) * x.text.length))), 50); let skip = false;
+        const ms = snd ? snd.sec * 940 : x.text.length * 42, t0 = performance.now(); at(x.where, x.id, snd ? snd.sec * 1000 : ms + 4000, x.ind); const type = setInterval(() => setN(Math.min(x.text.length, Math.ceil(((performance.now() - t0) / ms) * x.text.length))), 50); let skip = false;
         await Promise.race([snd ? snd.play() : zz(ms + 5500), new Promise<void>((r) => { wake.current = () => { skip = true; r(); }; })]); clearInterval(type); if (skip) voice.stop(); setN(x.text.length); if (!skip) await zz(snd ? (teaches(x.id) ? 2200 : 1200) : 500);
       }
     })();

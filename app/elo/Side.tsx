@@ -11,6 +11,7 @@ import { isTest, openPnl, reason, stat, type ShowData, type ShowTrade } from "@/
 import { nearest, type Trigger } from "@/lib/elo/near";
 import type { Say, Seen } from "@/lib/elo/talk";
 import { liqSum, onLiq, usd } from "@/lib/elo/liq";
+import type { Ind } from "@/lib/elo/tvchart";
 import { Talk } from "./Talk";
 
 const hm = (t: string | number) => new Date(t).toLocaleTimeString("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" });
@@ -105,8 +106,8 @@ function Turning(p: SideProps & { want: string | null }) {
   useEffect(() => { const iv = setInterval(() => setI((x) => x + 1), 14000); return () => clearInterval(iv); }, []);
   return <section className="pn c-tu"><s key={i} aria-hidden="true" /><div key={k}>{k === "gauge" ? <Gauge {...p} /> : k === "closed" ? <Closed d={p.d} n={5} /> : k === "levels" ? <Levels {...p} /> : k === "calendar" ? <Calendar {...p} /> : k === "liq" ? <Liquidations /> : k === "journal" ? <Journal {...p} /> : k === "week" ? <WeekCard {...p} /> : k === "next" ? <Countdown /> : null}</div></section>;
 }
-export function Side(p: SideProps & { say?: (w: Say["where"] | null) => void; play?: (id: string | null, ms: number) => void }) {
-  const [w, setW] = useState<Say["where"] | null>(null), { say, play } = p, at = useCallback((x: Say["where"] | null, id?: string, ms?: number) => { setW(x); play?.(id ?? null, ms ?? 0); }, [play]); useEffect(() => { say?.(w); }, [w, say]);
+export function Side(p: SideProps & { say?: (w: Say["where"] | null) => void; play?: (id: string | null, ms: number, ind?: Ind) => void }) {
+  const [w, setW] = useState<Say["where"] | null>(null), { say, play } = p, at = useCallback((x: Say["where"] | null, id?: string, ms?: number, ind?: Ind) => { setW(x); play?.(id ?? null, ms ?? 0, ind); }, [play]); useEffect(() => { say?.(w); }, [w, say]);
   if (p.air) return <div className="talk" data-say={w ?? undefined}><AccountCard {...p} /><Waiting {...p} /><Talk seen={p.seen} auto={p.hang} at={at} /><CandleCard {...p} /><Turning {...p} want={w} /></div>;
   return <><AccountCard {...p} /><Waiting {...p} /><CandleCard {...p} />{p.rating && <section className="pn"><Gauge {...p} /></section>}<Feed {...p} /><section className="pn"><Closed d={p.d} n={5} /></section>{!!p.levels.length && <section className="pn"><Levels {...p} /></section>}{p.d?.week && p.market === "GOLD" && <section className="pn"><WeekCard {...p} /></section>}<section className="pn"><Countdown /></section><section className="pn"><Calendar {...p} /></section>{!!p.d?.lessons.length && <section className="pn"><Journal {...p} /></section>}</>;
 }

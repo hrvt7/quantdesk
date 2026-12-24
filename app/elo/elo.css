@@ -205,3 +205,5 @@
 .elo[data-tall]:not(:has(.c-wt)){grid-template-rows:minmax(0,1fr) 566px}
 /* the candle where the price stands: brighter, larger, with a slow light of its own */
 .way svg{overflow:visible}.way [data-now] rect{fill:#ff8f8b!important}.way[data-up=true] [data-now] rect{fill:#6ff0dc!important}.way [data-now]{transform-box:fill-box;transform-origin:50% 50%;filter:drop-shadow(0 0 5px var(--dn));animation:lit 1.5s cubic-bezier(.77,0,.175,1) infinite alternate}.way[data-up=true] [data-now]{filter:drop-shadow(0 0 5px var(--up))}@keyframes lit{from{transform:scale(1.1);opacity:.78}to{transform:scale(1.32);opacity:1}}
+/* the line that is on show right now, named in its own colour */
+.elo .tv-top .lg{display:inline-flex;align-items:center;gap:8px;font-weight:600;animation:fin .6s both}.lg>i{width:20px;height:3px;border-radius:2px;background:currentColor}.lg>i[data-dash]{background:repeating-linear-gradient(90deg,currentColor 0 4px,transparent 4px 8px)}
