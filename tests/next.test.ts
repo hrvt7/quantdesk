@@ -24,7 +24,7 @@ test("next levels: beyond the level the rule signals, short of it nothing does",
 test("next levels: the reasons for waiting", () => {
   const at = (s: string) => Date.parse(s) / 1000;
   const f = { held: false, stopped: false, busy: [] as string[] }, t = [{ rule: "turtle55", name: "x", tf: "1h", side: 1 as const, price: 1, at: at("2026-12-29T15:00:00Z") }];
-  assert.equal(nextView("GOLD", t, f, T).list.length, 1); assert.equal(nextView("GOLD", t, { ...f, busy: ["turtle55"] }, T).list.length, 0); assert.match(nextView("GOLD", t, { ...f, held: true }, T).note!, /already/);
+  assert.equal(nextView("GOLD", t, f, T).list.length, 1); assert.equal(nextView("GOLD", t, { ...f, busy: ["turtle55"] }, T).list.length, 0); assert.deepEqual(nextView("GOLD", t, { ...f, held: true }, T), { list: t, note: null, after: true });
   assert.match(nextView("GOLD", [], f, at("2026-12-25T12:00:00Z")).note!, /closed/); assert.match(nextView("GOLD", t, f, at("2026-12-29T21:30:00Z")).note!, /22:00/);
   assert.equal(nextView("GOLD", [{ ...t[0], at: at("2026-12-29T21:00:00Z") }], f, at("2026-12-29T20:30:00Z")).list.length, 0, "an hourly candle that closes at 22:00 is too late");
   assert.match(nextView("GOLD", t, f, at("2027-01-08T12:00:00Z")).note!, /Payrolls.*15:30/); assert.equal(nearest([{ ...t[0], price: 5 }, t[0]]).up!.price, 1);

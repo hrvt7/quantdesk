@@ -31,7 +31,8 @@ const TOOL: Anthropic.Tool = { name: "decide", description: "Record the decision
   against: str("Step 8, one English sentence: the strongest concrete argument against this trade, with a level or a fact."),
   invalidation: str("Step 5, one short English sentence: at which PRICE the idea is wrong, and why there. Must contain a number."),
   decision: { type: "string", enum: ["full", "half", "skip"] }, reason: str("2-3 short English sentences in the first person for the viewer: what you see, why you decide this way, what speaks against it."),
-  conviction: { type: "integer", description: "1 = very uncertain, 5 = everything lines up" } }, required: ["context", "thesis", "against", "invalidation", "decision", "reason", "conviction"] } };
+  magyar: str("The same reason for the owner in HUNGARIAN, 1-2 short plain sentences."),
+  conviction: { type: "integer", description: "1 = very uncertain, 5 = everything lines up" } }, required: ["context", "thesis", "against", "invalidation", "decision", "reason", "magyar", "conviction"] } };
 const SYSTEM = `${MIND}
 
 # Ezen a számlán (ez felülírja a fentieket, ahol eltér)
@@ -41,16 +42,32 @@ const SYSTEM = `${MIND}
 - A szabályok előnye kicsi, és a visszatesztben minden jel felvételéből jött össze. Kihagyni vagy felezni csak konkrét, az adatokban látható okból szabad. A két HRVT-szabály friss jele csak második vélemény: nem bizonyítottak, magukban sem mellette, sem ellene nem döntenek.
 - Every text you write is in ENGLISH, first person, calm, without dashes, lists or emoji. Never advise the viewer, never promise a result, never invent news. In the reason, do not repeat the entry, stop or target price.`;
 
+// messages to the owner's own chat, where the demo accounts report too; never to the public channel (Dec 24, Ádám)
+const HU: Record<string, string> = { flag: "Zászló", turtle55: "Teknős 55", early_range: "Korai sávbelépés", day_range: "Napi sávkitörés", orb: "NY nyitási sáv" }, FX = AI2K_USD / AI2K_EUR;
+const hu = (x: number, d = 2) => x.toLocaleString("hu-HU", { minimumFractionDigits: d, maximumFractionDigits: d }), sign = (x: number) => `${x < 0 ? "−" : "+"}${hu(Math.abs(x))}`, esc = (t: string) => t.replace(/[<>&]/g, "");
+const openMsg = (s: Signal, px: number, risk: number, bal: number, choice: string, why: string) => `🟡 <b>AI 2000 €: Arany ${s.side === "buy" ? "LONG" : "SHORT"}</b> (${s.timeframe}, ${HU[s.strategy] ?? s.strategy}${choice === "half" ? ", fél méret" : ""})\nBelépő ${fpx("GOLD", px)} · stop ${fpx("GOLD", s.stop)} · cél ${fpx("GOLD", s.target)}\nKockázat: ${hu((risk * bal) / FX)} € (${hu(risk * 100, 1)}%)${why ? `\n${esc(why)}` : ""}\nVirtuális pénz.`;
+type Shut = { id: string; strategy: string; side: string; timeframe: string; exit: unknown; pnl: unknown; opened_at: string; closed_at: string; exit_reason: string | null };
+const closeMsg = (t: Shut, balance: number, wins: number, n: number) => { const p = Number(t.pnl) / FX, m = Math.round((Date.parse(t.closed_at) - Date.parse(t.opened_at)) / 60e3); return `${p >= 0 ? "🟢" : "🔴"} <b>AI 2000 €: Arany ${t.side === "buy" ? "LONG" : "SHORT"} lezárva, ${sign(p)} €</b>\n${HU[t.strategy] ?? t.strategy} · ${esc(String(t.exit_reason ?? ""))} · kilépő ${fpx("GOLD", Number(t.exit))} · ${m >= 60 ? `${Math.floor(m / 60)} óra ` : ""}${m % 60} perc\nSzámla: ${hu(balance / FX)} € · ${n} lezárt kötésből ${wins} nyert\nVirtuális pénz.`; };
+/** Trades closed in the last hour, each told once. */
+async function closed(token: string): Promise<string[]> {
+  const { data } = await sb.from("scalp_trades").select("id,strategy,side,timeframe,exit,pnl,opened_at,closed_at,exit_reason").eq("account", AI2K).eq("status", "lezárt").gte("closed_at", new Date(Date.now() - 3600e3).toISOString()); if (!data?.length) return [];
+  const { data: was } = await sb.from("elo_notes").select("id").in("id", data.map((t) => `t2-${t.id}`)), left = (data as Shut[]).filter((t) => !was?.some((w) => w.id === `t2-${t.id}`)); if (!left.length) return [];
+  const [{ data: acc }, { data: all }, gap] = await Promise.all([sb.from("paper_account").select("balance").eq("id", AI2K).single(), sb.from("scalp_trades").select("pnl").eq("account", AI2K).eq("status", "lezárt"), goldGap()]); setGap("GOLD", gap); const out: string[] = [];
+  for (const t of left) { const id = `t2-${t.id}`, { data: mine } = await sb.rpc("elo_write", { token, payload: { notes: [{ id, kind: "jel2", title: "telegram", done: false, data: { lang: AI2K, tg: true } }], claim: id } }); if (Number(mine) !== 1) continue; await telegram(closeMsg(t, Number(acc?.balance ?? 0), (all ?? []).filter((x) => Number(x.pnl) > 0).length, (all ?? []).length)).catch(() => false); out.push(`zárás elküldve: ${t.id}`); }
+  return out;
+}
+
 export async function GET(req: Request) {
   const token = process.env.SCAN_TOKEN || ""; if (!token || req.headers.get("x-scan-token") !== token) return new Response("unauthorized", { status: 401 });
   const dry = new URL(req.url).searchParams.get("do") === "decide", nowS = Math.floor(Date.now() / 1000), did: string[] = [], out: unknown[] = [];
   const write = async (p: Record<string, unknown>) => { for (const n of (p.notes ?? []) as { data?: Record<string, unknown> }[]) n.data = { ...n.data, lang: AI2K }; if (dry) { out.push(p); return 1; } const { data, error } = await sb.rpc("elo_write", { token, payload: p }); if (error) throw new Error(error.message); return Number(data); };
-  let { data: wait } = await sb.from("elo_notes").select("id,ts,data").eq("kind", "jel2").eq("done", false).order("ts").limit(5);
+  if (!dry) did.push(...(await closed(token).catch((e) => [`zárás-üzenet hiba: ${String(e).slice(0, 120)}`])));
+  let { data: wait } = await sb.from("elo_notes").select("id,ts,data").eq("kind", "jel2").eq("done", false).neq("title", "telegram").order("ts").limit(5);
   if (dry) {   // rehearsal: the last real signal of a rule, moved to the current price; writes nothing
     const { data: l } = await sb.from("scalp_trades").select("*").eq("account", "lab").eq("symbol", "GOLD").in("strategy", ["flag", "turtle55", "early_range", "day_range", "orb"]).in("timeframe", ["15m", "1h"]).order("opened_at", { ascending: false }).limit(1), one = await bars("1m", 3), o = l?.[0] && ai2kSignals([l[0]])[0], d = o ? one[one.length - 1].close - Number(o.entry) : 0;
     wait = o ? [{ id: "próba", ts: new Date().toISOString(), data: { ...o, id: `proba-${o.id}`, entry: Number(o.entry) + d, stop: Number(o.init_stop ?? o.stop) + d, target: Number(o.target) + d } }] : [];
   }
-  if (!wait?.length) return Response.json({ idle: true });
+  if (!wait?.length) return Response.json({ idle: true, ...(did.length ? { did } : {}) });
   setGap("GOLD", await goldGap());
   const key = process.env.ANTHROPIC_API_KEY, ai = key ? new Anthropic({ apiKey: key, timeout: 60000, maxRetries: 1 }) : null, [{ data: acc, error: e1 }, { data: tr, error: e2 }] = await Promise.all([sb.from("paper_account").select("start_balance,balance").eq("id", AI2K).single(), sb.from("scalp_trades").select("*").eq("account", AI2K).order("opened_at", { ascending: false }).limit(500)]);
   if (!acc || e1 || e2) return Response.json({ error: "nincs számla" }, { status: 503 });
@@ -76,7 +93,7 @@ DESK (prices here are the exchange contract, a few dollars above spot): ${JSON.s
 OUR OWN TWO UNPROVEN HOURLY RULES, signals of the last 24 hours (second opinion only): ${JSON.stringify(ownRecent(long1).map((x) => ({ rule: x.rule, side: x.side > 0 ? "long" : "short", "hours ago": Math.round((nowS - x.bar - 3600) / 3600) })))}
 OPEN POSITIONS OF OTHER LAB RULES (mostly unproven): ${up} long, ${votes.length - up} short
 ACCOUNT: ${JSON.stringify(accountView(bal / fx, trades))}` }] });
-      const q = (r.content.find((x) => x.type === "tool_use") as Anthropic.ToolUseBlock | undefined)?.input as (Argument & { decision?: string }) | undefined, d = parseChoice(q), lack = q ? unargued(q) : "nincs válasz", arg = q && { context: clean(q.context ?? "", 300), thesis: clean(q.thesis ?? "", 300), against: clean(q.against ?? "", 300), invalidation: clean(q.invalidation ?? "", 300) };
+      const q = (r.content.find((x) => x.type === "tool_use") as Anthropic.ToolUseBlock | undefined)?.input as (Argument & { decision?: string; magyar?: string }) | undefined, d = parseChoice(q), lack = q ? unargued(q) : "nincs válasz", arg = q && { context: clean(q.context ?? "", 300), thesis: clean(q.thesis ?? "", 300), against: clean(q.against ?? "", 300), invalidation: clean(q.invalidation ?? "", 300) };
       if (!d || (d.choice !== "skip" && lack)) { await note(`Passed: ${mkt(s.symbol)} ${dir}`, "I could not give a complete argument for this trade, so I stay out.", { arg, lack, usage: r.usage }); did.push(`hiányos érvelés: ${lack}`); continue; }
       const why = checkReleases(d.why) || "I decided from the levels and the trend on the chart.", weight = WEIGHT[d.choice], z = weight ? ai2kSize(bal, px, s.stop, weight, usedMargin(raw.filter((t) => !t.closed_at) as never)) : null;
       let opened = false, failed = "";
@@ -86,6 +103,7 @@ ACCOUNT: ${JSON.stringify(accountView(bal / fx, trades))}` }] });
         opened = !failed; if (opened) trades.unshift({ ...row, closed_at: null, exit: null, pnl: null, r: null, exit_reason: null, upnl: 0, opened_at: new Date().toISOString() } as ShowTrade);
       }
       await note(opened ? `${d.choice === "half" ? "Half-size entry" : "New position"}: ${mkt(s.symbol)} ${dir}` : `Passed: ${mkt(s.symbol)} ${dir}`, weight && !opened ? "Broker sizing rules do not allow this position right now." : opened ? `${why} I risk ${eur((z!.risk * bal) / fx)}, ${(z!.risk * 100).toFixed(1)}% of the account.` : why, { weight: opened ? weight : 0, choice: d.choice, sure: d.sure, px, state, arg, risk: z?.risk, usage: r.usage, err: failed || undefined, auto: !!failed });
+      if (opened) { const text = openMsg(s, px, z!.risk, bal, d.choice, clean(q!.magyar ?? "", 300)); if (dry) out.push({ telegram: text }); else await telegram(text).catch(() => false); }
       did.push(`${opened ? "nyitás" : "kihagyva"}: ${rule.name} ${dir}`); if (dry) did.push(`élesben: ${no ?? "mehetne"}`);
     } catch (e) {
       did.push(`hiba: ${String(e).slice(0, 160)}`); await note(`Missed: ${mkt(s.symbol)} ${dir}`, "A technical error kept me out of this signal.", { err: String(e).slice(0, 160) }).catch(() => 0); if (!dry) await telegram(`⚠️ AI 2000 €: hiba, a jel kimaradt. ${String(e).replace(/[<>&]/g, " ").slice(0, 160)}`).catch(() => false);

@@ -193,17 +193,26 @@
 .tv-lvl{position:absolute;left:0;top:0;height:2px;z-index:4;pointer-events:none;opacity:0;background:currentColor;color:var(--dn);box-shadow:0 0 16px 3px currentColor}.tv-lvl[data-k="tp"]{color:var(--up)}.tv-lvl[data-k]{animation:lvl 2.4s ease-in-out infinite}@keyframes lvl{0%,100%{opacity:.12}50%{opacity:.75}}
 /* the white marker of the step bars: one element that glides on the compositor */
 .tk,.way{position:relative}.tk u{position:absolute;inset:-4px 0;pointer-events:none;transition:transform .6s cubic-bezier(.77,0,.175,1)}.tk u::before{content:"";position:absolute;left:-3px;width:6px;top:0;bottom:0;border-radius:3px;background:#fff;box-shadow:0 0 0 2.5px var(--tile),0 0 14px 2px rgba(255,255,255,.45)}.gg li .tk u{inset:-3px 0}.gg li .tk u::before{width:5px;left:-2.5px;box-shadow:0 0 0 2px var(--tile)}
-.elo[data-tall] .c-wt .tk{height:18px;gap:4px;margin:12px 0 10px}.elo[data-tall] .c-wt .tk i{background:#4b4d55}
+.elo[data-tall] .c-wt .tk{height:18px;gap:4px;margin:12px 0 10px}.elo[data-tall] .c-wt .tk i:not([data-on=true]){background:#4b4d55}
 /* an open trade: where it stands between stop and target, for people who do not read charts */
 .way{display:block;height:26px;margin:9px 0 8px}.way svg{display:block;width:100%;height:100%}.way rect{fill:#45474e}.way [data-on=true] rect{fill:var(--dn)}.way[data-up=true] [data-on=true] rect{fill:var(--up)}
 .ps{position:relative;isolation:isolate}.ps::before,.ps::after{content:"";position:absolute;z-index:-1;inset:0 -11px -9px;border-radius:0 0 18px 18px;pointer-events:none;opacity:0;background:radial-gradient(90% 130% at 0 100%,var(--dn),transparent 72%)}.ps[data-up=true]::before,.ps[data-near=tp]::after{background:radial-gradient(90% 130% at 100% 100%,var(--up),transparent 72%)}.ps::before{opacity:calc(var(--g,0)*.2);transition:opacity .6s ease}
 .ps strong{font-size:1.35em;letter-spacing:-.02em}.ps small{position:relative}.ps small em:nth-child(2){position:absolute;transform:translateX(-50%)}.nr{font-style:normal;font-size:12px;font-weight:600;margin-left:9px;padding:2px 9px;border-radius:99px;color:#fff;background:rgba(255,107,107,.32)}[data-near=tp] .nr{background:rgba(47,191,174,.36)}
 .ps[data-near]::after{animation:breathe 1.5s cubic-bezier(.77,0,.175,1) infinite alternate}.ps[data-near] [data-now]{animation-duration:.75s}@keyframes breathe{from{opacity:.05}to{opacity:.55}}
 .elo[data-tall] .ps strong{font-size:30px}.elo[data-tall] .way{height:44px;margin:12px 0 10px}.elo[data-tall] .ps small{font-size:16px}.elo[data-tall] .nr{font-size:15px}
-@media (max-width:999px){.elo:not([data-air]):not([data-wide]) .way{height:32px}.elo:not([data-air]):not([data-wide]) .c-wt .tk{height:14px;gap:3px}.elo:not([data-air]):not([data-wide]) .c-wt .tk i{background:#4b4d55}}
+@media (max-width:999px){.elo:not([data-air]):not([data-wide]) .way{height:32px}.elo:not([data-air]):not([data-wide]) .c-wt .tk{height:14px;gap:3px}.elo:not([data-air]):not([data-wide]) .c-wt .tk i:not([data-on=true]){background:#4b4d55}}
 @media (prefers-reduced-motion:reduce){.ps[data-near]::after{animation:none!important;opacity:.4}}
 .elo[data-tall]:not(:has(.c-wt)){grid-template-rows:minmax(0,1fr) 566px}
 /* the candle where the price stands: brighter, larger, with a slow light of its own */
 .way svg{overflow:visible}.way [data-now] rect{fill:#ff8f8b!important}.way[data-up=true] [data-now] rect{fill:#6ff0dc!important}.way [data-now]{transform-box:fill-box;transform-origin:50% 50%;filter:drop-shadow(0 0 5px var(--dn));animation:lit 1.5s cubic-bezier(.77,0,.175,1) infinite alternate}.way[data-up=true] [data-now]{filter:drop-shadow(0 0 5px var(--up))}@keyframes lit{from{transform:scale(1.1);opacity:.78}to{transform:scale(1.32);opacity:1}}
 /* the line that is on show right now, named in its own colour */
 .elo .tv-top .lg{display:inline-flex;align-items:center;gap:8px;font-weight:600;animation:fin .6s both}.lg>i{width:20px;height:3px;border-radius:2px;background:currentColor}.lg>i[data-dash]{background:repeating-linear-gradient(90deg,currentColor 0 4px,transparent 4px 8px)}
+/* the next setup while a trade is open: the same card, smaller, so the trade stays the main thing */
+.c-wt[data-held]>p{display:none}.c-wt[data-held] .wt{margin:2px 0 5px}.c-wt[data-held] .wt div{display:flex;align-items:baseline;gap:8px}.elo[data-tall] .c-wt[data-held] .wt b{font-size:17px}.elo[data-tall] .c-wt[data-held] .tk{height:12px;margin:7px 0 2px}.elo .c-wt[data-held] .tk{opacity:.8}
+.elo[data-tall]:has(.c-wt[data-held]){grid-template-rows:minmax(0,1fr) 632px}
+.c-wt[data-held] .wt div{white-space:nowrap}
+/* the middle between the two levels is where the way starts: a small mark above and below it */
+.tk[data-mid]::before,.tk[data-mid]::after{content:"";position:absolute;left:50%;width:2px;height:4px;margin-left:-1px;border-radius:2px;background:#c9cad1}.tk[data-mid]::before{top:-6px}.tk[data-mid]::after{bottom:-6px}.c-wt .tk[data-mid]{margin-top:12px}
+.elo[data-tall]:has(.c-wt[data-held]){grid-template-rows:minmax(0,1fr) 652px}.elo[data-tall]:has(.c-wt[data-held]) .eqt strong{font-size:42px}.elo[data-tall]:has(.c-wt[data-held]) .way{height:32px;margin:8px 0 7px}
+.c-wt[data-held] .wt{gap:8px}.elo:not([data-tall]) .c-wt[data-held] .wt b{font-size:13.5px}.elo:not([data-tall]) .c-wt[data-held] .wt div{gap:5px}.elo:not([data-tall]) .c-wt[data-held] .wt span{font-size:12px}
+.elo[data-tall]:has(.c-wt[data-held]) .th-now>span{font-size:20px;line-height:1.35}.elo[data-tall]:has(.c-wt[data-held]) .c-tu,.elo[data-tall]:has(.c-wt[data-held]) .c-can{max-height:140px;overflow:hidden}

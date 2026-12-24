@@ -41,13 +41,12 @@ export function goldTriggers(b15: Bar[], b1h: Bar[], trends: number[] | null, no
 }
 /** What the account may still take of these levels, or the reason why nothing. */
 export function nextView(k: "GOLD", all: Trigger[], f: Facts, now: number): NextView {
-  const no = (note: string): NextView => ({ list: [], note }), open = marketOpen(k, now);
-  if (f.held) return no("I already have a trade on this market. I take the next setup only after it has closed.");
+  const no = (note: string): NextView => ({ list: [], note, ...(f.held ? { after: true as const } : {}) }), open = marketOpen(k, now);
   if (!open) return no("The market is closed. I wait for it to open again.");
   if (f.stopped) return no("My daily stop is reached. I take no new trades until tomorrow.");
   const e = blackout(k, now * 1000); if (e) return no(`${macro(e.key, e.name)} is close. I take no new trades until ${hm(Date.parse(e.at) / 1000 + 3600)} Vienna time.`);
   if (offHours(k, new Date(now * 1000))) return no("I open no new trades between 22:00 and 8:00 Vienna time. Open trades are still managed.");
   const list = all.filter((t) => !f.busy.includes(t.rule) && marketOpen(k, t.at - 1) && !offHours(k, new Date((t.at + 30) * 1000)) && !blackout(k, (t.at + 30) * 1000));
-  if (list.length) return { list, note: null };
+  if (list.length) return { list, note: null, ...(f.held ? { after: true as const } : {}) };
   return no("None of my rules can signal on the current candle. I wait for the next one.");
 }
