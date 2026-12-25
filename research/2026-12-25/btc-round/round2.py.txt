@@ -1,0 +1,13 @@
+import re
+s=open('round.py').read();s=s[:s.index("for step,lb in((10000")];exec(s)
+for step,lb in((10000,168),(1000,24)):
+    for s0 in(1,-1):
+        print(step,'fel' if s0>0 else 'le')
+        for H in(24,72,168):
+            v=[]
+            for k in range(10):
+                f=fwd(ev(step,k*step/10,lb),H);q=f[f[:,2]==s0];v.append((round(q[:,0].mean(),2),round((q[:,0]>0).mean()*100),len(q)))
+            print(H,'kerek',v[0],'tobbi atlag',round(np.mean([a[0] for a in v[1:]]),2),'tart',min(a[0] for a in v[1:]),max(a[0] for a in v[1:]),'nyero%',round(np.mean([a[1] for a in v[1:]])))
+    f=fwd(ev(step,0,lb),24)
+    if step==1000:
+        for a,b in((2017,2021),(2022,2026)):q=f[(f[:,2]<0)&(f[:,1]>=a)&(f[:,1]<=b)];print('ezres le 24h',a,b,len(q),q[:,0].mean().round(2))
