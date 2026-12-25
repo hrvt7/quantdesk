@@ -1,0 +1,32 @@
+import pandas as pd,numpy as np
+def csv(f,ms=False):
+    d=pd.read_csv(f,header=None,usecols=range(5));d.columns=['t','open','high','low','close'];d.index=pd.to_datetime(d.t,unit='ms' if ms else 's',utc=True);return d.drop(columns='t')
+ag=dict(open='first',high='max',low='min',close='last')
+def run(d,mode,cost):
+    O,H,L,C=[d[k].values for k in('open','high','low','close')];S=pd.Series;f=S(C).ewm(span=9,adjust=False).mean().values;g=S(C).ewm(span=20,adjust=False).mean().values;s=np.sign(f-g);pc=np.r_[C[0],C[:-1]];A=S(np.maximum(H,pc)-np.minimum(L,pc)).rolling(14).mean().values
+    D=d.close.resample('1D').last().dropna();m=D.rolling(100).mean();tr=S(np.where((D>m)&(m>m.shift(5)),1,np.where((D<m)&(m<m.shift(5)),-1,0)),index=D.index).shift().reindex(d.index.normalize(),method='ffill').values
+    X=np.where((s[1:]!=s[:-1])&(s[1:]!=0))[0]+1;out=[];busy=-1;n=len(C)
+    for i in X:
+        if i<60 or i+2>=n or i<=busy or (mode=='KT' and tr[i]!=s[i]):continue
+        q=s[i];en=O[i+1];st=min(L[i-2:i+1])-.1*A[i] if q>0 else max(H[i-2:i+1])+.1*A[i];R=q*(en-st);co=cost(en)
+        if R<3*co:continue
+        tg=en+q*3.4*R if mode!='X' else None;ex=None
+        for j in range(i+1,min(i+1+(200 if tg else 5000),n)):
+            if (L[j]<=st if q>0 else H[j]>=st):ex=(min if q>0 else max)(st,O[j]);break
+            if tg and (H[j]>=tg if q>0 else L[j]<=tg):ex=tg;break
+            if not tg and s[j]==-q:ex=O[j+1] if j+1<n else C[j];break
+        if ex is None:ex=C[j]
+        busy=j;out.append((d.index[i],(q*(ex-en)-co)/R,q))
+    return pd.DataFrame(out,columns=['t','r','s'])
+T=lambda x:x.mean()/x.std()*len(x)**.5
+u,n=csv('/home/claude/old15/u.csv'),csv('/home/claude/old15/n.csv');b=csv('/home/claude/m1/BTCUSDT.csv',True)
+gc=lambda p:max(.35,.00012*p);bc=lambda p:max(12.05,.0008*p)+.0002*p
+def show(nm,a,z):
+    e=pd.concat([a,z]);E=lambda x:f"{1000*x.r.mean():+.0f} ({len(x)})" if len(x) else '-'
+    print(f"{nm:18s} n{len(e):6d} {1000*e.r.mean():+5.0f} EUR t{T(e.r):+.1f} nyero {100*(e.r>0).mean():.0f}% | regi {E(a)} uj {E(z)} | vetel {E(e[e.s>0])} eladas {E(e[e.s<0])}",flush=True)
+for tf in('15min','1h','4h'):
+    for mo in('K','X','KT'):show(f'arany {tf} {mo}',*[run(x.resample(tf).agg(ag).dropna(),mo,gc) for x in(u,n)])
+for tf in('5min','15min','1h'):
+    d=b.resample(tf).agg(ag).dropna()
+    for mo in('K','X','KT'):e=run(d,mo,bc);show(f'bitcoin {tf} {mo}',e[e.t<'2023-06-15'],e[e.t>='2023-06-15'])
+x=n['2026-12-17 12:00':'2026-12-18 12:00'];print(x.to_string())
