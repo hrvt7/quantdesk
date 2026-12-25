@@ -1,0 +1,61 @@
+from team import *
+import importlib;bb=importlib.import_module('b')
+grid=pd.date_range('2022-09-14','2026-12-22',freq='1h',tz='UTC');N=len(grid);gi=lambda t:int((t-grid[0]).total_seconds()//3600)
+gc=h1.close.reindex(grid).ffill().values;gh=h1.high.reindex(grid);gl=h1.low.reindex(grid);gh=gh.fillna(pd.Series(gc,grid)).values;gl=gl.fillna(pd.Series(gc,grid)).values
+bt=pd.read_csv('/home/claude/btc/BTCUSDT.csv');bt['time']=pd.to_datetime(bt.time,utc=True);bt=bt.set_index('time').reindex(grid).ffill();BC,BH,BL=bt.close.values,bt.high.values,bt.low.values
+def path(d,P):  # cumulative closed+open equity (close) and worst inside each hour, in units of weight
+    c=np.zeros(N+1);w=np.zeros(N);C_,H_,L_=P
+    base=np.zeros(N);mk=np.zeros(N);wo=np.zeros(N)
+    for q in d.itertuples():
+        a,b=gi(q.o),min(gi(q.e-pd.Timedelta(seconds=1)),N-1)
+        if a>=N: continue
+        W=q.w
+        if b>a:
+            z=slice(a,b);mk[z]+=W*q.s*(C_[z]-q.en)/q.R;wo[z]+=W*np.maximum(q.s*((L_ if q.s>0 else H_)[z]-q.en)/q.R,-1.15)
+        wo[b]+=W*min(-min(q.mae,1) if q.mae>0 else 0,q.r);mk[b]+=W*q.r;base[min(b+1,N-1)]+=W*q.r
+    cb=np.cumsum(base);return cb+mk,cb+wo
+G=(gc,gh,gl)
+seq=robot(ALL);seq=seq.copy()
+# trend pause
+tpd=tp.go(100,'A');tpd=tpd[tpd.t>='2022-09-14'];A_=dict(zip(tp.T,tp.A));TP=pd.DataFrame(dict(k='pause',o=tpd.t+pd.Timedelta(hours=4),e=tpd.x+pd.Timedelta(hours=4),s=tpd.s,r=tpd.r,mae=1.,en=tpd.en,R=[2*A_[t] for t in tpd.t]));TP['mae']=np.where(TP.r<0,-TP.r.clip(lower=-1),0)
+bh,bD,btr=bb.load('/home/claude/btc/BTCUSDT');bA=bb.atr(bh)
+def b20():
+    bb.BTC=True;C=bh.close.values;H,L=bh.high,bh.low;hh,ll=H.rolling(120).max().shift(1).values,L.rolling(120).min().shift(1).values;hx,lx=H.rolling(60).max().shift(1).values,L.rolling(60).min().shift(1).values
+    sg=[(i,s,C[i]-s*3*bA[i],None,5000) for i in range(130,len(C)) for s in[1 if C[i]>hh[i] and C[i-1]<=hh[i-1] and btr[i]==1 else -1 if C[i]<ll[i] and C[i-1]>=ll[i-1] and btr[i]==-1 else 0] if s]
+    q=bb.sim(bh,bA,sg,lambda j,s:C[j]<lx[j] if s>0 else C[j]>hx[j]);d4=pd.Timedelta(hours=4);ix=bh.index.get_indexer(q.t);O=bh.open.values
+    return pd.DataFrame(dict(k='btc',o=q.t+d4,e=[bh.index[min(a+b,len(bh)-1)]+d4 for a,b in zip(ix,q.bars)],s=q.s,r=q.r,mae=np.where(q.r<0,-q.r.clip(lower=-1),0),en=O[ix+1],R=q.sa*bA[ix]))
+BT=b20();BT=BT[(BT.o>='2022-09-14')]
+print('kiváró',eu(TP.r),'btc',eu(BT.r))
+days=pd.Series(grid.tz_convert(V).date);newday=np.r_[True,(days.values[1:]!=days.values[:-1])]
+def exam(eq,wo,t0,targets,daylim,daylim_pct=True):
+    i=t0;t_total=0
+    for T in targets:
+        b0=eq[i-1] if i else 0;day=0.;ok=False
+        while i<N:
+            if newday[i]: day=eq[i-1]-b0 if i else 0.
+            if wo[i]-b0<=day-daylim or wo[i]-b0<=-10: return 'buk',i
+            if eq[i]-b0>=T: ok=True;break
+            i+=1
+        if not ok: return 'nyitva',N
+        i+=1
+    return 'át',i
+train=OWN[OWN.o<CUT];ks={k:max(train.r[train.k==k].mean()/train.r[train.k==k].var(),0) for k in R};av=np.mean([ks[k] for k in seq.k]);
+w1={k:float(np.clip(.75*ks[k]/av,.25,1.25)) for k in R};sc=.75/np.mean([w1[k] for k in seq.k]);w1={k:round(v*sc,2) for k,v in w1.items()};print('W1 kockázatok %',w1)
+tr=tp.trend(100)[0].astype(float)
+day=pd.to_datetime((ALL.o.dt.tz_convert('America/New_York')+pd.Timedelta(hours=7)).dt.strftime('%Y-%m-%d'));AT=tr.shift(1).reindex(tr.index.union(day.unique())).ffill().reindex(day).values
+seqT=robot(ALL[AT==ALL.s.values]);seqTT=robot(ALL[(AT==ALL.s.values)|(ALL.k!='turtle55').values]);no=robot(ALL[ALL.k!='turtle55'])
+def port(parts):
+    E=np.zeros(N);W=np.zeros(N)
+    base=[path(d.assign(w=w),P) for d,w,P in parts]
+    for e,w in base: E+=e;W+=w
+    return E,W
+B3=(BC,BH,BL);S=[('W0 egyforma 0,75%',[(seq,.75,G)]),('W1 súlyozott',[(seq,seq.k.map(w1),G)]),('W2 Teknős nélkül',[(no,.75,G)]),('W3 + kiváró + BTC',[(seq,.75,G),(TP,.375,G),(BT,.25,B3)]),('utólagos: csak trend irányába',[(seqT,.75,G)]),('utólagos: Teknős csak trenddel',[(seqTT,.75,G)]),('utólagos: trend + kiváró + BTC',[(seqT,.75,G),(TP,.375,G),(BT,.25,B3)]),('W0 0,5%',[(seq,.5,G)]),('W0 1%',[(seq,1.,G)])]
+starts=[i for i in range(1,N) if grid[i].weekday()==0 and grid[i].hour==0];c0=gi(CUT)
+for nm,ps in S:
+    E,W=port(ps);dd=(np.maximum.accumulate(np.maximum(E,0))-W).max();o=f"{nm:32} összesen {E[-1]:+.0f}% , legnagyobb visszaesés {dd:.1f}%"
+    for dl,tg in((3,(10,6)),(5,(10,5))):
+        res=[(s,)+exam(E,W,s,tg,dl) for s in starts];f=lambda q:(lambda a,b:f"{100*a/(a+b or 1):.0f}% ({a}/{b})")(sum(x[1]=='át' for x in q),sum(x[1]=='buk' for x in q));dur=[(x[2]-x[0])/24 for x in res if x[1]=='át']
+        o+=f" | napi {dl}%: át {f(res)}, ELLENŐRZŐ {f([x for x in res if x[0]>=c0])}, közép {np.median(dur):.0f} nap"
+    print(o)
+al=pd.concat([seq[['k','e','r']],TP[['k','e','r']],BT[['k','e','r']]]);pv=al.assign(w=al.e.dt.tz_localize(None).dt.to_period('W')).pivot_table(index='w',columns='k',values='r',aggfunc='sum').fillna(0);print(pv.corr().round(2).to_string())
+q=BT[(BT.o>='2026-01-01')];print('2026 btc',[(str(a)[:10],s,round(r,2)) for a,s,r in zip(q.o,q.s,q.r)]);print('kiváró 2026.H1',round(TP[(TP.o>='2026-01-01')&(TP.o<'2026-07-01')].r.sum(),2))

@@ -1,0 +1,56 @@
+szabályonként ÚJ: {'flag': '+310€ (149)', 'turtle55': '+61€ (525)', 'early': '+176€ (254)', 'day_range': '+96€ (574)', 'orb': '+92€ (541)'}
+robot kötései 1030 +114€ (1030)
+
+0) VISSZAPÖRGETÉS, 600 €
+2023-01-01 → 2023-07-01: 127 kötés, nyerő 38%, -2738 €, legmagasabb +6948, legalacsonyabb -2886, visszaesés 9834, legrosszabb nap -1275, +4000 először 2023-03-20, +8000 soha, -8000 soha
+2023-07-01 → 2024-01-01: 137 kötés, nyerő 48%, +14434 €, legmagasabb +17024, legalacsonyabb -2639, visszaesés 4333, legrosszabb nap -1260, +4000 először 2023-08-17, +8000 2023-10-13, -8000 soha
+2024-01-01 → 2024-07-01: 128 kötés, nyerő 41%, -1021 €, legmagasabb +2682, legalacsonyabb -9095, visszaesés 11109, legrosszabb nap -1288, +4000 először soha, +8000 soha, -8000 2024-03-01
+2024-07-01 → 2025-01-01: 127 kötés, nyerő 50%, +9771 €, legmagasabb +11119, legalacsonyabb -24, visszaesés 4285, legrosszabb nap -1254, +4000 először 2024-07-16, +8000 2024-11-14, -8000 soha
+2025-01-01 → 2025-07-01: 113 kötés, nyerő 53%, +12934 €, legmagasabb +13716, legalacsonyabb -2141, visszaesés 2808, legrosszabb nap -1273, +4000 először 2025-04-03, +8000 2025-04-22, -8000 soha
+2025-07-01 → 2026-01-01: 123 kötés, nyerő 46%, +10629 €, legmagasabb +12531, legalacsonyabb -1797, visszaesés 4380, legrosszabb nap -1840, +4000 először 2025-09-08, +8000 2025-10-08, -8000 soha
+2026-01-01 → 2026-07-01: 119 kötés, nyerő 45%, +15250 €, legmagasabb +15556, legalacsonyabb -604, visszaesés 4807, legrosszabb nap -1387, +4000 először 2026-01-26, +8000 2026-03-02, -8000 soha
+   hónapok {'2026-01': 5447, '2026-02': 1642, '2026-03': 6255, '2026-04': -2322, '2026-05': 137, '2026-06': 4092} szabályok {'day_range': (34, 2829), 'early': (22, 1310), 'flag': (13, 3799), 'orb': (22, 1840), 'turtle55': (28, 5473)}
+2026-07-01 → 2027-01-01: 103 kötés, nyerő 49%, +6351 €, legmagasabb +8753, legalacsonyabb -4526, visszaesés 7949, legrosszabb nap -1232, +4000 először 2026-08-24, +8000 2026-09-10, -8000 soha
+
+1) PIACVÁLTÓ
+ÚJ a) trend irányába: marad +173€ (1198) kihagyva +24€ (845) heti t +2.2 | day_range:+149/+27 early:+252/-59 flag:+334/+273 orb:+93/+90 turtle55:+180/-92
+ÚJ b) van trend: marad +121€ (1860) kihagyva +9€ (183) heti t +0.5 | day_range:+93/+126 early:+161/+347 flag:+311/+293 orb:+107/-66 turtle55:+94/-271
+ÚJ c) hatékony mozgás: marad +142€ (1040) kihagyva +79€ (1003) heti t +0.9 | day_range:+99/+92 early:+203/+141 flag:+363/+262 orb:+130/+51 turtle55:+110/+13
+RÉGI a) trend irányába: marad +121€ (508) kihagyva -40€ (725) heti t +1.6
+RÉGI b) van trend: marad +67€ (955) kihagyva -113€ (278) heti t +1.3
+RÉGI c) hatékony mozgás: marad +60€ (523) kihagyva +2€ (710) heti t +0.6
+
+3) IDŐSÁV
+TANULÓ 8–11: +32€ (421) 11–14: +52€ (109) 14–17: -11€ (368) 17–22: +72€ (156)
+ELLENŐRZŐ 8–11: +280€ (353) 11–14: +214€ (125) 14–17: +130€ (395) 17–22: +207€ (116)
+RÉGI 8–11: +88€ (363) 11–14: +12€ (161) 14–17: -12€ (401) 17–22: +11€ (308)
+
+4) STOP A SZOKÁSOS VISSZAESÉS MÖGÖTT
+flag: nyerők visszaesése közép 0.34, 90% 0.72 | ELLENŐRZŐ +492 → +318 €, t -1.2 | stop ×0,5/0,75/1/1,25/1,5: [445, 477, 492, 421, 377]
+turtle55: nyerők visszaesése közép 0.37, 90% 0.91 | ELLENŐRZŐ +224 → +229 €, t +0.2 | stop ×0,5/0,75/1/1,25/1,5: [225, 228, 224, 200, 180]
+early: nyerők visszaesése közép 0.36, 90% 0.85 | ELLENŐRZŐ +280 → +355 €, t +4.0 | stop ×0,5/0,75/1/1,25/1,5: [413, 404, 280, 221, 204]
+day_range: nyerők visszaesése közép 0.36, 90% 0.78 | ELLENŐRZŐ +121 → +129 €, t +0.4 | stop ×0,5/0,75/1/1,25/1,5: [186, 130, 121, 106, 103]
+orb: nyerők visszaesése közép 0.27, 90% 0.68 | ELLENŐRZŐ +156 → +150 €, t -0.1 | stop ×0,5/0,75/1/1,25/1,5: [124, 144, 156, 102, 67]
+együtt különbség -3€ (989) t -0.14
+kiváró +694€ (54) btc +915€ (34)
+W1 kockázatok % {'flag': np.float64(1.1), 'turtle55': np.float64(0.23), 'early': np.float64(1.02), 'day_range': np.float64(1.1), 'orb': np.float64(0.58)}
+W0 egyforma 0,75%                összesen +88% , legnagyobb visszaesés 16.4% | napi 3%: át 82% (159/35), ELLENŐRZŐ 99% (82/1), közép 168 nap | napi 5%: át 84% (164/32), ELLENŐRZŐ 99% (84/1), közép 162 nap
+W1 súlyozott                     összesen +96% , legnagyobb visszaesés 21.6% | napi 3%: át 72% (133/51), ELLENŐRZŐ 95% (69/4), közép 164 nap | napi 5%: át 77% (142/43), ELLENŐRZŐ 100% (74/0), közép 157 nap
+W2 Teknős nélkül                 összesen +92% , legnagyobb visszaesés 17.7% | napi 3%: át 74% (149/52), ELLENŐRZŐ 100% (90/0), közép 192 nap | napi 5%: át 79% (161/44), ELLENŐRZŐ 100% (94/0), közép 182 nap
+W3 + kiváró + BTC                összesen +112% , legnagyobb visszaesés 16.7% | napi 3%: át 68% (137/63), ELLENŐRZŐ 81% (72/17), közép 149 nap | napi 5%: át 80% (161/39), ELLENŐRZŐ 88% (78/11), közép 147 nap
+utólagos: csak trend irányába    összesen +79% , legnagyobb visszaesés 12.6% | napi 3%: át 82% (132/29), ELLENŐRZŐ 100% (50/0), közép 195 nap | napi 5%: át 82% (133/29), ELLENŐRZŐ 100% (51/0), közép 186 nap
+utólagos: Teknős csak trenddel   összesen +97% , legnagyobb visszaesés 18.7% | napi 3%: át 83% (160/33), ELLENŐRZŐ 100% (82/0), közép 165 nap | napi 5%: át 84% (165/31), ELLENŐRZŐ 100% (85/0), közép 150 nap
+utólagos: trend + kiváró + BTC   összesen +103% , legnagyobb visszaesés 11.2% | napi 3%: át 70% (122/53), ELLENŐRZŐ 89% (57/7), közép 177 nap | napi 5%: át 89% (155/20), ELLENŐRZŐ 89% (57/7), közép 172 nap
+W0 0,5%                          összesen +59% , legnagyobb visszaesés 10.9% | napi 3%: át 98% (174/4), ELLENŐRZŐ 100% (67/0), közép 349 nap | napi 5%: át 98% (175/4), ELLENŐRZŐ 100% (68/0), közép 311 nap
+W0 1%                            összesen +117% , legnagyobb visszaesés 21.9% | napi 3%: át 42% (88/120), ELLENŐRZŐ 49% (48/49), közép 100 nap | napi 5%: át 75% (156/52), ELLENŐRZŐ 97% (94/3), közép 116 nap
+k           btc  day_range  early  flag   orb  pause  turtle55
+k                                                             
+btc        1.00      -0.05   0.09  0.02 -0.08  -0.05      0.02
+day_range -0.05       1.00  -0.08 -0.01  0.04   0.03      0.12
+early      0.09      -0.08   1.00 -0.09 -0.04   0.04     -0.00
+flag       0.02      -0.01  -0.09  1.00  0.04   0.10     -0.01
+orb       -0.08       0.04  -0.04  0.04  1.00  -0.03      0.06
+pause     -0.05       0.03   0.04  0.10 -0.03   1.00      0.12
+turtle55   0.02       0.12  -0.00 -0.01  0.06   0.12      1.00
+2026 btc [('2026-01-25', -1, -1.04), ('2026-01-29', -1, 3.65), ('2026-05-22', -1, 4.46), ('2026-08-20', 1, 2.14), ('2026-11-13', -1, 6.41)]
+kiváró 2026.H1 4.09

@@ -1,0 +1,70 @@
+import sys,io,contextlib,os,numpy as np,pandas as pd,warnings;warnings.filterwarnings('ignore')
+sys.path[:0]=['/home/claude/newsig','/home/claude/btc'];import tp0 as tp;from t import h1,m15,SP,CO,slip,nights
+g={};cw=os.getcwd();os.chdir('/home/claude/audit')
+with contextlib.redirect_stdout(io.StringIO()): exec(open('audit2.py').read().split('ref={')[0],g)
+os.chdir(cw);m=g['m'];h=g['h'];V='Europe/Vienna'
+pos={int(t.timestamp()):i for i,t in enumerate(m.index)};es=[]
+for l in open('/tmp/scf.txt'):
+    p=l.strip().split(',')
+    if p[0]=='early' and int(p[6])>=3 and int(p[1]) in pos: es.append((pos[int(p[1])],int(p[2]),float(p[3]),float(p[4]),int(p[5])))
+R={'flag':(h,3600,g['R']['flag'][2]),'turtle55':(h,3600,g['R']['turtle55'][2]),'early':(m,900,sorted(es)),'day_range':(m,900,g['R']['day_range'][2]),'orb':(m,900,g['R']['orb'][2])}
+hold=h1[h1.index<'2022-09-14'];OLD={'flag':(hold,3600,g['flag'](hold)),'turtle55':(hold,3600,g['donch'](hold))}
+def trades(k,x,sec,sig,mult=1.):
+    O,H,L,C=[x[q].values for q in('open','high','low','close')];T=x.index;d=pd.Timedelta(seconds=sec);out=[]
+    for i,s,st,tg,mx in sig:
+        c=T[i]+d;v=c.tz_convert(V)
+        if not 8<=v.hour<22 or i+2>=len(C): continue
+        en=O[i+1];r0=s*(en-st)
+        if r0<=.0003*en: continue
+        R_=r0*mult;st=en-s*R_;end=min(i+mx,len(C)-1);ex=C[end];j=end;f=2;mae=0
+        for q in range(i+1,end+1):
+            if (L[q]<=st if s>0 else H[q]>=st): ex=min(st,O[q]) if s>0 else max(st,O[q]);j=q;mae=max(mae,1);break
+            mae=max(mae,(en-L[q] if s>0 else H[q]-en)/R_)
+            if (H[q]>=tg if s>0 else L[q]<=tg): ex=tg;j=q;f=1;break
+        cost=SP+CO+slip(en,f)+nights(c,T[j]+d)*en*(52/363070 if s>0 else -35.69/363070)
+        out.append((k,c,T[j]+d,s,(s*(ex-en)-cost)/R_,mae,en,R_,i))
+    return pd.DataFrame(out,columns='k o e s r mae en R i'.split())
+def own(d):  # one position per rule
+    keep=[];b=pd.Timestamp(0,tz='UTC')
+    for q in d.itertuples():
+        keep.append(q.o>=b)
+        if q.o>=b:b=q.e
+    return d[keep]
+ORD=list(R);ALL=pd.concat([trades(k,*R[k]) for k in R]);ALL['p']=ALL.k.map(ORD.index);ALL=ALL.sort_values(['o','p']);ALL=ALL[ALL.o>='2022-09-14']
+OL=pd.concat([own(trades(k,*OLD[k])) for k in OLD]).sort_values('o');OWN=pd.concat([own(ALL[ALL.k==k]) for k in R]).sort_values('o')
+def robot(d,brake=True):
+    out=[];b=pd.Timestamp(0,tz='UTC');cl=[]
+    for q in d.itertuples():
+        if q.o<b: continue
+        day=q.o.tz_convert(V).date();td=[r for e,r in cl if e.tz_convert(V).date()==day and e<=q.o];row=0
+        for r in td: row=row+1 if r<0 else 0
+        if brake and (sum(td)<=-3 or row>=3): continue
+        out.append(q.Index if False else q);b=q.e;cl.append((q.e,q.r));cl=cl[-12:]
+    return pd.DataFrame(out)
+CUT=pd.Timestamp('2024-11-01',tz='UTC');eu=lambda x:f"{1000*x.mean():+.0f}€ ({len(x)})" if len(x) else '-'
+def wt(d,x):  # weekly-clustered t of group difference; x=+1/-1
+    z=(d.r-d.r.mean())*x;w=z.groupby(d.o.dt.tz_localize(None).dt.to_period('W')).sum();return w.sum()/(w**2).sum()**.5
+if __name__=='__main__':
+    print('szabályonként ÚJ:',{k:eu(OWN[OWN.k==k].r) for k in R})
+    B=robot(ALL);print('robot kötései',len(B),eu(B.r))
+    print('\n0) VISSZAPÖRGETÉS, 600 €')
+    for a,z in[(f'{y}-{x}',f'{y2}-{w}') for y in range(2023,2027) for x,y2,w in(('01-01',y,'07-01'),('07-01',y+1,'01-01'))]:
+        q=robot(ALL[(ALL.o>=a)&(ALL.o<z)]);c=(600*q.r).cumsum();dd=(c.cummax().clip(lower=0)-c).max();dl=(600*q.r).groupby(q.e.dt.tz_convert(V).dt.date).sum().min();print(f"{a} → {z}: {len(q)} kötés, nyerő {100*(q.r>0).mean():.0f}%, {c.iloc[-1]:+.0f} €, legmagasabb {c.max():+.0f}, legalacsonyabb {c.min():+.0f}, visszaesés {dd:.0f}, legrosszabb nap {dl:.0f}, +4000 először {next((str(t)[:10] for t,v in zip(q.e,c) if v>=4000),'soha')}, +8000 {next((str(t)[:10] for t,v in zip(q.e,c) if v>=8000),'soha')}, -8000 {next((str(t)[:10] for t,v in zip(q.e,c) if v<=-8000),'soha')}")
+        if a=='2026-01-01': print('   hónapok',{str(k):round(v) for k,v in (600*q.r).groupby(q.e.dt.tz_localize(None).dt.to_period('M')).sum().items()},'szabályok',{k:(len(v),round(600*v.r.sum())) for k,v in q.groupby('k')})
+    print('\n1) PIACVÁLTÓ')
+    D=tp.D;tr=tp.trend(100)[0];dc=D.close;er=(dc-dc.shift(20)).abs()/dc.diff().abs().rolling(20).sum();hi=(er>er.rolling(250).median()).astype(float)
+    def st(d,s):
+        day=pd.to_datetime((d.o.dt.tz_convert('America/New_York')+pd.Timedelta(hours=7)).dt.strftime('%Y-%m-%d'));return s.shift(1).reindex(s.index.union(day.unique())).ffill().reindex(day).values
+    for nm,d in(('ÚJ',OWN),('RÉGI',OL)):
+        d=d.copy();T=st(d,tr.astype(float));E=st(d,hi)
+        for lab,ok in(('a) trend irányába',T==d.s),('b) van trend',T!=0),('c) hatékony mozgás',E==1)):
+            print(f"{nm} {lab}: marad {eu(d.r[ok])} kihagyva {eu(d.r[~ok])} heti t {wt(d,np.where(ok,1,-1)):+.1f}"+(' | '+' '.join(f"{k}:{1000*v.r[(np.asarray(ok)[d.k==k])].mean():+.0f}/{1000*v.r[~(np.asarray(ok)[d.k==k])].mean():+.0f}" for k,v in d.groupby('k')) if nm=='ÚJ' else ''))
+    print('\n3) IDŐSÁV')
+    for nm,d in(('TANULÓ',OWN[OWN.o<CUT]),('ELLENŐRZŐ',OWN[OWN.o>=CUT]),('RÉGI',OL)):
+        hr=d.o.dt.tz_convert(V).dt.hour;print(nm,' '.join(f"{a}–{b}: {eu(d.r[(hr>=a)&(hr<b)])}" for a,b in((8,11),(11,14),(14,17),(17,22))))
+    print('\n4) STOP A SZOKÁSOS VISSZAESÉS MÖGÖTT')
+    tot=[]
+    for k in R:
+        d=OWN[OWN.k==k];a,b=d[d.o<CUT],d[d.o>=CUT];q=float(np.quantile(a.mae[a.r>0],.9));t2=trades(k,*R[k],mult=q).set_index('i').r;t1=b.set_index('i').r;x=(t2.reindex(t1.index)-t1).dropna();tot.append(x.reset_index(drop=True));lo=[1000*(trades(k,*R[k],mult=mm).set_index('i').r.reindex(t1.index)).mean() for mm in(.5,.75,1,1.25,1.5)]
+        print(f"{k}: nyerők visszaesése közép {a.mae[a.r>0].median():.2f}, 90% {q:.2f} | ELLENŐRZŐ {1000*t1.mean():+.0f} → {1000*t2.reindex(t1.index).mean():+.0f} €, t {x.mean()/x.std()*len(x)**.5:+.1f} | stop ×0,5/0,75/1/1,25/1,5: {[round(z) for z in lo]}")
+    x=pd.concat(tot);print('együtt különbség',eu(x),'t',round(x.mean()/x.std()*len(x)**.5,2))
