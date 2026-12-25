@@ -1,0 +1,38 @@
+ 20 A | ÚJ +0.308 (64) t +1.33 nyerő 33% felek -0.02/+0.64 vétel +0.636 (39) eladás -0.202 (25) | RÉGI +0.088 (104) t +0.82 vétel +0.126 (59) eladás +0.037 (45) | max visszaesés 6.5R | 2026.01.28-tól eladás +0.032 (9) össz +0.3, vétel -0.247 (6) össz -1.5
+ 20 B | ÚJ +0.488 (44) t +1.57 nyerő 43% felek +0.15/+0.83 vétel +0.800 (29) eladás -0.114 (15) | RÉGI +0.076 (79) t +0.58 vétel +0.168 (45) eladás -0.046 (34) | max visszaesés 8.7R | 2026.01.28-tól eladás -0.018 (6) össz -0.1, vétel -0.128 (3) össz -0.4
+ 20 C | ÚJ +0.136 (90) t +0.98 nyerő 33% felek -0.05/+0.32 vétel +0.356 (47) eladás -0.105 (43) | RÉGI -0.010 (173) t -0.14 vétel +0.031 (87) eladás -0.052 (86) | max visszaesés 9.3R | 2026.01.28-tól eladás +0.339 (12) össz +4.1, vétel -0.211 (12) össz -2.5
+ 50 A | ÚJ +0.513 (57) t +2.06 nyerő 51% felek +0.41/+0.61 vétel +0.677 (40) eladás +0.129 (17) | RÉGI +0.130 (102) t +1.22 vétel +0.112 (57) eladás +0.152 (45) | max visszaesés 7.0R | 2026.01.28-tól eladás +0.133 (9) össz +1.2, vétel -0.417 (6) össz -2.5
+ 50 B | ÚJ +0.567 (40) t +1.78 nyerő 50% felek +0.53/+0.61 vétel +0.811 (28) eladás -0.001 (12) | RÉGI +0.155 (73) t +1.24 vétel +0.112 (42) eladás +0.213 (31) | max visszaesés 5.1R | 2026.01.28-tól eladás -0.117 (7) össz -0.8, vétel -0.146 (2) össz -0.3
+ 50 C | ÚJ +0.905 (39) t +1.58 nyerő 38% felek +0.39/+1.40 vétel +1.356 (24) eladás +0.183 (15) | RÉGI +0.092 (97) t +0.76 vétel +0.155 (46) eladás +0.034 (51) | max visszaesés 7.8R | 2026.01.28-tól eladás +2.351 (2) össz +4.7, vétel -0.444 (2) össz -0.9
+100 A | ÚJ +0.694 (54) t +2.41 nyerő 48% felek +0.27/+1.12 vétel +0.739 (43) eladás +0.519 (11) | RÉGI +0.173 (88) t +1.38 vétel +0.201 (58) eladás +0.117 (30) | max visszaesés 6.7R | 2026.01.28-tól eladás +0.529 (6) össz +3.2, vétel -0.292 (3) össz -0.9
+100 B | ÚJ +0.760 (38) t +1.99 nyerő 53% felek +0.47/+1.05 vétel +0.951 (29) eladás +0.145 (9) | RÉGI +0.190 (60) t +1.18 vétel +0.224 (39) eladás +0.128 (21) | max visszaesés 4.9R | 2026.01.28-tól eladás +0.194 (5) össz +1.0, vétel -0.150 (1) össz -0.1
+100 C | ÚJ +2.021 (18) t +1.52 nyerő 44% felek +3.77/+0.27 vétel +3.733 (9) eladás +0.309 (9) | RÉGI +0.001 (58) t +0.01 vétel +0.081 (33) eladás -0.104 (25) | max visszaesés 9.6R | 2026.01.28-tól eladás +0.362 (7) össz +2.5, vétel -0.059 (2) össz -0.1
+
+eső trend (50 nap): visszapattanás 19, folytatódott 5 (26%), a szélsőtől az új szélsőig nap: közép 11, átlag 20.8, negyedek [11.0, 22.0]; mérete közép 6.2% , legnagyobb 10.9%
+
+emelkedő trend (50 nap): visszapattanás 37, folytatódott 13 (35%), a szélsőtől az új szélsőig nap: közép 14, átlag 16.9, negyedek [11.0, 20.0]; mérete közép 4.4% , legnagyobb 9.8%
+         t  s       en      x       ex     r         why
+144  02-04  1  5084.81  03-03  5150.58  0.09      pattan
+145  03-10  1  5228.65  03-18  4964.22 -0.95      pattan
+146  03-26 -1  4364.00  04-01  4753.94 -1.11      pattan
+147  04-28 -1  4633.28  05-07  4741.39 -0.49      pattan
+148  05-11 -1  4667.81  05-29  4579.67  0.46      pattan
+149  06-05 -1  4335.44  06-14  4283.64  0.28      pattan
+150  06-23 -1  4098.84  07-06  4197.94 -0.39      pattan
+151  07-08 -1  4062.11  08-05  4153.83 -0.37      pattan
+152  08-19  1  4493.76  08-28  4471.11 -0.14      pattan
+153  09-03  1  4444.04  09-14  4272.49 -0.77      pattan
+154  09-16  1  4341.57  09-17  4296.03 -0.22  trend vége
+155  09-18  1  4393.21  09-24  4284.82 -0.52  trend vége
+156  10-22 -1  4087.82  11-04  4012.11  0.57      pattan
+157  11-10 -1  4041.87  11-27  3667.60  1.78      pattan
+158  12-10 -1  3699.03  12-22  3591.91  0.47      nyitva
+{Timestamp('2026-01-01 00:00:00'): 4894.0, Timestamp('2026-02-01 00:00:00'): 5279.0, Timestamp('2026-03-01 00:00:00'): 4683.0, Timestamp('2026-04-01 00:00:00'): 4617.0, Timestamp('2026-05-01 00:00:00'): 4546.0, Timestamp('2026-06-01 00:00:00'): 4016.0, Timestamp('2026-07-01 00:00:00'): 4051.0, Timestamp('2026-08-01 00:00:00'): 4454.0, Timestamp('2026-09-01 00:00:00'): 4156.0, Timestamp('2026-10-01 00:00:00'): 3859.0, Timestamp('2026-11-01 00:00:00'): 3626.0, Timestamp('2026-12-01 00:00:00'): 3618.0}
+
+teljes időszak
+50 A +0.267 (159) t 2.37 vétel +0.345 (97) t 2.08 eladás +0.146 (62) t 1.13 legjobb 5 nélkül 0.09 évente 13.2 most nyitva True -1 2026-12-10 pluszos év 11 /12
+50 B +0.301 (113) t 2.17 vétel +0.392 (70) t 1.91 eladás +0.153 (43) t 1.05 legjobb 5 nélkül 0.08 évente 9.4 most nyitva True -1 2026-12-16 pluszos év 11 /12
+50 C +0.325 (136) t 1.74 vétel +0.567 (70) t 1.67 eladás +0.068 (66) t 0.52 legjobb 5 nélkül -0.0 évente 11.3 most nyitva True -1 2026-10-19 pluszos év 9 /12
+100 A +0.371 (142) t 2.75 vétel +0.430 (101) t 2.44 eladás +0.225 (41) t 1.3 legjobb 5 nélkül 0.16 évente 11.8 most nyitva True -1 2026-12-10 pluszos év 10 /12
+100 B +0.411 (98) t 2.3 vétel +0.534 (68) t 2.19 eladás +0.133 (30) t 0.7 legjobb 5 nélkül 0.13 évente 8.2 most nyitva True -1 2026-12-16 pluszos év 10 /12
+100 C +0.480 (76) t 1.37 vétel +0.864 (42) t 1.42 eladás +0.005 (34) t 0.02 legjobb 5 nélkül -0.13 évente 6.3 most nyitva True -1 2026-09-24 pluszos év 8 /12

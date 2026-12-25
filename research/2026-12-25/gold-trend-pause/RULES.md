@@ -12,3 +12,10 @@ Díj: spread, jutalék, kamat, csúszás kétszer (mint t.py). 9 cella, mind ké
 Elfogadás: ÚJ > +0,05R, >= 100 kötés, mindkét fele +, RÉGI > +0,05R, t >= 2,8. 2–2,8: jelölt.
 Külön megnézem a 2026-os esést (január 28-tól), de ez nem elfogadási feltétel: ebből jött az ötlet.
 Mérés: hány napig tart egy visszapattanás eső trendben (N=50)? Kezdete: a záró 2 D-vel a trend legalacsonyabb zárója fölött; vége: új legalacsonyabb záró, vagy a trend megszűnik.
+
+## EREDMÉNY (2026-12-25): egyik cella sem ment át (kevés kötés, t < 2,8); számok: result.txt
+- A kivárás segít a folyamatos tartáshoz (C) képest a régi időszakban: A/B mind a hat cellában +0,08…+0,19R, C −0,01…+0,09R; a legnagyobb visszaesés is kisebb.
+- Legjobb: 100 napos átlag, A („pár nap”): ÚJ +0,694R (54, t 2,4), RÉGI +0,173R (88, t 1,4).
+- A haszon főleg a vételi oldalé; az eladás gyenge.
+- 2026-os esés: a kivárás nem segített, a végig tartott eladás (50 nap, C) többet hozott, 2 kötésből +4,7R, mint az A 9 kötése (+1,2R).
+- Visszapattanás eső trendben (50 nap, >= 2 napi ATR): 19 eset, 5 folytatódott, 14-nél a trend megszűnt; a mélyponttól az új mélypontig közép 11 nap; mérete közép 6,2%.
