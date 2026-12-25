@@ -1,0 +1,36 @@
+#include <bits/stdc++.h>
+using namespace std;typedef double D;struct Br{long t;D o,h,l,c;};
+vector<Br> agg(const vector<Br>&a,long s){vector<Br>r;for(auto&b:a){long k=b.t/s*s;if(r.empty()||r.back().t!=k){r.push_back(b);r.back().t=k;}else{auto&x=r.back();x.h=max(x.h,b.h);x.l=min(x.l,b.l);x.c=b.c;}}return r;}
+struct Tr{long t;D r,rr;int s;};
+struct St{int l1,l2,i;D zt,zb;};
+void run(vector<Br> b,int sd,bool btc,vector<Tr>*out){ // out[8]: T/N*4 + P/S*2 + E/B
+ if(sd<0)for(auto&x:b){D h=x.h;x.o=-x.o;x.h=-x.l;x.l=-h;x.c=-x.c;}
+ int n=b.size();vector<D>A(n,0);D s=0;for(int i=1;i<n;i++){D t=max(b[i].h,b[i-1].c)-min(b[i].l,b[i-1].c);s+=t;if(i>14)s-=max(b[i-14].h,b[i-15].c)-min(b[i-14].l,b[i-15].c);A[i]=s/14;}
+ auto piv=[&](int p){if(p<5||p+5>=n)return false;for(int k=1;k<=5;k++)if(b[p-k].l<=b[p].l||b[p+k].l<b[p].l)return false;return true;};
+ vector<char>P(n);for(int i=0;i<n;i++)P[i]=piv(i);
+ int busy[8];fill(busy,busy+8,-1);vector<pair<int,St>>q;
+ for(int p=130;p<n-6;p++)if(P[p]){
+  int l1=p-80;for(int k=p-80;k<=p-5;k++)if(b[k].l<=b[l1].l)l1=k;
+  if(!P[l1]||!(b[l1].l<b[p].l))continue;
+  D H=-1e18;for(int k=l1-40;k<=p;k++)H=max(H,b[k].h);
+  int hm=l1+1;for(int k=l1+1;k<p;k++)if(b[k].h>b[hm].h)hm=k;bool ok=true;for(int k=hm;k<p;k++)if(b[k].l<b[p].l)ok=false;if(!ok)continue;
+  int bs=-1;for(int i=p+1;i<=min(p+60,n-1);i++){if(b[i].l<b[p].l)break;if(b[i].c>H){bs=i;break;}}
+  if(bs<0)continue;bs=max(bs,p+5);if(bs>=n)continue;
+  int z=-1;for(int k=p+2;k<=bs;k++){if(b[k].l-b[k-2].h<.1*A[k])continue;D m=1e18;for(int j=k+1;j<=bs;j++)m=min(m,b[j].l);if(m>b[k].l){z=k;break;}}
+  if(z<0)continue;q.push_back({bs,{l1,p,bs,b[z].l,b[z-2].h}});}
+ vector<array<D,8>>dummy;struct F{int j;St x;D top;bool T;};vector<F>f;
+ for(auto&e:q){St x=e.second;D top=-1e18;for(int k=x.l2;k<=x.i;k++)top=max(top,b[k].h);
+  for(int j=x.i+1;j<min(x.i+201,n);j++){if(b[j].l<=x.zt){D ln=b[x.l1].l+(b[x.l2].l-b[x.l1].l)*(j-x.l1)/(D)(x.l2-x.l1);f.push_back({j,x,top,ln>=x.zb-.5*A[j-1]&&ln<=x.zt+.5*A[j-1]});break;}top=max(top,b[j].h);}}
+ sort(f.begin(),f.end(),[](const F&a,const F&c){return a.j<c.j;});
+ for(auto&e:f)for(int c=0;c<8;c++){if(c<4&&!e.T)continue;if(e.j<=busy[c])continue;
+  D en=min(b[e.j].o,e.x.zt),pr=fabs(en),co=btc?max(12.05,.0008*pr)+.0002*pr:max(.35,.00012*pr);
+  D st=(c&2)?b[e.x.l2].l-.1*A[e.j-1]:e.x.zb-.7*(e.x.zt-e.x.zb),R=en-st,tg=(c&1)?e.top:en+1.272*(e.top-b[e.x.l1].l);if(R<3*co||tg<=en)continue;
+  int k=e.j;D ex=0;bool done=false;for(;k<min(e.j+500,n);k++){if(b[k].l<=st){ex=k==e.j?st:min(st,b[k].o);done=true;break;}if(k>e.j&&b[k].h>=tg){ex=tg;done=true;break;}}
+  if(!done){k=min(k,n-1);ex=b[k].c;}busy[c]=k;out[c].push_back({b[e.j].t,(ex-en-co)/R,(tg-en)/R,sd});}}
+D T(vector<D>&v){int n=v.size();if(n<3)return 0;D m=0,s=0;for(D x:v)m+=x;m/=n;for(D x:v)s+=(x-m)*(x-m);return m/sqrt(s/(n-1))*sqrt((D)n);}
+D M(vector<D>&v){D m=0;for(D x:v)m+=x;return v.empty()?0:m/v.size();}
+int main(int c,char**v){vector<Br>a;long sp=0;bool btc=string(v[1])=="btc";for(int f=2;f<c;f++){FILE*fp=fopen(v[f],"r");char l[300];while(fgets(l,300,fp)){Br x;if(sscanf(l,"%ld,%lf,%lf,%lf,%lf",&x.t,&x.o,&x.h,&x.l,&x.c)==5){if(x.t>100000000000L)x.t/=1000;a.push_back(x);}}}
+ sp=btc?1672531200:1656000000;const char*nm[8]={"T P E (kep)","T P B","T S E","T S B","N P E","N P B","N S E","N S B"};
+ long ss[3]={900,3600,14400};for(long s:ss){if(btc&&a.size()<200000&&s==900)continue;auto b=agg(a,s);vector<Tr>o[8];run(b,1,btc,o);run(b,-1,btc,o);
+  for(int k=0;k<8;k++){vector<D>r,x,y,u,d,rr;int w=0;for(auto&t:o[k]){r.push_back(t.r);(t.t<sp?x:y).push_back(t.r);(t.s>0?u:d).push_back(t.r);rr.push_back(t.rr);w+=t.r>0;}sort(rr.begin(),rr.end());if(r.empty()){printf("%s %ldp %s 0\n",v[1],s/60,nm[k]);continue;}
+   printf("%s %4ldp %-12s n%5zu atl %+.3f t %+.2f nyero %4.1f%% RR %.1f | regi %+.3f (%zu) uj %+.3f (%zu) | vetel %+.3f eladas %+.3f\n",v[1],s/60,nm[k],r.size(),M(r),T(r),100.*w/r.size(),rr[rr.size()/2],M(x),x.size(),M(y),y.size(),M(u),M(d));}}}

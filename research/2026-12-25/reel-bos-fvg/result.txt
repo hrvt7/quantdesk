@@ -1,0 +1,66 @@
+arany   15p T P E (kep)  n  447 atl +0.173 t +0.77 nyero 13.0% RR 10.6 | regi +0.025 (278) uj +0.417 (169) | vetel -0.059 eladas +0.430
+arany   15p T P B        n  464 atl -0.134 t -1.39 nyero 30.8% RR 2.4 | regi -0.162 (286) uj -0.089 (178) | vetel -0.309 eladas +0.059
+arany   15p T S E        n  605 atl -0.143 t -1.44 nyero 16.0% RR 6.0 | regi -0.205 (411) uj -0.012 (194) | vetel -0.273 eladas -0.003
+arany   15p T S B        n  648 atl -0.167 t -3.10 nyero 38.4% RR 1.5 | regi -0.196 (439) uj -0.106 (209) | vetel -0.232 eladas -0.097
+arany   15p N P E        n 1362 atl +0.101 t +0.52 nyero 10.5% RR 13.5 | regi -0.184 (802) uj +0.510 (560) | vetel -0.016 eladas +0.237
+arany   15p N P B        n 1510 atl -0.056 t -0.68 nyero 25.1% RR 3.7 | regi -0.151 (883) uj +0.078 (627) | vetel -0.157 eladas +0.060
+arany   15p N S E        n 1785 atl +0.004 t +0.07 nyero 17.9% RR 6.1 | regi -0.121 (1220) uj +0.274 (565) | vetel +0.102 eladas -0.102
+arany   15p N S B        n 2311 atl -0.095 t -2.85 nyero 37.8% RR 1.7 | regi -0.153 (1575) uj +0.029 (736) | vetel -0.083 eladas -0.109
+arany   60p T P E (kep)  n  167 atl -0.185 t -0.66 nyero  7.8% RR 13.6 | regi -0.038 (116) uj -0.522 (51) | vetel -0.133 eladas -0.253
+arany   60p T P B        n  170 atl -0.240 t -1.46 nyero 25.9% RR 2.4 | regi -0.191 (118) uj -0.351 (52) | vetel -0.327 eladas -0.124
+arany   60p T S E        n  173 atl -0.047 t -0.24 nyero 15.6% RR 5.4 | regi -0.037 (122) uj -0.073 (51) | vetel +0.151 eladas -0.294
+arany   60p T S B        n  182 atl -0.169 t -1.79 nyero 39.6% RR 1.2 | regi -0.177 (128) uj -0.151 (54) | vetel -0.195 eladas -0.134
+arany   60p N P E        n  519 atl +0.229 t +0.76 nyero  7.1% RR 18.6 | regi -0.042 (341) uj +0.749 (178) | vetel +0.539 eladas -0.108
+arany   60p N P B        n  572 atl -0.115 t -1.00 nyero 21.5% RR 4.7 | regi -0.131 (372) uj -0.085 (200) | vetel -0.048 eladas -0.193
+arany   60p N S E        n  474 atl +0.133 t +0.98 nyero 17.7% RR 6.5 | regi +0.132 (331) uj +0.137 (143) | vetel +0.267 eladas -0.011
+arany   60p N S B        n  624 atl -0.019 t -0.30 nyero 39.9% RR 1.7 | regi -0.057 (430) uj +0.067 (194) | vetel +0.000 eladas -0.041
+arany  240p T P E (kep)  n   49 atl +0.183 t +0.31 nyero 10.2% RR 15.9 | regi -0.095 (33) uj +0.758 (16) | vetel +1.097 eladas -1.035
+arany  240p T P B        n   53 atl -0.019 t -0.07 nyero 26.4% RR 3.8 | regi +0.222 (36) uj -0.531 (17) | vetel -0.070 eladas +0.047
+arany  240p T S E        n   47 atl +0.047 t +0.13 nyero 17.0% RR 5.6 | regi -0.236 (33) uj +0.714 (14) | vetel +0.351 eladas -0.364
+arany  240p T S B        n   53 atl -0.021 t -0.13 nyero 47.2% RR 1.2 | regi +0.034 (36) uj -0.139 (17) | vetel -0.031 eladas -0.009
+arany  240p N P E        n  155 atl +0.752 t +1.02 nyero  7.1% RR 26.9 | regi +0.281 (104) uj +1.712 (51) | vetel +1.350 eladas +0.079
+arany  240p N P B        n  183 atl +0.501 t +1.44 nyero 22.4% RR 6.4 | regi +0.517 (125) uj +0.465 (58) | vetel +0.244 eladas +0.796
+arany  240p N S E        n  137 atl -0.196 t -0.91 nyero 12.4% RR 6.1 | regi -0.192 (95) uj -0.203 (42) | vetel -0.263 eladas -0.123
+arany  240p N S B        n  179 atl -0.087 t -0.77 nyero 37.4% RR 1.5 | regi -0.011 (123) uj -0.255 (56) | vetel -0.109 eladas -0.063
+BTC 2020-tol
+btc   15p T P E (kep)  n  198 atl -0.263 t -1.31 nyero 13.1% RR 9.0 | regi -0.251 (111) uj -0.277 (87) | vetel +0.334 eladas -0.770
+btc   15p T P B        n  201 atl -0.209 t -1.73 nyero 32.8% RR 2.6 | regi -0.315 (114) uj -0.071 (87) | vetel +0.059 eladas -0.441
+btc   15p T S E        n  371 atl -0.147 t -1.20 nyero 17.3% RR 5.7 | regi -0.164 (178) uj -0.132 (193) | vetel +0.120 eladas -0.399
+btc   15p T S B        n  398 atl -0.177 t -2.53 nyero 37.9% RR 1.6 | regi -0.301 (187) uj -0.067 (211) | vetel -0.030 eladas -0.317
+btc   15p N P E        n  570 atl -0.120 t -0.85 nyero 12.3% RR 10.9 | regi -0.190 (297) uj -0.045 (273) | vetel -0.050 eladas -0.187
+btc   15p N P B        n  608 atl -0.237 t -2.96 nyero 26.6% RR 3.1 | regi -0.394 (322) uj -0.060 (286) | vetel -0.163 eladas -0.309
+btc   15p N S E        n 1167 atl -0.031 t -0.39 nyero 18.3% RR 6.1 | regi -0.053 (517) uj -0.013 (650) | vetel +0.012 eladas -0.076
+btc   15p N S B        n 1456 atl -0.167 t -4.00 nyero 35.2% RR 1.9 | regi -0.242 (638) uj -0.109 (818) | vetel -0.180 eladas -0.153
+btc   60p T P E (kep)  n   95 atl -0.291 t -0.93 nyero 10.5% RR 11.1 | regi -0.368 (46) uj -0.219 (49) | vetel -0.470 eladas -0.161
+btc   60p T P B        n   99 atl -0.188 t -0.97 nyero 29.3% RR 3.4 | regi -0.294 (46) uj -0.095 (53) | vetel -0.218 eladas -0.167
+btc   60p T S E        n  116 atl +0.114 t +0.46 nyero 19.0% RR 6.0 | regi +0.299 (52) uj -0.035 (64) | vetel -0.026 eladas +0.237
+btc   60p T S B        n  125 atl -0.044 t -0.33 nyero 39.2% RR 1.6 | regi -0.066 (54) uj -0.027 (71) | vetel +0.006 eladas -0.085
+btc   60p N P E        n  275 atl -0.263 t -1.33 nyero  9.1% RR 14.8 | regi -0.554 (123) uj -0.027 (152) | vetel -0.432 eladas -0.068
+btc   60p N P B        n  299 atl -0.248 t -2.11 nyero 24.1% RR 4.1 | regi -0.337 (133) uj -0.177 (166) | vetel -0.232 eladas -0.265
+btc   60p N S E        n  303 atl +0.015 t +0.09 nyero 18.5% RR 6.0 | regi -0.209 (131) uj +0.184 (172) | vetel -0.033 eladas +0.072
+btc   60p N S B        n  387 atl -0.006 t -0.08 nyero 41.9% RR 1.7 | regi -0.150 (160) uj +0.095 (227) | vetel +0.056 eladas -0.079
+btc  240p T P E (kep)  n   33 atl -0.632 t -2.42 nyero  9.1% RR 12.1 | regi -0.642 (18) uj -0.620 (15) | vetel -0.469 eladas -0.806
+btc  240p T P B        n   34 atl -0.273 t -1.14 nyero 29.4% RR 2.3 | regi -0.628 (18) uj +0.127 (16) | vetel -0.419 eladas -0.127
+btc  240p T S E        n   29 atl +0.464 t +0.90 nyero 24.1% RR 5.6 | regi +0.273 (15) uj +0.670 (14) | vetel +0.071 eladas +0.886
+btc  240p T S B        n   34 atl -0.017 t -0.09 nyero 50.0% RR 1.2 | regi -0.264 (17) uj +0.229 (17) | vetel -0.127 eladas +0.092
+btc  240p N P E        n   92 atl -0.743 t -4.21 nyero  5.4% RR 20.3 | regi -0.727 (41) uj -0.757 (51) | vetel -0.907 eladas -0.557
+btc  240p N P B        n  100 atl -0.604 t -5.07 nyero 18.0% RR 5.3 | regi -0.632 (45) uj -0.581 (55) | vetel -0.694 eladas -0.507
+btc  240p N S E        n   78 atl +0.064 t +0.23 nyero 19.2% RR 6.1 | regi -0.152 (32) uj +0.215 (46) | vetel -0.302 eladas +0.449
+btc  240p N S B        n  105 atl -0.130 t -1.02 nyero 39.0% RR 1.9 | regi -0.074 (43) uj -0.170 (62) | vetel -0.263 eladas +0.015
+BTC 2017-tol
+btc   60p T P E (kep)  n  121 atl +0.089 t +0.23 nyero 12.4% RR 10.8 | regi -0.324 (71) uj +0.676 (50) | vetel +0.396 eladas -0.150
+btc   60p T P B        n  128 atl -0.002 t -0.01 nyero 32.8% RR 3.2 | regi -0.293 (75) uj +0.409 (53) | vetel +0.240 eladas -0.179
+btc   60p T S E        n  150 atl +0.053 t +0.24 nyero 18.0% RR 5.7 | regi +0.152 (86) uj -0.079 (64) | vetel +0.024 eladas +0.077
+btc   60p T S B        n  166 atl -0.012 t -0.10 nyero 41.0% RR 1.6 | regi -0.108 (96) uj +0.120 (70) | vetel +0.123 eladas -0.118
+btc   60p N P E        n  343 atl -0.021 t -0.10 nyero 11.1% RR 14.5 | regi -0.340 (189) uj +0.369 (154) | vetel +0.027 eladas -0.075
+btc   60p N P B        n  390 atl -0.201 t -1.62 nyero 24.6% RR 4.0 | regi -0.359 (220) uj +0.005 (170) | vetel -0.233 eladas -0.168
+btc   60p N S E        n  396 atl +0.187 t +1.14 nyero 19.7% RR 6.0 | regi -0.003 (215) uj +0.412 (181) | vetel +0.125 eladas +0.257
+btc   60p N S B        n  522 atl +0.064 t +0.90 nyero 42.9% RR 1.7 | regi -0.074 (278) uj +0.221 (244) | vetel +0.075 eladas +0.052
+btc  240p T P E (kep)  n   41 atl -0.722 t -2.87 nyero  4.9% RR 13.4 | regi -0.796 (27) uj -0.579 (14) | vetel -0.783 eladas -0.651
+btc  240p T P B        n   42 atl -0.487 t -2.53 nyero 21.4% RR 2.7 | regi -0.584 (27) uj -0.312 (15) | vetel -0.586 eladas -0.378
+btc  240p T S E        n   42 atl +0.525 t +1.17 nyero 23.8% RR 6.2 | regi +0.395 (26) uj +0.735 (16) | vetel +0.285 eladas +0.789
+btc  240p T S B        n   46 atl -0.048 t -0.28 nyero 45.7% RR 1.2 | regi -0.256 (28) uj +0.274 (18) | vetel -0.125 eladas +0.035
+btc  240p N P E        n  120 atl -0.606 t -2.09 nyero  4.2% RR 20.3 | regi -0.480 (68) uj -0.770 (52) | vetel -0.952 eladas -0.222
+btc  240p N P B        n  130 atl -0.662 t -5.88 nyero 14.6% RR 5.0 | regi -0.611 (75) uj -0.733 (55) | vetel -0.767 eladas -0.551
+btc  240p N S E        n  108 atl +0.170 t +0.68 nyero 20.4% RR 6.4 | regi +0.153 (59) uj +0.191 (49) | vetel +0.003 eladas +0.357
+btc  240p N S B        n  140 atl -0.131 t -1.09 nyero 36.4% RR 1.8 | regi -0.058 (76) uj -0.217 (64) | vetel -0.194 eladas -0.058
