@@ -19,7 +19,7 @@ import { FAR, FRONT, filled, frontOrders } from "@/lib/frontrun";
 import { goldDay, NR7, nr7Signal } from "@/lib/nr7";
 import { ST, above200, goldBars, stNow } from "@/lib/supertrend";
 import { B20, B20LOW, b20Entry, b20Exit } from "@/lib/btcbreak";
-import { MX, MX_ALL, MX_COINS, mxEntry, mxExit } from "@/lib/macross";
+import { MX_ALL, MX_COINS, MX_RULES, mxEntry, mxExit } from "@/lib/macross";
 import { goldTrend, TT, GP, pauseEntry, pauseState, pauseStop } from "@/lib/goldpause";
 import { runRebound } from "@/lib/rebound";
 import { robotMsg, type RobotEvent } from "@/lib/robotmsg";
@@ -650,19 +650,19 @@ export async function GET(req: Request) {
     }
   } catch (e) { no(`lab:${R.key} ${String(e).slice(0, 80)}`); }
   // 20/200 average cross with the slow line (lib/macross.ts), bitcoin and six coins, right after a 15m close, at any hour as in the test; the stop is watched every minute above
-  { const Q = Math.floor(nowS / 900) * 900, at = Q - 900;
+  for (const M of MX_RULES) { const Q = Math.floor(nowS / M.sec) * M.sec, at = Q - M.sec;
     if (nowS - Q < 90) await Promise.all(MX_ALL.map(async (g) => { try {
-      const b = (await barsOf(g, "15m", 1000)).filter((x) => x.time + 900 <= Q); if (b.at(-1)?.time !== at || b.length < 221) { no(`lab:ma_cross_no_data:${g.key}`); return; }
-      const mineX = ((open ?? []) as Open[]).find((o) => (o.strategy as string) === MX.key && o.symbol === g.key && !closes.some((x) => x.id === o.id));
+      const b = (await barsOf(g, M.tf, 1000)).filter((x) => x.time + M.sec <= Q); if (b.at(-1)?.time !== at || b.length < 221) { no(`lab:${M.key}_no_data:${g.key}`); return; }
+      const mineX = ((open ?? []) as Open[]).find((o) => (o.strategy as string) === M.key && o.symbol === g.key && !closes.some((x) => x.id === o.id));
       if (mineX) {
         const side = mineX.side === "buy" ? 1 : -1; if (!mxExit(b, side, Number(mineX.entry_bar))) return;
         const qty = Number(mineX.qty), e0 = Number(mineX.entry), k = Math.abs(e0 - Number(mineX.init_stop ?? mineX.stop)), px = b[b.length - 1].close, gross = side * (px - e0) * qty, fee = tradeCost(g.key, e0, qty, openT(mineX), nowS, side, "ic").total + slip(mineX, 2), pnl = gross - fee;
-        closes.push({ id: mineX.id, exit: +px.toFixed(g.d), gross: +gross.toFixed(2), fee: +fee.toFixed(2), pnl: +pnl.toFixed(2), r: +(pnl / (k * qty)).toFixed(3), exit_reason: MX.exit });
+        closes.push({ id: mineX.id, exit: +px.toFixed(g.d), gross: +gross.toFixed(2), fee: +fee.toFixed(2), pnl: +pnl.toFixed(2), r: +(pnl / (k * qty)).toFixed(3), exit_reason: M.exit });
       }
-      const x = mxEntry(b); if (!x) return; const k = Math.abs(x.entry - x.stop);
-      opens.push({ id: `MX-${g.key}-${at}`, strategy: MX.key, symbol: g.key, timeframe: "15m", side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK * MX.risk) / k, (bal * MAX_LEV) / x.entry, freeQty(g.key, bal, x.entry, 0)).toFixed(6), entry: x.entry, stop: +x.stop.toFixed(g.d), target: +Math.max(10 ** -g.d, x.entry + x.side * 200 * k).toFixed(g.d),
-        max_bars: MX.maxBars, entry_bar: at, account: "lab", regime: `a 20-as átlag ${x.side > 0 ? "felfelé" : "lefelé"} keresztezte a 200-ast, és a lassú is ${x.side > 0 ? "emelkedik" : "esik"}` });
-    } catch (e) { no(`lab:ma_cross ${g.key} ${String(e).slice(0, 80)}`); } })); }
+      const x = mxEntry(b, M.slow); if (!x) return; const k = Math.abs(x.entry - x.stop);
+      opens.push({ id: `${M.id}-${g.key}-${at}`, strategy: M.key, symbol: g.key, timeframe: M.tf, side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK * M.risk) / k, (bal * MAX_LEV) / x.entry, freeQty(g.key, bal, x.entry, 0)).toFixed(6), entry: x.entry, stop: +x.stop.toFixed(g.d), target: +Math.max(10 ** -g.d, x.entry + x.side * 200 * k).toFixed(g.d),
+        max_bars: M.maxBars, entry_bar: at, account: "lab", regime: `a 20-as átlag ${x.side > 0 ? "felfelé" : "lefelé"} keresztezte a 200-ast${M.slow ? `, és a lassú is ${x.side > 0 ? "emelkedik" : "esik"}` : ""}` });
+    } catch (e) { no(`lab:${M.key} ${g.key} ${String(e).slice(0, 80)}`); } })); }
   // Ádám's gold trend follower that waits out the bounce (lib/goldpause.ts), right after a 4h close; the stop is moved here and watched every minute above
   try {
     const g = SYMS.find((x) => x.key === "GOLD")!, F = Math.floor(nowS / 14400) * 14400, at = F - 14400;
@@ -695,7 +695,7 @@ export async function GET(req: Request) {
       }
     }
   } catch (e) { no(`lab:turtle55_trend ${String(e).slice(0, 80)}`); }
-  opens.splice(0, opens.length, ...opens.filter((o) => o.strategy === MX.key || !offHours(String(o.symbol))));   // no new positions 22:00–8:00 Vienna on any account, except BTC (open ones are still managed)
+  opens.splice(0, opens.length, ...opens.filter((o) => MX_RULES.some((m) => m.key === o.strategy) || !offHours(String(o.symbol))));   // no new positions 22:00–8:00 Vienna on any account, except BTC (open ones are still managed)
   // a signal that the AI trader has not picked up for five minutes means that it is down
   { const { data: late } = await sb.from("elo_notes").select("id,symbol").eq("kind", "jel").eq("done", false).lt("ts", new Date(Date.now() - 5 * 60e3).toISOString()).gt("ts", new Date(Date.now() - 6.5 * 60e3).toISOString()); if (late?.length) await telegram(`⚠️ Élő AI-kereskedő: ${late.map((x) => x.symbol).join(", ")} jelre 5 perce nem döntött, lehet, hogy leállt.`).then(() => null, () => null); }
   // the public account (lib/elo/show.ts): signals of its rules, proven and test, are handed to its AI trader (/api/elo/brain), which decides within a minute

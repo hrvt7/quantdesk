@@ -12,6 +12,7 @@ test("average cross: only when the slow average points the same way, once, stop 
   const hit = firstCross(up)!; assert.ok(hit); const b = mk(up.slice(0, hit.n)), e = b[b.length - 1]; assert.equal(hit.x.entry, e.close); assert.ok(hit.x.side * (e.close - hit.x.stop) > 0);
   assert.equal(mxEntry(mk(up.slice(0, hit.n + 1))), null, "the next candle is no new signal"); assert.equal(mxEntry(mk(up.slice(0, 200))), null, "too short");
   const v = [...Array.from({ length: 300 }, (_, i) => 400 - i), ...Array.from({ length: 60 }, (_, i) => 101 + i * 4)];   // the fast one turns up through a still falling slow one
+  const any = v.map((_, i) => (i > 221 ? mxEntry(mk(v.slice(0, i)), false) : null)).find((x) => x); assert.equal(any?.side, 1, "the 4h rule takes every crossing");
   assert.equal(firstCross(v)?.x.side === 1 && firstCross(v)!.n < 330, false, "against a falling slow average there is no buy");
 });
 test("average cross: leaves on the crossing back, also when a run was missed", () => {

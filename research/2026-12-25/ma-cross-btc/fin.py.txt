@@ -1,0 +1,18 @@
+src=open('/home/claude/btc15/k3.py').read();exec(src.split("P=[]")[0]);import json
+body="def k3"+src.split("def k3")[1].split("P=[]")[0]
+body=body.replace("break\n        o.append((d.index[i],(s*(ex-e)-CO*e)/R0,s))","break\n        else:j=end\n        n=(d.index[j]-d.index[i]).total_seconds()/86400;o.append((d.index[i],(s*(ex-e)-CO*e-(.2/360*n*e if s>0 else 0))/R0,s,n))").replace("['t','r','s']","['t','r','s','n']")
+assert 'else:j=end' in body
+A=dict(globals());exec(body,A);B=dict(globals());exec(body.replace("if (g[i]-g[i-20])*s<=0 or not A[i]>0:continue","if not A[i]>0:continue"),B)
+C='BTC ETH BNB XRP LTC ADA SOL'.split();D={s:load(s) for s in C}
+def line(nm,p):
+    m=p.r.mean();g=p.groupby(p.t.dt.date).r;S=g.sum()-g.count()*m;q=p.sort_values('t');e=q.r.cumsum();c=mx=0
+    for r in q.r:c=c+1 if r<=0 else 0;mx=max(mx,c)
+    yr=len(p)/((p.t.max()-p.t.min()).days/365)
+    print(nm,'n',len(p),'atlag',round(1000*m),'t',round(m*len(p)/(S**2).sum()**.5,1),'2022.06 ota',round(1000*p[p.t>='2022-06'].r.mean()),'nyero',round(100*(p.r>0).mean()),'vesztes sor',mx,'visszaeses',round(1000*(e.cummax()-e).max()),'evente',round(yr),'tartas nap',round(p.n.median(),1))
+for tf,f,l in(('15min',A,'lassuval'),('1h',B,'minden'),('4h',B,'minden')):
+    R={}
+    for s in C:
+        a=D[s] if tf=='15min' else D[s].resample(tf).agg({1:'first',2:'max',3:'min',4:'last'}).dropna();R[s]=f['k3'](a,.0008 if s=='BTC' else .001)
+    line(f'BTC {tf} {l}',R['BTC']);line(f'6 erme {tf} {l}',pd.concat([R[s] for s in C[1:]]))
+    if tf=='4h':
+        d=D['ADA'].resample('4h').agg({1:'first',2:'max',3:'min',4:'last'}).dropna().iloc[-4000:];x=B['k3'](d,.001);json.dump({'b':[[int(t.timestamp())]+[float(v) for v in r] for t,r in zip(d.index,d.values)],'e':[[int(t.timestamp()),int(q)] for t,q in zip(x.t,x.s)]},open('/tmp/r4.json','w'))

@@ -92,3 +92,14 @@ hat erme lassuval 1344 258 t 2.68
 1h 49391.76 20: 49636 200: 46678 200 20 gyertyaja: 46131
 4h 49391.76 20: 48012 200: 51225 200 20 gyertyaja: 52479
 ```
+
+## 5. kör — finanszírozással (vétel 20 %/év, eladás 0)
+```
+BTC 15min lassuval n 938 atlag 243 t 2.1 2022.06 ota 96 nyero 23 vesztes sor 20 visszaeses 89844 evente 106 tartas nap 0.4
+6 erme 15min lassuval n 5563 atlag 104 t 2.1 2022.06 ota 38 nyero 22 vesztes sor 43 visszaeses 149431 evente 625 tartas nap 0.4
+BTC 1h minden n 694 atlag 339 t 2.2 2022.06 ota 117 nyero 24 vesztes sor 17 visszaeses 36668 evente 79 tartas nap 2.0
+6 erme 1h minden n 3914 atlag 241 t 3.1 2022.06 ota 116 nyero 25 vesztes sor 56 visszaeses 139662 evente 441 tartas nap 1.8
+BTC 4h minden n 158 atlag 1614 t 2.2 2022.06 ota 943 nyero 28 vesztes sor 10 visszaeses 8207 evente 18 tartas nap 8.3
+6 erme 4h minden n 892 atlag 756 t 3.1 2022.06 ota 380 nyero 27 vesztes sor 22 visszaeses 44716 evente 103 tartas nap 7.2
+```
+A négyórás (ma_cross_4h) bekerült a laborba 2026-12-25, Ádám kérésére.
