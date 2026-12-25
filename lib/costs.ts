@@ -32,6 +32,9 @@ export const SPEC: Record<string, Spec> = {
   V:    { spread: 0.03, commSide: 0.02, swapL: -0.06 / 360, swapS: -0.06 / 360, maxLev: 5 },
   ANT:  { spread: 0.05, commSide: 0.02, swapL: -0.06 / 360, swapS: -0.06 / 360, maxLev: 5 },
 };
+// lab-only coins (Dec 25): priced as on an exchange, 0.1 % a round trip (a third as spread, the rest as slippage), as in the test; NOT the CFD broker's price
+const COIN = new Set(["BNB", "XRP", "LTC", "ADA", "SOL"]);
+const specAt = (symbol: string, price: number): Spec => (COIN.has(symbol) ? { spread: price / 3000, commSide: 0, swapL: 0, swapS: 0, maxLev: 2 } : SPEC[symbol] ?? DEF);
 const DEF: Spec = { spread: 0, commSide: 0, swapL: -0.05 / 360, swapS: -0.05 / 360, maxLev: 5 };
 
 const NYF = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "2-digit", hourCycle: "h23" });
@@ -49,7 +52,7 @@ export function rollovers(openS: number, closeS: number, fx = true) {
 
 /** Round-trip cost in USD: spread + commission both sides + overnight financing by direction (a credit lowers the cost). openS is the real opening time. */
 export function tradeCost(symbol: string, entry: number, qty: number, openS: number, closeS: number, side: number, venue: "ic" | "alpaca" = "ic") {
-  const s = SPEC[symbol] ?? DEF;
+  const s = specAt(symbol, entry);
   if (venue === "alpaca") {   // no commission on shares, 0.25 % taker fee per side on crypto; the fill price already holds the entry half of the spread
     const comm = symbol === "BTC" || symbol === "ETH" ? 2 * 0.0025 * entry * qty : 0, spread = comm ? 0 : (s.spread / 2) * qty;
     return { total: spread + comm, spread, comm, swap: 0 };
@@ -64,10 +67,10 @@ export function tradeCost(symbol: string, entry: number, qty: number, openS: num
  *  and never less than one average spread. A target is a limit order, so it does not slip. */
 const SLIP: Record<string, number> = { NVDA: 0.0002, QQQ: 0.0002, V: 0.0002, ANT: 0.0005 };
 /** fills: market fills counted by size, 1 = entry only, 2 = entry and the whole exit. In the quote currency, like tradeCost. */
-export const slipCost = (symbol: string, entry: number, qty: number, fills: number) => Math.max((SPEC[symbol] ?? DEF).spread, (SLIP[symbol] ?? 0.00003) * entry) * qty * fills;
+export const slipCost = (symbol: string, entry: number, qty: number, fills: number) => Math.max(specAt(symbol, entry).spread, (SLIP[symbol] ?? 0.00003) * entry) * qty * fills;
 
 /** What a trade is expected to cost (spread, commission, slippage in and out) as a share of what it risks, known before it opens. */
-export const costShare = (symbol: string, entry: number, stop: number) => { const s = SPEC[symbol] ?? DEF, d = Math.abs(entry - stop); return d > 0 ? (s.spread + 2 * s.commSide + slipCost(symbol, entry, 1, 2)) / d : 1; };
+export const costShare = (symbol: string, entry: number, stop: number) => { const s = specAt(symbol, entry), d = Math.abs(entry - stop); return d > 0 ? (s.spread + 2 * s.commSide + slipCost(symbol, entry, 1, 2)) / d : 1; };
 /** The lab's cost filter (research/2026-12-24/cost-filter/RULES.md): counted beside the lab, which keeps taking every signal. */
 export const COST_MAX = 0.2, COST_FROM = Date.parse("2026-12-24T09:30:00Z");
 export function costSplit(rows: { symbol: string; entry: number | string; stop: number | string; init_stop?: number | string | null; opened_at: string; closed_at: string | null; r: number | string | null }[]) {
@@ -76,7 +79,7 @@ export function costSplit(rows: { symbol: string; entry: number | string; stop: 
 }
 
 /** Max position size allowed by the broker's leverage for a given balance. */
-export const maxQty = (symbol: string, balance: number, price: number) => (balance * (SPEC[symbol] ?? DEF).maxLev) / price;
+export const maxQty = (symbol: string, balance: number, price: number) => (balance * specAt(symbol, price).maxLev) / price;
 
 /** Margin already tied up by open positions (notional / allowed leverage), as a broker counts it. */
 /** Position value in USD. Pairs not quoted in USD are worth their base currency: 1000 USDJPY is 1000 dollars, not 160 000. */
@@ -86,12 +89,12 @@ export function notionalUsd(symbol: string, qty: number, entry: number) {
   return qty * (BASE[symbol.slice(0, 3)] ?? 1);
 }
 export function usedMargin(open: { symbol: string; qty: number | string; entry: number | string; remaining?: number | string | null }[]) {
-  return open.reduce((a, o) => a + (notionalUsd(o.symbol, Number(o.qty), Number(o.entry)) * Number(o.remaining ?? 1)) / ((SPEC[o.symbol] ?? DEF).maxLev), 0);
+  return open.reduce((a, o) => a + (notionalUsd(o.symbol, Number(o.qty), Number(o.entry)) * Number(o.remaining ?? 1)) / specAt(o.symbol, Number(o.entry)).maxLev, 0);
 }
 
 /** Largest size the broker would still accept: the free margin (equity minus margin in use) times the leverage. */
 export const freeQty = (symbol: string, balance: number, price: number, used: number) =>
-  Math.max(0, ((balance - used) * (SPEC[symbol] ?? DEF).maxLev) / price);
+  Math.max(0, ((balance - used) * specAt(symbol, price).maxLev) / price);
 
 /** Highest per-trade risk that still pays at this broker's leverage. With 2× on crypto, a tight-stop strategy
  *  above ~0.5 % runs out of margin and skips later signals (lab replay, Dec 20: 0.5 % +2 064 $, 1 % −222 $, 2 % −1 292 $);

@@ -59,3 +59,20 @@ KLASZTER t (kotesenkent sulyozva) 2.42
 {2018: 439.0, 2019: 133.0, 2020: 241.0, 2021: 135.0, 2022: -32.0, 2023: 17.0, 2024: 114.0, 2025: 158.0, 2026: 0.0}
 ```
 Összegzés: K1, K2 és a Valentini-sorok nem mentek át. K3 BTC-n épp a küszöb alatt (t 2,4); a hat érmén a rögzített napi mércével megerősítve, de BTC-n a legjobb 10 kötés nélkül mínuszos, 20 vesztes egymás után, 85 000 € visszaesés 1000 € kockázatnál. Nem kerül be sehova Ádám döntéséig; legfeljebb labor.
+
+## 3. kör — négyórás gyertya (Ádám H4 képe)
+BTC-n előzetes szabály nélkül megnézve: minden kereszt, 3 ATR stop, a következő keresztig: 158 kötés, +1770 €, t 2,3, a legjobb 5 nélkül +471; a lassú vonallal szűrve 57 kötés, +1253, t 1,7.
+Futtatás ELŐTT rögzítve: ugyanez (minden kereszt) változtatás nélkül hat érmén, 0,1 % költséggel. Megerősítve: legalább 5/6 pluszos, együttes átlag > +0,05R, naponként összevont, kötésenként súlyozott t >= 2,5.
+
+```
+ETH 140 1361 t 2.6 felek 1934 906
+BNB 170 1413 t 1.5 felek 2903 468
+XRP 158 156 t 0.5 felek 31 267
+LTC 160 221 t 1.2 felek 715 -125
+ADA 148 660 t 1.8 felek 923 448
+SOL 116 1317 t 1.7 felek 1881 546
+egyutt 892 831 t 3.34 top20 nelkul 85 felek 1402 459 nyero 27
+```
+Megerősítve a rögzített mércével (6/6, +831 €, t 3,3), de a második fele gyengébb (+459 €), és a legjobb 20 kötés nélkül +85 €. Finanszírozás nincs benne. Ádám döntésére vár.
+
+A 15 perces K3 bekerült a laborba (lib/macross.ts, ma_cross), 2026-12-25, Ádám: „Betehetjük, jó."

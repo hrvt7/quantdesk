@@ -1,0 +1,6 @@
+src=open('/home/claude/btc15/k3.py').read();exec(src.split("P=[]")[0])
+ns=dict(globals());exec("def k3"+src.split("def k3")[1].split("P=[]")[0].replace("if (g[i]-g[i-20])*s<=0 or not A[i]>0:continue","if not A[i]>0:continue"),ns);P=[]
+for s in 'ETH BNB XRP LTC ADA SOL'.split():
+    a=load(s).resample('4h').agg({1:'first',2:'max',3:'min',4:'last'}).dropna();x=ns['k3'](a,.001);m=x.t.iloc[0]+(x.t.iloc[-1]-x.t.iloc[0])/2;P.append(x)
+    print(s,len(x),round(1000*x.r.mean()),'t',round(T(x.r),1),'felek',round(1000*x[x.t<m].r.mean()),round(1000*x[x.t>=m].r.mean()))
+p=pd.concat(P);m=p.r.mean();g=p.groupby(p.t.dt.date).r;S=g.sum()-g.count()*m;r=p.r.sort_values(ascending=False);print('egyutt',len(p),round(1000*m),'t',round(m*len(p)/(S**2).sum()**.5,2),'top20 nelkul',round(1000*r.iloc[20:].mean()),'felek',round(1000*p[p.t<'2022-06'].r.mean()),round(1000*p[p.t>='2022-06'].r.mean()),'nyero',round(100*(p.r>0).mean()))

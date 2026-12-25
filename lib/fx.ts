@@ -3,7 +3,7 @@
 // to size or book with it instead of guessing.
 export type Rates = Record<string, { rate: number; t: number }>;   // key "USDJPY": price of the pair, t: unix seconds of the bar
 export const FX_MAX_AGE_S = (() => { const n = Number(process.env.FX_MAX_AGE_S); return Number.isFinite(n) && n > 0 ? n : 3 * 3600; })();
-const USD_QUOTED = new Set(["GOLD", "SILVER", "BTC", "ETH", "XAUUSD", "XAGUSD", "BTCUSD", "ETHUSD", "NVDA", "V", "ANT", "QQQ"]);
+const USD_QUOTED = new Set(["GOLD", "SILVER", "BTC", "ETH", "XAUUSD", "XAGUSD", "BTCUSD", "ETHUSD", "BNB", "XRP", "LTC", "ADA", "SOL", "NVDA", "V", "ANT", "QQQ"]);
 
 /** Quote currency of a symbol, or null when it cannot be told. */
 export function quoteCcy(symbol: string): string | null {
