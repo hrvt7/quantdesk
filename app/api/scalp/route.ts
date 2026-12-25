@@ -17,6 +17,7 @@ import { EARLY, TREND_NAMES, agree, earlyRange, fourTrends } from "@/lib/earlyra
 import { CONF, CONF_MARKETS, confluence, trailStop } from "@/lib/confluence";
 import { FAR, FRONT, filled, frontOrders } from "@/lib/frontrun";
 import { goldDay, NR7, nr7Signal } from "@/lib/nr7";
+import { ST, above200, goldBars, stNow } from "@/lib/supertrend";
 import { bigMove, isNyOpen, minedHourly, prevDayBreak, type Mined } from "@/lib/mined";
 import { ownHourly } from "@/lib/own";
 import { ALL_RULES, SHOW_ID, pickShow, placeOf } from "@/lib/elo/show";
@@ -309,7 +310,8 @@ export async function GET(req: Request) {
       let stop = Number(o.stop), hit = Number(o.tp_hit ?? 0), rem = Number(o.remaining ?? 1), real = Number(o.realized ?? 0), exit: number | null = null, why = "";
       const real1 = realRules(o.opened_at);
       if (real1 && !marketOpen(o.symbol, b.time)) continue;   // the broker is closed: nothing can fill
-      if (side > 0 ? b.low <= stop : b.high >= stop) { exit = real1 ? stopFill(side, stop, b.open) : stop; why = hit ? `stop belépőn (${hit}/${parts} cél után)` : "stop"; }
+      if ((o.strategy as string) === ST.key) { /* leaves only on the hourly close, below */ }
+      else if (side > 0 ? b.low <= stop : b.high >= stop) { exit = real1 ? stopFill(side, stop, b.open) : stop; why = hit ? `stop belépőn (${hit}/${parts} cél után)` : "stop"; }
       else if (parts) {
         while (hit < parts && (side > 0 ? b.high >= T[hit] : b.low <= T[hit])) { const fr = splitOf(o, parts)[hit]; real += cv * side * (T[hit] - entry) * qty * fr; rem -= fr; hit++; if (hit === 1) stop = entry; }
         if (hit >= parts) { exit = T[parts - 1]; why = `mind a ${parts} cél`; rem = 0; }
@@ -601,6 +603,23 @@ export async function GET(req: Request) {
           max_bars: x.maxBars, entry_bar: c - 900, account: "lab", regime: `tegnap volt a legszűkebb nap a hétből: ${x.lo.toFixed(1)}–${x.hi.toFixed(1)}` }); }
     }
   } catch (e) { no(`lab:nr7 ${String(e).slice(0, 80)}`); }
+  // Supertrend, long only (lib/supertrend.ts), right after the hour; the exit runs at any hour, also at the last close of the week
+  try {
+    const g = SYMS.find((x) => x.key === "GOLD")!, H = Math.floor(nowS / 3600) * 3600, held = ((open ?? []) as Open[]).find((o) => (o.strategy as string) === ST.key && !closes.some((x) => x.id === o.id));
+    if (nowS - H < 90 && marketOpen("GOLD", H - 60)) {
+      const h1 = goldBars((await barsOf(g, "1h", 1500)).filter((x) => x.time + 3600 <= H)), n = h1.at(-1)?.time === H - 3600 ? stNow(h1) : null, id = `ST-GOLD-${H - 3600}`;
+      if (!n) no("lab:supertrend_no_data");
+      else if (held && n.dir < 0 && Number(held.entry_bar) < H - 3600) {
+        const qty = Number(held.qty), e0 = Number(held.entry), k = Math.abs(e0 - Number(held.init_stop ?? held.stop)), px = h1[h1.length - 1].close, gross = (px - e0) * qty, fee = tradeCost("GOLD", e0, qty, openT(held), nowS, 1, "ic").total + slip(held, 2), pnl = gross - fee;
+        closes.push({ id: held.id, exit: +px.toFixed(g.d), gross: +gross.toFixed(2), fee: +fee.toFixed(2), pnl: +pnl.toFixed(2), r: +(pnl / (k * qty)).toFixed(3), exit_reason: ST.exit });
+      } else if (held) { if (Math.abs(n.line - Number(held.stop)) >= 0.1) progress.push({ id: held.id, stop: +n.line.toFixed(g.d), tp_hit: 0, remaining: 1, realized: 0 }); }
+      else if (n.entry && !goldClosed() && !offHours("GOLD")) {
+        const up = above200(await loadBars(g.bin, "1Dutc" as TF, 300), H - 3600), { price, stop } = n.entry, k = price - stop;
+        if (up === null) no("lab:supertrend_no_200d"); else if (!up) no("lab:supertrend_below_200d");
+        else opens.push({ id, strategy: ST.key, symbol: "GOLD", timeframe: "1h", side: "buy", qty: +Math.min((bal * RISK * ST.risk) / k, (bal * MAX_LEV) / price, freeQty("GOLD", bal, price, 0)).toFixed(6), entry: price, stop: +stop.toFixed(g.d), target: +(price + 50 * k).toFixed(g.d), max_bars: ST.maxBars, entry_bar: H - 3600, account: "lab", regime: "200 napos átlag fölött, a vonal felfelé fordult" });
+      }
+    }
+  } catch (e) { no(`lab:supertrend ${String(e).slice(0, 80)}`); }
   opens.splice(0, opens.length, ...opens.filter((o) => !offHours(String(o.symbol))));   // no new positions 22:00–8:00 Vienna on any account, except BTC (open ones are still managed)
   // a signal that the AI trader has not picked up for five minutes means that it is down
   { const { data: late } = await sb.from("elo_notes").select("id,symbol").eq("kind", "jel").eq("done", false).lt("ts", new Date(Date.now() - 5 * 60e3).toISOString()).gt("ts", new Date(Date.now() - 6.5 * 60e3).toISOString()); if (late?.length) await telegram(`⚠️ Élő AI-kereskedő: ${late.map((x) => x.symbol).join(", ")} jelre 5 perce nem döntött, lehet, hogy leállt.`).then(() => null, () => null); }

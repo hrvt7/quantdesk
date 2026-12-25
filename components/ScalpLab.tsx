@@ -23,6 +23,7 @@ const CAND = new Set(["day_range", "orb", "flag", "double_top", "orb_ny"]);   //
 const OWN_LIST: { key: string; name: string; idea: string }[] = [
   { key: "stairs", name: "HRVT Lépcső", idea: "saját szabály, arany, 1 órás: 24 órás sima mozgás után rövid pihenő, belépés, amikor a gyertya az előzőn túl zár az eredeti irányba; stop 2 ATR, fele 3R, fele 5R (teszt 2015–2026: +0,15R, 526 kötés, nem bizonyított)" },
   { key: "second_chance", name: "HRVT Második esély", idea: "saját szabály, arany, 1 órás: 55 órás kitörés után az ár visszatér a szintre, belépés, amikor újra elindul; stop 2 ATR, fele 3R, fele 5R (teszt 2015–2026: +0,14R, 593 kötés, nem bizonyított)" },
+  { key: "supertrend", name: "Supertrend, csak vétel", idea: "arany, 1 órás: vétel, amikor a Supertrend felfelé fordul és az ár a 200 napos átlag fölött van; kilépés, amikor egy órás záró lefelé fordítja, cél nincs; tizedkockázat (teszt 2022–2026: +0,25R, 216 kötés, főleg az arany emelkedése, nem bizonyított)" },
   { key: "nr7", name: "NR7: szűk nap utáni kitörés", idea: "arany: ha a tegnapi nap volt a legszűkebb a hét utóbbi napból, belépés a tegnapi csúcs vagy mélypont első érintésekor 8 és 22 óra között; stop a sáv túloldalán, 2R, legkésőbb nap végén zár; tizedkockázat (teszt 2022–2026: +0,12R, 101 kötés, nem bizonyított)" },
   ...["front_run", "turtle55_35", "flag_35", "day_range_35", "orb_35", "early_range_35", ...Object.keys(MINED_NAMES)].map((key) => ({ key, name: NAMES[key] ?? key, idea: "csak arany, csak labor, nem bizonyított" })),
 ];

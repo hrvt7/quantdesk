@@ -1,0 +1,9 @@
+import { readFileSync } from "fs"; import { stNow, above200, supertrend } from "/home/claude/quantdesk/lib/supertrend"; import { tradeCost, slipCost } from "/home/claude/quantdesk/lib/costs"; import { berlinMin } from "/home/claude/quantdesk/lib/scalp";
+const b=readFileSync("/home/claude/newsig/h1full.csv","utf8").trim().split("\n").slice(1).map(l=>{const p=l.split(",");return{time:Date.parse(p[0].replace(" ","T"))/1000,open:+p[1],high:+p[2],low:+p[3],close:+p[4],volume:1}});
+const dm=new Map<number,any>();for(const x of b){const d=Math.floor(x.time/86400)*86400;dm.set(d,{time:d,open:0,high:0,low:0,volume:1,close:x.close});}const days=[...dm.values()];
+const S=supertrend(b),out:string[]=[],R:[number,number,number][]=[];let diff=0;
+for(let i=1000;i<b.length-1;i++){if(!(S[i].dir>0&&S[i-1].dir<0))continue;const n=stNow(b.slice(i-999,i+1))!;if(!n.entry)continue;if(Math.abs(n.line-S[i].line)>.01)diff++;const t=b[i].time;if(!above200(days.filter(x=>x.time>t-400*86400),t))continue;out.push(String(t));
+ let j=i+1;while(j<b.length-1&&S[j].dir>0)j++;const e=n.entry.price,k=e-n.entry.stop;R.push([t,(b[j].close-e-tradeCost("GOLD",e,1,t+3600,b[j].time+3600,1).total-slipCost("GOLD",e,1,2))/k,j-i]);}
+const py=new Set(readFileSync("/home/claude/newsig/stsig.csv","utf8").trim().split("\n")),me=new Set(out);
+console.log("élő",me.size,"teszt",py.size,"közös",[...me].filter(x=>py.has(x)).length,"rövid előzmény eltér",diff,"leghosszabb",Math.max(...R.map(x=>x[2])));
+const N=Date.parse("2022-09-14T00:00Z")/1000,m=(a:any[])=>(a.reduce((s,x)=>s+x[1],0)/a.length).toFixed(3)+" ("+a.length+")";console.log("ÚJ",m(R.filter(x=>x[0]>=N)),"RÉGI",m(R.filter(x=>x[0]<N)),"legrosszabb",Math.min(...R.map(x=>x[1])).toFixed(2));
