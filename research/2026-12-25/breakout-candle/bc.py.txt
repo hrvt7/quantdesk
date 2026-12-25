@@ -1,0 +1,22 @@
+import sys,io,contextlib,pickle,numpy as np,pandas as pd,warnings;warnings.filterwarnings('ignore')
+sys.path[:0]=['/home/claude/newsig','/home/claude/btc']
+import team as T
+D=pickle.load(open('/home/claude/old15/s.pkl','rb'))
+def feat(d,h):
+    x=h.loc[d.o-pd.Timedelta(hours=1)];pc=h.close.shift();a=pd.concat([h.high-h.low,(h.high-pc).abs(),(h.low-pc).abs()],axis=1).max(axis=1).rolling(14).mean();d=d.copy();s=d.s.values;r=(x.high-x.low).values.clip(1e-9)
+    d['test']=np.abs(x.close-x.open).values/r*np.where(s*(x.close-x.open).values>0,1,-1);d['meret']=r/a.shift().loc[x.index].values
+    d['zar']=np.where(s>0,(x.close-x.low).values/r,(x.high-x.close).values/r);sg=np.sign(h.close-h.open);k=sum((sg.shift(i).loc[x.index].values==s).astype(int) for i in(1,2,3));d['harom']=k==3;return d
+import t as TT
+from t import h1
+H={'régi':D['h'],'új':h1}
+def day(d,tr): return d
+O={'régi':D['OW'],'új':T.OWN};tf={'régi':D['S'],'új':D['S']}
+tr=None
+for rule in('turtle55','flag'):
+    P={e:feat(O[e][O[e].k==rule],H[e]) for e in O};print('\n==',{'turtle55':'TEKNŐS 55','flag':'ZÁSZLÓ'}[rule],{e:f"{1000*v.r.mean():+.0f}€ ({len(v)}, nyerő {100*(v.r>0).mean():.0f}%)" for e,v in P.items()})
+    Q={'test gyenge <40%':lambda d:d.test<.4,'test közepes':lambda d:(d.test>=.4)&(d.test<.7),'test erős >=70%':lambda d:d.test>=.7,'  marubozu >=90%':lambda d:d.test>=.9,'méret kicsi <1 ATR':lambda d:d.meret<1,'méret közepes 1–2':lambda d:(d.meret>=1)&(d.meret<2),'méret nagy >=2 ATR':lambda d:d.meret>=2,'szélén zár (20%)':lambda d:d.zar>=.8,'nem a szélén zár':lambda d:d.zar<.8,'három egyforma előtte':lambda d:d.harom,'nincs három':lambda d:~d.harom}
+    for n,f in Q.items():
+        o=f"{n:24}";z=0;v_=0
+        for e,d in P.items():
+            k=f(d);a,b=d.r[k],d.r[~k];o+=f"{e}: {1000*a.mean():+5.0f}€ ({len(a):4}, nyerő {100*(a>0).mean():.0f}%) többi {1000*b.mean():+5.0f}€ | ";v=a.var()/len(a)+b.var()/len(b);z+=(a.mean()-b.mean())/v;v_+=1/v
+        print(o+f"különbség t {z/v_**.5:+.1f}")

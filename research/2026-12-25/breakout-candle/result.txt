@@ -1,0 +1,26 @@
+
+== TEKNŐS 55 {'régi': '+46€ (1172, nyerő 37%)', 'új': '+61€ (525, nyerő 37%)'}
+test gyenge <40%        régi:  -119€ (  94, nyerő 32%) többi   +61€ | új:  +127€ (  41, nyerő 39%) többi   +55€ | különbség t -0.9
+test közepes            régi:   +82€ ( 481, nyerő 38%) többi   +22€ | új:   +89€ ( 194, nyerő 39%) többi   +44€ | különbség t +0.8
+test erős >=70%         régi:   +44€ ( 597, nyerő 37%) többi   +49€ | új:   +33€ ( 290, nyerő 36%) többi   +96€ | különbség t -0.3
+  marubozu >=90%        régi:   -30€ ( 116, nyerő 34%) többi   +55€ | új:   +66€ (  63, nyerő 37%) többi   +60€ | különbség t -0.5
+méret kicsi <1 ATR      régi:   -58€ (  59, nyerő 34%) többi   +52€ | új:  +213€ (  44, nyerő 43%) többi   +47€ | különbség t -0.0
+méret közepes 1–2       régi:    -1€ ( 336, nyerő 35%) többi   +66€ | új:   -20€ ( 197, nyerő 34%) többi  +110€ | különbség t -1.2
+méret nagy >=2 ATR      régi:   +75€ ( 777, nyerő 38%) többi   -10€ | új:   +94€ ( 284, nyerő 39%) többi   +22€ | különbség t +1.1
+szélén zár (20%)        régi:   +14€ ( 625, nyerő 36%) többi   +83€ | új:   -22€ ( 325, nyerő 35%) többi  +196€ | különbség t -1.6
+nem a szélén zár        régi:   +83€ ( 547, nyerő 38%) többi   +14€ | új:  +196€ ( 200, nyerő 42%) többi   -22€ | különbség t +1.6
+három egyforma előtte   régi:   -40€ ( 309, nyerő 35%) többi   +77€ | új:   +84€ ( 148, nyerő 38%) többi   +52€ | különbség t -0.9
+nincs három             régi:   +77€ ( 863, nyerő 38%) többi   -40€ | új:   +52€ ( 377, nyerő 37%) többi   +84€ | különbség t +0.9
+
+== ZÁSZLÓ {'régi': '+47€ (359, nyerő 38%)', 'új': '+310€ (149, nyerő 46%)'}
+test gyenge <40%        régi:   -53€ (  40, nyerő 28%) többi   +59€ | új:   -95€ (  18, nyerő 28%) többi  +365€ | különbség t -1.0
+test közepes            régi:   +74€ ( 161, nyerő 37%) többi   +24€ | új:  +229€ (  66, nyerő 42%) többi  +374€ | különbség t -0.1
+test erős >=70%         régi:   +44€ ( 158, nyerő 42%) többi   +49€ | új:  +504€ (  65, nyerő 54%) többi  +160€ | különbség t +0.7
+  marubozu >=90%        régi:   -28€ (  32, nyerő 38%) többi   +54€ | új:  +376€ (  11, nyerő 45%) többi  +304€ | különbség t -0.2
+méret kicsi <1 ATR      régi:  +130€ (  77, nyerő 34%) többi   +24€ | új:  +543€ (  34, nyerő 50%) többi  +241€ | különbség t +1.0
+méret közepes 1–2       régi:  +150€ ( 174, nyerő 42%) többi   -50€ | új:  +211€ (  83, nyerő 41%) többi  +434€ | különbség t +0.6
+méret nagy >=2 ATR      régi:  -179€ ( 108, nyerő 35%) többi  +144€ | új:  +318€ (  32, nyerő 53%) többi  +307€ | különbség t -1.9
+szélén zár (20%)        régi:   -24€ ( 186, nyerő 37%) többi  +123€ | új:  +468€ (  81, nyerő 52%) többi  +122€ | különbség t -0.0
+nem a szélén zár        régi:  +123€ ( 173, nyerő 40%) többi   -24€ | új:  +122€ (  68, nyerő 38%) többi  +468€ | különbség t +0.0
+három egyforma előtte   régi:  +128€ (  57, nyerő 39%) többi   +32€ | új:  -230€ (  18, nyerő 28%) többi  +384€ | különbség t -0.7
+nincs három             régi:   +32€ ( 302, nyerő 38%) többi  +128€ | új:  +384€ ( 131, nyerő 48%) többi  -230€ | különbség t +0.7
