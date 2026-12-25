@@ -1,0 +1,72 @@
+import pandas as pd,numpy as np,gzip,json
+def day_prof(h,l,v,step):
+    lo=l.min();n=int((h.max()-lo)/step)+1;p=np.zeros(n)
+    for a,b,w in zip(((h-lo)/step).astype(int),((l-lo)/step).astype(int),v):p[b:a+1]+=w/(a-b+1)
+    return lo,p
+def va(lo,p,step):
+    k=int(p.argmax());a=b=k;s=p[k];t=.7*p.sum()
+    while s<t:
+        u=p[b+1] if b+1<len(p) else -1;d=p[a-1] if a>0 else -1
+        if u>=d:b+=1;s+=u
+        else:a-=1;s+=d
+    return lo+(k+.5)*step,lo+a*step,lo+(b+1)*step
+def run(d,cost,mr,key,flt):
+    m=d.index.tz_convert('America/New_York');mm=np.asarray(m.hour*60+m.minute);kd=key(d.index);avg=d.v.rolling(20).mean().shift().values
+    d=d.assign(m=mm,k=kd,avg=avg);G=[g for _,g in d.groupby('k')];med=np.median([len(g) for g in G]);G=[g for g in G if len(g)>=.5*med];out=[];tr=[];pc=None
+    for q in range(len(G)):
+        g=G[q]
+        if len(tr)>=14 and q>0:
+            A=np.mean(tr[-14:]);p=G[q-1];step=.05*A;poc,vl,vh=va(*day_prof(p.high.values,p.low.values,p.v.values,step),step)
+            for s in(1,-1):
+                O,H,L,C=[g[x].values*s for x in('open','high','low','close')]
+                if s<0:H,L=L,H
+                M=g.m.values;V=g.v.values;av=g.avg.values;PC=poc*s;up,dn=(vh,vl) if s>0 else (-vl,-vh);n=len(C);
+                def go(i,st,tg,nm):
+                    en=O[i+1];R=en-st;co=cost(abs(en))
+                    if R<3*co or tg-en<=0:return
+                    if nm[0]=='V' and tg-en<R:return
+                    ex=C[-1]
+                    for j in range(i+1,n):
+                        if M[j]>=960:ex=O[j];break
+                        if L[j]<=st:ex=min(st,O[j]) if j>i+1 else st;break
+                        if H[j]>=tg:ex=tg;break
+                    out.append((g.index[i],nm,(ex-en-co)/R,(tg-en)/R,s))
+                # mean reversion: long after a failed break below the value area
+                for vol in(0,1):
+                    ext=None
+                    for i in range(n-1):
+                        if C[i]<dn:ext=min(L[i],ext) if ext is not None else L[i]
+                        elif ext is not None:
+                            ext=min(ext,L[i])
+                            if C[i]>dn:
+                                if mr(M[i]) and C[i]<PC and (not vol or V[i]>=1.5*av[i]):go(i,ext-.05*A,PC,'V1V' if vol else 'V1');break
+                                ext=None
+                # trend: long above the value area, pullback to the thin level of the leg
+                for vol in(0,1):
+                    a=None
+                    for i in range(1,n-1):
+                        if a is None:
+                            if C[i]>up:a=max(0,i-3)
+                            continue
+                        if C[i]<up-.5*A:a=None;continue
+                        if not 585<=M[i]<900:continue
+                        t=a+int(np.argmax(H[a:i]));b0=a+int(np.argmin(L[a:t+1]));leg=H[t]-L[b0]
+                        if leg<.4*A or t-b0<3:continue
+                        lo,pf=day_prof(H[b0:t+1],L[b0:t+1],V[b0:t+1],step);x,y=int(.2*len(pf)),max(int(.8*len(pf)),int(.2*len(pf))+1);lv=lo+(x+int(np.argmin(pf[x:y]))+.5)*step
+                        if t<i and L[i]<=lv<C[i] and min(L[t+1:i],default=1e18)>lv and (not vol or V[i]>=1.5*av[i]):go(i,min(lv-.1*A,L[i]-.02*A),H[t],'TRV' if vol else 'TR');break
+        h,l=g.high.max(),g.low.min();tr.append(max(h,pc)-min(l,pc) if pc else h-l);pc=g.close.iloc[-1]
+    return pd.DataFrame(out,columns=['t','k','r','rr','s'])
+T=lambda x:x.mean()/x.std()*len(x)**.5
+rows=[(j['t'],j['o'],j['h'],j['l'],j['c'],j['v']) for j in map(json.loads,gzip.open('/mnt/user-data/uploads/projects/mt5-quant-engine/research/pmh_retest/data/QQQ_5min.jsonl.gz','rt'))]
+q=pd.DataFrame(rows,columns=['t','open','high','low','close','v']);q.index=pd.to_datetime(q.t,utc=True);q=q.drop(columns='t').sort_index();q=q[~q.index.duplicated()];z=q.index.tz_convert('America/New_York');mi=z.hour*60+z.minute;q=q[(mi>=570)&(mi<960)]
+a=pd.read_csv('/home/claude/old15/XAUUSDm15.csv',parse_dates=['Date']);o=a[['open','high','low','close']]/100;o['v']=a.tick_volume;o.index=pd.DatetimeIndex(a.Date).tz_localize('Europe/Helsinki',ambiguous='NaT',nonexistent='NaT').tz_convert('UTC');o=o[o.index.notna()]
+n=pd.read_csv('/home/claude/audit/M15_fixed.csv',parse_dates=['time']).set_index('time');n=n[['open','high','low','close']].assign(v=n.tick_volume)
+nd=lambda i:(i.tz_convert('America/New_York')+pd.Timedelta(hours=7)).strftime('%Y-%m-%d');rd=lambda i:i.tz_convert('America/New_York').strftime('%Y-%m-%d')
+gc=lambda p:max(.35,.00012*p)
+Q=run(q,lambda p:.0001*p,lambda m:585<=m<900,rd,0);GO=run(o,gc,lambda m:180<=m<510,nd,0);GN=run(n,gc,lambda m:180<=m<510,nd,0)
+def sh(nm,e,mid):
+    for k in('V1','V1V','TR','TRV'):
+        x=e[e.k==k]
+        if len(x)<5:print(nm,k,len(x));continue
+        A,B=x[x.t<mid].r,x[x.t>=mid].r;print(f"{nm:6s}{k:4s} n{len(x):5d} {1000*x.r.mean():+5.0f} EUR t{T(x.r):+.1f} nyero {100*(x.r>0).mean():.0f}% RR {x.rr.median():.1f} | felek {1000*A.mean():+.0f} ({len(A)}) / {1000*B.mean():+.0f} ({len(B)}) | vetel {1000*x[x.s>0].r.mean():+.0f} eladas {1000*x[x.s<0].r.mean():+.0f}")
+sh('QQQ',Q,pd.Timestamp('2020-10-01',tz='UTC'));sh('arany',pd.concat([GO,GN]),pd.Timestamp('2022-06-01',tz='UTC'))
