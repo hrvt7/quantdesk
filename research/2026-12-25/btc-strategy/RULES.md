@@ -18,3 +18,9 @@ Cellák (6):
 Elfogadás: BTC teljes időszak > +0,05R, >= 100 kötés, mindkét fele +, LÁTATLAN rész +, t >= 2,6 (6 próba); a hat másik coin együtt > +0,05R és legalább 4 külön is +. 2 <= t < 2,6 vagy pontosan egy feltétel hiányzik: „jelölt”, legfeljebb laborba.
 A pluszosakat összevetem véletlen belépővel (ugyanaz az oldal, tartási idő és stop, 200 ismétlés), mert egy emelkedő piacon a vétel magától is hoz; és megnézem évenként, külön az eső 2018, 2022, 2026-ot.
 Nyilvános számlára, 500 €-ra, Alpacára, FTMO-ra nem kerül automatikusan.
+
+## EREDMÉNY (2026-12-25) — egy „jelölt”: 5. cella (20 napos kitörés oda-vissza, 200 nap irányába)
+BTC +1,218R, t 2,65, 69 kötés; felek +1,527 / +0,919; LÁTATLAN +1,658 (12), LÁTOTT +1,126 (57); vétel +1,488 (37), eladás +0,907 (32); hat coin együtt +0,757 (446, t 2,95), ötből-hatból 5 pluszos (LTC −0,03). Véletlen közép +0,276, 95% +0,919, 2%-ban jobb.
+Egy feltétel hiányzik: 69 kötés a 100 helyett → „jelölt”, legfeljebb laborba. A többi öt cella nem ment át (result.txt).
+Utólagos próbák (rob.txt): 18 szomszédos beállítás, 4 másik átlag, 3 másik kilépés, 3 eltolt gyertyahatár, 2–3× díj: mind pluszos. Második, külön írt program: 69 kötés, +1,218R.
+Gyenge pontok: a haszon kevés nagy kötésből jön (legjobb 5 nélkül +0,33R, legjobb 10 nélkül −0,09R); 10 vesztes egymás után; legnagyobb visszaesés 9,5R; 924 nap új csúcs nélkül; évente kb. 8 kötés. Az utolsó kötés (eladás, 2026-11-13) az adat végén még nyitva volt, +6,4R-rel számolva; nélküle az átlag +1,14R.

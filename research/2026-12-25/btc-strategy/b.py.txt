@@ -1,0 +1,101 @@
+import numpy as np,pandas as pd,random,sys
+random.seed(5)
+def load(s):
+    d=pd.read_csv(f'{s}.csv');d['time']=pd.to_datetime(d.time,utc=True);d=d.set_index('time');ag=dict(open='first',high='max',low='min',close='last')
+    h=d.resample('4h').agg(ag).dropna();D=d.resample('1D').agg(ag).dropna();ma=D.close.rolling(200).mean();tr=np.sign(D.close-ma).where(ma.notna()).shift(1)
+    return h,D,tr.reindex(h.index.normalize()).values
+def atr(x,n=14):
+    pc=x.close.shift(1);return pd.concat([x.high-x.low,(x.high-pc).abs(),(x.low-pc).abs()],axis=1).max(axis=1).rolling(n).mean().values
+def cost(en,ex_t,en_t,s,fills): # round trip
+    days=(ex_t.normalize()-en_t.normalize()).days
+    return RT(en)+.0001*en*fills+(en*.2/365*days if s>0 else 0)
+BTC=True
+def RT(en): return max(12.05,.0008*en) if BTC else .0012*en   # smaller coins: wider spread assumed
+def sim(h,A,sig,exitf=None):
+    """sig (i,s,stop,tp|None,mx); exitf(j,s): leave at the close of j"""
+    O,H,L,C=[h[k].values for k in('open','high','low','close')];T=h.index;n=len(C);busy=-1;out=[]
+    for i,s,st,tp,mx in sig:
+        if i<=busy or i+2>=n: continue
+        en=O[i+1];k=s*(en-st)
+        if k<=.003*en or (tp is not None and s*(tp-en)<=0): continue
+        end=min(i+mx,n-1);ex=C[end];j=end;hit=False
+        for q in range(i+1,end+1):
+            if st is not None and (L[q]<=st if s>0 else H[q]>=st) and not(exitf and exitf=='st'): ex=min(st,O[q]) if s>0 else max(st,O[q]);j=q;break
+            if tp is not None and (H[q]>=tp if s>0 else L[q]<=tp): ex=tp;j=q;hit=True;break
+            if callable(exitf) and exitf(q,s): ex=C[q];j=q;break
+        busy=j;out.append((T[i],s,(s*(ex-en)-cost(en,T[j],T[i],s,1 if hit else 2))/k,j-i,k/A[i],np.nan if tp is None else abs(tp-en)/A[i]))
+    return pd.DataFrame(out,columns=['t','s','r','bars','sa','ta'])
+def flag(h,A):
+    C,H,L=[h[k].values for k in('close','high','low')];out=[]
+    for i in range(60,len(C)):
+        for n in range(4,13):
+            s=i-n;hi=H[s:i].max();lo=L[s:i].min();p=C[s-1]-C[s-9]
+            if abs(p)<3*A[i] or hi-lo>.5*abs(p): continue
+            if p>0 and C[i]>hi and C[i-1]<=hi: out.append((i,1,lo,C[i]+abs(p),40))
+            elif p<0 and C[i]<lo and C[i-1]>=lo: out.append((i,-1,hi,C[i]-abs(p),40))
+            break
+    return out
+def st(h):
+    A=atr(h,10);H,L,C=[h[k].values for k in('high','low','close')];ub=lb=None;d=1;D=np.zeros(len(C));ln=np.full(len(C),np.nan)
+    for i in range(len(C)):
+        if np.isnan(A[i]): continue
+        m=(H[i]+L[i])/2;bu,bl=m+3*A[i],m-3*A[i]
+        if ub is None: ub,lb=bu,bl
+        else:
+            ub=bu if bu<ub or C[i-1]>ub else ub;lb=bl if bl>lb or C[i-1]<lb else lb
+            if d>0 and C[i]<lb:d=-1
+            elif d<0 and C[i]>ub:d=1
+        D[i]=d;ln[i]=lb if d>0 else ub
+    return D,ln
+def cells(s):
+    global BTC;BTC=s=='BTCUSDT';h,D,tr=load(s);A=atr(h);C=h.close.values;H=h.high;L=h.low;R={}
+    f=flag(h,A);R['1 zászló']=sim(h,A,f);R['2 zászló+200']=sim(h,A,[x for x in f if tr[x[0]]==x[1]])
+    d,ln=st(h);R['3 supertrend']=None
+    sig=[(i,1,ln[i],None,5000) for i in range(60,len(C)) if d[i]>0 and d[i-1]<0 and tr[i]==1]
+    # as in the gold test: no stop inside a candle, only the turning close
+    O=h.open.values;T=h.index;out=[]
+    for i,_,stp,_,_ in sig:
+        if i+2>=len(C): continue
+        j=i+1
+        while j<len(C)-1 and d[j]>0:j+=1
+        en=O[i+1];k=en-stp
+        if k<=.003*en: continue
+        out.append((T[i],1,(C[j]-en-cost(en,T[j],T[i],1,2))/k,j-i,k/A[i],np.nan))
+    R['3 supertrend']=pd.DataFrame(out,columns=['t','s','r','bars','sa','ta'])
+    h120=H.rolling(120).max().shift(1).values;l120=L.rolling(120).min().shift(1).values;l60=L.rolling(60).min().shift(1).values;h60=H.rolling(60).max().shift(1).values
+    up=[(i,1,C[i]-3*A[i],None,5000) for i in range(130,len(C)) if C[i]>h120[i] and C[i-1]<=h120[i-1] and tr[i]==1]
+    dn=[(i,-1,C[i]+3*A[i],None,5000) for i in range(130,len(C)) if C[i]<l120[i] and C[i-1]>=l120[i-1] and tr[i]==-1]
+    ef=lambda q,s:C[q]<l60[q] if s>0 else C[q]>h60[q]
+    R['4 20 nap vétel']=sim(h,A,up,ef);R['5 20 nap oda-vissza']=sim(h,A,sorted(up+dn),ef)
+    day=h.index.normalize();ph=D.high.shift(1).reindex(day).values;pl=D.low.shift(1).reindex(day).values;pd_=[];last=None
+    for i in range(60,len(C)):
+        s_=1 if C[i]>ph[i] else -1 if C[i]<pl[i] else 0
+        if s_ and last!=day[i]:
+            last=day[i]
+            if tr[i]==s_: pd_.append((i,s_,C[i]-s_*2*A[i],C[i]+s_*4*A[i],96))
+    R['6 tegnapi sáv+200']=sim(h,A,pd_)
+    return h,A,tr,R
+tv=lambda r:r.mean()/r.std()*len(r)**.5 if len(r)>2 else float('nan')
+U=pd.Timestamp('2020-01-01',tz='UTC')
+if __name__=='__main__':
+    ALL={s:cells(s) for s in('BTCUSDT','ETHUSDT','BNBUSDT','LTCUSDT','XRPUSDT','SOLUSDT','ADAUSDT')}
+    h,A,tr,R=ALL['BTCUSDT'];f=lambda q:f"{q.r.mean():+.3f} ({len(q)})" if len(q) else '– (0)'
+    for k,d in R.items():
+        m=len(d)//2;oth={s[:3]:ALL[s][3][k] for s in ALL if s!='BTCUSDT'};po=pd.concat(oth.values())
+        print(f"\n{k}: BTC összes {f(d)} t {tv(d.r):+.2f} nyerő {100*(d.r>0).mean():.0f}% | felek {f(d[:m])} / {f(d[m:])} | LÁTATLAN {f(d[d.t<U])} LÁTOTT {f(d[d.t>=U])} | vétel {f(d[d.s>0])} eladás {f(d[d.s<0])} | tartás közép {d.bars.median()*4/24:.1f} nap")
+        print('  évek:',' '.join(f"{y}:{g.r.sum():+.1f}({len(g)})" for y,g in d.groupby(d.t.dt.year)))
+        print('  coinok együtt',f(po),'t',round(tv(po.r),2),'|',' '.join(f"{a} {f(q)}" for a,q in oth.items()))
+        if d.r.mean()>0:
+            BTC=True;O,C,H,L=h.open.values,h.close.values,h.high.values,h.low.values;T=h.index;ms=[];pools={s:[i for i in range(1300,len(C)-3) if tr[i]==s] for s in(1,-1)};pa=list(range(60,len(C)-3))
+            for _ in range(200):
+                rr=[]
+                for s,b,sa,ta in zip(d.s,d.bars,d.sa,d.ta):
+                    i=random.choice(pa if k=='1 zászló' else pools[s]);en=O[i+1];kk=sa*A[i];j=min(i+(int(b) if np.isnan(ta) else 40 if 'zász' in k else 96),len(C)-1);ex=C[j];fl=2
+                    if not k.startswith('3'):
+                        stp=en-s*kk
+                        for q in range(i+1,j+1):
+                            if (L[q]<=stp if s>0 else H[q]>=stp): ex=min(stp,O[q]) if s>0 else max(stp,O[q]);j=q;break
+                            if not np.isnan(ta) and (H[q]>=en+ta*A[i] if s>0 else L[q]<=en-ta*A[i]): ex=en+s*ta*A[i];j=q;fl=1;break
+                    rr.append((s*(ex-en)-cost(en,T[j],T[i],s,fl))/kk)
+                ms.append(np.mean(rr))
+            ms=np.array(ms);print(f"  véletlen: közép {np.median(ms):+.3f}, 95% {np.quantile(ms,.95):+.3f}, jobb {100*(ms>=d.r.mean()).mean():.0f}%")

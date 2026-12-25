@@ -1,0 +1,26 @@
+alap +1.22R n69 t2.6
+szomszédok (kitörés nap / kilépés nap / stop A / átlag):
+  10 nap: kilépés 5n stop2: +1.04R n139 t2.5 | kilépés 5n stop3: +0.67R n123 t2.1 | kilépés 5n stop4: +0.49R n118 t2.0
+  15 nap: kilépés 7n stop2: +1.51R n100 t2.7 | kilépés 7n stop3: +1.12R n84 t2.6 | kilépés 7n stop4: +0.79R n82 t2.3
+  20 nap: kilépés 10n stop2: +1.54R n84 t2.7 | kilépés 10n stop3: +1.22R n69 t2.6 | kilépés 10n stop4: +0.82R n68 t2.3
+  30 nap: kilépés 15n stop2: +2.72R n69 t1.5 | kilépés 15n stop3: +1.72R n62 t1.3 | kilépés 15n stop4: +1.26R n59 t1.2
+  40 nap: kilépés 20n stop2: +4.42R n57 t1.3 | kilépés 20n stop3: +2.55R n48 t1.3 | kilépés 20n stop4: +1.91R n46 t1.2
+  55 nap: kilépés 27n stop2: +3.40R n49 t1.4 | kilépés 27n stop3: +2.45R n41 t1.3 | kilépés 27n stop4: +1.87R n39 t1.3
+  átlag 0 +1.28R n118 t2.8
+  átlag 100 +1.57R n86 t2.6
+  átlag 150 +1.50R n77 t2.3
+  átlag 250 +1.14R n72 t2.5
+  kilépés 5.0 nap +1.04R n82 t2.6
+  kilépés 7.5 nap +1.29R n72 t2.8
+  kilépés 15.0 nap +2.03R n63 t1.6
+  gyertyahatár eltolva 1 óra +1.33R n74 t1.8
+  gyertyahatár eltolva 2 óra +1.35R n71 t1.8
+  gyertyahatár eltolva 3 óra +1.47R n71 t2.0
+  díj 2 x +1.05R n69 t2.4
+  díj 3 x +0.87R n69 t2.1
+legjobb kötések [15.1 14.6 14.3 10.1  8.7  6.7] legrosszabb [-1.17 -1.17 -1.22 -1.28] | legjobb 3 nélkül 0.61 legjobb 5 nélkül 0.33 legjobb 10 nélkül -0.09
+összesen 84.1 R; legnagyobb visszaesés 9.5 R; leghosszabb vesztes sorozat 10
+visszaesés mélypontja 2025-10-01 20:00:00+00:00
+leghosszabb idő új csúcs nélkül 924 nap; kötés évente 8.3 | utolsó kötések [('2025-11-04', -1, 2.38, 363), ('2026-01-25', -1, -1.04, 5), ('2026-01-29', -1, 3.65, 203), ('2026-05-22', -1, 4.46, 139), ('2026-08-20', 1, 2.14, 295), ('2026-11-13', -1, 6.41, 251)] stop % közép
+átlag 95%-os sávja (újramintázás) [0.37 2.14]
+1% kockázattal: végösszeg 2.2 x; legnagyobb visszaesés 0.092

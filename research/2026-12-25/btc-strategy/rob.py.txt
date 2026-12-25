@@ -1,0 +1,32 @@
+import b;from b import *
+def run5(s,N=120,X=60,K=3,ma=200,costmul=1.,shift=0,long=True,short=True):
+    b.BTC=s=='BTCUSDT';d=pd.read_csv(f'{s}.csv');d['time']=pd.to_datetime(d.time,utc=True)+pd.Timedelta(hours=shift);d=d.set_index('time');ag=dict(open='first',high='max',low='min',close='last');h=d.resample('4h').agg(ag).dropna();D=d.resample('1D').agg(ag).dropna();m=D.close.rolling(ma).mean() if ma else None
+    tr=np.sign(D.close-m).where(m.notna()).shift(1).reindex(h.index.normalize()).values if ma else None
+    A=atr(h);C=h.close.values;H,L=h.high,h.low;hh,ll=H.rolling(N).max().shift(1).values,L.rolling(N).min().shift(1).values;hx,lx=H.rolling(X).max().shift(1).values,L.rolling(X).min().shift(1).values;sg=[]
+    for i in range(N+10,len(C)):
+        if long and C[i]>hh[i] and C[i-1]<=hh[i-1] and (not ma or tr[i]==1): sg.append((i,1,C[i]-K*A[i],None,5000))
+        elif short and C[i]<ll[i] and C[i-1]>=ll[i-1] and (not ma or tr[i]==-1): sg.append((i,-1,C[i]+K*A[i],None,5000))
+    o=b.cost;b.cost=lambda *a:o(*a)*costmul
+    try: return sim(h,A,sg,lambda q,s:C[q]<lx[q] if s>0 else C[q]>hx[q])
+    finally: b.cost=o
+S='BTCUSDT';g=lambda q:f"{q.r.mean():+.2f}R n{len(q)} t{tv(q.r):.1f}"
+base=run5(S);print('alap',g(base))
+print('szomszédok (kitörés nap / kilépés nap / stop A / átlag):')
+al=[]
+for N in(10,15,20,30,40,55):
+    print(f"  {N} nap:",' | '.join(f"kilépés {int(x*N)}n stop{K}: {g(run5(S,N*6,int(N*6*x),K))}" for x in(.5,) for K in(2,3,4)))
+for ma in(0,100,150,250): print('  átlag',ma,g(run5(S,ma=ma)))
+for x in(30,45,90): print('  kilépés',x/6,'nap',g(run5(S,X=x)))
+for sh in(1,2,3): print('  gyertyahatár eltolva',sh,'óra',g(run5(S,shift=sh)))
+for c in(2,3): print('  díj',c,'x',g(run5(S,costmul=c)))
+r=np.sort(base.r.values)[::-1];print('legjobb kötések',r[:6].round(1),'legrosszabb',r[-4:].round(2),'| legjobb 3 nélkül',r[3:].mean().round(2),'legjobb 5 nélkül',r[5:].mean().round(2),'legjobb 10 nélkül',r[10:].mean().round(2))
+cu=base.r.cumsum();dd=(cu.cummax().clip(lower=0)-cu);print('összesen',cu.iloc[-1].round(1),'R; legnagyobb visszaesés',dd.max().round(1),'R; leghosszabb vesztes sorozat',max(len(x) for x in ''.join('0' if v>0 else '1' for v in base.r).split('0')));w=dd.idxmax();print('visszaesés mélypontja',base.t[w])
+pk=cu.cummax();last=None;mx=0;st=base.t.iloc[0]
+for t,c,p in zip(base.t,cu,pk):
+    if c>=p: mx=max(mx,(t-st).days);st=t
+print('leghosszabb idő új csúcs nélkül',max(mx,(base.t.iloc[-1]-st).days),'nap; kötés évente',round(len(base)/8.3,1),'| utolsó kötések',[(str(t)[:10],s,round(q,2),int(z)) for t,s,q,z in zip(base.t[-6:],base.s[-6:],base.r[-6:],base.bars[-6:])],'stop % közép',)
+random.seed(1);bs=[np.mean(random.choices(list(base.r),k=len(base))) for _ in range(5000)];print('átlag 95%-os sávja (újramintázás)',np.quantile(bs,[.025,.975]).round(2))
+# equity at 1% risk incl compounding, against holding
+eq=1.;L_=[]
+for q in base.r: eq*=1+.01*q;L_.append(eq)
+L_=np.array(L_);print('1% kockázattal: végösszeg',L_[-1].round(2),'x; legnagyobb visszaesés',(1-L_/np.maximum.accumulate(np.r_[1,L_])[1:]).max().round(3))
