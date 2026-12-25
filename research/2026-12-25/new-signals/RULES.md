@@ -66,3 +66,11 @@ Eltérések és pontosítások a leírthoz képest (a futás közben derültek k
 - Supertrend ATR-je 10 gyertyás sima átlag (a szokásos Wilder-simítás helyett).
 - Véletlen összevetés: ugyanaz az oldal, stoptávolság és cél A-ban, ugyanannyi gyertya; a napvégi és irányváltós kilépést időkorlát helyettesíti (közelítés).
 - COT: kormányzati leállás idején (2019 eleje, 2025 ősze) a jelentések késve jelentek meg; a teszt ilyenkor is a szokásos késéssel számol, vagyis ott kicsit kedvezőbb a valóságnál. Az eredményen ez nem változtat (így sem ment át).
+
+## NR7 a laborban (2026-12-25, Ádám: „Tedd be az NR7-et is”)
+lib/nr7.ts, csak labor, csak arany, tizedannyi kockázat. Az élő kód = teszt: 286-ból 286 jel egyezik (nap, óra, irány). Eltérés: az élő percre nézi, melyik szintet érinti előbb; a teszt kihagyta azt az órát, amelyikben mindkettő megvolt.
+Felülvizsgálat 40 lezárt kötésnél; a mai szabályon addig nem változtatunk.
+
+## Supertrend emelkedő piacon (UTÓLAGOS vizsgálat, nem előre rögzített; Ádám kérdése)
+Csak vételek. A 2015–2026 közti öt legerősebb évben (2017, 2019, 2020, 2024, 2025) és 2023-ban mindkét idősíkon plusz. 200 napos átlag fölött: 1ó ÚJ +0,250R (216, t 2,4), RÉGI +0,062R (269, t 0,6); 4ó ÚJ +0,502R (53, t 2,1), RÉGI −0,026R (61).
+Véletlenszerű vétel, ugyanannyi ideig tartva: 1ó +0,148R (valódi +0,193R; a véletlen 32%-ban jobb), 4ó +0,325R (valódi +0,413R; 35%). Vagyis a haszon nagy része az emelkedésé. Kimenet: result-supertrend.txt.

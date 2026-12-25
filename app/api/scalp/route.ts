@@ -16,6 +16,7 @@ import { CANDLE_RISK, isCandle } from "@/lib/candles";
 import { EARLY, TREND_NAMES, agree, earlyRange, fourTrends } from "@/lib/earlyrange";
 import { CONF, CONF_MARKETS, confluence, trailStop } from "@/lib/confluence";
 import { FAR, FRONT, filled, frontOrders } from "@/lib/frontrun";
+import { goldDay, NR7, nr7Signal } from "@/lib/nr7";
 import { bigMove, isNyOpen, minedHourly, prevDayBreak, type Mined } from "@/lib/mined";
 import { ownHourly } from "@/lib/own";
 import { ALL_RULES, SHOW_ID, pickShow, placeOf } from "@/lib/elo/show";
@@ -589,6 +590,17 @@ export async function GET(req: Request) {
       opens.push({ id, strategy: x.key, symbol: "GOLD", timeframe: x.tf, side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK) / k, (bal * MAX_LEV) / x.entry, freeQty("GOLD", bal, x.entry, 0)).toFixed(6), entry: x.entry, stop: +x.stop.toFixed(g.d), target: T[T.length - 1], ...(T.length > 1 ? { targets: T } : {}), max_bars: x.maxBars, entry_bar: x.at, account: "lab", regime: x.note });
     }
   } catch (e) { no(`lab:mined ${String(e).slice(0, 80)}`); }
+  // NR7 (lib/nr7.ts), lab only, a tenth of the risk: one trade a day at most, at the level itself
+  if (!goldClosed() && !offHours("GOLD")) try {
+    const g = SYMS.find((x) => x.key === "GOLD")!, slot = Math.floor(nowS / 60) * 60 - 60, c = Math.floor(slot / 900) * 900, id = `NR7-GOLD-${goldDay(slot)}`, busy = ((open ?? []) as Open[]).some((o) => (o.strategy as string) === NR7.key && !closes.some((x) => x.id === o.id));
+    const { data: was, error: e } = busy ? { data: [], error: null } : await sb.from("scalp_trades").select("id").eq("id", id); if (e) throw e;
+    if (!busy && !was!.length) {
+      const [h1, b15, m1] = await Promise.all([barsOf(g, "1h", 500), barsOf(g, "15m", 100), barsOf(g, "1m", 20)]), x = nr7Signal(h1, b15, m1, slot);
+      if (x) { const k = Math.abs(x.entry - x.stop);
+        opens.push({ id, strategy: NR7.key, symbol: "GOLD", timeframe: "15m", side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK * NR7.risk) / k, (bal * MAX_LEV) / x.entry, freeQty("GOLD", bal, x.entry, 0)).toFixed(6), entry: +x.entry.toFixed(g.d), stop: +x.stop.toFixed(g.d), target: +x.target.toFixed(g.d),
+          max_bars: x.maxBars, entry_bar: c - 900, account: "lab", regime: `tegnap volt a legszűkebb nap a hétből: ${x.lo.toFixed(1)}–${x.hi.toFixed(1)}` }); }
+    }
+  } catch (e) { no(`lab:nr7 ${String(e).slice(0, 80)}`); }
   opens.splice(0, opens.length, ...opens.filter((o) => !offHours(String(o.symbol))));   // no new positions 22:00–8:00 Vienna on any account, except BTC (open ones are still managed)
   // a signal that the AI trader has not picked up for five minutes means that it is down
   { const { data: late } = await sb.from("elo_notes").select("id,symbol").eq("kind", "jel").eq("done", false).lt("ts", new Date(Date.now() - 5 * 60e3).toISOString()).gt("ts", new Date(Date.now() - 6.5 * 60e3).toISOString()); if (late?.length) await telegram(`⚠️ Élő AI-kereskedő: ${late.map((x) => x.symbol).join(", ")} jelre 5 perce nem döntött, lehet, hogy leállt.`).then(() => null, () => null); }

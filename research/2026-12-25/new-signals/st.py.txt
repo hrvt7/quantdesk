@@ -1,0 +1,25 @@
+import pickle
+from t import *
+res=pickle.load(open('res.pkl','rb')); d=pd.Series(h1.close.values,index=h1.index)
+print('ar most',round(d.iloc[-1],1),'csucs',round(h1.high.max(),1),h1.high.idxmax())
+q=h1.close.resample('YE').last();o=h1.open.resample('YE').first()
+for k in('supertrend 1ó','supertrend 4ó'):
+    x=res[k];print('\n'+k)
+    for y,g in x.groupby(x.t.dt.year):
+        p=o[o.index.year==y].iloc[0];c=q[q.index.year==y].iloc[0];l,s=g[g.s>0],g[g.s<0]
+        print(y,f"arany {100*(c/p-1):+5.1f}% | vetel n {len(l):3} atlag {l.r.mean():+.3f} ossz {l.r.sum():+6.1f} | eladas n {len(s):3} {s.r.mean():+.3f} ossz {s.r.sum():+6.1f} | egyutt {g.r.sum():+6.1f}")
+    # regime known at entry: close above/below 200-day mean, and 60-day return
+    dc=h1.close.resample('1D').last().dropna();up=(dc>dc.rolling(200).mean()).shift(1);r60=(dc/dc.shift(60)-1).shift(1)
+    x=x.copy();dd=x.t.dt.normalize();x['up']=up.reindex(dd).values;x['r60']=r60.reindex(dd).values;l=x[(x.s>0)&x.up.notna()]
+    for nm,g in(('200 napos folott',l[l.up==True]),('alatta',l[l.up==False]),('60 nap > +8%',l[l.r60>.08]),('60 nap 0..8%',l[(l.r60>0)&(l.r60<=.08)]),('60 nap minusz',l[l.r60<=0])):
+        a,b=g[g.t<NEW],g[g.t>=NEW];print(f"  csak vetel, {nm}: REGI {a.r.mean():+.3f} ({len(a)}) t {tst(a.r):+.1f} | UJ {b.r.mean():+.3f} ({len(b)}) t {tst(b.r):+.1f}")
+# benchmark: random long entries held equally, same stop distance, exit at time
+import random;random.seed(3)
+for k,X_ in(('supertrend 1ó',X(h1,3600)),('supertrend 4ó',X(h4,14400))):
+    x=res[k];l=x[(x.s>0)&(x.t>=NEW)];i0=int(X_.T.searchsorted(NEW));pool=[i for i in range(i0,X_.n-3) if X_.ok[i]];ms=[]
+    for _ in range(200):
+        r=[]
+        for sa,mx in zip(l.sa,l.mx):
+            i=random.choice(pool);en=X_.O[i+1];j=min(i+int(mx),X_.n-1);rk=sa*X_.A[i];r.append((X_.C[j]-en-SP-CO-slip(en,2))/rk)
+        ms.append(np.mean(r))
+    ms=np.array(ms);print(k,'csak vetel UJ',round(l.r.mean(),3),'| veletlen vetel ugyanannyi ideig tartva: kozep',round(np.median(ms),3),'95%',round(np.quantile(ms,.95),3),'jobb',round(100*(ms>=l.r.mean()).mean()),'%')
