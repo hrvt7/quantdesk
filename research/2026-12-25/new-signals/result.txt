@@ -1,0 +1,34 @@
+gyertyák 1ó 70371 4ó 19090
+1ó jelek: háromszög 173 ék 597
+4ó jelek: háromszög 30 ék 177
+háromszög 1ó     ÚJ n   44 átlag -0.043 t -0.25 nyerő  45% felek -0.052 / -0.034 | vétel +0.002 (21) eladás -0.085 (23) | RÉGI n   75 átlag -0.170 t -1.39 | nem
+ék 1ó            ÚJ n  137 átlag -0.090 t -0.77 nyerő  32% felek -0.153 / -0.028 | vétel -0.239 (50) eladás -0.004 (87) | RÉGI n  253 átlag -0.070 t -0.81 | nem
+háromszög 4ó     ÚJ n    8 átlag +0.444 t +1.19 nyerő  75% felek +0.560 / +0.328 | vétel +0.305 (7) eladás +1.415 (1) | RÉGI n   13 átlag -0.437 t -1.43 | nem
+ék 4ó            ÚJ n   35 átlag -0.006 t -0.03 nyerő  37% felek +0.267 / -0.264 | vétel +0.446 (18) eladás -0.485 (17) | RÉGI n   66 átlag -0.034 t -0.21 | nem
+NR7-X            ÚJ n  101 átlag +0.119 t +1.48 nyerő  55% felek +0.058 / +0.178 | vétel +0.104 (56) eladás +0.137 (45) | RÉGI n  185 átlag +0.050 t +0.74 | nem
+NR7-Y            ÚJ n  101 átlag +0.109 t +1.39 nyerő  55% felek +0.050 / +0.167 | vétel +0.104 (56) eladás +0.115 (45) | RÉGI n  185 átlag +0.034 t +0.48 | nem
+NR4-X            ÚJ n  159 átlag +0.074 t +1.22 nyerő  53% felek +0.033 / +0.114 | vétel +0.139 (86) eladás -0.004 (73) | RÉGI n  327 átlag -0.015 t -0.33 | nem
+NR4-Y            ÚJ n  159 átlag +0.068 t +1.14 nyerő  53% felek +0.028 / +0.107 | vétel +0.139 (86) eladás -0.017 (73) | RÉGI n  327 átlag -0.029 t -0.63 | nem
+supertrend 1ó    ÚJ n  537 átlag +0.053 t +0.88 nyerő  37% felek +0.053 / +0.053 | vétel +0.193 (270) eladás -0.089 (267) | RÉGI n 1055 átlag +0.002 t +0.03 | nem
+ichimoku 1ó      ÚJ n  243 átlag +0.138 t +1.46 nyerő  40% felek +0.099 / +0.177 | vétel +0.011 (137) eladás +0.302 (106) | RÉGI n  441 átlag -0.055 t -0.81 | nem
+supertrend 4ó    ÚJ n  127 átlag +0.172 t +1.35 nyerő  40% felek +0.115 / +0.229 | vétel +0.413 (68) eladás -0.105 (59) | RÉGI n  249 átlag +0.032 t +0.37 | nem
+ichimoku 4ó      ÚJ n   67 átlag +0.122 t +0.69 nyerő  39% felek +0.124 / +0.121 | vétel +0.436 (40) eladás -0.343 (27) | RÉGI n   96 átlag -0.081 t -0.57 | nem
+--- véletlen belépők (ÚJ időszak, 200 ismétlés): ugyanaz az oldal, stop és cél A-ban, ugyanannyi gyertya
+NR7-X            valódi +0.119 | véletlen közép -0.016, 95% +0.089 | a véletlen ennyiszer jobb: 2%
+NR7-Y            valódi +0.109 | véletlen közép -0.010, 95% +0.115 | a véletlen ennyiszer jobb: 6%
+NR4-X            valódi +0.074 | véletlen közép -0.016, 95% +0.078 | a véletlen ennyiszer jobb: 6%
+NR4-Y            valódi +0.068 | véletlen közép -0.011, 95% +0.076 | a véletlen ennyiszer jobb: 6%
+supertrend 1ó    valódi +0.053 | véletlen közép -0.001, 95% +0.103 | a véletlen ennyiszer jobb: 20%
+ichimoku 1ó      valódi +0.138 | véletlen közép -0.050, 95% +0.136 | a véletlen ennyiszer jobb: 4%
+supertrend 4ó    valódi +0.172 | véletlen közép +0.042, 95% +0.244 | a véletlen ennyiszer jobb: 16%
+ichimoku 4ó      valódi +0.122 | véletlen közép -0.016, 95% +0.258 | a véletlen ennyiszer jobb: 18%
+
+--- COT A) következő heti aranyhozam; hetek 626 legutóbbi jelentés kora napban (közép, max): 6 7
+RÉGI: hetek 403 | együttjárás d4 -0.071, sáv -0.043 | heti átlag ha MM nő +0.01% (194), ha csökken +0.11% (209), kül. t -0.53 | sáv felső fele -0.08% (213), alsó +0.21% (190), t -1.50
+ÚJ: hetek 223 | együttjárás d4 -0.032, sáv +0.023 | heti átlag ha MM nő +0.14% (121), ha csökken +0.62% (102), kül. t -1.41 | sáv felső fele +0.40% (162), alsó +0.25% (61), t +0.35
+
+--- COT B) ellenőrzés, ÚJ időszak szabályonként: day_range 574 +0.096 flag 148 +0.267 orb 541 +0.091 turtle55 476 +0.069
+K1 (4 heti változás) ÚJ: mellette +0.073 (879) | ellene +0.131 (860) | heti t -0.84
+K1 (4 heti változás) RÉGI: mellette +0.061 (530) | ellene +0.024 (594) | heti t +0.37
+K2 (156 hetes sáv) ÚJ: mellette +0.142 (956) | ellene +0.053 (783) | heti t +1.28
+K2 (156 hetes sáv) RÉGI: mellette +0.002 (546) | ellene +0.078 (578) | heti t -0.78

@@ -1,0 +1,82 @@
+import pickle,random,numpy as np,pandas as pd
+from t import *
+res=pickle.load(open('res.pkl','rb'));X1,X4=X(h1,3600),X(h4,14400);random.seed(7)
+print('--- véletlen belépők (ÚJ időszak, 200 ismétlés): ugyanaz az oldal, stop és cél A-ban, ugyanannyi gyertya')
+for k,d in res.items():
+    nw=d[d.t>=NEW]
+    if len(nw)<20 or nw.r.mean()<=0: continue
+    X_=X4 if '4ó' in k else X1; i0=int(X_.T.searchsorted(NEW));pool=[i for i in range(i0,X_.n-3) if X_.ok[i]];ms=[]
+    rows=list(zip(nw.s,nw.sa,nw.ta,nw.mx))
+    for _ in range(200):
+        sig=[]
+        for s,sa,ta,mx in rows:
+            i=random.choice(pool);A=X_.A[i];en=X_.O[i+1]
+            sig.append((i,s,en-s*sa*A,None if np.isnan(ta) else ('abs',en+s*ta*A),int(mx)))
+        sig.sort();q=run(X_,sig);ms.append(q.r.mean())
+    ms=np.array(ms);print(f"{k:16} valódi {nw.r.mean():+.3f} | véletlen közép {np.median(ms):+.3f}, 95% {np.quantile(ms,.95):+.3f} | a véletlen ennyiszer jobb: {100*(ms>=nw.r.mean()).mean():.0f}%")
+# ---------- COT
+c=pd.read_csv('cot.csv',parse_dates=['date']);c['net']=c.mml-c.mms;c['d4']=c.net-c.net.shift(4);mx,mn=c.net.rolling(156).max(),c.net.rolling(156).min();c['idx']=100*(c.net-mn)/(mx-mn)
+c['avail']=(c.date+pd.Timedelta(days=4)).apply(lambda t:t+pd.Timedelta(days=(7-t.weekday())%7)).dt.tz_localize('UTC')
+c=c.dropna().sort_values('avail').drop_duplicates('avail',keep='last')
+b=h1[h1.index.weekday<5];wk=(b.index.normalize()-pd.to_timedelta(b.index.weekday,unit='D'));w=b.groupby(wk).agg(open=('open','first'),close=('close','last'));w['ret']=w.close/w.open-1
+w=pd.merge_asof(w.reset_index(names='wk'),c[['avail','net','d4','idx','date']],left_on='wk',right_on='avail').dropna()
+print('\n--- COT A) következő heti aranyhozam; hetek',len(w),'legutóbbi jelentés kora napban (közép, max):',int((w.wk.dt.tz_localize(None)-w.date).dt.days.median()),int((w.wk.dt.tz_localize(None)-w.date).dt.days.max()))
+for nm,q in(('RÉGI',w[w.wk<NEW]),('ÚJ',w[w.wk>=NEW])):
+    u,dn=q[q.d4>0].ret,q[q.d4<0].ret;hi,lo=q[q.idx>50].ret,q[q.idx<=50].ret
+    print(f"{nm}: hetek {len(q)} | együttjárás d4 {q.d4.corr(q.ret):+.3f}, sáv {q.idx.corr(q.ret):+.3f} | heti átlag ha MM nő {100*u.mean():+.2f}% ({len(u)}), ha csökken {100*dn.mean():+.2f}% ({len(dn)}), kül. t {(u.mean()-dn.mean())/(u.var()/len(u)+dn.var()/len(dn))**.5:+.2f} | sáv felső fele {100*hi.mean():+.2f}% ({len(hi)}), alsó {100*lo.mean():+.2f}% ({len(lo)}), t {(hi.mean()-lo.mean())/(hi.var()/len(hi)+lo.var()/len(lo))**.5:+.2f}")
+# B) trades of the four public rules, second program's rule code
+import importlib.util,io,contextlib
+def atr_(x,n=14): return atr(x,n)
+def donch(h):
+    A=atr(h);C=h.close.values;H=h.high.rolling(55).max().shift(1).values;L=h.low.rolling(55).min().shift(1).values;out=[]
+    for i in range(300,len(h)):
+        if C[i]>H[i] and C[i-1]<=H[i]: out.append((i,1,C[i]-2*A[i],C[i]+4*A[i],100))
+        elif C[i]<L[i] and C[i-1]>=L[i]: out.append((i,-1,C[i]+2*A[i],C[i]-4*A[i],100))
+    return out
+def flag(h):
+    A=atr(h);C=h.close.values;H=h.high.values;L=h.low.values;out=[]
+    for i in range(300,len(h)):
+        for n in range(4,13):
+            s=i-n; hi=H[s:i].max();lo=L[s:i].min();p=C[s-1]-C[s-9]
+            if abs(p)<3*A[i] or hi-lo>.5*abs(p): continue
+            if p>0 and C[i]>hi and C[i-1]<=hi: out.append((i,1,lo,C[i]+abs(p),40))
+            elif p<0 and C[i]<lo and C[i-1]>=lo: out.append((i,-1,hi,C[i]-abs(p),40))
+            break
+    return out
+m=m15;vm=m.index.tz_convert('Europe/Vienna');e=m.close.ewm(span=200,adjust=False).mean().values;tr=np.sign(e-np.concatenate([np.full(10,np.nan),e[:-10]]))
+C=m.close.values;H=m.high.values;L=m.low.values;um=np.asarray(m.index.hour*60+m.index.minute);bm=np.asarray(vm.hour*60+vm.minute);ud=np.asarray(m.index.normalize().asi8);bd=np.asarray(vm.strftime('%Y%m%d').astype(int))
+def rngbreak(day,mi,a0,a1,e0,e1,need,tl):
+    out=[];n=len(C);st=np.r_[0,np.where(np.diff(day)!=0)[0]+1,n]
+    for k in range(len(st)-1):
+        x=np.arange(st[k],st[k+1]);z=x[(mi[x]>=a0)&(mi[x]<a1)]
+        if len(z)<need: continue
+        hi,lo=H[z].max(),L[z].min()
+        for i in x[(mi[x]>=a1)]:
+            if C[i]>hi or C[i]<lo:
+                s=1 if C[i]>hi else -1
+                if i>2000 and mi[i]>=e0 and mi[i]+15<=e1 and tr[i]==s:
+                    stp=lo if s>0 else hi; out.append((i,s,stp,C[i]+s*2*abs(C[i]-stp),tl(mi[i])))
+                break
+    return out
+def run0(x,sec,sig):  # audit2.run, slippage on, next open
+    O,HH,LL,CC=[x[k].values for k in('open','high','low','close')];T=x.index;busy=-1;out=[]
+    for i,s,st,tg,mx in sig:
+        v=(T[i]+pd.Timedelta(seconds=sec)).tz_convert('Europe/Vienna')
+        if not 8<=v.hour<22 or i<=busy or i+2>=len(CC): continue
+        en=O[i+1];risk=abs(CC[i]-st)
+        if risk<=.0003*CC[i] or s*(en-st)<=0: continue
+        end=min(i+mx,len(CC)-1);ex=CC[end];j=end
+        for q in range(i+1,end+1):
+            if (LL[q]<=st if s>0 else HH[q]>=st): ex=(min(st,O[q]) if s>0 else max(st,O[q]));j=q;break
+            if (HH[q]>=tg if s>0 else LL[q]<=tg): ex=tg;j=q;break
+        busy=j;d=pd.Timedelta(seconds=sec);cost=SP+CO+swap(T[i]+d,T[j]+d,en,s)+slip(en,1 if ex==tg else 2)
+        out.append((T[i],s,(s*(ex-en)-cost)/risk))
+    return pd.DataFrame(out,columns=['t','s','r'])
+tr_=pd.concat([run0(h1,3600,donch(h1)).assign(k='turtle55'),run0(h1,3600,flag(h1)).assign(k='flag'),run0(m,900,rngbreak(ud,um,810,840,840,1020,1,lambda q:24)).assign(k='orb'),run0(m,900,rngbreak(bd,bm,0,480,480,960,30,lambda q:round((1260-q)/15)-1)).assign(k='day_range')]).sort_values('t')
+print('\n--- COT B) ellenőrzés, ÚJ időszak szabályonként:',' '.join(f"{k} {len(d)} {d.r.mean():+.3f}" for k,d in tr_[tr_.t>=NEW].groupby('k')))
+tr_=pd.merge_asof(tr_,c[['avail','d4','idx']],left_on='t',right_on='avail').dropna();tr_['wk']=tr_.t.dt.tz_localize(None).dt.to_period('W')
+for K,side in(('K1 (4 heti változás)',np.sign(tr_.d4)),('K2 (156 hetes sáv)',np.where(tr_.idx>50,1,-1))):
+    tr_['x']=np.where(side==tr_.s,1,-1)
+    for nm,q in(('ÚJ',tr_[tr_.t>=NEW]),('RÉGI',tr_[tr_.t<NEW])):
+        a,g=q[q.x>0].r,q[q.x<0].r;sw=((q.r-q.r.mean())*q.x).groupby(q.wk).sum();t=sw.sum()/(sw**2).sum()**.5
+        print(f"{K} {nm}: mellette {a.mean():+.3f} ({len(a)}) | ellene {g.mean():+.3f} ({len(g)}) | heti t {t:+.2f}")

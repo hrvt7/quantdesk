@@ -37,3 +37,32 @@ Ha a tegnapi nap sávja (csúcs − mély) a legkisebb az utolsó 7 (NR7), illet
 ## 4. Supertrend és Ichimoku (1ó és 4ó)
  Supertrend(10; 3): irányváltáskor belépés az új irányba. Kockázat = belépő és a vonal távolsága. Kilépés: a következő irányváltás zárója (a vonal követő stop, záróáron). Időkorlát nincs. (2 cella)
  Ichimoku(9, 26, 52): vétel, ha a Tenkan a Kijun fölé keresztez ÉS a záró a felhő fölött van (a felhő az adott gyertyán: a 26 gyertyával korábban számolt két span). Stop: Kijun − 0,25 A. Cél 2R. Időkorlát 100 gyertya. Eladás tükrözve. (2 cella)
+
+## EREDMÉNY (2026-12-25 08:40) — egyik sem ment át
+R-ben, díj és csúszás után; ÚJ = 2022-09-14 → 2026-12-22, RÉGI = 2015 → 2022-09. Teljes kimenet: result.txt.
+| cella | ÚJ kötés | ÚJ átlag | t | RÉGI kötés | RÉGI átlag | véletlen jobb |
+|---|---|---|---|---|---|---|
+| háromszög 1ó | 44 | −0,043 | −0,3 | 75 | −0,170 | – |
+| háromszög 4ó | 8 | +0,444 | 1,2 | 13 | −0,437 | – (kevés) |
+| ék 1ó | 137 | −0,090 | −0,8 | 253 | −0,070 | – |
+| ék 4ó | 35 | −0,006 | 0,0 | 66 | −0,034 | – |
+| NR7-X | 101 | +0,119 | 1,5 | 185 | +0,050 | 2% |
+| NR7-Y | 101 | +0,109 | 1,4 | 185 | +0,034 | 6% |
+| NR4-X | 159 | +0,074 | 1,2 | 327 | −0,015 | 6% |
+| NR4-Y | 159 | +0,068 | 1,1 | 327 | −0,029 | 6% |
+| Supertrend 1ó | 537 | +0,053 | 0,9 | 1055 | +0,002 | 20% |
+| Supertrend 4ó | 127 | +0,172 | 1,4 | 249 | +0,032 | 16% |
+| Ichimoku 1ó | 243 | +0,138 | 1,5 | 441 | −0,055 | 4% |
+| Ichimoku 4ó | 67 | +0,122 | 0,7 | 96 | −0,081 | 18% |
+- Supertrend: csak a vételi oldal hoz (1ó +0,193 / eladás −0,089; 4ó +0,413 / −0,105): ez az arany 2022 utáni emelkedése, nem a jel tudása.
+- NR7: az egyetlen, ami mindkét időszakban, mindkét félidőben és mindkét oldalon pluszos, és a véletlent 98%-ban veri; de t 1,5 és a régi átlag épp a határon (+0,050) → NEM bizonyított. Laborba csak Ádám igenjével.
+- COT A) a következő hét aranyát nem mondja meg: együttjárás −0,07…+0,02; amikor a nagy alapok növelték a vételt, a következő hét inkább gyengébb volt (ÚJ +0,14% vs +0,62%, t −1,4; RÉGI t −0,5).
+- COT B) szűrőnek nem felel meg: K1 ÚJ mellette +0,073 (879) / ellene +0,131 (860), heti t −0,8; K2 ÚJ +0,142 (956) / +0,053 (783), t +1,3, RÉGI fordítva (+0,002 / +0,078, t −0,8). Egyik „ellene” csoport sem veszteséges.
+Ellenőrzés: a négy nyilvános szabály ugyanebben a futásban: flag 148 / +0,267, turtle55 476 / +0,069, orb 541 / +0,091, day_range 574 / +0,096 (az audit: 146 / +0,285, 471 / +0,074, 541 / +0,091, 574 / +0,096).
+
+Eltérések és pontosítások a leírthoz képest (a futás közben derültek ki, a szabályon nem változtatnak):
+- Az órás fájl (H1_fixed.csv) 2025 júniusában véget ér. Az első futás ezért csonka volt; a hiányzó részt a 15 perces fájlból képzett órás gyertyákkal pótoltam (az átfedő 16 288 gyertyán a kettő eltérése 0). A fenti számok a teljes sorból vannak.
+- NR: a megbízás 8:00-kor (Bécs) kerül ki, és csak akkor, ha az ár akkor a tegnapi sávon belül van. 12 óránál rövidebb (ünnepi) nap nem számít. A belépő gyertyán belül célt nem számolok.
+- Supertrend ATR-je 10 gyertyás sima átlag (a szokásos Wilder-simítás helyett).
+- Véletlen összevetés: ugyanaz az oldal, stoptávolság és cél A-ban, ugyanannyi gyertya; a napvégi és irányváltós kilépést időkorlát helyettesíti (közelítés).
+- COT: kormányzati leállás idején (2019 eleje, 2025 ősze) a jelentések késve jelentek meg; a teszt ilyenkor is a szokásos késéssel számol, vagyis ott kicsit kedvezőbb a valóságnál. Az eredményen ez nem változtat (így sem ment át).

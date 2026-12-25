@@ -1,0 +1,147 @@
+import numpy as np, pandas as pd, sys, random
+rd=lambda f:(lambda d:d.assign(time=pd.to_datetime(d.time,utc=True)).set_index('time'))(pd.read_csv('/home/claude/audit/'+f))
+h1=rd('H1_fixed.csv')[['open','high','low','close']]; m15=rd('M15_fixed.csv')[['open','high','low','close']]
+hm=m15.resample('1h').agg(dict(open='first',high='max',low='min',close='last')).dropna(); h1=pd.concat([h1,hm[hm.index>h1.index[-1]]]).sort_index()
+h4=h1.resample('4h').agg(dict(open='first',high='max',low='min',close='last')).dropna()
+NEW=pd.Timestamp('2022-09-14',tz='UTC'); SP,CO=.085,.07
+def atr(x,n=14):
+    pc=x.close.shift(1); tr=pd.concat([x.high-x.low,(x.high-pc).abs(),(x.low-pc).abs()],axis=1).max(axis=1); return tr.rolling(n).mean().values
+def nights(t0,t1):
+    x=pd.date_range(t0.tz_convert('America/New_York').normalize()+pd.Timedelta(hours=17),t1.tz_convert('America/New_York'),freq='D'); return sum(3 if q.weekday()==2 else 1 if q.weekday()<5 else 0 for q in x if q>t0)
+def swap(t0,t1,en,s): return nights(t0,t1)*en*(52/363070 if s>0 else -35.69/363070)
+slip=lambda en,fills:max(SP,.00003*en)*fills
+class X:
+    def __init__(s,x,sec):
+        s.x=x;s.sec=sec;s.O,s.H,s.L,s.C=[x[k].values.tolist() for k in('open','high','low','close')];s.T=x.index;s.A=atr(x)
+        v=(x.index+pd.Timedelta(seconds=sec)).tz_convert('Europe/Vienna'); s.ok=((v.hour>=8)&(v.hour<22)).tolist(); s.n=len(x)
+def run(X_,sig):
+    """sig: (i,side,stop,tg,mx); tg: ('R',k) from entry | ('abs',price) | None. entry next open."""
+    O,H,L,C,T=X_.O,X_.H,X_.L,X_.C,X_.T;busy=-1;out=[]
+    for i,s,st,tg,mx in sig:
+        if not X_.ok[i] or i<=busy or i+2>=X_.n: continue
+        en=O[i+1]; risk=s*(en-st)
+        if risk<=.0003*en: continue
+        tp=en+s*tg[1]*risk if tg and tg[0]=='R' else tg[1] if tg else None
+        if tp is not None and s*(tp-en)<=0: continue
+        end=min(i+mx,X_.n-1);ex=C[end];j=end;hit=False
+        for q in range(i+1,end+1):
+            if (L[q]<=st if s>0 else H[q]>=st): ex=(min(st,O[q]) if s>0 else max(st,O[q]));j=q;break
+            if tp is not None and (H[q]>=tp if s>0 else L[q]<=tp): ex=tp;j=q;hit=True;break
+        busy=j; d=pd.Timedelta(seconds=X_.sec)
+        cost=SP+CO+swap(T[i]+d,T[j]+d,en,s)+slip(en,1 if hit else 2)
+        out.append((T[i],s,(s*(ex-en)-cost)/risk,i,risk/X_.A[i],(s*(tp-en)/X_.A[i]) if tp is not None else np.nan,mx))
+    return pd.DataFrame(out,columns=['t','s','r','i','sa','ta','mx'])
+def pivots(X_,k=5):
+    H,L=np.array(X_.H),np.array(X_.L);ph=[];pl=[]
+    for p in range(k,X_.n-k):
+        if H[p]==H[p-k:p+k+1].max() and (H[p-k:p]<H[p]).all(): ph.append(p)
+        if L[p]==L[p-k:p+k+1].min() and (L[p-k:p]>L[p]).all(): pl.append(p)
+    return ph,pl
+def patterns(X_):
+    ph,pl=pivots(X_);H,L,C,A=X_.H,X_.L,X_.C,X_.A;tri=[];wed=[];seen=set();a=b=0
+    for i in range(300,X_.n):
+        while a<len(ph) and ph[a]+5<i: a+=1
+        while b<len(pl) and pl[b]+5<i: b+=1
+        if a<2 or b<2: continue
+        p1,p2,q1,q2=ph[a-2],ph[a-1],pl[b-2],pl[b-1]; lo,hi=min(p1,q1),max(p2,q2)
+        if lo<i-120 or hi-lo<15 or i-(hi+5)>40 or (p1,p2,q1,q2) in seen: continue
+        H1,H2,L1,L2,At=H[p1],H[p2],L[q1],L[q2],A[i]; key=(p1,p2,q1,q2)
+        if abs(H2-H1)<=.3*At and L2>=L1+.5*At:
+            top=max(H1,H2)
+            if C[i]>top and C[i-1]<=top: tri.append((i,1,L2,('absd',top-L1),60));seen.add(key)
+        elif abs(L2-L1)<=.3*At and H2<=H1-.5*At:
+            bot=min(L1,L2)
+            if C[i]<bot and C[i-1]>=bot: tri.append((i,-1,H2,('absd',H1-bot),60));seen.add(key)
+        sh,sl=(H2-H1)/(p2-p1),(L2-L1)/(q2-q1)
+        if H2>=H1+.5*At and L2>=L1+.5*At and sl>sh:
+            ln=lambda t:L2+sl*(t-q2)
+            if C[i]<ln(i) and C[i-1]>=ln(i-1): wed.append((i,-1,max(H[i-9:i+1])+.1*At,('R',2),60));seen.add(key)
+        elif H2<=H1-.5*At and L2<=L1-.5*At and sh<sl:
+            ln=lambda t:H2+sh*(t-p2)
+            if C[i]>ln(i) and C[i-1]<=ln(i-1): wed.append((i,1,min(L[i-9:i+1])-.1*At,('R',2),60));seen.add(key)
+    return tri,wed
+def run_absd(X_,sig):  # target = entry + side*distance
+    out=[]
+    s2=[]
+    for i,s,st,tg,mx in sig:
+        if tg and tg[0]=='absd':
+            if i+1<X_.n: s2.append((i,s,st,('abs',X_.O[i+1]+s*tg[1]),mx))
+        else: s2.append((i,s,st,tg,mx))
+    return run(X_,s2)
+def supertrend(X_,n=10,k=3):
+    A=atr(X_.x,n);H,L,C,O,T=X_.H,X_.L,X_.C,X_.O,X_.T;N=X_.n;ub=lb=None;d=1;line=[np.nan]*N;dr=[0]*N
+    for i in range(N):
+        if np.isnan(A[i]): continue
+        mid=(H[i]+L[i])/2;bu,bl=mid+k*A[i],mid-k*A[i]
+        if ub is None: ub,lb=bu,bl
+        else:
+            ub=bu if (bu<ub or C[i-1]>ub) else ub; lb=bl if (bl>lb or C[i-1]<lb) else lb
+            if d>0 and C[i]<lb: d=-1
+            elif d<0 and C[i]>ub: d=1
+        dr[i]=d;line[i]=lb if d>0 else ub
+    out=[];i=300
+    fl=[i for i in range(301,N) if dr[i]!=dr[i-1] and dr[i-1]!=0]
+    for a,i in enumerate(fl):
+        if i+2>=N or not X_.ok[i]: continue
+        j=fl[a+1] if a+1<len(fl) else N-1; s=dr[i];en=O[i+1];risk=s*(en-line[i])
+        if risk<=.0003*en or j<=i: continue
+        dlt=pd.Timedelta(seconds=X_.sec);ex=C[j];cost=SP+CO+swap(T[i]+dlt,T[j]+dlt,en,s)+slip(en,2)
+        out.append((T[i],s,(s*(ex-en)-cost)/risk,i,risk/X_.A[i],np.nan,j-i))
+    return pd.DataFrame(out,columns=['t','s','r','i','sa','ta','mx'])
+def ichimoku(X_):
+    x=X_.x;mid=lambda n:((x.high.rolling(n).max()+x.low.rolling(n).min())/2)
+    tk,kj=mid(9).values,mid(26).values;sa=((mid(9)+mid(26))/2).shift(26).values;sb=mid(52).shift(26).values;C,A=X_.C,X_.A;sig=[]
+    for i in range(300,X_.n):
+        if tk[i]>kj[i] and tk[i-1]<=kj[i-1] and C[i]>max(sa[i],sb[i]): sig.append((i,1,kj[i]-.25*A[i],('R',2),100))
+        elif tk[i]<kj[i] and tk[i-1]>=kj[i-1] and C[i]<min(sa[i],sb[i]): sig.append((i,-1,kj[i]+.25*A[i],('R',2),100))
+    return sig
+def nr(X_,n,target):
+    T=X_.T;ny=T.tz_convert('America/New_York');day=np.asarray((ny+pd.Timedelta(hours=7)).strftime('%Y%m%d').astype(int));O,H,L,C=X_.O,X_.H,X_.L,X_.C
+    st=np.r_[0,np.where(np.diff(day)!=0)[0]+1,X_.n];D=[]
+    for k in range(len(st)-1):
+        a,b=st[k],st[k+1]
+        if b-a>=12: D.append((a,b,max(H[a:b]),min(L[a:b])))
+    out=[];vh=T.tz_convert('Europe/Vienna').hour
+    for k in range(n,len(D)):
+        rg=[D[q][2]-D[q][3] for q in range(k-n,k)]
+        if rg[-1]>min(rg[:-1]) or rg[-1]>=min(rg[:-1])-1e-9 and rg[-1]!=min(rg): continue
+        if rg[-1]>=min(rg[:-1]): continue
+        a,b=D[k][0],D[k][1];PH,PL=D[k-1][2],D[k-1][3];e=None
+        f=next((q for q in range(a,b) if 8<=vh[q]<22),None)
+        if f is None or not PL<O[f]<PH: continue
+        for q in range(f,b):
+            if not 8<=vh[q]<22: break
+            u,dn=H[q]>=PH,L[q]<=PL
+            if u and dn: break
+            if u or dn: e=(q,1 if u else -1);break
+        if not e: continue
+        q,s=e;en=PH if s>0 else PL;stp=PL if s>0 else PH;risk=PH-PL
+        if risk<=.0003*en: continue
+        tp=en+s*2*risk if target else None;ex=C[b-1];hit=False
+        for z in range(q+1,b):
+            if (L[z]<=stp if s>0 else H[z]>=stp): ex=(min(stp,O[z]) if s>0 else max(stp,O[z]));break
+            if tp is not None and (H[z]>=tp if s>0 else L[z]<=tp): ex=tp;hit=True;break
+        cost=SP+CO+slip(en,1 if hit else 2)
+        out.append((T[q],s,(s*(ex-en)-cost)/risk,q,risk/X_.A[q],np.nan,b-q))
+    return pd.DataFrame(out,columns=['t','s','r','i','sa','ta','mx'])
+tst=lambda r:(r.mean()/r.std()*len(r)**.5) if len(r)>2 and r.std()>0 else float('nan')
+def show(name,d):
+    nw,ol=d[d.t>=NEW],d[d.t<NEW];mid=nw.t.iloc[len(nw)//2] if len(nw) else NEW;a,b=nw[nw.t<mid],nw[nw.t>=mid]
+    f=lambda q:f"{q.r.mean():+.3f}" if len(q) else '  -  '
+    ok=len(nw)>=100 and nw.r.mean()>.05 and a.r.mean()>0 and b.r.mean()>0 and ol.r.mean()>.05
+    t=tst(nw.r);v='ÁTMENT' if ok and t>=2.9 else 'jelölt' if ok and t>=2 else 'nem'
+    print(f"{name:16} ÚJ n {len(nw):4} átlag {f(nw)} t {t:+.2f} nyerő {100*(nw.r>0).mean():3.0f}% felek {f(a)} / {f(b)} | vétel {f(nw[nw.s>0])} ({(nw.s>0).sum()}) eladás {f(nw[nw.s<0])} ({(nw.s<0).sum()}) | RÉGI n {len(ol):4} átlag {f(ol)} t {tst(ol.r):+.2f} | {v}",flush=True)
+    return nw,ol
+if __name__=='__main__':
+    X1,X4=X(h1,3600),X(h4,14400);res={}
+    print('gyertyák 1ó',X1.n,'4ó',X4.n)
+    for nm,X_ in(('1ó',X1),('4ó',X4)):
+        tri,wed=patterns(X_);print(nm,'jelek: háromszög',len(tri),'ék',len(wed))
+        res['háromszög '+nm]=(X_,run_absd(X_,tri));res['ék '+nm]=(X_,run_absd(X_,wed))
+    for n in(7,4):
+        for tg in(True,False): res[f"NR{n}-{'X' if tg else 'Y'}"]=(X1,nr(X1,n,tg))
+    for nm,X_ in(('1ó',X1),('4ó',X4)):
+        res['supertrend '+nm]=(X_,supertrend(X_));res['ichimoku '+nm]=(X_,run(X_,ichimoku(X_)))
+    import pickle
+    for k,(X_,d) in res.items(): show(k,d)
+    pickle.dump({k:d for k,(X_,d) in res.items()},open('res.pkl','wb'))
