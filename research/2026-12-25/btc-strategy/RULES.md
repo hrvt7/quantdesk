@@ -27,3 +27,6 @@ Gyenge pontok: a haszon kevés nagy kötésből jön (legjobb 5 nélkül +0,33R,
 
 ## A laborban (2026-12-25, Ádám: „Igen”)
 lib/btcbreak.ts, csak labor, tizedannyi kockázat, a következő új jeltől (a november 13-i eladásba utólag nem szállunk be). Az élő kód = teszt: 69-ből 69 kötés egyezik (belépő, irány, kilépés). Áttekintés 20 lezárt kötésnél, és évente; a szabályon addig nem változtatunk.
+
+## FTMO-robot (2026-12-25, Ádám: „Bitcoinra is tudjon kötni”)
+mt5/HRVT_Btc.mqh az FTMO próbaszámlán, 0,25% kockázat. A robot kódja óránkénti gyertyákon ugyanazt a 69 belépőt adja, mint a teszt; két kötésnél a tartás 2–3 gyertyával több, mert a teszt a tőzsde kiesett gyertyáit nem számolja; az utolsó az adat végén nyitott. A megbízáskezelés nincs kipróbálva.

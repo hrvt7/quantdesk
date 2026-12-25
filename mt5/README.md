@@ -16,7 +16,8 @@
 # HRVT FTMO: the five gold rules for a prop exam (Dec 24, 2026, Ádám)
 
 - `HRVT_FTMO.mq5` + `HRVT_Rules.mqh` (signals, unchanged) + `HRVT_Guard.mqh` (limits). Starts only on simulated accounts whose server or company says FTMO.
-- Risk 0.75 % of the starting balance, one position at a time, same signals, stops, targets and time limits as HRVT Proven. No Nasdaq, no Bitcoin (no Bitcoin rule passed: research/2026-12-24/btc-stream).
+- Risk 0.75 % of the starting balance, one position at a time, same signals, stops, targets and time limits as HRVT Proven. No Nasdaq.
+- Bitcoin (Dec 25, 2026, Ádám): `HRVT_Btc.mqh`, the 20-day breakout of lib/btcbreak.ts at 0.25 % risk, any hour, stop at the broker, no target, out at the 4h close beyond the opposite 10-day extreme. A candidate, not proven (research/2026-12-25/btc-strategy). 4h and daily candles are built from hourly ones on UTC borders. Can be open next to a gold trade; the exam limits count both. Check: `test/btc.cpp`.
 - Daily limit default 3 %: since Dec 17, 2026 paid 2-Step Swing accounts have 3 % for traders of some countries, others 5 %. Counted from the balance at midnight CE(S)T with open trades included. The robot steps in 0.4 % before a limit: closes its own positions and stops for the day, or for good at the total limit.
 - A new trade needs room for its whole risk plus 15 % before the guard. Positions opened by hand count too; one without a stop blocks new trades. The robot never closes a position it did not open.
 - No new trade: spread above 1.00 $ or 10 % of the risk, quote older than 60 s, market closed or closing within the hour (holidays included), 2 h before to 1 h after key news, outside 8 to 22 Vienna.

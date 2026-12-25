@@ -1,17 +1,19 @@
 //+------------------------------------------------------------------+
 //| HRVT_FTMO.mq5                                                    |
-//| The five measured gold rules of HRVT Trading for a prop exam.    |
+//| The five measured gold rules of HRVT Trading for a prop exam,    |
+//| and the Bitcoin 20-day breakout at a third of the risk.          |
 //| Same signals, stops and targets as HRVT Proven, plus the exam's  |
 //| loss limits, a spread guard and a holiday guard (HRVT_Guard.mqh).|
-//| One position at a time. No grid, no averaging, no martingale.    |
+//| One position per market. No grid, no averaging, no martingale.    |
 //| It starts on simulated FTMO accounts only.                       |
 //+------------------------------------------------------------------+
 #property copyright "HRVT Trading"
-#property version   "1.00"
-#property description "Five measured gold rules with fixed stops and the loss limits of a prop exam. No grid, no averaging."
+#property version   "1.10"
+#property description "Five measured gold rules and one Bitcoin rule with fixed stops and the loss limits of a prop exam. No grid, no averaging."
 #include <Trade\Trade.mqh>
 #include "HRVT_Rules.mqh"
 #include "HRVT_Guard.mqh"
+#include "HRVT_Btc.mqh"
 
 input string InpGold="XAUUSD";        // Gold symbol
 input double InpStart=0;              // Starting balance of the account (0 = read it from the account)
@@ -28,21 +30,28 @@ input bool   InpTurtle=true;          // Gold 1h: 55-bar breakout
 input bool   InpEarly=true;           // Gold 15m: early entry in the night range
 input bool   InpDayRange=true;        // Gold 15m: night-range breakout
 input bool   InpOrb=true;             // Gold 15m: New York opening range
-input int    InpFromHour=8;           // New trades from this hour (Vienna)
-input int    InpToHour=22;            // New trades until this hour (Vienna)
+input bool   InpBtc=true;             // Bitcoin 4h: 20-day breakout, both ways (candidate, not proven)
+input string InpBtcSym="BTCUSD";      // Bitcoin symbol
+input double InpBtcRiskPct=0.25;      // Risk of a Bitcoin trade, % of the starting balance
+input double InpBtcSpread=80.0;       // Widest Bitcoin spread for a new trade, $
+input int    InpFromHour=8;           // New gold trades from this hour (Vienna)
+input int    InpToHour=22;            // New gold trades until this hour (Vienna)
 input double InpDayStopR=3.0;         // Stop for the day after this many R lost
 input int    InpDayLossRow=3;         // Stop for the day after this many losses in a row
-input bool   InpNews=true;            // No new trades 2h before to 1h after key news
+input bool   InpNews=true;            // No new gold trades 2h before to 1h after key news
 input int    InpServerMinusNY=7;      // Server time minus New York time, hours
-input long   InpMagic=772500;         // Magic number (five numbers from here)
+input long   InpMagic=772500;         // Magic number (six numbers from here)
 
-#define RULES 5
-string RULE_NAME[RULES]={"flag","turtle55","early_range","day_range","orb"};
+#define RULES 6
+#define R_BTC 5
+string RULE_NAME[RULES]={"flag","turtle55","early_range","day_range","orb","btc_break20"};
 string NEWS_ALL[]={"2026.12.23 13:30","2027.01.08 13:30","2027.01.13 13:30","2027.01.27 19:00","2027.01.28 13:30","2027.02.25 13:30","2027.03.17 18:00","2027.03.31 12:30","2027.04.28 18:00","2027.04.29 12:30","2027.05.27 12:30","2027.06.09 18:00","2027.06.25 12:30","2027.07.28 18:00","2027.09.15 18:00","2027.11.17 19:00"};
 string NEWS_GOLD[]={"2027.02.04 13:15","2027.03.18 13:15","2027.04.29 12:15","2027.06.10 12:15","2027.07.22 12:15","2027.09.09 12:15","2027.10.28 12:15","2027.12.16 13:15"};
 
 CTrade   trade;
-datetime gLastM15=0,gLastH1=0,gLastCloseTry=0;
+datetime gLastM15=0,gLastH1=0,gLastCloseTry=0,gLastBtc=0;
+bool     gBtcOn=false;
+string   gBtcNote="";
 ulong    gLastGuardTry=0;
 double   gStart=0,gDayBal=0;
 int      gDays=0;
@@ -168,6 +177,9 @@ int OnInit()
      }
    if(!SymbolSelect(InpGold,true)) { Alert("HRVT FTMO: gold symbol not found: ",InpGold); return INIT_PARAMETERS_INCORRECT; }
    if(!CanTrade(InpGold)) Alert("HRVT FTMO: this server does not allow trading ",InpGold,".");
+   gLastBtc=0; gBtcOn=InpBtc && SymbolSelect(InpBtcSym,true); gBtcNote=InpBtc ? "waiting for the next 4-hour close" : "off";
+   if(InpBtc && !gBtcOn) { gBtcNote="symbol not found: "+InpBtcSym; Alert("HRVT FTMO: Bitcoin symbol not found: ",InpBtcSym,". Gold runs without it."); }
+   if(InpBtc && (InpBtcRiskPct<=0 || InpBtcRiskPct>1.0)) { Alert("HRVT FTMO: risk of a Bitcoin trade must be above 0 and at most 1 %."); return INIT_PARAMETERS_INCORRECT; }
    if(InpRiskPct<=0 || InpRiskPct>1.0) { Alert("HRVT FTMO: risk per trade must be above 0 and at most 1 %."); return INIT_PARAMETERS_INCORRECT; }
    if(!(InpDayPct>0) || !(InpMaxPct>InpDayPct) || InpBuffer<0.2 || InpBuffer>=InpDayPct) { Alert("HRVT FTMO: the loss limits do not make sense, please check them."); return INIT_PARAMETERS_INCORRECT; }
    for(int i=GlobalVariablesTotal()-1;i>=0;i--)
@@ -201,6 +213,7 @@ void Run()
    bool may=Guard();
    if(!may) { Panel(); return; }
    ManageExits();
+   RunBtc();
    Plan p; ZeroMemory(p);
    datetime t=iTime(InpGold,PERIOD_H1,1);
    if(t>0 && t!=gLastH1)
@@ -233,10 +246,39 @@ void Run()
      }
    Panel();
   }
+//--- Bitcoin: once after every 4-hour close (UTC), at any hour of the week. The exit is looked at first, also right after a start.
+void RunBtc()
+  {
+   if(!gBtcOn) return;
+   datetime t=iTime(InpBtcSym,PERIOD_H1,1); if(t<=0 || t==gLastBtc) return;
+   if(TimeCurrent()-gLastCloseTry<20) return;
+   ulong held=0;
+   for(int i=PositionsTotal()-1;i>=0;i--) { ulong tk=PositionGetTicket(i); if(tk!=0 && PositionGetInteger(POSITION_MAGIC)==InpMagic+R_BTC && PositionGetString(POSITION_SYMBOL)==InpBtcSym) held=tk; }
+   long now=(ToUtc(t)+3600)/14400*14400; bool border=now==ToUtc(t)+3600;
+   if(held==0 && !border) { gLastBtc=t; return; }
+   MqlRates r[]; int n=Load(InpBtcSym,PERIOD_H1,5200,r);
+   if(n<4800) { gBtcNote=StringFormat("loading history: %d of 4800 hours",n); if((long)TimeCurrent()-((long)t+3600)>180) gLastBtc=t; return; }   // asked again until the signal would be too old
+   gLastBtc=t;
+   if(held!=0)
+     {
+      if(!PositionSelectByTicket(held)) return;
+      long entry=ToUtc((datetime)PositionGetInteger(POSITION_TIME))/14400*14400-14400; int side=PositionGetInteger(POSITION_TYPE)==POSITION_TYPE_BUY ? 1 : -1;
+      if(!BtcLeave(r,n,now,side,entry)) { gBtcNote="holding, no exit at the last 4-hour close"; return; }
+      gLastCloseTry=TimeCurrent();
+      trade.SetExpertMagicNumber((ulong)(InpMagic+R_BTC)); trade.SetTypeFillingBySymbol(InpBtcSym);
+      if(trade.PositionClose(held)) { gBtcNote="closed: beyond the 10-day extreme"; Tell("btc_break20 closed: a 4-hour close beyond the 10-day extreme"); gBookAt=0; }
+      else { gLastBtc=0; Print("btc_break20 could not close, trying again: ",trade.ResultRetcodeDescription()); }
+      return;
+     }
+   Plan p; ZeroMemory(p);
+   if(!Fresh(t,3600)) return;
+   if(SigBtc(r,n,now,p)!=0) { TryOpen(R_BTC,InpBtcSym,p,t,3600); gBtcNote=gNote; }
+   else gBtcNote="no signal at "+TimeToString((datetime)now,TIME_DATE|TIME_MINUTES)+" UTC";
+  }
 void Panel()
   {
    double eq=AccountInfoDouble(ACCOUNT_EQUITY);
-   Comment("HRVT FTMO\n",gStart<=0 ? "" : StringFormat("Today %s of at most -%s\nOverall %s, target +%s, floor %s\nTrading days %d of %d\n",Money(eq-gDayBal),Money(gStart*InpDayPct/100),Money(eq-gStart),Money(gStart*InpTargetPct/100),Money(HardFloor(gStart,InpMaxPct)),gDays,InpMinDays),DayStopped() ? "Daily stop reached: no new trades today.\n" : "",gNote);
+   Comment("HRVT FTMO\n",gStart<=0 ? "" : StringFormat("Today %s of at most -%s\nOverall %s, target +%s, floor %s\nTrading days %d of %d\n",Money(eq-gDayBal),Money(gStart*InpDayPct/100),Money(eq-gStart),Money(gStart*InpTargetPct/100),Money(HardFloor(gStart,InpMaxPct)),gDays,InpMinDays),DayStopped() ? "Daily stop reached: no new trades today.\n" : "","Gold: ",gNote,"\nBitcoin: ",gBtcNote);
   }
 
 bool Blackout(bool gold,long u)
@@ -277,40 +319,41 @@ bool DayStopped()
 void TryOpen(int rule,string sym,Plan &p,datetime bar,int sec)
   {
    string who=RULE_NAME[rule]+" "+sym+(p.side>0 ? " long" : " short");
+   bool btc=rule==R_BTC; double pct=btc ? InpBtcRiskPct : InpRiskPct;
    long u=ToUtc(TimeCurrent()); int vh=(int)(((u+(long)BerlinOffset(u)*3600)%86400)/3600);
-   if(vh<InpFromHour || vh>=InpToHour) { gNote=who+" skipped: outside trading hours"; Print(gNote); return; }
-   if(InpNews && Blackout(sym==InpGold,u)) { gNote=who+" skipped: key news is close"; Print(gNote); return; }
+   if(!btc && (vh<InpFromHour || vh>=InpToHour)) { gNote=who+" skipped: outside trading hours"; Print(gNote); return; }
+   if(!btc && InpNews && Blackout(sym==InpGold,u)) { gNote=who+" skipped: key news is close"; Print(gNote); return; }
    for(int i=PositionsTotal()-1;i>=0;i--)
      {
       ulong tk=PositionGetTicket(i); if(tk==0) continue;
       long mg=PositionGetInteger(POSITION_MAGIC); if(!Ours(mg)) continue;
       if(PositionGetString(POSITION_SYMBOL)==sym) { gNote=who+" skipped: a position is already open"; Print(gNote); return; }
      }
-   if(GoldClosingSoon(u)) { gNote=who+" skipped: the market is closed or closes within the hour"; Print(gNote); return; }
+   if(!btc && GoldClosingSoon(u)) { gNote=who+" skipped: the market is closed or closes within the hour"; Print(gNote); return; }
    if(DayStopped()) { gNote=who+" skipped: daily stop reached"; Print(gNote); return; }
    MqlTick q; if(!SymbolInfoTick(sym,q)) return;
    int dg=(int)SymbolInfoInteger(sym,SYMBOL_DIGITS); double pt=SymbolInfoDouble(sym,SYMBOL_POINT),ts=SymbolInfoDouble(sym,SYMBOL_TRADE_TICK_SIZE); if(ts<=0) ts=pt;
    double px=p.side>0 ? q.ask : q.bid,risk0=MathAbs(p.entry-p.stop),d=p.side;
    //--- only near the signal's own price: not past the stop or target, and not after a quarter of the risk has run away
    if((long)TimeTradeServer()-(long)q.time>60) { gNote=who+" skipped: the quote is old"; Print(gNote); return; }
-   if(!SpreadOk(q.ask-q.bid,InpMaxSpread,risk0)) { gNote=StringFormat("%s skipped: the spread is %.2f",who,q.ask-q.bid); Tell(gNote); return; }
-   if(!(d*(px-p.stop)>0.25*risk0) || !(d*(p.target-px)>0)) { gNote=who+" skipped: the setup is no longer valid"; Print(gNote); return; }
+   if(!SpreadOk(q.ask-q.bid,btc ? InpBtcSpread : InpMaxSpread,risk0)) { gNote=StringFormat("%s skipped: the spread is %.2f",who,q.ask-q.bid); Tell(gNote); return; }
+   if(!(d*(px-p.stop)>0.25*risk0) || (!btc && !(d*(p.target-px)>0))) { gNote=who+" skipped: the setup is no longer valid"; Print(gNote); return; }
    if(d*(px-p.entry)>0.25*risk0) { gNote=who+" skipped: price has run away from the signal"; Print(gNote); return; }
-   double sl=NormalizeDouble(MathRound(p.stop/ts)*ts,dg),tp=NormalizeDouble(MathRound(p.target/ts)*ts,dg),lim=SymbolInfoInteger(sym,SYMBOL_TRADE_STOPS_LEVEL)*pt;
-   if(MathAbs(px-sl)<=lim || MathAbs(tp-px)<=lim) { gNote=who+" skipped: stop or target too close for this broker"; Print(gNote); return; }
+   double sl=NormalizeDouble(MathRound(p.stop/ts)*ts,dg),tp=btc ? 0 : NormalizeDouble(MathRound(p.target/ts)*ts,dg),lim=SymbolInfoInteger(sym,SYMBOL_TRADE_STOPS_LEVEL)*pt;
+   if(MathAbs(px-sl)<=lim || (!btc && MathAbs(tp-px)<=lim)) { gNote=who+" skipped: stop or target too close for this broker"; Print(gNote); return; }
    ENUM_ORDER_TYPE type=p.side>0 ? ORDER_TYPE_BUY : ORDER_TYPE_SELL;
    double per=0; if(!OrderCalcProfit(type,sym,1.0,px,sl,per) || per>=0) { gNote=who+" skipped: could not size the position"; Print(gNote); return; }
    per=-per;
    double step=SymbolInfoDouble(sym,SYMBOL_VOLUME_STEP),vmin=SymbolInfoDouble(sym,SYMBOL_VOLUME_MIN),vmax=SymbolInfoDouble(sym,SYMBOL_VOLUME_MAX);
    //--- once the target is there and only days are missing, the smallest useful size is enough
-   double want=MathMin(gStart,AccountInfoDouble(ACCOUNT_EQUITY))*InpRiskPct/100.0;
+   double want=MathMin(gStart,AccountInfoDouble(ACCOUNT_EQUITY))*pct/100.0;
    if(InpTargetPct>0 && gDays<InpMinDays && AccountInfoDouble(ACCOUNT_BALANCE)>=gStart*(1.0+InpTargetPct/100.0)) want=gStart*0.001;
    double worst=0; if(!WorstEquity(worst)) { gNote=who+" skipped: a position without a stop is open on this account"; Tell(gNote); return; }
    if(!Fits(want,Room(worst,gDayBal,gStart,InpDayPct,InpMaxPct,InpBuffer))) { gNote=who+" skipped: a loss could come too close to the exam's limit"; Tell(gNote); return; }
    double lots=MathFloor(want/per/step+1e-9)*step;
    double m1=0; if(OrderCalcMargin(type,sym,1.0,px,m1) && m1>0) lots=MathMin(lots,MathFloor(AccountInfoDouble(ACCOUNT_MARGIN_FREE)*0.9/m1/step+1e-9)*step);
    lots=MathMin(lots,vmax);
-   if(lots<vmin) { gNote=StringFormat("%s skipped: the smallest position (%.2f lot) would risk more than %.2f %%",who,vmin,InpRiskPct); Print(gNote); return; }
+   if(lots<vmin) { gNote=StringFormat("%s skipped: the smallest position (%.2f lot) would risk more than %.2f %%",who,vmin,pct); Print(gNote); return; }
    int vd=(int)MathMax(0,MathCeil(-MathLog10(step)-1e-9)); lots=NormalizeDouble(lots,vd);
    trade.SetExpertMagicNumber((ulong)(InpMagic+rule)); trade.SetTypeFillingBySymbol(sym); trade.SetDeviationInPoints((ulong)MathMax(1,0.1*risk0/pt));
    bool ok=p.side>0 ? trade.Buy(lots,sym,0,sl,tp,"HRVT "+RULE_NAME[rule]) : trade.Sell(lots,sym,0,sl,tp,"HRVT "+RULE_NAME[rule]);
@@ -323,7 +366,7 @@ void TryOpen(int rule,string sym,Plan &p,datetime bar,int sec)
       GlobalVariableSet(Key(tk,"eb"),(double)bar); GlobalVariableSet(Key(tk,"mb"),p.maxBars); GlobalVariableSet(Key(tk,"tf"),sec);
       GlobalVariableSet(Key(tk,"rk"),PositionGetDouble(POSITION_VOLUME)*per);
      }
-   gNote=StringFormat("%s opened: %.2f lot, stop %s, target %s, at most %d candles",who,lots,DoubleToString(sl,dg),DoubleToString(tp,dg),p.maxBars);
+   gNote=btc ? StringFormat("%s opened: %.2f lot, stop %s, no target, out at the 10-day extreme",who,lots,DoubleToString(sl,dg)) : StringFormat("%s opened: %.2f lot, stop %s, target %s, at most %d candles",who,lots,DoubleToString(sl,dg),DoubleToString(tp,dg),p.maxBars);
    Tell(gNote); gBookAt=0;
   }
 
@@ -334,7 +377,7 @@ void ManageExits()
    for(int i=PositionsTotal()-1;i>=0;i--)
      {
       ulong tk=PositionGetTicket(i); if(tk==0) continue;
-      if(!Ours(PositionGetInteger(POSITION_MAGIC)) || !GlobalVariableCheck(Key(tk,"eb"))) continue;
+      if(!Ours(PositionGetInteger(POSITION_MAGIC)) || PositionGetInteger(POSITION_MAGIC)==InpMagic+R_BTC || !GlobalVariableCheck(Key(tk,"eb"))) continue;
       string sym=PositionGetString(POSITION_SYMBOL);
       ENUM_TIMEFRAMES tf=GlobalVariableGet(Key(tk,"tf"))>=3600 ? PERIOD_H1 : PERIOD_M15;
       int shift=iBarShift(sym,tf,(datetime)GlobalVariableGet(Key(tk,"eb")),false);
