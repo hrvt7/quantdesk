@@ -1,0 +1,67 @@
+
+BTC dupla csúcs/alj 15p: 1652 kötés, soha: -28 €, nyerő 39%
+  0.5x után: -79 € | különbség -51 (t -2.7), felek -68/-33 | nyerő 20%, megmentett 391, elrontott 314
+  1x után: -38 € | különbség -10 (t -0.8), felek -26/+6 | nyerő 32%, megmentett 167, elrontott 123
+  1.5x után: -25 € | különbség +3 (t +0.4), felek -6/+11 | nyerő 37%, megmentett 61, elrontott 40
+  d=a[:,q]-base;t=d.mean()/d.std(ddof=1)*len(d)**.5;print(f"  {X}x után: {1000*a[:,q].mean():+.0f} € | különbség {1000*d.mean():+.0f} (t {t:+.1f}), felek {1000*d[:h].mean():+.0f}/{1000*d[h:].mean():+.0f} | nyerő {100*(a[:,q]>0).mean():.0f}%, megmentett {int((d>0.05).sum())}, elrontott {int((d<-0.05).sum())}")
+  2x után: -28 € | különbség +0 (t +nan), felek +0/+0 | nyerő 39%, megmentett 0, elrontott 0
+  3x után: -28 € | különbség +0 (t +nan), felek +0/+0 | nyerő 39%, megmentett 0, elrontott 0
+
+  ebből csak vétel: 874 kötés, soha: -10 €, nyerő 40%
+  0.5x után: -41 € | különbség -32 (t -1.2), felek -49/-14 | nyerő 22%, megmentett 211, elrontott 168
+  1x után: -4 € | különbség +5 (t +0.3), felek -24/+35 | nyerő 33%, megmentett 87, elrontott 63
+  1.5x után: -7 € | különbség +3 (t +0.3), felek -5/+11 | nyerő 38%, megmentett 29, elrontott 22
+  2x után: -10 € | különbség +0 (t +nan), felek +0/+0 | nyerő 40%, megmentett 0, elrontott 0
+  3x után: -10 € | különbség +0 (t +nan), felek +0/+0 | nyerő 40%, megmentett 0, elrontott 0
+
+BTC 20 napos kitörés: 69 kötés, soha: +1218 €, nyerő 41%
+  0.5x után: +865 € | különbség -353 (t -1.3), felek -682/-34 | nyerő 29%, megmentett 15, elrontott 8
+  1x után: +1260 € | különbség +41 (t +0.4), felek -110/+188 | nyerő 38%, megmentett 11, elrontott 2
+  1.5x után: +1310 € | különbség +92 (t +2.7), felek +30/+152 | nyerő 41%, megmentett 7, elrontott 0
+  2x után: +1263 € | különbség +44 (t +1.8), felek +0/+87 | nyerő 41%, megmentett 3, elrontott 0
+  d=a[:,q]-base;t=d.mean()/d.std(ddof=1)*len(d)**.5;print(f"  {X}x után: {1000*a[:,q].mean():+.0f} € | különbség {1000*d.mean():+.0f} (t {t:+.1f}), felek {1000*d[:h].mean():+.0f}/{1000*d[h:].mean():+.0f} | nyerő {100*(a[:,q]>0).mean():.0f}%, megmentett {int((d>0.05).sum())}, elrontott {int((d<-0.05).sum())}")
+  3x után: +1218 € | különbség +0 (t +nan), felek +0/+0 | nyerő 41%, megmentett 0, elrontott 0
+
+Arany, négy szabály: 1732 kötés, soha: +105 €, nyerő 47%
+  0.5x után: +66 € | különbség -38 (t -2.2), felek +19/-95 | nyerő 32%, megmentett 346, elrontott 281
+  1x után: +98 € | különbség -6 (t -0.6), felek +10/-23 | nyerő 42%, megmentett 135, elrontott 96
+  1.5x után: +96 € | különbség -9 (t -1.3), felek -3/-15 | nyerő 45%, megmentett 40, elrontott 36
+  2x után: +103 € | különbség -1 (t -0.9), felek -4/+1 | nyerő 47%, megmentett 1, elrontott 2
+  3x után: +104 € | különbség -1 (t -1.0), felek -2/+0 | nyerő 47%, megmentett 0, elrontott 1
+
+  turtle55: 471 kötés, soha: +74 €, nyerő 38%
+  0.5x után: -2 € | különbség -77 (t -1.6), felek +50/-202 | nyerő 22%, megmentett 143, elrontott 92
+  1x után: +50 € | különbség -24 (t -0.7), felek +40/-88 | nyerő 32%, megmentett 70, elrontott 45
+  1.5x után: +40 € | különbség -35 (t -1.6), felek -7/-62 | nyerő 36%, megmentett 23, elrontott 21
+  d=a[:,q]-base;t=d.mean()/d.std(ddof=1)*len(d)**.5;print(f"  {X}x után: {1000*a[:,q].mean():+.0f} € | különbség {1000*d.mean():+.0f} (t {t:+.1f}), felek {1000*d[:h].mean():+.0f}/{1000*d[h:].mean():+.0f} | nyerő {100*(a[:,q]>0).mean():.0f}%, megmentett {int((d>0.05).sum())}, elrontott {int((d<-0.05).sum())}")
+  2x után: +74 € | különbség +0 (t +nan), felek +0/+0 | nyerő 38%, megmentett 0, elrontott 0
+  3x után: +74 € | különbség +0 (t +nan), felek +0/+0 | nyerő 38%, megmentett 0, elrontott 0
+
+  flag: 146 kötés, soha: +285 €, nyerő 45%
+  0.5x után: +136 € | különbség -149 (t -1.7), felek -19/-280 | nyerő 25%, megmentett 41, elrontott 32
+  1x után: +230 € | különbség -55 (t -1.0), felek -33/-78 | nyerő 36%, megmentett 17, elrontott 15
+  1.5x után: +265 € | különbség -20 (t -0.7), felek -40/-0 | nyerő 40%, megmentett 5, elrontott 6
+  2x után: +269 € | különbség -16 (t -0.9), felek -46/+14 | nyerő 43%, megmentett 1, elrontott 2
+  3x után: +273 € | különbség -12 (t -1.0), felek -25/+0 | nyerő 44%, megmentett 0, elrontott 1
+
+  orb: 541 kötés, soha: +92 €, nyerő 50%
+  0.5x után: +73 € | különbség -19 (t -0.9), felek +5/-42 | nyerő 35%, megmentett 76, elrontott 85
+  1x után: +104 € | különbség +12 (t +1.1), felek +9/+16 | nyerő 47%, megmentett 24, elrontott 18
+  1.5x után: +101 € | különbség +9 (t +1.4), felek +9/+9 | nyerő 50%, megmentett 9, elrontott 5
+  2x után: +92 € | különbség +0 (t +nan), felek +0/+0 | nyerő 50%, megmentett 0, elrontott 0
+  3x után: +92 € | különbség +0 (t +nan), felek +0/+0 | nyerő 50%, megmentett 0, elrontott 0
+
+  day_range: 574 kötés, soha: +96 €, nyerő 51%
+  0.5x után: +99 € | különbség +3 (t +0.2), felek +11/-5 | nyerő 38%, megmentett 86, elrontott 72
+  1x után: +99 € | különbség +3 (t +0.3), felek -1/+7 | nyerő 48%, megmentett 24, elrontott 18
+  1.5x után: +94 € | különbség -2 (t -0.5), felek -2/-2 | nyerő 51%, megmentett 3, elrontott 4
+  2x után: +96 € | különbség +0 (t +nan), felek +0/+0 | nyerő 51%, megmentett 0, elrontott 0
+  3x után: +96 € | különbség +0 (t +nan), felek +0/+0 | nyerő 51%, megmentett 0, elrontott 0
+
+Arany trend, kivárással: 142 kötés, soha: +371 €, nyerő 39%
+  0.5x után: +363 € | különbség -8 (t -0.2), felek -67/+51 | nyerő 43%, megmentett 34, elrontott 8
+  1x után: +360 € | különbség -11 (t -0.7), felek -21/+0 | nyerő 39%, megmentett 4, elrontott 1
+  d=a[:,q]-base;t=d.mean()/d.std(ddof=1)*len(d)**.5;print(f"  {X}x után: {1000*a[:,q].mean():+.0f} € | különbség {1000*d.mean():+.0f} (t {t:+.1f}), felek {1000*d[:h].mean():+.0f}/{1000*d[h:].mean():+.0f} | nyerő {100*(a[:,q]>0).mean():.0f}%, megmentett {int((d>0.05).sum())}, elrontott {int((d<-0.05).sum())}")
+  1.5x után: +371 € | különbség +0 (t +nan), felek +0/+0 | nyerő 39%, megmentett 0, elrontott 0
+  2x után: +371 € | különbség +0 (t +nan), felek +0/+0 | nyerő 39%, megmentett 0, elrontott 0
+  3x után: +371 € | különbség +0 (t +nan), felek +0/+0 | nyerő 39%, megmentett 0, elrontott 0

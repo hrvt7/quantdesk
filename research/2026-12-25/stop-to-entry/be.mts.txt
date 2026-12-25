@@ -1,0 +1,4 @@
+import { readFileSync, writeFileSync } from "fs"; import { prepare, signal } from "/home/claude/quantdesk/lib/scalp";
+const m=new Map<number,any>();for(const l of readFileSync("/home/claude/pairs-data/BTCUSDT-15m.csv","utf8").split("\n")){const r=l.split(",");if(r.length<6||!(+r[0]>0))continue;const t=+r[0]/1000;m.set(t,{time:t,open:+r[1],high:+r[2],low:+r[3],close:+r[4],volume:+r[5]||1,buy:+(r[9]??0)});}
+const b=[...m.values()].sort((a,c)=>a.time-c.time),p=prepare(b),o:string[]=[];for(let i=300;i<b.length-1;i++){const s=signal("double_top",p,i);if(s)o.push([i,s.side,s.stop,s.target,s.maxBars].join());}
+writeFileSync("/tmp/dt.csv",o.join("\n"));writeFileSync("/tmp/dtb.csv",b.map(x=>[x.time,x.open,x.high,x.low,x.close].join()).join("\n"));console.log(b.length,o.length);
