@@ -19,6 +19,7 @@ import { FAR, FRONT, filled, frontOrders } from "@/lib/frontrun";
 import { goldDay, NR7, nr7Signal } from "@/lib/nr7";
 import { ST, above200, goldBars, stNow } from "@/lib/supertrend";
 import { B20, b20Entry, b20Exit } from "@/lib/btcbreak";
+import { GP, pauseEntry, pauseState, pauseStop } from "@/lib/goldpause";
 import { bigMove, isNyOpen, minedHourly, prevDayBreak, type Mined } from "@/lib/mined";
 import { ownHourly } from "@/lib/own";
 import { ALL_RULES, SHOW_ID, pickShow, placeOf } from "@/lib/elo/show";
@@ -641,6 +642,26 @@ export async function GET(req: Request) {
       }
     }
   } catch (e) { no(`lab:btc_break20 ${String(e).slice(0, 80)}`); }
+  // Ádám's gold trend follower that waits out the bounce (lib/goldpause.ts), right after a 4h close; the stop is moved here and watched every minute above
+  try {
+    const g = SYMS.find((x) => x.key === "GOLD")!, F = Math.floor(nowS / 14400) * 14400, at = F - 14400;
+    if (nowS - F < 90 && marketOpen("GOLD", F - 60)) {
+      const [h1, h4] = await Promise.all([barsOf(g, "1h", GP.hours), barsOf(g, "4h", GP.fours)]), p = pauseState(goldBars(h1.filter((x) => x.time + 3600 <= F)), F, h4.filter((x) => barOpen("GOLD", x.time, 14400) && x.time + 14400 <= F)), held = ((open ?? []) as Open[]).find((o) => (o.strategy as string) === GP.key && !closes.some((x) => x.id === o.id));
+      if (!p) no("lab:trend_pause_no_data");
+      else if (held) {
+        const side = held.side === "buy" ? 1 : -1, e0 = Number(held.entry);
+        if (p.trend !== side && at > Number(held.entry_bar)) {
+          const qty = Number(held.qty), k = Math.abs(e0 - Number(held.init_stop ?? held.stop)), px = p.four[p.four.length - 1].close, gross = side * (px - e0) * qty, fee = tradeCost("GOLD", e0, qty, openT(held), nowS, side, "ic").total + slip(held, 2), pnl = gross - fee;
+          closes.push({ id: held.id, exit: +px.toFixed(g.d), gross: +gross.toFixed(2), fee: +fee.toFixed(2), pnl: +pnl.toFixed(2), r: +(pnl / (k * qty)).toFixed(3), exit_reason: GP.exit });
+        } else { const st = pauseStop(p, side, e0, Number(held.entry_bar)); if (Math.abs(st - Number(held.stop)) >= 0.05) progress.push({ id: held.id, stop: +st.toFixed(g.d), tp_hit: 0, remaining: 1, realized: 0 }); }
+      } else if (!goldClosed() && !offHours("GOLD")) {
+        const x = pauseEntry(p), { data: was, error: e } = x ? await sb.from("scalp_trades").select("id").eq("strategy", GP.key).gte("closed_at", new Date(at * 1000).toISOString()).limit(1) : { data: [], error: null }; if (e) throw e;
+        if (x && !was!.length && !closes.some((c) => String(c.id).startsWith("TP-GOLD-"))) { const k = Math.abs(x.entry - x.stop);   // not on the candle on which the last one was stopped
+          opens.push({ id: `TP-GOLD-${at}`, strategy: GP.key, symbol: "GOLD", timeframe: "4h", side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK * GP.risk) / k, (bal * MAX_LEV) / x.entry, freeQty("GOLD", bal, x.entry, 0)).toFixed(6), entry: x.entry, stop: +x.stop.toFixed(g.d), target: +Math.max(1, x.entry + x.side * 50 * k).toFixed(g.d),
+            max_bars: GP.maxBars, entry_bar: at, account: "lab", regime: `100 napos ${x.side > 0 ? "emelkedő" : "eső"} trend, zárás a kétnapos ${x.side > 0 ? "csúcs fölött" : "mélypont alatt"}` }); }
+      }
+    }
+  } catch (e) { no(`lab:trend_pause ${String(e).slice(0, 80)}`); }
   opens.splice(0, opens.length, ...opens.filter((o) => !offHours(String(o.symbol))));   // no new positions 22:00–8:00 Vienna on any account, except BTC (open ones are still managed)
   // a signal that the AI trader has not picked up for five minutes means that it is down
   { const { data: late } = await sb.from("elo_notes").select("id,symbol").eq("kind", "jel").eq("done", false).lt("ts", new Date(Date.now() - 5 * 60e3).toISOString()).gt("ts", new Date(Date.now() - 6.5 * 60e3).toISOString()); if (late?.length) await telegram(`⚠️ Élő AI-kereskedő: ${late.map((x) => x.symbol).join(", ")} jelre 5 perce nem döntött, lehet, hogy leállt.`).then(() => null, () => null); }

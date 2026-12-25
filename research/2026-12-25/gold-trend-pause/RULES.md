@@ -19,3 +19,6 @@ Mérés: hány napig tart egy visszapattanás eső trendben (N=50)? Kezdete: a z
 - A haszon főleg a vételi oldalé; az eladás gyenge.
 - 2026-os esés: a kivárás nem segített, a végig tartott eladás (50 nap, C) többet hozott, 2 kötésből +4,7R, mint az A 9 kötése (+1,2R).
 - Visszapattanás eső trendben (50 nap, >= 2 napi ATR): 19 eset, 5 folytatódott, 14-nél a trend megszűnt; a mélyponttól az új mélypontig közép 11 nap; mérete közép 6,2%.
+
+## A laborban (2026-12-25, Ádám: „Tedd be”)
+lib/goldpause.ts, 100 napos átlag, A változat, csak labor, tizedannyi kockázat, a következő új jeltől. Élő kód és teszt: 142 / 142 kötés, a belépők közül 139 egyezik gyertyára; a régebbi napokat 4 órás gyertyákból veszi (gyorsabb), ebből jön az eltérés. Áttekintés 20 lezárt kötésnél és évente; addig nem változtatunk rajta.

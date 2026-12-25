@@ -1,0 +1,9 @@
+import { readFileSync } from "fs"; import { pauseEntry, pauseState, pauseStop } from "/home/claude/quantdesk/lib/goldpause";
+const b=readFileSync("/home/claude/newsig/h1full.csv","utf8").trim().split("\n").slice(1).map(l=>{const p=l.split(",");return{time:Date.parse(p[0].replace(" ","T"))/1000,open:+p[1],high:+p[2],low:+p[3],close:+p[4],volume:1}});
+const at=[...new Set(b.map(x=>Math.floor(x.time/14400)*14400))],idx=new Map<number,number>();b.forEach((x,i)=>idx.set(Math.floor(x.time/14400)*14400,i));
+const four=new Map<number,any>();for(const x of b){const t=Math.floor(x.time/14400)*14400,f=four.get(t);if(f){f.high=Math.max(f.high,x.high);f.low=Math.min(f.low,x.low);f.close=x.close;}else four.set(t,{high:x.high,low:x.low,close:x.close});}
+const fa=[...four].map(([time,x])=>({time,open:0,volume:1,...x})) as any[];let h:any=null,out:string[]=[],long=0;for(let q=900;q<at.length;q++){const t=at[q],e=idx.get(t)!,p=()=>pauseState(b.slice(Math.max(0,e-419),e+1),t+14400,fa.slice(Math.max(0,q-685),q+1));
+ if(h){const f=four.get(t);if(h.s>0?f.low<=h.st:f.high>=h.st){out.push(`${h.t},${h.s},${t}`);long=Math.max(long,q-h.q);h=null;continue;}const z=p();if(!z)continue;if(z.trend!==h.s){out.push(`${h.t},${h.s},${t}`);long=Math.max(long,q-h.q);h=null;continue;}h.st=pauseStop(z,h.s,h.e,h.t);continue;}
+ const z=p();if(!z)continue;const x=pauseEntry(z);if(x)h={t,s:x.side,e:x.entry,st:x.entry-x.side*2*z.nextAtr,q};}
+if(h)out.push(`${h.t},${h.s},nyitott`);const py=readFileSync("/tmp/gppy.csv","utf8").trim().split("\n"),P=new Set(py),pe=new Set(py.map(x=>x.split(",").slice(0,2).join()));
+console.log("élő",out.length,"teszt",py.length,"teljesen egyezik",out.filter(x=>P.has(x)).length,"belépő egyezik",out.filter(x=>pe.has(x.split(",").slice(0,2).join())).length,"leghosszabb",long,out.filter(x=>!P.has(x)).slice(0,8).map(x=>x.split(",").map((v,i)=>i===1||v==="nyitott"?v:new Date(+v*1e3).toISOString().slice(0,13)).join(" ")));
