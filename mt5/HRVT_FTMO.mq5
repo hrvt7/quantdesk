@@ -8,7 +8,7 @@
 //| It starts on simulated FTMO accounts only.                       |
 //+------------------------------------------------------------------+
 #property copyright "HRVT Trading"
-#property version   "1.20"
+#property version   "1.30"
 #property description "Five measured gold rules and one Bitcoin rule with fixed stops and the loss limits of a prop exam. No grid, no averaging."
 #include <Trade\Trade.mqh>
 #include "HRVT_Rules.mqh"
@@ -26,6 +26,7 @@ input double InpTargetPct=5.0;        // Profit target, % (trial 5, exam 10, ver
 input int    InpMinDays=2;            // Trading days needed (trial 2, exam 4)
 input double InpMaxSpread=1.0;        // Widest spread for a new trade, $ (and never above 10 % of the risk)
 input bool   InpPush=true;            // Messages to the MetaTrader app on the phone
+input bool   InpTelegram=true;        // Openings and closings to Telegram (allow WebRequest for the data address)
 input bool   InpFlag=true;            // Gold 1h: flag breakout
 input bool   InpTurtle=true;          // Gold 1h: 55-bar breakout
 input bool   InpTurtleTrend=true;     // 55-bar breakout only in the direction of the 100-day trend
@@ -44,6 +45,8 @@ input bool   InpNews=true;            // No new gold trades 2h before to 1h afte
 input int    InpServerMinusNY=7;      // Server time minus New York time, hours
 input long   InpMagic=772500;         // Magic number (six numbers from here)
 
+#define NOTE_URL "https://oqozdfzwddkagwmfheww.supabase.co/rest/v1/rpc/robot_event"
+#define NOTE_KEY "sb_publishable_M05WpOrOgGyn971AzaMJWw_TXRbMKWt"
 #define RULES 6
 #define R_BTC 5
 string RULE_NAME[RULES]={"flag","turtle55","early_range","day_range","orb","btc_break20"};
@@ -54,6 +57,10 @@ CTrade   trade;
 datetime gLastM15=0,gLastH1=0,gLastCloseTry=0,gLastBtc=0;
 bool     gBtcOn=false;
 string   gBtcNote="";
+string   gOut[];
+ulong    gOutTry=0;
+int      gState=0;
+string   gOutNote="";
 ulong    gLastGuardTry=0;
 double   gStart=0,gDayBal=0;
 int      gDays=0;
@@ -77,6 +84,43 @@ bool CanTrade(string sym) { return SymbolInfoInteger(sym,SYMBOL_TRADE_MODE)==SYM
 
 void Tell(string t) { Print(t); if(InpPush && t!=gTold && TerminalInfoInteger(TERMINAL_NOTIFICATIONS_ENABLED)) SendNotification("HRVT FTMO: "+t); gTold=t; }
 string Money(double v) { return DoubleToString(v,0)+" "+AccountInfoString(ACCOUNT_CURRENCY); }
+
+//--- messages for Telegram wait in a short list and go out from the timer, so trading never waits for them
+string Num(double v,int d=2) { return DoubleToString(v,d); }
+void Queue(string kind,string eid,string rest)
+  {
+   if(!InpTelegram || MQLInfoInteger(MQL_TESTER)) return;
+   int n=ArraySize(gOut); if(n>=30) return; ArrayResize(gOut,n+1);
+   gOut[n]="{\"p\":{\"login\":"+IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN))+",\"kind\":\""+kind+"\",\"eid\":\""+eid+"\",\"cur\":\""+AccountInfoString(ACCOUNT_CURRENCY)+"\",\"start\":"+Num(gStart)+",\"balance\":"+Num(AccountInfoDouble(ACCOUNT_BALANCE))+",\"equity\":"+Num(AccountInfoDouble(ACCOUNT_EQUITY))+rest+"}}";
+  }
+void SendOut()
+  {
+   if(ArraySize(gOut)==0 || GetTickCount64()-gOutTry<5000) return;
+   gOutTry=GetTickCount64(); char post[],res[]; string head; int len=StringToCharArray(gOut[0],post,0,WHOLE_ARRAY,CP_UTF8); if(len>0) ArrayResize(post,len-1);
+   ResetLastError(); int code=WebRequest("POST",NOTE_URL,"apikey: "+NOTE_KEY+"\r\nContent-Type: application/json\r\n",3000,post,res,head);
+   if(code>=200 && code<300) { gOutNote="Telegram: connected"; ArrayRemove(gOut,0,1); return; }
+   int e=GetLastError(); gOutTry+=25000;
+   gOutNote=code==-1 && (e==4014 || e==4060) ? "Telegram: allow WebRequest for the data address in Tools, Options, Expert Advisors" : StringFormat("Telegram: no connection right now (%d/%d)",code,e);
+   if(code>=400 && code<500) ArrayRemove(gOut,0,1);
+  }
+//--- every deal of the robot, also when a stop or target was filled at the broker
+void OnTradeTransaction(const MqlTradeTransaction &tr,const MqlTradeRequest &rq,const MqlTradeResult &rs)
+  {
+   if(tr.type!=TRADE_TRANSACTION_DEAL_ADD || !HistoryDealSelect(tr.deal)) return;
+   long mg=HistoryDealGetInteger(tr.deal,DEAL_MAGIC); if(!Ours(mg)) return;
+   string sym=HistoryDealGetString(tr.deal,DEAL_SYMBOL); long in=HistoryDealGetInteger(tr.deal,DEAL_ENTRY); ulong pos=(ulong)HistoryDealGetInteger(tr.deal,DEAL_POSITION_ID); gBookAt=0;
+   string rest=",\"rule\":\""+RULE_NAME[(int)(mg-InpMagic)]+"\",\"sym\":\""+sym+"\",\"price\":"+Num(HistoryDealGetDouble(tr.deal,DEAL_PRICE))+",\"lots\":"+Num(HistoryDealGetDouble(tr.deal,DEAL_VOLUME));
+   if(in==DEAL_ENTRY_IN)
+     {
+      double sl=0,tp=0; if(PositionSelectByTicket(pos)) { sl=PositionGetDouble(POSITION_SL); tp=PositionGetDouble(POSITION_TP); }
+      Queue("open","d"+IntegerToString((long)tr.deal),rest+",\"side\":"+(HistoryDealGetInteger(tr.deal,DEAL_TYPE)==DEAL_TYPE_BUY ? "1" : "-1")+",\"sl\":"+Num(sl)+",\"tp\":"+Num(tp)+",\"risk\":"+Num(GlobalVariableCheck(Key(pos,"rk")) ? GlobalVariableGet(Key(pos,"rk")) : 0));
+     }
+   else
+     {
+      double v=0; if(HistorySelectByPosition(pos)) for(int i=0;i<HistoryDealsTotal();i++) { ulong d=HistoryDealGetTicket(i); v+=HistoryDealGetDouble(d,DEAL_PROFIT)+HistoryDealGetDouble(d,DEAL_SWAP)+HistoryDealGetDouble(d,DEAL_COMMISSION)+HistoryDealGetDouble(d,DEAL_FEE); }
+      Queue("close","d"+IntegerToString((long)tr.deal),rest+",\"profit\":"+Num(v));
+     }
+  }
 
 //--- the money the account was opened with, and the balance at midnight CE(S)T, both from the account's own history
 bool Book()
@@ -139,6 +183,8 @@ bool Guard()
       if(s==G_TOTAL) { GlobalVariableSet(LockName("total"),1); Tell("total loss guard: the robot has stopped for good on this account."); }
       if(s==G_TARGET) { GlobalVariableSet(LockName("target"),1); Tell("profit target reached: positions closed, the robot stops here."); }
      }
+   if(s!=G_OK && s!=gState) Queue("guard","g"+IntegerToString(s)+"-"+IntegerToString(Today()),",\"state\":"+IntegerToString(s));
+   gState=s;
    if(s==G_OK) return true;
    gNote=s==G_DAY ? "daily guard: no new trades until midnight" : s==G_TOTAL ? "total loss guard: stopped" : "target reached: stopped";
    if(GetTickCount64()-gLastGuardTry>=3000)
@@ -192,11 +238,12 @@ int OnInit()
    EventSetTimer(2);
    if(Book()) Tell(StringFormat("started. Start %s, risk per trade %s, daily limit %s, total limit %s, target %s",Money(gStart),Money(gStart*InpRiskPct/100),Money(gStart*InpDayPct/100),Money(gStart*InpMaxPct/100),Money(gStart*InpTargetPct/100)));
    else Print("HRVT FTMO started, the account history is still loading.");
+   Queue("start","s"+IntegerToString((long)TimeCurrent()/3600),"");
    return INIT_SUCCEEDED;
   }
 void OnDeinit(const int reason) { EventKillTimer(); Comment(""); }
 void OnTick()  { Run(); }
-void OnTimer() { Run(); }
+void OnTimer() { Run(); SendOut(); }
 
 //--- closed bars, oldest first, times turned into UTC
 int Load(string sym,ENUM_TIMEFRAMES tf,int count,MqlRates &r[])
@@ -286,7 +333,7 @@ void RunBtc()
 void Panel()
   {
    double eq=AccountInfoDouble(ACCOUNT_EQUITY);
-   Comment("HRVT FTMO\n",gStart<=0 ? "" : StringFormat("Today %s of at most -%s\nOverall %s, target +%s, floor %s\nTrading days %d of %d\n",Money(eq-gDayBal),Money(gStart*InpDayPct/100),Money(eq-gStart),Money(gStart*InpTargetPct/100),Money(HardFloor(gStart,InpMaxPct)),gDays,InpMinDays),DayStopped() ? "Daily stop reached: no new trades today.\n" : "","Gold: ",gNote,"\nBitcoin: ",gBtcNote);
+   Comment("HRVT FTMO\n",gStart<=0 ? "" : StringFormat("Today %s of at most -%s\nOverall %s, target +%s, floor %s\nTrading days %d of %d\n",Money(eq-gDayBal),Money(gStart*InpDayPct/100),Money(eq-gStart),Money(gStart*InpTargetPct/100),Money(HardFloor(gStart,InpMaxPct)),gDays,InpMinDays),DayStopped() ? "Daily stop reached: no new trades today.\n" : "","Gold: ",gNote,"\nBitcoin: ",gBtcNote,InpTelegram ? "\n"+gOutNote : "");
   }
 
 bool Blackout(bool gold,long u)

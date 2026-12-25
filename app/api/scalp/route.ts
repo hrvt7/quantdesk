@@ -20,6 +20,7 @@ import { goldDay, NR7, nr7Signal } from "@/lib/nr7";
 import { ST, above200, goldBars, stNow } from "@/lib/supertrend";
 import { B20, b20Entry, b20Exit } from "@/lib/btcbreak";
 import { goldTrend, TT, GP, pauseEntry, pauseState, pauseStop } from "@/lib/goldpause";
+import { robotMsg, type RobotEvent } from "@/lib/robotmsg";
 import { bigMove, isNyOpen, minedHourly, prevDayBreak, type Mined } from "@/lib/mined";
 import { ownHourly } from "@/lib/own";
 import { ALL_RULES, SHOW_ID, pickShow, placeOf } from "@/lib/elo/show";
@@ -180,6 +181,8 @@ export async function GET(req: Request) {
     return Response.json({ inserted: n });
   }
   const alerts = await checkAlerts().catch((e) => ({ error: String(e) }));
+  // what the FTMO robot on his Mac has done since the last minute, to his private chat
+  { const { data: ev } = await sb.rpc("robot_events_take", { token }); for (const e of (ev ?? []) as RobotEvent[]) await telegram(robotMsg(e)).catch(() => false); }
   // macro heads-up on Telegram, once, 60 minutes before each event (this route runs every minute)
   for (const e of MACRO) {
     const left = Date.parse(e.at) - Date.now();
