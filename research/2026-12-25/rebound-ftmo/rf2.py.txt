@@ -1,0 +1,20 @@
+from rf import *
+import pickle
+D=pickle.load(open('/home/claude/old15/s.pkl','rb'));V='Europe/Vienna'
+def capped(R,k=5):
+    keep=[];op=[]
+    for i,q in R.iterrows():
+        op=[e for e in op if e>q.t]
+        if len(op)<k: keep.append(i);op.append(q.e)
+    return R.loc[keep]
+for st in(.4,.2):
+    R=capped(ev(st,1.));usd=160/(st);R['eur']=usd*R.x/100;R['worst']=usd*R.low/100
+    w=R.groupby(wave(R)).agg(t=('t','first'),e=('eur','sum'),n=('s','size'));print(f"\nstop {st}: pozíció {usd:.0f} € érménként; {len(R)} kötés, összesen {R.eur.sum():+.0f} €, évente {({int(y):round(v) for y,v in R.eur.groupby(R.t.dt.year).sum().items()})}\n legrosszabb hullám {w.e.min():.0f} € ({w.e.min()/800:.2f}%), átlag hullám {w.e.mean():+.0f} €")
+    # hourly open loss of all rebound positions together
+    ix=pd.date_range(R.t.min(),R.e.max(),freq='1h');z=pd.Series(0.,ix)
+    for q in R.itertuples():
+        b=A[q.s].asfreq('1h');s=b[q.t:q.e-pd.Timedelta(hours=1)];en=s.o.iloc[0];z[s.index]+=(usd*(s.l.clip(lower=en*(1-st))/en-1)).fillna(0)
+    print(' legmélyebb nyitott mínusz együtt',round(z.min()),'€',str(z.idxmin())[:10])
+    g=D['S']['new_3'];b=D['BT'];b=b[b.o>='2022-09-14'];day=lambda t:t.dt.tz_convert(V).dt.date
+    P=pd.concat([pd.DataFrame({'d':day(g.e),'x':600*g.r}),pd.DataFrame({'d':day(b.e),'x':200*b.r}),pd.DataFrame({'d':day(R.e),'x':R.eur})]);P=P[P.d>=pd.Timestamp('2022-09-14').date()];s=P.groupby('d').x.sum();mn=z.groupby(z.index.tz_convert(V).date).min().reindex(s.index).fillna(0).clip(upper=0)
+    a=P.x.sum();rr=R.eur[R.t>='2022-09-14'].sum();print(f" a robot 2022-09 óta: {a:+.0f} €, ebből visszapattanás {rr:+.0f} €; legrosszabb nap (zárt + nyitott visszapattanás) {(s+mn).min():.0f} € ({(s+mn).min()/800:.2f}%)")

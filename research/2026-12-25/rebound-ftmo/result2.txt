@@ -1,0 +1,10 @@
+
+stop 0.4: pozíció 400 € érménként; 299 kötés, összesen +2578 €, évente {2017: 65, 2018: 305, 2019: 430, 2020: 106, 2021: 510, 2022: -94, 2023: 134, 2024: 629, 2025: 204, 2026: 289}
+ legrosszabb hullám -347 € (-0.43%), átlag hullám +24 €
+ legmélyebb nyitott mínusz együtt -531 € 2025-02-03
+ a robot 2022-09 óta: +80098 €, ebből visszapattanás +1191 €; legrosszabb nap (zárt + nyitott visszapattanás) -1387 € (-1.73%)
+
+stop 0.2: pozíció 800 € érménként; 307 kötés, összesen +3106 €, évente {2017: -283, 2018: 481, 2019: 860, 2020: -113, 2021: 749, 2022: -180, 2023: 268, 2024: 1140, 2025: -393, 2026: 577}
+ legrosszabb hullám -850 € (-1.06%), átlag hullám +29 €
+ legmélyebb nyitott mínusz együtt -760 € 2025-02-03
+ a robot 2022-09 óta: +80319 €, ebből visszapattanás +1412 €; legrosszabb nap (zárt + nyitott visszapattanás) -1741 € (-2.18%)

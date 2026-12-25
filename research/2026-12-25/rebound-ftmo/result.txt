@@ -1,0 +1,15 @@
+költség 0.4% stop    10: régi +1.36% (212, hullám t +2.7) új +1.67% (151, t +3.3) nyerő 62% kiütve 29% legrosszabb -11%
+költség 0.4% stop    15: régi +1.79% (212, hullám t +3.1) új +2.84% (151, t +4.1) nyerő 69% kiütve 16% legrosszabb -16%
+költség 0.4% stop    20: régi +2.38% (212, hullám t +3.6) új +2.86% (151, t +4.0) nyerő 71% kiütve 9% legrosszabb -21%
+költség 0.4% stop    25: régi +2.59% (212, hullám t +3.9) új +3.12% (151, t +4.2) nyerő 72% kiütve 6% legrosszabb -26%
+költség 0.4% stop    30: régi +2.75% (212, hullám t +3.7) új +3.80% (151, t +4.7) nyerő 72% kiütve 3% legrosszabb -31%
+költség 0.4% stop    40: régi +3.42% (212, hullám t +4.7) új +4.04% (151, t +4.8) nyerő 73% kiütve 1% legrosszabb -41%
+költség 0.4% stop nincs: régi +3.54% (212, hullám t +5.1) új +4.04% (151, t +4.8) nyerő 73% kiütve 0% legrosszabb -44%
+költség 1.0% stop    10: régi +0.76% (212, hullám t +2.1) új +1.07% (151, t +2.8) nyerő 59% kiütve 29% legrosszabb -11%
+költség 1.0% stop    15: régi +1.19% (212, hullám t +2.4) új +2.24% (151, t +3.5) nyerő 65% kiütve 16% legrosszabb -16%
+költség 1.0% stop    20: régi +1.78% (212, hullám t +3.0) új +2.26% (151, t +3.4) nyerő 67% kiütve 9% legrosszabb -21%
+költség 1.0% stop    25: régi +1.99% (212, hullám t +3.3) új +2.52% (151, t +3.6) nyerő 68% kiütve 6% legrosszabb -26%
+költség 1.0% stop    30: régi +2.15% (212, hullám t +3.1) új +3.20% (151, t +4.1) nyerő 68% kiütve 3% legrosszabb -31%
+költség 1.0% stop    40: régi +2.82% (212, hullám t +4.0) új +3.44% (151, t +4.2) nyerő 69% kiütve 1% legrosszabb -41%
+költség 1.0% stop nincs: régi +2.94% (212, hullám t +4.4) új +3.44% (151, t +4.2) nyerő 69% kiütve 0% legrosszabb -45%
+stopnyi kockázatra vetítve (átlag / stop), 1,0% költség: {10: np.float64(0.089), 15: np.float64(0.108), 20: np.float64(0.099), 25: np.float64(0.088), 30: np.float64(0.086), 40: np.float64(0.077)}

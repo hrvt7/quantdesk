@@ -1,0 +1,22 @@
+exec(open('../why/ind.py.txt').read().split("def ev(")[0])
+C='ETH SOL XRP DOGE ADA DOT XLM LINK LTC AVAX'.split();A={**X,**OLD};A={s:A[s] for s in C}
+def ev(stop,cost):
+    R=[]
+    for s in C:
+        g=A[s].asfreq('1h');c=g.c.ffill(limit=6);r=c.pct_change(24,fill_method=None);last=None
+        for t in g.index[(r<=-.15).values]:
+            if last is not None and t-last<pd.Timedelta(hours=336): continue
+            last=t;w=g[t+pd.Timedelta(hours=1):t+pd.Timedelta(hours=24)].dropna()
+            if len(w)<2: continue
+            en=w.o.iloc[0];st=en*(1-stop) if stop else 0;hit=np.where(w.l.values<=st)[0]
+            if len(hit): j=hit[0];ex=min(st,w.o.iloc[j])*(1-.003);e=w.index[j]   # a stop in a panic fills 0,3 % worse
+            else: ex=w.c.iloc[-1];e=w.index[-1]
+            R.append((t+pd.Timedelta(hours=1),e+pd.Timedelta(hours=1),s,100*(ex/en-1)-cost,100*(max(w.l[:e].min(),st if len(hit) else 0)/en-1),len(hit)>0))
+    return pd.DataFrame(R,columns='t e s x low stop'.split()).sort_values('t').reset_index(drop=True)
+def wave(R): return (R.t.diff()>pd.Timedelta(days=3)).cumsum()
+if __name__=='__main__':
+    for cost in(.4,1.):
+        for st in(.1,.15,.2,.25,.3,.4,0):
+            R=ev(st,cost);w=R.groupby(wave(R)).agg(t=('t','first'),x=('x','mean'));o=R.t<'2022-01-01';wo=w.t<'2022-01-01'
+            print(f"költség {cost}% stop {int(st*100) or 'nincs':>5}: régi {R.x[o].mean():+.2f}% ({o.sum()}, hullám t {T(w.x[wo]):+.1f}) új {R.x[~o].mean():+.2f}% ({(~o).sum()}, t {T(w.x[~wo]):+.1f}) nyerő {100*(R.x>0).mean():.0f}% kiütve {100*R.stop.mean():.0f}% legrosszabb {R.x.min():+.0f}%")
+    print('stopnyi kockázatra vetítve (átlag / stop), 1,0% költség:',{int(s*100):round(ev(s,1.).x.mean()/(100*s),3) for s in(.1,.15,.2,.25,.3,.4)})
