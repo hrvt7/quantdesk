@@ -1,0 +1,20 @@
+# Bitcoin-stratégia keresése — SZABÁLYOK, rögzítve 2026-12-25 08:55, a futtatás ELŐTT
+Ádám: „Dolgozzunk ki egy biztató stratégiát bitcoinra is.” Előzmény: 78 cella × 2 ablak, 0 ment át (2026-12-24/btc-stream); a rövid távú szabályokat a díj viszi el. Ezért most csak lassú szabályok, szokásos paraméterekkel, hangolás nélkül.
+
+Adat: Binance nyilvános archívum, BTCUSDT 1 óra, 2017-08-17 → 2026-12-24, 4 órás és napi (UTC) gyertyává összevonva.
+ LÁTATLAN: 2017-08 → 2019-12 (egyik eddigi BTC-tesztünk sem használta). LÁTOTT: 2020-01 → 2026-12.
+ Szélesség: ETH, BNB, LTC, XRP, SOL, ADA ugyanazzal a szabállyal (a kezdetüktől 2026-11-ig).
+Belépés: a jel utáni gyertya nyitóján, bármely órában. Szabályonként egy kötés. Gyertyán belül a stop előbb; rés a stopon át: nyitó.
+Díj: oda-vissza max(12,05 $; az ár 0,08%-a), csúszás 0,01% teljesítésenként (célnál egy, máskor kettő), vételnél évi 20% tartási díj, naptári naponként. (Ez az IC Markets és az FTMO közül a drágábbhoz igazodik; az FTMO bitcoin-kamatát nem ismerem.)
+Stoptávolság > 0,3%. A = ATR(14), sima. „200 nap”: a tegnapi napi záró a 200 napos átlag fölött / alatt.
+
+Cellák (6):
+ 1. Zászló 4ó: a labor szabálya (lökés 8 gyertya alatt >= 3A, 4–12 gyertyás pihenő, magassága <= a lökés fele, kitörés záróval; stop a zászló túloldala, cél a lökés hossza, 40 gyertya), mindkét irány.
+ 2. Zászló 4ó, csak a 200 nap irányába.
+ 3. Supertrend(10;3) 4ó, csak vétel, 200 nap fölött; kilépés irányváltáskor, záróáron.
+ 4. 20 napos csúcs kitörése 4ó gyertyán (120 gyertya), csak vétel, 200 nap fölött; stop 3A, kilépés, ha a záró a 10 napos (60 gyertyás) mélypont alá kerül.
+ 5. Mint a 4., és tükrözve eladás is a 200 nap alatt.
+ 6. Tegnapi sáv kitörése 4ó záróval (naponta az első), a 200 nap irányába; stop 2A, cél 2R, 96 gyertya.
+Elfogadás: BTC teljes időszak > +0,05R, >= 100 kötés, mindkét fele +, LÁTATLAN rész +, t >= 2,6 (6 próba); a hat másik coin együtt > +0,05R és legalább 4 külön is +. 2 <= t < 2,6 vagy pontosan egy feltétel hiányzik: „jelölt”, legfeljebb laborba.
+A pluszosakat összevetem véletlen belépővel (ugyanaz az oldal, tartási idő és stop, 200 ismétlés), mert egy emelkedő piacon a vétel magától is hoz; és megnézem évenként, külön az eső 2018, 2022, 2026-ot.
+Nyilvános számlára, 500 €-ra, Alpacára, FTMO-ra nem kerül automatikusan.
