@@ -1,0 +1,41 @@
+import pandas as pd,numpy as np,glob,zipfile,json
+R=[]
+for f in sorted(glob.glob('/home/claude/btc15/z/*.zip')):
+    z=zipfile.ZipFile(f);x=pd.read_csv(z.open(z.namelist()[0]),header=None);x=x[pd.to_numeric(x[0],errors='coerce').notna()].astype(float);x[0]=x[0].where(x[0]<1e14,x[0]/1000);R.append(x[[0,1,2,3,4,5,9]])
+y=pd.DataFrame(json.load(open('/tmp/b15.json'))).astype(float)[[0,1,2,3,4,5,9]]
+s=json.load(__import__('urllib.request').request.urlopen('https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=15m&limit=1000&startTime=1796083200000'))
+R+=[pd.DataFrame(s).astype(float)[[0,1,2,3,4,5,9]],y]
+d=pd.concat(R);d.columns=['t','open','high','low','close','v','tb'];d=d.drop_duplicates('t').sort_values('t');d.index=pd.to_datetime(d.t.astype('int64'),unit='ms',utc=True);d=d.iloc[:-1]
+print(d.index[0],d.index[-1],len(d),'lyuk',int((d.index.to_series().diff()>pd.Timedelta('15min')).sum()))
+d['dl']=(2*d.tb-d.v)/d.v.where(d.v>0);CO=.0008;T=lambda x:x.mean()/x.std()*len(x)**.5
+O,H,L,C=[d[k].values for k in('open','high','low','close')];pc=np.r_[C[0],C[:-1]];tr=np.maximum(H,pc)-np.minimum(L,pc);A=pd.Series(tr).rolling(14).mean().values
+f=d.close.rolling(20).mean().values;g=d.close.rolling(200).mean().values;z=np.sign(f-g);ix=[i for i in range(260,len(d)-100) if z[i]!=z[i-1] and z[i]!=0]
+mid=d.index[len(d)//2]
+def show(nm,x):
+    x=pd.DataFrame(x,columns=['t','r','s','h']);a,b=x[x.t<mid].r,x[x.t>=mid].r;w=x[x.r>0].r.mean()/-x[x.r<=0].r.mean()
+    print(f"{nm:4s} n{len(x):5d} {1000*x.r.mean():+5.0f} EUR t{T(x.r):+.1f} nyero {100*(x.r>0).mean():.0f}% nyer/veszt {w:.1f} | felek {1000*a.mean():+.0f}/{1000*b.mean():+.0f} | vetel {1000*x[x.s>0].r.mean():+.0f} eladas {1000*x[x.s<0].r.mean():+.0f} | tartas {x.h.median()/4:.0f}h | koltseg nelkul {1000*(x.r+x.h*0).mean():+.0f} | ev "+' '.join(f"{y%100}:{1000*v:+.0f}" for y,v in x.groupby(x.t.dt.year).r.mean().items()))
+for nm in('K1','K2','K3'):
+  for c0 in(CO,0):
+    o=[]
+    for q,i in enumerate(ix):
+        s=z[i]
+        if nm=='K3' and (g[i]-g[i-20])*s<=0:continue
+        e=O[i+1];k=2 if nm=='K2' else 3;R0=k*A[i];st=e-s*R0;tg=e+s*4*A[i];end=i+1+96 if nm=='K2' else (ix[q+1]+1 if q+1<len(ix) else len(d)-1);end=min(end,len(d)-1);ex=O[end];j=end
+        for j in range(i+1,end):
+            if (L[j]<=st if s>0 else H[j]>=st):ex=st if j==i+1 else (min(st,O[j]) if s>0 else max(st,O[j]));break
+            if nm=='K2' and (H[j]>=tg if s>0 else L[j]<=tg):ex=tg;break
+        else:j=end
+        o.append((d.index[i],(s*(ex-e)-c0*e)/R0,s,j-i))
+    show(nm+('' if c0 else ' ktg0'),o)
+I=np.array(ix);S=z[I];mv=S*(O[I+97-1]/O[I+1]-1)*100;rng=np.random.default_rng(1);rd=np.array([(S*(O[(J:=rng.integers(260,len(d)-100,len(I)))+96]/O[J+1]-1)*100).mean() for _ in range(2000)])
+print('24h utan atlag %',round(mv.mean(),3),'jo irany',round((mv>0).mean()*100),'% | veletlen',round(rd.mean(),3),'95%',np.percentile(rd,[2.5,97.5]).round(3))
+pre=[(C[i]/L[i-47:i+1].min()-1)*100 if z[i]>0 else (1-C[i]/H[i-47:i+1].max())*100 for i in ix];print('kereszt elott mar megtett ut %: median',round(np.median(pre),2),'| kereszt/ev',round(len(ix)/((d.index[-1]-d.index[0]).days/365)))
+print('24 oran belul visszakeresztez %',round(100*np.mean(np.diff(I)<=96)))
+print('utolso keresztek');[print(d.index[i].tz_convert('Europe/Vienna').strftime('%m-%d %H:%M'),'fel' if z[i]>0 else 'le','ar',round(C[i]),'elozo szelso',round(L[i-47:i+1].min() if z[i]>0 else H[i-47:i+1].max()),'24h mulva',round(C[i+96]) if i+96<len(d) else None) for i in [i for i in range(len(d)-900,len(d)) if z[i]!=z[i-1]]]
+print('most',d.index[-1],C[-1],'SMA20',round(f[-1]),'SMA200',round(g[-1]),'ATR',round(A[-1]))
+# Valentini
+src=open('/home/claude/reel/val.py').read().split("T=lambda")[0].replace("V[i]>=1.5*av[i]","DL[i]>=Q[i]").replace("av=g.avg.values;","DL=g.dl.values*s;Q=(g.qu if s>0 else g.qd).values;")
+exec(src);r=d.dl.rolling(1000);d['qu']=r.quantile(.8).shift();d['qd']=-r.quantile(.2).shift()
+E=run(d,lambda p:CO*p,lambda m:180<=m<510,lambda i:i.strftime('%Y-%m-%d'),0)
+for k,n in(('V1','V1'),('V1V','V1D'),('TR','TR'),('TRV','TRD')):
+    x=E[E.k==k];show(n,list(zip(x.t,x.r,x.s,np.zeros(len(x)))))

@@ -1,0 +1,30 @@
+import pandas as pd,numpy as np,glob,zipfile
+T=lambda x:x.mean()/x.std()*len(x)**.5
+def load(s):
+    R=[]
+    for f in sorted(glob.glob(f'/home/claude/btc15/z{"" if s=="BTC" else 2}/{s}USDT-*.zip')):
+        z=zipfile.ZipFile(f);x=pd.read_csv(z.open(z.namelist()[0]),header=None,usecols=range(5));x=x[pd.to_numeric(x[0],errors='coerce').notna()].astype(float);x[0]=x[0].where(x[0]<1e14,x[0]/1000);R.append(x)
+    d=pd.concat(R).drop_duplicates(0).sort_values(0);d.index=pd.to_datetime(d[0].astype('int64'),unit='ms',utc=True);return d
+def k3(d,CO):
+    O,H,L,C=[d[k].values for k in(1,2,3,4)];pc=np.r_[C[0],C[:-1]];A=pd.Series(np.maximum(H,pc)-np.minimum(L,pc)).rolling(14).mean().values
+    f=d[4].rolling(20).mean().values;g=d[4].rolling(200).mean().values;z=np.sign(f-g);ix=[i for i in range(260,len(d)-100) if z[i]!=z[i-1] and z[i]!=0];o=[]
+    for q,i in enumerate(ix):
+        s=z[i]
+        if (g[i]-g[i-20])*s<=0 or not A[i]>0:continue
+        e=O[i+1];R0=3*A[i];st=e-s*R0;end=min(ix[q+1]+1 if q+1<len(ix) else len(d)-1,len(d)-1);ex=O[end]
+        for j in range(i+1,end):
+            if (L[j]<=st if s>0 else H[j]>=st):ex=st if j==i+1 else (min(st,O[j]) if s>0 else max(st,O[j]));break
+        o.append((d.index[i],(s*(ex-e)-CO*e)/R0,s))
+    return pd.DataFrame(o,columns=['t','r','s'])
+P=[]
+for s in 'BTC ETH BNB XRP LTC ADA SOL'.split():
+    d=load(s)
+    for c in((.0008,.0015) if s=='BTC' else (.001,0)):
+        x=k3(d,c);m=x.t.iloc[0]+(x.t.iloc[-1]-x.t.iloc[0])/2;r=x.r.sort_values(ascending=False)
+        print(f"{s} ktg{c*100:.2f}% n{len(x)} {1000*x.r.mean():+.0f} t{T(x.r):+.1f} | felek {1000*x[x.t<m].r.mean():+.0f}/{1000*x[x.t>=m].r.mean():+.0f} | vetel {1000*x[x.s>0].r.mean():+.0f} eladas {1000*x[x.s<0].r.mean():+.0f} | top10 nelkul {1000*r.iloc[10:].mean():+.0f} | utolso 2 ev {1000*x[x.t>='2025'].r.mean():+.0f} | legnagyobb {r.iloc[0]:.0f}")
+        if s!='BTC' and c:P.append(x)
+p=pd.concat(P);dd=p.groupby(p.t.dt.date).r.mean();print('hat erme egyutt',len(p),round(1000*p.r.mean()),'t naponta',round(T(dd),1),'napi atlag',round(1000*dd.mean()))
+x=k3(load('BTC'),.0008);cur=mx=0
+for r in x.r:
+    cur=cur+1 if r<=0 else 0;mx=max(mx,cur)
+e=x.r.cumsum();print('BTC leghosszabb vesztes sor',mx,'legnagyobb visszaeses EUR',round(1000*(e.cummax()-e).max()))
