@@ -1,0 +1,24 @@
+import pickle,pandas as pd,numpy as np
+V='Europe/Vienna';E=lambda x:f"{1000*x.mean():+.0f} EUR ({len(x)})"
+def wk(d):w=d.groupby(d.o.dt.tz_localize(None).dt.to_period('W')).r.sum();return w.mean()/w.std()*len(w)**.5
+X={}
+for nm,f in(('mostani','0_22'),('zaras 22','1_22'),('zaras 22, belepo 18-ig','1_18')):
+    p=pickle.load(open(f'ev_{f}.pkl','rb'));o,n=p['old_3'],p['new_3'];a=pd.concat([o,n]);X[nm]=a;yr=9.75+4.3
+    ov=[(q.o.tz_convert(V).date()!=q.e.tz_convert(V).date()) for q in a.itertuples()]
+    print(f"{nm:24} regi {E(o.r)} t{wk(o):.1f} uj {E(n.r)} t{wk(n):.1f} ossz {E(a.r)} t{wk(a):.1f} | evi ossz 1000E-val regi {1000*o.r.sum()/9.75:.0f} uj {1000*n.r.sum()/4.3:.0f} | ejszakat er {100*np.mean(ov):.0f}% | nyero {100*(a.r>0).mean():.0f}%")
+    if nm=='mostani':print('   ejszakas kotesek',E(a.r[ov]),'napon beluliek',E(a.r[~np.array(ov)]))
+    for k in('flag','turtle55','early'):print('  ',k,'regi',E(p['oo'].query('k==@k').r),'uj',E(p['no'].query('k==@k').r))
+    print('   evek',{y:round(1000*v.r.sum()) for y,v in a.groupby(a.o.dt.year)})
+def sim(a,risk,lo,hi):
+    a=a[(a.o>=lo)&(a.o<hi)];d=(risk*a.groupby(a.e.dt.tz_convert(V).dt.normalize()).r.sum());res=[];end=pd.Timestamp(hi,tz=V)
+    for s in pd.date_range(lo,hi,freq='W-MON',tz=V):
+        b=pk=0.;st='nyitva';t=end;best=0
+        for day,x in d[d.index>=s].items():
+            b+=x;best=max(best,x)
+            if x<=-1000 or b<=min(pk-3000,0):st='bukott';t=day;break
+            pk=max(pk,b)
+            if b>=3000 and best<=.5*b:st='atment';t=day;break
+        res.append((st,(t-s).days/30.4))
+    r=pd.DataFrame(res,columns=['s','m']);r=r[r.s!='nyitva'];q=r[r.s=='atment'];return f"atment {100*(r.s=='atment').mean():.0f}% ({len(r)} indulas), atmenes median {q.m.median():.1f} ho, dij kb. {139*np.ceil(q.m).median():.0f}$"
+for nm in list(X)[1:]:
+    for risk in(250,500):print(nm,risk,'$ regi',sim(X[nm],risk,'2012-06-01','2022-03-01'),'| uj',sim(X[nm],risk,'2022-10-01','2026-12-20'))

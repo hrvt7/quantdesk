@@ -1,0 +1,20 @@
+mostani                  regi +57 EUR (1191) t1.4 uj +226 EUR (535) t3.7 ossz +109 EUR (1726) t3.2 | evi ossz 1000E-val regi 6908 uj 28172 | ejszakat er 33% | nyero 42%
+   ejszakas kotesek +372 EUR (564) napon beluliek -18 EUR (1162)
+   flag regi +47 EUR (359) uj +310 EUR (149)
+   turtle55 regi +107 EUR (492) uj +170 EUR (300)
+   early regi +67 EUR (631) uj +176 EUR (254)
+   evek {2012: -3828, 2013: 23286, 2014: -6785, 2015: 5138, 2016: 23263, 2017: 9526, 2018: -5421, 2019: 3396, 2020: 23944, 2021: -2132, 2022: -3204, 2023: 20961, 2024: 25696, 2025: 48058, 2026: 26598}
+zaras 22                 regi +32 EUR (1330) t1.0 uj +146 EUR (614) t3.5 ossz +68 EUR (1944) t2.6 | evi ossz 1000E-val regi 4370 uj 20883 | ejszakat er 1% | nyero 45%
+   flag regi +7 EUR (364) uj +234 EUR (152)
+   turtle55 regi +28 EUR (558) uj +103 EUR (340)
+   early regi +67 EUR (631) uj +176 EUR (254)
+   evek {2012: -2119, 2013: 26753, 2014: -289, 2015: 12319, 2016: 21071, 2017: 3831, 2018: -13320, 2019: -6546, 2020: 5272, 2021: -3707, 2022: 3049, 2023: 11251, 2024: 14792, 2025: 35406, 2026: 24640}
+zaras 22, belepo 18-ig   regi +35 EUR (1214) t0.9 uj +156 EUR (543) t3.3 ossz +72 EUR (1757) t2.5 | evi ossz 1000E-val regi 4315 uj 19685 | ejszakat er 2% | nyero 45%
+   flag regi +9 EUR (345) uj +240 EUR (139)
+   turtle55 regi +23 EUR (452) uj +109 EUR (286)
+   early regi +67 EUR (631) uj +176 EUR (254)
+   evek {2012: 798, 2013: 26277, 2014: -2181, 2015: 15134, 2016: 17787, 2017: 4609, 2018: -13344, 2019: -10246, 2020: 6269, 2021: -2382, 2022: 3967, 2023: 5917, 2024: 12850, 2025: 37932, 2026: 23323}
+zaras 22 250 $ regi atment 55% (467 indulas), atmenes median 5.8 ho, dij kb. 834$ | uj atment 94% (205 indulas), atmenes median 5.7 ho, dij kb. 834$
+zaras 22 500 $ regi atment 38% (504 indulas), atmenes median 1.6 ho, dij kb. 278$ | uj atment 77% (215 indulas), atmenes median 2.2 ho, dij kb. 417$
+zaras 22, belepo 18-ig 250 $ regi atment 41% (467 indulas), atmenes median 4.6 ho, dij kb. 695$ | uj atment 100% (209 indulas), atmenes median 6.6 ho, dij kb. 973$
+zaras 22, belepo 18-ig 500 $ regi atment 39% (504 indulas), atmenes median 1.5 ho, dij kb. 278$ | uj atment 74% (215 indulas), atmenes median 2.4 ho, dij kb. 417$

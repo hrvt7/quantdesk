@@ -1,0 +1,36 @@
+import sys,io,contextlib,os,subprocess,numpy as np,pandas as pd,warnings;warnings.filterwarnings('ignore')
+sys.path[:0]=['/home/claude/newsig','/home/claude/btc']
+import team_ev as T,tp0 as tp;from t import h1
+W='/home/claude/old15/'
+a=pd.read_csv(W+'XAUUSDm15.csv',parse_dates=['Date']);m=a[['open','high','low','close']]/100
+m.index=pd.DatetimeIndex(a.Date).tz_localize('Europe/Helsinki',ambiguous='NaT',nonexistent='NaT').tz_convert('UTC');m=m[m.index.notna()]
+hh=m.close.resample('1h').last().dropna();j=pd.concat([hh,h1.close],axis=1,join='inner').dropna();d=(j.iloc[:,0]-j.iloc[:,1]).abs();print('egyezés a saját órás adattal: közös óra',len(j),'eltérés >0,05 $:',int((d>.05).sum()),'legnagyobb',round(d.max(),2))
+pd.DataFrame({'t':m.index.astype('datetime64[s, UTC]').astype('int64'),'o':m.open.values,'h':m.high.values,'l':m.low.values,'c':m.close.values}).to_csv(W+'u.csv',header=False,index=False)
+sg=subprocess.run([W+'port',W+'u.csv'],capture_output=True,text=True).stdout
+src=open('/home/claude/audit/audit2.py').read();src=src[src.index('# --- rules'):src.index('ref={')];g=dict(np=np,pd=pd,m=m);exec(src,g);h=g['h']
+pos={int(t.timestamp()):i for i,t in enumerate(m.index)};es=[]
+for l in sg.split('\n'):
+    p=l.split(',')
+    if p[0]=='early' and int(p[6])>=3: es.append((pos[int(p[1])],int(p[2]),float(p[3]),float(p[4]),int(p[5])))
+R={'flag':(h,3600,g['R']['flag'][2]),'turtle55':(h,3600,g['R']['turtle55'][2]),'early':(m,900,sorted(es)),'day_range':(m,900,g['R']['day_range'][2]),'orb':(m,900,g['R']['orb'][2])}
+AL=pd.concat([T.trades(k,*R[k]) for k in R]);AL['p']=AL.k.map(T.ORD.index);AL=AL.sort_values(['o','p'])
+def daily(x):
+    ny=x.index.tz_convert('America/New_York')+pd.Timedelta(hours=7);D=x.groupby(pd.to_datetime(ny.strftime('%Y-%m-%d'))).agg(close=('close','last'),n=('close','size'));D=D[D.n>=12]
+    q=D.close.rolling(100).mean();return pd.Series(np.where((D.close<q)&(q<q.shift(5)),-1.,np.where((D.close>q)&(q>q.shift(5)),1.,0.)),index=D.index)
+tr=daily(h);n=tp.trend(100)[0];x=pd.concat([tr,n],axis=1,join='inner').loc['2015-08':];print('trend egyezik',(x.iloc[:,0]==x.iloc[:,1]).mean().round(4))
+def filt(A,tr):
+    day=pd.to_datetime((A.o.dt.tz_convert('America/New_York')+pd.Timedelta(hours=7)).dt.strftime('%Y-%m-%d'));v=tr.shift(1).reindex(tr.index.union(day.unique())).ffill().reindex(day).values
+    return A[(A.k!='turtle55').values|(v==A.s.values)]
+eu=T.eu;OW=pd.concat([T.own(AL[AL.k==k]) for k in R]).sort_values('o')
+print('\nSZABÁLYONKÉNT, 1000 € kockázat, régi évek')
+for k in list(R)+['mind']:
+    d=OW if k=='mind' else OW[OW.k==k];w=d.groupby(d.o.dt.tz_localize(None).dt.to_period('W')).r.sum();f=lambda a,b:eu(d.r[(d.o>=a)&(d.o<b)])
+    nw=T.OWN if k=='mind' else T.OWN[T.OWN.k==k];print(f"{k:10} összes {eu(d.r)} t {w.mean()/w.std()*len(w)**.5:+.1f} | 2012–14 {f('2012','2015')} | 2015–16 {f('2015','2017')} | 2017–19 {f('2017','2020')} | 2020–22 {f('2020','2023')} || új 2022–26 {eu(nw.r)}")
+S={}
+for era,A,t in(('old',AL,tr),('new',T.ALL,n.astype(float))):
+    S[era+'_all']=T.robot(A);S[era+'_tf']=T.robot(filt(A,t))
+    for z in('_all','_tf'): q=S[era+z];print(era+z,'robot',eu(q.r),{y:round(600*v.r.sum()) for y,v in q.groupby(q.o.dt.year)},'€ 600 €-val')
+    S[era+'_3']=T.robot(filt(A,t)[lambda x:x.k.isin(['flag','turtle55','early'])]);print(era,'három szabály',eu(S[era+'_3'].r))
+    d=T.own(A[A.k=='turtle55']);f=filt(d,t);print(era,'Teknős trenddel',eu(f.r),'ellene',eu(d.r[~d.index.isin(f.index)|~d.o.isin(f.o)]))
+
+S['oldown']=T.own;import pickle;x={k:v for k,v in S.items() if k.endswith('_3')};x['oo']=pd.concat([T.own(filt(AL,tr)[lambda z:z.k==k]) for k in ('flag','turtle55','early')]);x['no']=pd.concat([T.own(filt(T.ALL,n.astype(float))[lambda z:z.k==k]) for k in ('flag','turtle55','early')]);pickle.dump(x,open(f"/home/claude/newsig/ev_{T.CLOSE}_{T.LAST}.pkl",'wb'))
