@@ -1,15 +1,16 @@
 //+------------------------------------------------------------------+
 //| HRVT_FTMO.mq5                                                    |
-//| The five measured gold rules of HRVT Trading for a prop exam,    |
-//| and the Bitcoin 20-day breakout at a third of the risk.          |
+//| Three measured gold rules of HRVT Trading for a prop exam: flag, |
+//| 55-bar breakout with the trend, early range entry; and the       |
+//| Bitcoin 20-day breakout at a third of the risk.                  |
 //| Same signals, stops and targets as HRVT Proven, plus the exam's  |
 //| loss limits, a spread guard and a holiday guard (HRVT_Guard.mqh).|
 //| One position per market. No grid, no averaging, no martingale.    |
 //| It starts on simulated FTMO accounts only.                       |
 //+------------------------------------------------------------------+
 #property copyright "HRVT Trading"
-#property version   "1.30"
-#property description "Five measured gold rules and one Bitcoin rule with fixed stops and the loss limits of a prop exam. No grid, no averaging."
+#property version   "1.40"
+#property description "Three measured gold rules and one Bitcoin rule with fixed stops and the loss limits of a prop exam. No grid, no averaging."
 #include <Trade\Trade.mqh>
 #include "HRVT_Rules.mqh"
 #include "HRVT_Guard.mqh"
@@ -19,6 +20,7 @@
 input string InpGold="XAUUSD";        // Gold symbol
 input double InpStart=0;              // Starting balance of the account (0 = read it from the account)
 input double InpRiskPct=0.75;         // Risk per trade, % of the starting balance
+input double InpCutPct=2.0;           // Half the risk after a fall of this much from the peak, % of the start (0 = off)
 input double InpDayPct=3.0;           // Daily loss limit of the exam, % (Swing: 3, Standard: 5)
 input double InpMaxPct=10.0;          // Total loss limit of the exam, %
 input double InpBuffer=0.4;           // Step in this much before a limit, %
@@ -31,8 +33,8 @@ input bool   InpFlag=true;            // Gold 1h: flag breakout
 input bool   InpTurtle=true;          // Gold 1h: 55-bar breakout
 input bool   InpTurtleTrend=true;     // 55-bar breakout only in the direction of the 100-day trend
 input bool   InpEarly=true;           // Gold 15m: early entry in the night range
-input bool   InpDayRange=true;        // Gold 15m: night-range breakout
-input bool   InpOrb=true;             // Gold 15m: New York opening range
+input bool   InpDayRange=false;       // Gold 15m: night-range breakout (off: earned nothing 2012-2022)
+input bool   InpOrb=false;            // Gold 15m: New York opening range (off: lost money 2012-2022)
 input bool   InpBtc=true;             // Bitcoin 4h: 20-day breakout, both ways (candidate, not proven)
 input string InpBtcSym="BTCUSD";      // Bitcoin symbol
 input double InpBtcRiskPct=0.25;      // Risk of a Bitcoin trade, % of the starting balance
@@ -63,6 +65,7 @@ int      gState=0;
 string   gOutNote="";
 ulong    gLastGuardTry=0;
 double   gStart=0,gDayBal=0;
+Cut      gCut;
 int      gDays=0;
 ulong    gBookAt=0;
 string   gTold="";
@@ -128,21 +131,27 @@ bool Book()
    if(gStart>0 && GetTickCount64()-gBookAt<5000) return true;
    if(!HistorySelect(0,TimeCurrent()+86400)) return false;
    long u=ToUtc(TimeCurrent()),today=(u+(long)BerlinOffset(u)*3600)/86400;
-   double put=0,since=0,all=0; long seen[]; int n=0;
+   double put=0,since=0,all=0; long seen[]; int n=0; double res[]; int m=0;   // closed profit after every closed trade; EMPTY_VALUE marks a payout
    for(int i=0;i<HistoryDealsTotal();i++)
      {
       ulong d=HistoryDealGetTicket(i); if(d==0) return false;
       long type=HistoryDealGetInteger(d,DEAL_TYPE);
-      if(type==DEAL_TYPE_BALANCE || type==DEAL_TYPE_CREDIT) { put+=HistoryDealGetDouble(d,DEAL_PROFIT); continue; }
+      if(type==DEAL_TYPE_BALANCE || type==DEAL_TYPE_CREDIT) { double b=HistoryDealGetDouble(d,DEAL_PROFIT); put+=b; if(b<0) { ArrayResize(res,m+1,256); res[m++]=EMPTY_VALUE; } continue; }
       double v=HistoryDealGetDouble(d,DEAL_PROFIT)+HistoryDealGetDouble(d,DEAL_SWAP)+HistoryDealGetDouble(d,DEAL_COMMISSION)+HistoryDealGetDouble(d,DEAL_FEE); all+=v;
       long t=ToUtc((datetime)HistoryDealGetInteger(d,DEAL_TIME)),day=(t+(long)BerlinOffset(t)*3600)/86400;
       if(day==today) since+=v;
+      if(HistoryDealGetInteger(d,DEAL_ENTRY)!=DEAL_ENTRY_IN) { ArrayResize(res,m+1,256); res[m++]=all; }
       if(HistoryDealGetInteger(d,DEAL_ENTRY)==DEAL_ENTRY_IN) { bool have=false; for(int j=0;j<n;j++) if(seen[j]==day) have=true; if(!have) { ArrayResize(seen,n+1); seen[n++]=day; } }
      }
    //--- a history that is still loading does not add up to the balance: then nothing is decided from it
    if(put<=0 || MathAbs(put+all-AccountInfoDouble(ACCOUNT_BALANCE))>1.0) return false;
    gStart=InpStart>0 ? InpStart : put;
    gDayBal=AccountInfoDouble(ACCOUNT_BALANCE)-since; gDays=n; gBookAt=GetTickCount64();
+   //--- rebuilt from the history every time, so a restart changes nothing. After a payout the peak starts again.
+   Cut c; c.peak=0; c.low=0; c.on=false; double last=0;
+   for(int i=0;i<m;i++) { if(res[i]==EMPTY_VALUE) { c.peak=last; c.on=false; continue; } last=res[i]; CutStep(c,last,gStart*InpCutPct/100.0); }
+   bool turned=c.on!=gCut.on; gCut=c;
+   if(turned) Tell(c.on ? "smaller risk: the account is "+Money(c.peak-last)+" below its peak, every new trade risks half" : "full risk again");
    return true;
   }
 string LockName(string what) { return "HRVTF."+IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN))+"."+what; }
@@ -204,7 +213,7 @@ bool Guard()
 
 int OnInit()
   {
-   gStart=0; gDayBal=0; gDays=0; gBookAt=0;   // another account may have been opened in the same terminal
+   gStart=0; gDayBal=0; gDays=0; gBookAt=0; gCut.peak=0; gCut.low=0; gCut.on=false;   // another account may have been opened in the same terminal
    bool tester=(bool)MQLInfoInteger(MQL_TESTER);
    if(!tester && AccountInfoInteger(ACCOUNT_TRADE_MODE)!=ACCOUNT_TRADE_MODE_DEMO)
      {
@@ -228,6 +237,7 @@ int OnInit()
    gLastBtc=0; gBtcOn=InpBtc && SymbolSelect(InpBtcSym,true); gBtcNote=InpBtc ? "waiting for the next 4-hour close" : "off";
    if(InpBtc && !gBtcOn) { gBtcNote="symbol not found: "+InpBtcSym; Alert("HRVT FTMO: Bitcoin symbol not found: ",InpBtcSym,". Gold runs without it."); }
    if(InpBtc && (InpBtcRiskPct<=0 || InpBtcRiskPct>1.0)) { Alert("HRVT FTMO: risk of a Bitcoin trade must be above 0 and at most 1 %."); return INIT_PARAMETERS_INCORRECT; }
+   if(InpCutPct<0 || InpCutPct>=InpMaxPct) { Alert("HRVT FTMO: the fall that halves the risk must be between 0 and the total loss limit."); return INIT_PARAMETERS_INCORRECT; }
    if(InpRiskPct<=0 || InpRiskPct>1.0) { Alert("HRVT FTMO: risk per trade must be above 0 and at most 1 %."); return INIT_PARAMETERS_INCORRECT; }
    if(!(InpDayPct>0) || !(InpMaxPct>InpDayPct) || InpBuffer<0.2 || InpBuffer>=InpDayPct) { Alert("HRVT FTMO: the loss limits do not make sense, please check them."); return INIT_PARAMETERS_INCORRECT; }
    for(int i=GlobalVariablesTotal()-1;i>=0;i--)
@@ -333,7 +343,7 @@ void RunBtc()
 void Panel()
   {
    double eq=AccountInfoDouble(ACCOUNT_EQUITY);
-   Comment("HRVT FTMO\n",gStart<=0 ? "" : StringFormat("Today %s of at most -%s\nOverall %s, target +%s, floor %s\nTrading days %d of %d\n",Money(eq-gDayBal),Money(gStart*InpDayPct/100),Money(eq-gStart),Money(gStart*InpTargetPct/100),Money(HardFloor(gStart,InpMaxPct)),gDays,InpMinDays),DayStopped() ? "Daily stop reached: no new trades today.\n" : "","Gold: ",gNote,"\nBitcoin: ",gBtcNote,InpTelegram ? "\n"+gOutNote : "");
+   Comment("HRVT FTMO\n",gStart<=0 ? "" : StringFormat("Today %s of at most -%s\nOverall %s, target +%s, floor %s\nTrading days %d of %d\n",Money(eq-gDayBal),Money(gStart*InpDayPct/100),Money(eq-gStart),Money(gStart*InpTargetPct/100),Money(HardFloor(gStart,InpMaxPct)),gDays,InpMinDays),gCut.on ? "Smaller risk after a fall: half size.\n" : "",DayStopped() ? "Daily stop reached: no new trades today.\n" : "","Gold: ",gNote,"\nBitcoin: ",gBtcNote,InpTelegram ? "\n"+gOutNote : "");
   }
 
 bool Blackout(bool gold,long u)
@@ -374,7 +384,7 @@ bool DayStopped()
 void TryOpen(int rule,string sym,Plan &p,datetime bar,int sec)
   {
    string who=RULE_NAME[rule]+" "+sym+(p.side>0 ? " long" : " short");
-   bool btc=rule==R_BTC; double pct=btc ? InpBtcRiskPct : InpRiskPct;
+   bool btc=rule==R_BTC; double pct=(btc ? InpBtcRiskPct : InpRiskPct)*(gCut.on ? 0.5 : 1.0);
    long u=ToUtc(TimeCurrent()); int vh=(int)(((u+(long)BerlinOffset(u)*3600)%86400)/3600);
    if(!btc && (vh<InpFromHour || vh>=InpToHour)) { gNote=who+" skipped: outside trading hours"; Print(gNote); return; }
    if(!btc && InpNews && Blackout(sym==InpGold,u)) { gNote=who+" skipped: key news is close"; Print(gNote); return; }

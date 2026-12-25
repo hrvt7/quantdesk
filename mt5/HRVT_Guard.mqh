@@ -29,6 +29,19 @@ double Room(double worst,double dayBalance,double start,double dayPct,double max
 //--- a stop can fill worse than its price, so a trade needs 15 % more room than its risk
 bool Fits(double risk,double room) { return risk>0 && risk*1.15<=room; }
 
+//--- smaller risk after a fall. Fed with the closed profit after every closed trade, all three in money, x: the fall that halves the risk.
+//--- Full risk returns once half of the fall has been won back and the account is less than x below its peak.
+struct Cut { double peak; double low; bool on; };
+void CutStep(Cut &c,double profit,double x)
+  {
+   c.peak=MathMax(c.peak,profit);
+   if(!(x>0)) { c.on=false; return; }
+   if(!c.on && c.peak-profit>=x) { c.on=true; c.low=profit; return; }
+   if(!c.on) return;
+   c.low=MathMin(c.low,profit);
+   if(profit>=(c.peak+c.low)/2 && c.peak-profit<x) c.on=false;
+  }
+
 bool SpreadOk(double spread,double cap,double risk) { return spread>=0 && spread<=cap && spread<=0.10*risk; }
 
 //--- 20270118 for a day number since 1970

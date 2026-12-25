@@ -29,5 +29,8 @@ int main() {
   for (long d = 0; d < 40000; d++) { long n = DateNum(d); if (DaysFromCivil(n / 10000, n / 100 % 100, n % 100) != d) { ok(false, "date round trip"); break; } }
   ok(!GoldClosingSoon(at(2026, 12, 24, 17, 30)) && GoldClosingSoon(at(2026, 12, 24, 17, 46)) && GoldClosingSoon(at(2026, 12, 24, 20, 0)) && GoldClosingSoon(at(2026, 12, 25, 12, 0)), "Christmas");
   ok(GoldClosingSoon(at(2027, 1, 1, 12, 0)) && !GoldClosingSoon(at(2027, 1, 4, 9, 0)) && GoldClosingSoon(at(2027, 1, 8, 21, 30)) && !GoldClosingSoon(at(2027, 1, 7, 20, 30)), "New Year and Friday evening");
+  { Cut c = {0, 0, false}; double x = 1600; auto f = [&](double v) { CutStep(c, v, x); return c.on; };
+    ok(!f(-600) && !f(-1500) && f(-1600) && f(-2200) && f(-1200) && !f(-1100), "half the risk after 1600, full again at half of the fall"); ok(!f(500) && !f(-1000) && f(-1100), "a new peak moves the line");
+    Cut e = {0, 0, false}; CutStep(e, -5000, x); CutStep(e, -2400, x); ok(e.on, "half back but still 2400 below the peak: stays small"); CutStep(e, -1500, x); ok(!e.on, "then full"); Cut z = {0, 0, false}; CutStep(z, -7000, 0); ok(!z.on, "0 switches it off"); }
   printf(bad ? "%d failed\n" : "all passed\n", bad); return bad;
 }
