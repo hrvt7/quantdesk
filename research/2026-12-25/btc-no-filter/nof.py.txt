@@ -1,0 +1,34 @@
+import sys;sys.path.insert(0,'/home/claude/btc')
+import b;from b import *
+def go(s,mode):
+    b.BTC=s=='BTCUSDT';h,D,tr=load(f'/home/claude/btc/{s}');A=atr(h);C=h.close.values;H,L=h.high,h.low
+    hh,ll=H.rolling(120).max().shift(1).values,L.rolling(120).min().shift(1).values;hx,lx=H.rolling(60).max().shift(1).values,L.rolling(60).min().shift(1).values;sg=[]
+    for i in range(130,len(C)):
+        if np.isnan(tr[i]):continue
+        u=C[i]>hh[i] and C[i-1]<=hh[i-1];d=C[i]<ll[i] and C[i-1]>=ll[i-1];t=tr[i]
+        if u and {'a':t>0,'b':1,'c':1,'d':t<0,'e':0,'L':t>0}[mode]:sg.append((i,1,C[i]-3*A[i],None,5000))
+        elif d and {'a':t<0,'b':1,'c':t<0,'d':0,'e':t>0,'L':0}[mode]:sg.append((i,-1,C[i]+3*A[i],None,5000))
+    return h,A,tr,sim(h,A,sg,lambda q,s:C[q]<lx[q] if s>0 else C[q]>hx[q])
+g=lambda q:f"{q.r.mean():+.2f}R n{len(q)} t{tv(q.r):+.1f} nyero {100*(q.r>0).mean():.0f}%" if len(q)>1 else f'n{len(q)}'
+def dd(r):
+    c=np.r_[0,r.cumsum()];return (np.maximum.accumulate(c)-c).max()
+def seq(r):return max(map(len,''.join('0' if v>0 else '1' for v in r).split('0')))
+coins=('ETHUSDT','BNBUSDT','LTCUSDT','XRPUSDT','SOLUSDT','ADAUSDT')
+for m,nm in dict(a='mostani',b='szuro nelkul',c='vetel mindig, eladas atlag alatt',d='csak atlag alatti vetel',e='csak atlag feletti eladas',L='csak atlag feletti vetel').items():
+    h,A,tr,q=go('BTCUSDT',m);k=len(q)//2
+    print('\n',m,nm,g(q),'| felek',q.r[:k].mean().round(2),q.r[k:].mean().round(2),'| ossz',q.r.sum().round(1),'R max eses',dd(q.r.values).round(1),'vesztes sor',seq(q.r),'| legjobb 1/3 nelkul',np.sort(q.r)[:-1].mean().round(2),np.sort(q.r)[:-3].mean().round(2))
+    print('  evek',' '.join(f"{y}:{x.r.sum():+.1f}({len(x)})" for y,x in q.groupby(q.t.dt.year)))
+    if m=='d':
+        dq=q
+        for _,z in q.iterrows():print('   ',str(z.t)[:16],round(z.r,2),f'{z.bars*4/24:.1f} nap')
+        O,C,H,L=[h[x].values for x in('open','close','high','low')];T=h.index;P=[i for i in range(1300,len(C)-3) if tr[i]==-1];ms=[];b.BTC=True;random.seed(3)
+        for _ in range(500):
+            rr=[]
+            for bb,sa in zip(q.bars,q.sa):
+                i=random.choice(P);en=O[i+1];kk=sa*A[i];st=en-kk;j=min(i+int(bb),len(C)-1);ex=C[j]
+                for w in range(i+1,j+1):
+                    if L[w]<=st:ex=min(st,O[w]);j=w;break
+                rr.append((ex-en-cost(en,T[j],T[i],1,2))/kk)
+            ms.append(np.mean(rr))
+        ms=np.array(ms);print('  veletlen kozep',np.median(ms).round(2),'95%',np.quantile(ms,.95).round(2),'jobb',(ms>=q.r.mean()).mean())
+    R={s[:3]:go(s,m)[3] for s in coins};po=pd.concat(R.values());print('  coinok',g(po),'|',' '.join(f"{x} {v.r.mean():+.2f}({len(v)})" for x,v in R.items()))
