@@ -1,0 +1,27 @@
+import { readFileSync } from "fs"; import { prepare, signal, SCALPS } from "/home/claude/quantdesk/lib/scalp"; import { tradeCost, slipCost } from "/home/claude/quantdesk/lib/costs"; import { berlinMin } from "/home/claude/quantdesk/lib/scalp";
+type B={time:number,open:number,high:number,low:number,close:number,volume:number,buy?:number};
+const skip=new Set(["vwap_revert","asian_sweep","rsi2","weekly_zone","orb_x"]),keys=SCALPS.map(s=>s.key).filter(k=>!k.startsWith("c_")&&!skip.has(k));
+const agg=(b:B[],s:number)=>{const o:B[]=[];for(const x of b){const t=Math.floor(x.time/s)*s,q=o.at(-1);if(q&&q.time===t){q.high=Math.max(q.high,x.high);q.low=Math.min(q.low,x.low);q.close=x.close;q.volume+=x.volume;q.buy=(q.buy??0)+(x.buy??0);}else o.push({...x,time:t});}return o;};
+const num=(l:string)=>l.split(",");
+function load(sym:string){ if(sym==="GOLD"){const f=readFileSync("/home/claude/audit/M15_fixed.csv","utf8").trim().split("\n").slice(1).map(l=>{const p=num(l);return{time:Date.parse(p[0].replace(" ","T"))/1000,open:+p[1],high:+p[2],low:+p[3],close:+p[4],volume:+p[5]||1};});return{fine:f,fs:900,b15:f};}
+ const raw=readFileSync("/home/claude/m1/BTCUSDT.csv","utf8").trim().split("\n"),f:B[]=[];for(const l of raw){const p=num(l);let t=+p[0];if(!(t>0))continue;if(t>1e14)t/=1e6;else if(t>1e11)t/=1000;f.push({time:t,open:+p[1],high:+p[2],low:+p[3],close:+p[4],volume:+p[5]||1});}
+ const m15=readFileSync("/home/claude/pairs-data/BTCUSDT-15m.csv","utf8").trim().split("\n").map(l=>{const p=num(l);return{time:+p[0]/1000,open:+p[1],high:+p[2],low:+p[3],close:+p[4],volume:+p[5]||1,buy:+(p[9]??0)};}).filter(x=>x.time>0);return{fine:f,fs:60,b15:m15};}
+for(const sym of ["BTC","GOLD"]){
+ const {fine,fs,b15}=load(sym),fi=new Map<number,number>();fine.forEach((x,i)=>fi.set(x.time,i));const qi=new Map<number,number>();b15.forEach((x,i)=>qi.set(x.time,i));
+ const strong=(t:number,s:number)=>{const i=qi.get(Math.floor(t/900)*900-900);if(i==null||i<1)return false;const a=b15[i-1],c=b15[i],w=c.high-c.low||1;return s*(a.close-a.open)>0&&s*(c.close-c.open)>0&&(s>0?(c.close-c.low)/w:(c.high-c.close)/w)>=2/3;};
+ const V=[["E0","H"],["E1","H"],["E2","H"],["E0","Z"],["E1","Z"],["E2","Z"]] as const,rows:{t:number,k:string,b:number,v:number[],p:boolean[]}[]=[];
+ for(const [tf,sec] of [["15m",900],["1h",3600]] as [string,number][]){const b=tf==="15m"?b15:agg(b15,3600),p=prepare(b as any);
+  for(const k of keys){let busy=0;for(let i=300;i<b.length-2;i++){const t0=b[i].time+sec;if(t0<busy)continue;if(sym==="GOLD"){const m=berlinMin(t0);if(m<480||m>=1320)continue;}const S=signal(k,p,i);if(!S||!S.target)continue;const e=b[i].close,s=S.side,R=s*(e-S.stop),D=s*(S.target-e);if(!(R>.0003*e)||!(D>0))continue;
+   let j0=fi.get(t0);if(j0==null)continue;const end=t0+S.maxBars*sec;
+   const run=(E:string|null,A:string)=>{let st=S.stop,tg=S.target,n=0;for(let j=j0!;j<fine.length;j++){const x=fine[j];if(x.time>=end){return[fine[j-1].close,x.time,2,n] as const;}
+     if(s>0?x.low<=st:x.high>=st)return[s>0?Math.min(st,x.open):Math.max(st,x.open),x.time,2,n] as const;
+     const near=e+s*.9*s*(tg-e),hitN=s>0?x.high>=near:x.low<=near,hitT=s>0?x.high>=tg:x.low<=tg;
+     if(E&&hitN&&(E==="E0"||(E==="E1"?strong(x.time,s):x.time+fs-t0<=4*sec))){const old=tg;tg=old+s*.5*R;n++;const ns=A==="H"?e:old-s*.5*R;st=s>0?Math.max(st,ns):Math.min(st,ns);if(s*(x.close-st)<=0)return[x.close,x.time,2,n] as const;continue;}
+     if(hitT)return[tg,x.time,1,n] as const;}return null;};
+   const val=(q:readonly [number,number,number,number])=>(s*(q[0]-e)-tradeCost(sym,e,1,t0,q[1]+fs,s).total-slipCost(sym,e,1,q[2]))/R;
+   const z=run(null,"H");if(!z)continue;busy=z[1]+fs;const vs=V.map(([E,A])=>run(E,A)??z);rows.push({t:t0,k:k+" "+tf,b:val(z),v:vs.map(q=>val(q)),p:vs.map(q=>q[3]>0)});}}}
+ rows.sort((a,b)=>a.t-b.t);const mean=(a:number[])=>a.reduce((x,y)=>x+y,0)/(a.length||1),h=rows.length>>1;console.log(`\n${sym}: ${rows.length} kötés, ${new Set(rows.map(r=>r.k)).size} szabály×idősík, eredeti céllal átlag ${(1000*mean(rows.map(r=>r.b))).toFixed(0)} €`);
+ V.forEach(([E,A],q)=>{const d=rows.map(r=>r.v[q]-r.b),by=new Map<number,number>(),m=mean(d);rows.forEach((r,i)=>{const g=Math.floor(r.t/86400);by.set(g,(by.get(g)??0)+d[i]);});const dd=[...by.values()],t=dd.reduce((a,x)=>a+x,0)/Math.sqrt(dd.reduce((a,x)=>a+x*x,0)),P=rows.filter(r=>r.p[q]),pd=P.map(r=>r.v[q]-r.b);
+  console.log(` ${E} ${A}: átlag ${(1000*mean(rows.map(r=>r.v[q]))).toFixed(0)} €, különbség ${(1000*m).toFixed(0)} (t ${t.toFixed(1)}), felek ${(1000*mean(d.slice(0,h))).toFixed(0)}/${(1000*mean(d.slice(h))).toFixed(0)} | feltolva ${P.length}, ezeken eredetileg ${(1000*mean(P.map(r=>r.b))).toFixed(0)} → ${(1000*mean(P.map(r=>r.v[q]))).toFixed(0)} €, többet hozott ${(100*pd.filter(x=>x>0).length/P.length).toFixed(0)}%`);});
+ const per=new Map<string,number[]>();rows.forEach(r=>{(per.get(r.k)??per.set(r.k,[]).get(r.k)!).push(r.v[1]-r.b);});console.log("  E1 H szabályonként pluszos:",[...per].filter(([,x])=>mean(x)>0).length,"/",per.size,[...per].filter(([k])=>/inside_bar|double_top|flag|turtle|day_range|orb/.test(k)).map(([k,x])=>`${k}:${(1000*mean(x)).toFixed(0)}(${x.length})`).join(" "));
+}

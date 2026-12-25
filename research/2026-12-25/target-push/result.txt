@@ -1,0 +1,18 @@
+
+BTC: 111428 kötés, 36 szabály×idősík, eredeti céllal átlag -246 €
+ E0 H: átlag -242 €, különbség 4 (t 0.3), felek -24/32 | feltolva 45594, ezeken eredetileg 1106 → 1115 €, többet hozott 31%
+ E1 H: átlag -242 €, különbség 4 (t 0.8), felek -5/13 | feltolva 21013, ezeken eredetileg 1160 → 1181 €, többet hozott 47%
+ E2 H: átlag -243 €, különbség 3 (t 0.6), felek -12/18 | feltolva 25498, ezeken eredetileg 965 → 978 €, többet hozott 43%
+ E0 Z: átlag -285 €, különbség -39 (t -16.2), felek -62/-16 | feltolva 45605, ezeken eredetileg 1106 → 1010 €, többet hozott 24%
+ E1 Z: átlag -264 €, különbség -18 (t -12.7), felek -26/-9 | feltolva 21015, ezeken eredetileg 1160 → 1067 €, többet hozott 25%
+ E2 Z: átlag -272 €, különbség -25 (t -15.0), felek -40/-11 | feltolva 25502, ezeken eredetileg 966 → 854 €, többet hozott 24%
+  E1 H szabályonként pluszos: 25 / 36 inside_bar 15m:-10(8752) orb 15m:27(1242) double_top 15m:2(1673) turtle55 15m:30(5184) flag 15m:1(1243) day_range 15m:-1(1170) inside_bar 1h:13(2105) turtle55 1h:82(1294) flag 1h:2(378) double_top 1h:8(229)
+
+GOLD: 31516 kötés, 35 szabály×idősík, eredeti céllal átlag -65 €
+ E0 H: átlag -33 €, különbség 32 (t 1.6), felek 39/26 | feltolva 11572, ezeken eredetileg 1324 → 1412 €, többet hozott 35%
+ E1 H: átlag -71 €, különbség -6 (t -1.4), felek -10/-3 | feltolva 6038, ezeken eredetileg 1372 → 1340 €, többet hozott 56%
+ E2 H: átlag -76 €, különbség -11 (t -2.3), felek -13/-10 | feltolva 6439, ezeken eredetileg 1198 → 1143 €, többet hozott 50%
+ E0 Z: átlag -54 €, különbség 11 (t 1.6), felek 15/8 | feltolva 11574, ezeken eredetileg 1325 → 1356 €, többet hozott 27%
+ E1 Z: átlag -77 €, különbség -12 (t -4.6), felek -13/-11 | feltolva 6039, ezeken eredetileg 1372 → 1310 €, többet hozott 30%
+ E2 Z: átlag -79 €, különbség -14 (t -5.2), felek -15/-14 | feltolva 6439, ezeken eredetileg 1198 → 1128 €, többet hozott 28%
+  E1 H szabályonként pluszos: 15 / 35 double_top 15m:42(779) day_range 15m:3(581) turtle55 15m:-7(1871) inside_bar 15m:-1(2079) flag 15m:4(455) orb 15m:-2(549) turtle55 1h:52(531) flag 1h:-33(149) double_top 1h:-15(144) inside_bar 1h:-12(555)

@@ -8,3 +8,9 @@ Lépés:
  Z (nyereséget is zár): ugyanez, de a stop az előző cél alá 0,5 kockázattal kerül.
 A feltolás a következő percben (aranynál 15 percben) él; ugyanabban a gyertyában új cél nem teljesül. A régi cél a feltolás gyertyájában már nem teljesül (egyszerre ajánl és dönt), ez óvatos.
 Ugyanazok a kötések párban, díjjal, csúszással. 2 piac × 3 × 2 = 12 cella. „Segít”: különbség > 0, mindkét félidőben, napra csoportosított t >= 2,6. 1000 € kockázat.
+
+## EREDMÉNY (2026-12-25): egyik cella sem ment át
+- BTC (111 428 kötés, 36 szabály×idősík): H +3…+4 € kötésenként (t 0,3–0,8), a két félidő ellentétes. A feltolt kötéseken E1: 1160 → 1181 €, 47%-uk hozott többet.
+- Arany (31 516): H erős mozgásnál −6 (E1, t −1,4), −11 € (E2, t −2,3); mindig tolva +32 € (t 1,6), nem bizonyított.
+- Z (nyereséget is záró stop): BTC-n mindhárom ront (−18…−39 €, t −13…−16), aranyon erős mozgásnál ront (−12, −14 €).
+- Az „erős gyertya” feltétel tehát nem mondja meg, hogy tovább megy-e. Az élő szabályok nem változtak.
