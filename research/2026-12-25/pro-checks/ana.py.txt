@@ -1,0 +1,37 @@
+import pandas as pd,numpy as np,pickle
+W='/home/claude/old15/';d=pd.read_csv(W+'grid.txt',sep=' ',names='e k a b c tr cm t te r'.split());d['y']=pd.to_datetime(d.t,unit='s').dt.year;NM={0:'zászló',1:'Teknős',2:'korai sáv',3:'napi sáv',4:'NY-nyitás'}
+BASE={0:(3,.5,0,0),1:(55,2,4,0),2:(.75,2,0,3),3:(8,2,0,0),4:(30,2,0,0)};d['cell']=list(zip(d.a,d.b,d.c,d.tr));eu=lambda x:f"{1000*x.mean():+.0f}€ ({len(x)}, t {x.mean()/x.std()*len(x)**.5:+.1f})"
+g=d[d.cm==1]
+print('1) SZOMSZÉDOK')
+for k in NM:
+    q=g[g.k==k]
+    for e in(1,0):
+        m=1000*q[q.e==e].groupby('cell').r.mean();b=m[BASE[k]];print(f"{NM[k]:10} {'új  ' if e else 'régi'} beállítás {len(m)}, pluszos {100*(m>0).mean():.0f}%, közép {m.median():+.0f}, legrosszabb {m.min():+.0f}, legjobb {m.max():+.0f}, mostani {b:+.0f} (a beállítások {100*(m<b).mean():.0f}%-ánál jobb)")
+print('\n2) LÉPCSŐS')
+w=[];fx=[]
+for y in range(2015,2027):
+    for k in NM:
+        q=g[g.k==k];tr=q[(q.t>=pd.Timestamp(f'{y-3}-01-01').timestamp())&(q.te<pd.Timestamp(f'{y}-01-01').timestamp())];s=tr.groupby('cell').r.agg(['mean','size']);s=s[s['size']>=60]
+        nx=q[q.y==y];fx.append(nx[nx.cell==BASE[k]].assign(on=1))
+        if len(s) and s['mean'].max()>0: w.append(nx[nx.cell==s['mean'].idxmax()])
+w=pd.concat(w);fx=pd.concat(fx);f=lambda x:f"{eu(x.r)} heti-t nélkül"
+print('lépcsős mind',eu(w.r),'| fix ugyanott',eu(fx.r))
+for a,b in((2015,2022),(2023,2026)): print(f'{a}–{b}: lépcsős',eu(w.r[w.y.between(a,b)]),'fix',eu(fx.r[fx.y.between(a,b)]))
+print('évek lépcsős',{int(y):f"{1000*v.r.mean():+.0f} ({len(v)})" for y,v in w.groupby('y')});print('évek fix',{int(y):f"{1000*v.r.mean():+.0f} ({len(v)})" for y,v in fx.groupby('y')})
+wk=w.groupby(w.t//604800).r.sum();print('lépcsős heti t',round(wk.mean()/wk.std()*len(wk)**.5,2))
+print('\n3) KÖLTSÉG')
+for e in(1,0):
+    for cm in(1,2,3):
+        q=d[(d.e==e)&(d.cm==cm)];q=q[[c==BASE[k] for c,k in zip(q.cell,q.k)]];print('új  ' if e else 'régi',f'{cm}×',eu(q.r),' '.join(f"{NM[k]} {1000*v.r.mean():+.0f}" for k,v in q.groupby('k')))
+print('\n4) KIKAPCSOLÁS (robot sora, 600 €)')
+S=pickle.load(open(W+'s.pkl','rb'))['S'];o,n=S['old_tf'],S['new_tf'];a=pd.concat([o,n]).reset_index(drop=True);a['e_']=[0]*len(o)+[1]*len(n);r=a.r.values
+def last(N):
+    on=np.ones(len(r),bool);E=a.e.values
+    for i in range(len(r)):
+        if i>=N: on[i]=r[i-N:i].mean()>0
+    return on
+def dd(x): c=np.r_[0,np.cumsum(x)];return (np.maximum.accumulate(c)-c).max()
+for nm,on in(('nincs',np.ones(len(r),bool)),('K1 100',last(100)),('K2 50',last(50))):
+    print(nm,' | '.join(f"{'új' if e else 'régi'} összesen {600*r[on&(a.e_==e)].sum():+.0f} €, köt {100*on[a.e_==e].mean():.0f}%, legnagyobb esés {600*dd(r[on&(a.e_==e)]):.0f} €" for e in(0,1)))
+for e in(0,1):
+    x=r[a.e_==e];c=np.cumsum(x);p=np.maximum.accumulate(np.maximum(c,0));h=np.where(p-c>=20)[0];print('K3','új' if e else 'régi','leáll' if len(h) else 'nem áll le',str(a[a.e_==e].o.iloc[h[0]])[:10] if len(h) else '',f"addig {600*c[h[0]]:+.0f} €, utána lett volna {600*(c[-1]-c[h[0]]):+.0f} €" if len(h) else f"legnagyobb esés {dd(x):.0f}")

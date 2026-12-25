@@ -1,0 +1,48 @@
+
+== arany régi 2012-05-15 2022-03-04 kapcsoló bekapcsolva O1/O2/O3: 58% 37% 30%
+G1 O0 -91€ (689, t -5.1) nyerő 63% legrosszabb -2320€ | első fél -62€ (341, t -2.6) második -121€ (348, t -4.5)
+G1 O1 -88€ (408, t -4.3) nyerő 58% legrosszabb -1089€ | első fél -70€ (212, t -2.5) második -106€ (196, t -3.6)
+G1 O2 -114€ (259, t -4.1) nyerő 61% legrosszabb -1425€ | első fél -85€ (122, t -2.2) második -139€ (137, t -3.5)
+G1 O3 -102€ (207, t -3.5) nyerő 57% legrosszabb -1089€ | első fél -78€ (102, t -2.0) második -126€ (105, t -3.0)
+G2 O0 -160€ (257, t -4.2) nyerő 44% legrosszabb -2048€ | első fél -86€ (129, t -1.7) második -234€ (128, t -4.1)
+G2 O1 -136€ (141, t -3.0) nyerő 44% legrosszabb -1033€ | első fél -107€ (75, t -1.7) második -168€ (66, t -2.6)
+G2 O2 -180€ (99, t -3.3) nyerő 41% legrosszabb -1555€ | első fél -118€ (45, t -1.5) második -231€ (54, t -3.1)
+G2 O3 -158€ (74, t -2.8) nyerő 41% legrosszabb -1033€ | első fél -102€ (37, t -1.3) második -214€ (37, t -2.6)
+G3 duplázó O0: 617 kosár, nyerő 99%, átlag nyerő 164€, összesen -603727€, legnagyobb bukó kosár -654412€, legmélyebb nyitott mínusz -595536€, leghosszabb nyerő sor 246, évente {2012: 8476, 2013: 28093, 2014: 13899, 2015: 9787, 2016: -23706, 2017: -2798, 2018: 8750, 2019: -646230}
+G3 duplázó O3: 323 kosár, nyerő 91%, átlag nyerő 141€, összesen +7606€, legnagyobb bukó kosár -14697€, legmélyebb nyitott mínusz -26262€, leghosszabb nyerő sor 47, évente {2012: 2069, 2013: 2106, 2014: -7961, 2015: 4620, 2016: 694, 2017: -13792, 2018: 3706, 2019: 3700, 2020: 6086, 2021: 4938, 2022: 1440}
+
+== arany új 2022-09-14 2026-12-22 kapcsoló bekapcsolva O1/O2/O3: 56% 31% 24%
+G1 O0 -84€ (321, t -3.2) nyerő 66% legrosszabb -1280€ | első fél -76€ (159, t -2.2) második -92€ (162, t -2.3) | utolsó év -85€ (75, t -1.4) összesen -6347€
+G1 O1 -33€ (163, t -1.2) nyerő 64% legrosszabb -1627€ | első fél -43€ (92, t -1.1) második -21€ (71, t -0.5) | utolsó év -80€ (34, t -1.2) összesen -2712€
+G1 O2 -103€ (88, t -2.3) nyerő 61% legrosszabb -1144€ | első fél -98€ (51, t -1.6) második -111€ (37, t -1.6) | utolsó év -110€ (13, t -0.8) összesen -1436€
+G1 O3 -56€ (64, t -1.4) nyerő 59% legrosszabb -1144€ | első fél -35€ (36, t -0.6) második -84€ (28, t -1.3) | utolsó év -217€ (11, t -1.8) összesen -2382€
+G2 O0 -108€ (109, t -1.7) nyerő 51% legrosszabb -1216€ | első fél -152€ (51, t -1.8) második -70€ (58, t -0.8) | utolsó év -23€ (29, t -0.2) összesen -670€
+G2 O1 -125€ (40, t -1.5) nyerő 42% legrosszabb -1216€ | első fél -149€ (26, t -1.5) második -82€ (14, t -0.6) | utolsó év -207€ (8, t -1.0) összesen -1655€
+G2 O2 -247€ (25, t -2.1) nyerő 36% legrosszabb -1029€ | első fél -302€ (16, t -2.1) második -150€ (9, t -0.7) | utolsó év +70€ (6, t +0.3) összesen +421€
+G2 O3 -168€ (12, t -1.5) nyerő 33% legrosszabb -987€ | első fél -76€ (8, t -0.7) második -351€ (4, t -1.3) | utolsó év -351€ (4, t -1.3) összesen -1405€
+G3 duplázó O0: 102 kosár, nyerő 97%, átlag nyerő 161€, összesen -789401€, legnagyobb bukó kosár -785752€, legmélyebb nyitott mínusz -1529068€, leghosszabb nyerő sor 46, évente {2022: 4696, 2023: -9800, 2024: -784297}
+G3 duplázó O3: 105 kosár, nyerő 90%, átlag nyerő 121€, összesen +9952€, legnagyobb bukó kosár -371€, legmélyebb nyitott mínusz -3175€, leghosszabb nyerő sor 43, évente {2022: -222, 2023: 2452, 2024: 1795, 2025: 3548, 2026: 2380}
+
+== EURUSD 2012-11-15 2022-03-04 kapcsoló bekapcsolva O1/O2/O3: 65% 39% 32%
+G1 O0 -34€ (673, t -2.1) nyerő 71% legrosszabb -1042€ | első fél -39€ (330, t -1.6) második -29€ (343, t -1.3)
+G1 O1 -30€ (438, t -1.6) nyerő 67% legrosszabb -1030€ | első fél -23€ (206, t -0.9) második -36€ (232, t -1.4)
+G1 O2 -48€ (278, t -1.9) nyerő 69% legrosszabb -1042€ | első fél -28€ (112, t -0.7) második -61€ (166, t -1.9)
+G1 O3 -35€ (231, t -1.3) nyerő 67% legrosszabb -1030€ | első fél -7€ (94, t -0.2) második -54€ (137, t -1.5)
+G2 O0 -71€ (202, t -1.6) nyerő 48% legrosszabb -1046€ | első fél -87€ (108, t -1.5) második -52€ (94, t -0.8)
+G2 O1 -86€ (119, t -1.5) nyerő 49% legrosszabb -1020€ | első fél -11€ (65, t -0.2) második -177€ (54, t -2.0)
+G2 O2 -134€ (89, t -2.0) nyerő 43% legrosszabb -1020€ | első fél -124€ (40, t -1.3) második -142€ (49, t -1.5)
+G2 O3 -159€ (63, t -2.1) nyerő 44% legrosszabb -1020€ | első fél -73€ (28, t -0.7) második -228€ (35, t -2.1)
+G3 duplázó O0: 128 kosár, nyerő 98%, átlag nyerő 173€, összesen -597248€, legnagyobb bukó kosár -618832€, legmélyebb nyitott mínusz -544686€, leghosszabb nyerő sor 75, évente {2012: 1977, 2013: 14565, 2014: -613790}
+G3 duplázó O3: 361 kosár, nyerő 91%, átlag nyerő 135€, összesen +19308€, legnagyobb bukó kosár -5513€, legmélyebb nyitott mínusz -7386€, leghosszabb nyerő sor 54, évente {2013: 2973, 2014: -2074, 2015: 801, 2016: 3717, 2017: 1385, 2018: 4353, 2019: 4889, 2020: 2867, 2021: -1506, 2022: 1902}
+
+== EURGBP 2012-11-16 2022-03-04 kapcsoló bekapcsolva O1/O2/O3: 63% 41% 34%
+G1 O0 -51€ (644, t -3.0) nyerő 68% legrosszabb -1067€ | első fél -68€ (326, t -2.8) második -35€ (318, t -1.4)
+G1 O1 -45€ (425, t -2.4) nyerő 64% legrosszabb -1052€ | első fél -42€ (199, t -1.6) második -48€ (226, t -1.8)
+G1 O2 -40€ (255, t -1.5) nyerő 65% legrosszabb -1052€ | első fél -49€ (117, t -1.2) második -33€ (138, t -1.0)
+G1 O3 -29€ (212, t -1.1) nyerő 63% legrosszabb -1052€ | első fél -29€ (93, t -0.7) második -30€ (119, t -0.8)
+G2 O0 -50€ (218, t -1.2) nyerő 53% legrosszabb -1038€ | első fél -57€ (110, t -1.0) második -43€ (108, t -0.7)
+G2 O1 -37€ (137, t -0.8) nyerő 54% legrosszabb -1025€ | első fél -4€ (60, t -0.1) második -62€ (77, t -0.9)
+G2 O2 -69€ (82, t -1.0) nyerő 50% legrosszabb -1031€ | első fél -26€ (41, t -0.3) második -112€ (41, t -1.1)
+G2 O3 -55€ (64, t -0.7) nyerő 52% legrosszabb -1025€ | első fél -38€ (28, t -0.4) második -68€ (36, t -0.6)
+G3 duplázó O0: 280 kosár, nyerő 99%, átlag nyerő 194€, összesen -22536€, legnagyobb bukó kosár -64911€, legmélyebb nyitott mínusz -133098€, leghosszabb nyerő sor 262, évente {2012: 2008, 2013: -10552, 2014: 14630, 2015: 24922, 2016: -53545}
+G3 duplázó O3: 341 kosár, nyerő 93%, átlag nyerő 123€, összesen -20946€, legnagyobb bukó kosár -23478€, legmélyebb nyitott mínusz -30896€, leghosszabb nyerő sor 46, évente {2013: 5661, 2014: 555, 2015: -12521, 2016: -22571, 2017: 3331, 2018: 5694, 2019: 432, 2020: -8506, 2021: 6621, 2022: 359}

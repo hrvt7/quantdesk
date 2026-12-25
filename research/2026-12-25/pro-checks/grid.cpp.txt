@@ -1,0 +1,44 @@
+#include <cstdio>
+#include <cmath>
+#include <cfloat>
+#include <cstring>
+#include <vector>
+#include <map>
+#include <random>
+#include <algorithm>
+#include <string>
+using namespace std;
+struct MqlRates{long time;double open,high,low,close;long tick_volume;int spread;long real_volume;};
+static inline double MathMax(double a,double b){return a>b?a:b;} static inline double MathMin(double a,double b){return a<b?a:b;} static inline double MathAbs(double a){return fabs(a);} static inline double MathRound(double a){return floor(a+.5);}
+#include "rules_q.h"
+typedef vector<MqlRates> VB; struct Tr{long o,e;int s;double r,mae;int k;};
+static int nights(long a,long b){int n=0;for(long d=NyDay(a);d<=NyDay(b);d++){long x=d*86400+17*3600+5*3600;x=d*86400+17*3600-NyOffset(x)*3600;int w=((d%7)+4)%7;if(x>a&&x<=b)n+=w==3?3:(w>=1&&w<=5)?1:0;}return n;}
+static double CM=1;
+static double cost(double en,int f,long a,long b,int s){return CM*(.155+f*max(.085,.00003*en))+nights(a,b)*en*(s>0?52./363070:-35.69/363070);}
+static bool hrs(long c){int m=BerlinMin(c);return m>=480&&m<1320;}
+static double mean(const vector<Tr>&t){double s=0;for(auto&x:t)s+=x.r;return t.empty()?0:1000*s/t.size();}
+// exam on closed trades with the worst point; returns 1 pass, 2 bust, 0 open
+int exam(const vector<Tr>&t,size_t&k,double tg){double eq=0,pk=0,low=0,d0=0;long cd=-1;bool cut=false;
+  for(;k<t.size();k++){auto&x=t[k];long a=(x.o+BerlinOffset(x.o)*3600)/86400,b=(x.e+BerlinOffset(x.e)*3600)/86400;if(a!=cd){cd=a;d0=eq;}
+    if(!cut&&pk-eq>=2){cut=true;low=eq;}if(cut){low=min(low,eq);if(eq>low&&eq>=(pk+low)/2)cut=false;}double w=cut?.375:.75,z=min(-min(x.mae,1.)*w,x.r*w);if(eq+z<=d0-3||eq+z<=-10)return 2;eq+=x.r*w;pk=max(pk,eq);if(b!=cd){cd=b;d0=eq;}if(eq>=tg){k++;return 1;}}return 0;}
+
+VB rd(const char*f){VB m;FILE*q=fopen(f,"r");MqlRates r{};while(fscanf(q,"%ld,%lf,%lf,%lf,%lf",&r.time,&r.open,&r.high,&r.low,&r.close)==5)m.push_back(r);fclose(q);return m;}
+int main(){const char*fn[]={"/home/claude/old15/u.csv","/home/claude/old15/n.csv"};
+ struct C{int k;double q[3];int tr;double cm;};vector<C>cs;
+ for(double a:{45,50,55,60,65})for(double b:{1.5,2.,2.5})for(double c:{3.,4.,5.})cs.push_back({1,{a,b,c},0,1});
+ for(double a:{2.5,3.,3.5})for(double b:{.4,.5,.6})cs.push_back({0,{a,b,0},0,1});
+ for(double a:{15,30,45})for(double b:{1.5,2.,2.5})cs.push_back({4,{a,b,0},0,1});
+ for(double a:{7,8,9})for(double b:{1.5,2.,2.5})cs.push_back({3,{a,b,0},0,1});
+ for(double a:{.7,.75,.8})for(double b:{1.5,2.,2.5})for(int t:{2,3,4})cs.push_back({2,{a,b,0},t,1});
+ for(double cm:{2.,3.}){cs.push_back({1,{55,2,4},0,cm});cs.push_back({0,{3,.5,0},0,cm});cs.push_back({4,{30,2,0},0,cm});cs.push_back({3,{8,2,0},0,cm});cs.push_back({2,{.75,2,0},3,cm});}
+ for(int e=0;e<2;e++){VB m=rd(fn[e]),h;for(auto&x:m){long g=x.time/3600*3600;if(h.empty()||h.back().time!=g){auto y=x;y.time=g;h.push_back(y);}else{auto&y=h.back();y.high=max(y.high,x.high);y.low=min(y.low,x.low);y.close=x.close;}}
+  map<long,int> agr[2];
+  for(auto&c:cs){memcpy(Q,c.q,sizeof Q);CM=c.cm;bool hr=c.k<2;const VB&x=hr?h:m;int sec=hr?3600:900,n=x.size(),W=hr?300:1500;long busy=0;Plan p;size_t hk=0;
+   for(int i=hr?300:2000;i<n-2;i++){long t=x[i].time+sec;if(!hr){int bm=BerlinMin(x[i].time);if(bm<420||bm>=1140)continue;}if(!hrs(t)||t<busy)
+     { if(hr) continue; if(t<busy||!hrs(t)) continue; }
+    const MqlRates*b=&x[i+1-W];int s=c.k==1?SigTurtle(b,W,p):c.k==0?SigFlag(b,W,p):c.k==4?SigOrbGold(b,W,p):c.k==3?SigDayRange(b,W,p):SigEarly(b,W,p);if(!s)continue;
+    if(c.k==2){auto&A=agr[p.side>0];auto it=A.find(t);int v;if(it==A.end()){hk=upper_bound(h.begin(),h.end(),t-3600,[](long a,const MqlRates&r){return a<r.time;})-h.begin()-1;int w=min<size_t>(6000,hk+1);v=FourTrendsAgree(&h[hk+1-w],w,t,p.side);A[t]=v;}else v=it->second;if(v<c.tr)continue;}
+    double en=x[i+1].open,st=p.stop,tg=p.target,R=p.side*(en-st);s=p.side;if(R<=.0003*en)continue;int end=min(i+p.maxBars,n-1),j=end,f=2;double ex=x[end].close,mae=0;
+    for(int q=i+1;q<=end;q++){if(s>0?x[q].low<=st:x[q].high>=st){ex=s>0?min(st,x[q].open):max(st,x[q].open);j=q;break;}if(s>0?x[q].high>=tg:x[q].low<=tg){ex=tg;j=q;f=1;break;}}
+    long te=x[j].time+sec;busy=te;printf("%d %d %g %g %g %d %g %ld %ld %.4f\n",e,c.k,c.q[0],c.q[1],c.q[2],c.tr,c.cm,t,te,(s*(ex-en)-cost(en,f,t,te,s))/R);}
+  }}}

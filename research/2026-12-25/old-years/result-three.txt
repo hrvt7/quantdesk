@@ -1,0 +1,17 @@
+2012–2016 öt szabály     vizsga  55% (61/49, nyitva 129) közép 416 nap, fizetős év él  76%, kifizetés 3799 €
+2012–2016 három szabály  vizsga 100% (99/0, nyitva 140) közép 521 nap, fizetős év él 100%, kifizetés 4741 €
+2017–2022 öt szabály     vizsga  39% (79/122, nyitva 69) közép 302 nap, fizetős év él  56%, kifizetés 5314 €
+2017–2022 három szabály  vizsga 100% (169/0, nyitva 101) közép 907 nap, fizetős év él 100%, kifizetés 4358 €
+2012–2022 öt szabály     vizsga  41% (182/258, nyitva 69) közép 341 nap, fizetős év él  69%, kifizetés 4990 €
+2012–2022 három szabály  vizsga 100% (408/0, nyitva 101) közép 1077 nap, fizetős év él 100%, kifizetés 5017 €
+2022–2026 öt szabály     vizsga  98% (185/4, nyitva 34) közép 271 nap, fizetős év él 100%, kifizetés 12045 €
+2022–2026 három szabály  vizsga 100% (173/0, nyitva 50) közép 283 nap, fizetős év él 100%, kifizetés 13532 €
+szim régi   öt           átment 34%, hónap közép 16.6, fizetős év él 64%, kifizetés átlag 4344 €
+szim régi   három        átment 59%, hónap közép 22.7, fizetős év él 90%, kifizetés átlag 4954 €
+szim régi   három + BTC  átment 66%, hónap közép 21.7, fizetős év él 91%, kifizetés átlag 5300 €
+szim új     öt           átment 96%, hónap közép 9.5, fizetős év él 94%, kifizetés átlag 12618 €
+szim új     három        átment 100%, hónap közép 11.0, fizetős év él 100%, kifizetés átlag 11638 €
+szim új     három + BTC  átment 100%, hónap közép 10.2, fizetős év él 100%, kifizetés átlag 12148 €
+szim összes öt           átment 62%, hónap közép 15.9, fizetős év él 77%, kifizetés átlag 6283 €
+szim összes három        átment 84%, hónap közép 19.2, fizetős év él 95%, kifizetés átlag 6662 €
+szim összes három + BTC  átment 88%, hónap közép 18.0, fizetős év él 96%, kifizetés átlag 7060 €

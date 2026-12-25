@@ -1,0 +1,58 @@
+import pandas as pd,numpy as np
+W='/home/claude/old15/'
+def ej(f):
+    a=pd.read_csv(W+f,parse_dates=['Date']);k=1e5;a.index=pd.DatetimeIndex(a.Date).tz_localize('Europe/Helsinki',ambiguous='NaT',nonexistent='NaT').tz_convert('UTC');a=a[a.index.notna()];return a[['open','high','low','close']]/k
+def g15(f):
+    a=pd.read_csv(W+f,names='t open high low close'.split());a.index=pd.to_datetime(a.t,unit='s',utc=True);return a.resample('1h').agg(dict(open='first',high='max',low='min',close='last')).dropna()
+def prep(x):
+    ny=(x.index.tz_convert('America/New_York')+pd.Timedelta(hours=7)).strftime('%Y-%m-%d');D=x.groupby(ny).agg(h=('high','max'),l=('low','min'),c=('close','last'),n=('close','size'));D=D[D.n>=12]
+    pc=D.c.shift();tr=pd.concat([D.h-D.l,(D.h-pc).abs(),(D.l-pc).abs()],axis=1).max(axis=1);D['a']=tr.rolling(14).mean();D['er']=(D.c-D.c.shift(20)).abs()/D.c.diff().abs().rolling(20).sum()
+    up,dn=D.h.diff(),-D.l.diff();P=pd.Series(np.where((up>dn)&(up>0),up,0),D.index);M=pd.Series(np.where((dn>up)&(dn>0),dn,0),D.index);w=lambda s:s.ewm(alpha=1/14,adjust=False).mean();pi,mi=w(P)/w(tr),w(M)/w(tr);D['adx']=100*w(((pi-mi).abs()/(pi+mi)).fillna(0))
+    Y=D[['a','er','adx']].shift(1).reindex(D.index.union(np.unique(ny))).ffill().reindex(ny);return Y.a.values,Y.er.values,Y.adx.values
+def go(x,yy,mode,sw,cost,sl,hold):
+    a,er,adx=yy;O,H,L,C=[x[k].values for k in('open','high','low','close')];T=x.index;v=T.tz_convert('Europe/Vienna').hour.values+1;okh=(v>=8)&(v<22);ma=x.close.rolling(48).mean().values
+    on={0:np.ones(len(C),bool),1:er<.25,2:adx<20,3:(er<.25)&(adx<20)}[sw]&~np.isnan(a);out=[];i=300;n=len(C);yr=T.year.values;ts=T.asi8//(10**9 if T.unit=='ns' else 10**6 if T.unit=='us' else 1)
+    lv=(.75,1.25,1.75) if mode==1 else (1.25,)
+    while i<n-2:
+        if not(on[i] and okh[i]) : i+=1;continue
+        d=a[i];z=(C[i]-ma[i])/d;s=-1 if z>=lv[0] else 1 if z<=-lv[0] else 0
+        if not s or abs(z)>=2.2 or (ts[i+1]-ts[i])>7200: i+=1;continue
+        m0=ma[i];st=m0-s*2.5*d;lev=[m0-s*q*d for q in lv];fills=[O[i+1]];k=1
+        for q in lev[1:]:                              # levels already passed at the start are skipped, not chased
+            pass
+        if s*(O[i+1]-st)<=.3*d: i+=1;continue
+        risk=sum(max(s*(q-st),0) for q in lev);j=i+1;ex=None
+        while True:
+            if j>i+1 and s*(O[j]-st)<=0: ex=O[j]-s*sl;break
+            while k<len(lev) and s*(( L[j] if s>0 else H[j])-lev[k])<=0:
+                fills.append(min(lev[k],O[j]) if s>0 and j>i+1 else max(lev[k],O[j]) if s<0 and j>i+1 else lev[k]);k+=1
+            if s*((L[j] if s>0 else H[j])-st)<=0: ex=st-s*sl;break
+            if j>i+1 and s*((H[j] if s>0 else L[j])-ma[j-1])>=0: ex=ma[j-1] if s*(O[j]-ma[j-1])<0 else O[j];break
+            if not on[j] or ts[j]-ts[i]>864000 or j>=n-2: ex=C[j]-s*sl;break
+            j+=1
+        nit=(ts[j]-ts[i])/86400/365;p=sum(s*(ex-f)-cost-sl-f*nit*hold for f in fills)/risk;out.append((T[i],s,p,len(fills),j-i));i=j
+    return pd.DataFrame(out,columns='t s r k b'.split())
+def grid(x,yy,sw,cost,sl,hold):   # demonstration only
+    a,er,adx=yy;O,H,L,C=[x[k].values for k in('open','high','low','close')];T=x.index;ma=x.close.rolling(48).mean().values;on={0:np.ones(len(C),bool),3:(er<.25)&(adx<20)}[sw]&~np.isnan(a);i=300;n=len(C);out=[];ts=T.asi8//(10**9 if T.unit=='ns' else 10**6 if T.unit=='us' else 1)
+    while i<n-2:
+        if not on[i]: i+=1;continue
+        d=a[i];z=(C[i]-ma[i])/d;s=-1 if z>=.75 else 1 if z<=-.75 else 0
+        if not s: i+=1;continue
+        e=O[i+1];F=[(1,e)];j=i+1;u=250/d;worst=0
+        while True:
+            while len(F)<5 and s*((L[j] if s>0 else H[j])-(e-s*.5*d*len(F)))<=0: F.append((2**len(F),e-s*.5*d*len(F)))
+            q=sum(w for w,_ in F);av=sum(w*f for w,f in F)/q;worst=min(worst,q*s*((L[j] if s>0 else H[j])-av)*u);tg=av+s*.25*d
+            if j>i+1 and s*((H[j] if s>0 else L[j])-tg)>=0: ex=tg;break
+            if not on[j] or j>=n-2: ex=C[j]-s*sl;break
+            j+=1
+        out.append((T[i],(q*(s*(ex-av)-cost-sl-av*hold*(ts[j]-ts[i])/86400/365))*u,worst,len(F)));i=j
+    return pd.DataFrame(out,columns='t p w k'.split())
+eu=lambda r:f"{1000*r.mean():+.0f}€ ({len(r)}, t {r.mean()/r.std()*len(r)**.5:+.1f})" if len(r)>2 else f"({len(r)})"
+M=[('arany régi',g15('u.csv'),.155,.085,.05),('arany új',g15('n.csv'),.155,.085,.05),('EURUSD',ej('EURUSDh1.csv'),.0001,.00002,.01),('EURGBP',ej('EURGBPh1.csv'),.00018,.00002,.01)]
+for nm,x,c,sl,ho in M:
+    yy=prep(x);h=x.index[0]+(x.index[-1]-x.index[0])/2;print('\n==',nm,str(x.index[0])[:10],str(x.index[-1])[:10],'kapcsoló bekapcsolva O1/O2/O3: '+' '.join(f"{100*np.nanmean(q):.0f}%" for q in(yy[1]<.25,yy[2]<20,(yy[1]<.25)&(yy[2]<20))))
+    for md in(1,2):
+        for sw in range(4):
+            q=go(x,yy,md,sw,c,sl,ho);l=q[q.t>='2025-12-22'];print(f"G{md} O{sw} {eu(q.r)} nyerő {100*(q.r>0).mean():.0f}% legrosszabb {1000*q.r.min():.0f}€ | első fél {eu(q.r[q.t<h])} második {eu(q.r[q.t>=h])}"+(f" | utolsó év {eu(l.r)} összesen {1000*l.r.sum():+.0f}€" if nm=='arany új' else ''))
+    for sw in(0,3):
+        q=grid(x,yy,sw,c,sl,ho);cs=q.p.cumsum();print(f"G3 duplázó O{sw}: {len(q)} kosár, nyerő {100*(q.p>0).mean():.0f}%, átlag nyerő {q.p[q.p>0].mean():.0f}€, összesen {q.p.sum():+.0f}€, legnagyobb bukó kosár {q.p.min():.0f}€, legmélyebb nyitott mínusz {q.w.min():.0f}€, leghosszabb nyerő sor {max((len(list(g)) for v,g in __import__('itertools').groupby(q.p>0) if v),default=0)}, évente "+str({int(y):round(v.p.sum()) for y,v in q.groupby(q.t.dt.year)}))

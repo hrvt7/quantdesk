@@ -1,0 +1,42 @@
+import pickle,subprocess,numpy as np,pandas as pd,sys
+W='/home/claude/old15/';D=pickle.load(open(W+'s.pkl','rb'));S=D['S'];V='Europe/Vienna'
+hn=pd.read_csv('/home/claude/newsig/h1full.csv',parse_dates=['time']).set_index('time')
+g=pd.concat([D['h'],hn[hn.index>D['h'].index[-1]]]).sort_index();grid=pd.date_range('2012-05-15','2026-12-22',freq='1h',tz='UTC');N=len(grid)
+b=pd.read_csv('/home/claude/btc/BTCUSDT.csv');b['time']=pd.to_datetime(b.time,utc=True);b=b.set_index('time')
+def P(x):
+    x=x.reindex(grid);c=x.close.ffill().fillna(1.);return np.c_[c,x.high.fillna(c),x.low.fillna(c)]
+G=np.c_[P(g),P(b)];dy=grid.tz_convert(V).strftime('%Y%m%d').values;nd=np.r_[1,(dy[1:]!=dy[:-1]).astype(int)]
+gi=lambda t:((t-grid[0]).dt.total_seconds()//3600).astype(int).values
+def tr(d,leg):
+    d=d[(d.o>=grid[0])&(d.e<=grid[-1])];o=gi(d.o);e=gi(d.e-pd.Timedelta(seconds=1));return np.c_[o,np.maximum(e-o,0),d.s,d.en,d.R,d.r,d.mae,np.full(len(d),leg)]
+HEAD=f"%d %d %d\n";GR='\n'.join(f"{n} "+' '.join(f"{x:.3f}" for x in r) for n,r in zip(nd,G))
+MO=[i for i in range(N) if grid[i].weekday()==0 and grid[i].hour==0];ix=lambda s:int((pd.Timestamp(s,tz='UTC')-grid[0]).total_seconds()//3600)
+def run(tf,w,cut,dl,a,z,nb=0,ranges=None):
+    k={0:'_all',1:'_tf',3:'_3'}[tf];t=np.vstack([tr(S['old'+k],0),tr(S['new'+k],0),tr(D['PA'],1),tr(D['BT'],2)]);z_=ix(z)
+    t=t[np.array([ww>0 for ww in w])[t[:,7].astype(int)]];t=t[np.argsort(t[:,0],kind='stable')]
+    if not nb: t=t[t[:,0]<z_]
+    st=[i for i in MO if ix(a)<=i<z_];bl=[i for i in MO if ranges and any(ix(p)<=i and i+672<=ix(q) for p,q in ranges)]
+    n=N if nb else z_
+    s=f"{n} {len(t)} {len(st)}\n"+'\n'.join(GR.split('\n')[:n])+'\n'+'\n'.join('%d %d %g %.4f %.5f %.5f %.5f %d'%tuple(r) for r in t)+'\n'+' '.join(map(str,st))+'\n'+' '.join(map(str,w))+f" {cut} {dl} {6 if dl==3 else 5} {nb} {len(bl)}\n"+' '.join(map(str,bl))+'\n'
+    fn=W+'in.txt';open(fn,'w').write(s);p=subprocess.run([W+'eng',fn],capture_output=True,text=True,check=True);return np.array([list(map(float,l.split())) for l in p.stdout.split('\n') if l]),p.stderr.split()
+def show(x):
+    y=x[x[:,3]>=0];A=(x[:,1]==1).sum();B=(x[:,1]>=2).sum();d=x[x[:,1]==1,2]/24
+    return f"vizsga {100*A/max(A+B,1):3.0f}% ({A}/{B}, nyitva {(x[:,1]==0).sum()}) közép {np.median(d) if len(d) else 0:.0f} nap, fizetős év él {100*np.mean(y[:,3]==0):3.0f}%, kifizetés {800*y[:,4].mean():.0f} €"
+C=[('A 0,75',0,(.75,0,0),0),('B + trendszűrő',1,(.75,0,0),0),('C + kockázatcsökkentés',0,(.75,0,0),2),('D mindkettő',1,(.75,0,0),2),('E 0,5 szűrővel',1,(.5,0,0),0)]
+if __name__=='__main__':
+    ER=[('2012–2016','2012-06-01','2017-01-01'),('2017–2022','2017-01-01','2022-03-04'),('2012–2022','2012-06-01','2022-03-04'),('2022–2026','2022-09-15','2026-12-22')]
+    for dl in(3,5):
+        print(f'\n1) napi határ {dl}%')
+        for e,a,z in ER:
+            for n,tf,w,c in C: print(f"{e} {n:24}",show(run(tf,w,c,dl,a,z)[0]))
+    print('\n2) MÁSODIK LÁB (napi 3%)')
+    for e,a,z in(('2017-10–2022-03','2017-10-01','2022-03-04'),ER[3]):
+        for n,w in(('D',(.75,0,0)),('D + BTC',(.75,0,.25)),('D + kiváró',(.75,.375,0)),('D + mindkettő',(.75,.375,.25))): print(f"{e} {n:16}",show(run(1,w,2,3,a,z)[0]))
+    print('\n3) NAPI HATÁR: napok száma, −2% alatt, −3% alatt (D, végig futtatva)')
+    for e,a,z in ER[2:]: print(e,run(1,(.75,0,0),2,3,a,z)[1])
+    print('\nSZIMULÁCIÓ, 10 000')
+    o_,n_=('2012-06-01','2022-03-04'),('2022-09-15','2026-12-22')
+    for e,r in(('régi',[o_]),('új',[n_]),('összes',[o_,n_])):
+        for n,tf,w,c in(C[0],C[3],C[4],('D + BTC',1,(.75,0,.25),2)):
+            x=run(tf,w,c,3,'2012-06-01','2026-12-22',10000,r)[0];q=x[:,1]==1;d=x[q,2]/24/30.4
+            print(f"{e:7}{n:24} átment {100*q.mean():.0f}%, bukás napi határon {100*(x[:,1]==2).mean():.0f}%, teljes határon {100*(x[:,1]==3).mean():.0f}%, 5 év alatt nyitva {100*(x[:,1]==0).mean():.0f}% | hónap közép {np.median(d):.1f} (10–90%: {np.quantile(d,.1):.1f}–{np.quantile(d,.9):.1f}) | fizetős év él {100*(x[:,3]==0).mean():.0f}%, kifizetés átlag {800*x[:,4].mean():.0f} € közép {800*np.median(x[:,4]):.0f} €")

@@ -1,0 +1,80 @@
+#include <cstdio>
+#include <cmath>
+#include <cfloat>
+#include <cstring>
+#include <vector>
+#include <map>
+#include <random>
+#include <algorithm>
+#include <string>
+using namespace std;
+struct MqlRates{long time;double open,high,low,close;long tick_volume;int spread;long real_volume;};
+static inline double MathMax(double a,double b){return a>b?a:b;} static inline double MathMin(double a,double b){return a<b?a:b;} static inline double MathAbs(double a){return fabs(a);} static inline double MathRound(double a){return floor(a+.5);}
+#include "../../../mt5/test/rules_cpp.h"
+typedef vector<MqlRates> VB; struct Tr{long o,e;int s;double r,mae;int k;};
+static int nights(long a,long b){int n=0;for(long d=NyDay(a);d<=NyDay(b);d++){long x=d*86400+17*3600+5*3600;x=d*86400+17*3600-NyOffset(x)*3600;int w=((d%7)+4)%7;if(x>a&&x<=b)n+=w==3?3:(w>=1&&w<=5)?1:0;}return n;}
+static double cost(double en,int f,long a,long b,int s){return .155+f*max(.085,.00003*en)+nights(a,b)*en*(s>0?52./363070:-35.69/363070);}
+static bool hrs(long c){int m=BerlinMin(c);return m>=480&&m<1320;}
+struct Day{long d;double h,l,c;int n;};
+struct Out{vector<Tr> rob,v1,v2,v3;};
+Out run(const VB&m,bool rally=true,bool tf=true){
+  VB h;for(auto&x:m){long g=x.time/3600*3600;if(h.empty()||h.back().time!=g){auto y=x;y.time=g;h.push_back(y);}else{auto&y=h.back();y.high=max(y.high,x.high);y.low=min(y.low,x.low);y.close=x.close;}}
+  vector<Day>D;for(auto&x:h){long d=(x.time+NyOffset(x.time)*3600+7*3600)/86400;if(D.empty()||D.back().d!=d)D.push_back({d,x.high,x.low,x.close,1});else{auto&y=D.back();y.h=max(y.h,x.high);y.l=min(y.l,x.low);y.c=x.close;y.n++;}}
+  {vector<Day>q;for(auto&x:D)if(x.n>=12)q.push_back(x);D=q;}
+  int nd=D.size();vector<int>t100(nd),t50(nd);vector<double>da(nd,0);
+  {vector<double>cs(nd+1);for(int i=0;i<nd;i++)cs[i+1]=cs[i]+D[i].c;auto ma=[&](int i,int n){return i+1>=n?(cs[i+1]-cs[i+1-n])/n:NAN;};
+   for(int i=0;i<nd;i++){double a=ma(i,100),b=i>=5?ma(i-5,100):NAN,p=ma(i,50),q=i>=5?ma(i-5,50):NAN;t100[i]=D[i].c<a&&a<b?-1:D[i].c>a&&a>b?1:0;t50[i]=D[i].c>p&&p>q;if(i>=14){double z=0;for(int j=i-13;j<=i;j++)z+=max(D[j].h-D[j].l,max(fabs(D[j].h-D[j-1].c),fabs(D[j].l-D[j-1].c)));da[i]=z/14;}}}
+  auto yd=[&](long t){long d=(t+NyOffset(t)*3600+7*3600)/86400;int a=lower_bound(D.begin(),D.end(),d,[](const Day&x,long v){return x.d<v;})-D.begin();return a-1;}; // last finished day
+  struct Sg{long c;int s;double st,tg;int mx,k,i;bool hr;};vector<Sg>S;Plan p;const int W=1500,W1=300,WT=6000;size_t hk=0;static const int ord[5]={0,1,2,3,4};
+  for(size_t i=2000;i<m.size();i++){long t=m[i].time;int bm=BerlinMin(t);while(hk+1<h.size()&&h[hk+1].time+3600<=t+900)hk++;
+    if(bm>=480&&bm<1100){const MqlRates*b=&m[i+1-W];
+      if(SigOrbGold(b,W,p))S.push_back({t+900,p.side,p.stop,p.target,p.maxBars,4,(int)i,false});
+      if(SigDayRange(b,W,p))S.push_back({t+900,p.side,p.stop,p.target,p.maxBars,3,(int)i,false});
+      if(SigEarly(b,W,p)){int n=min<size_t>(WT,hk+1);Plan q=p;if(FourTrendsAgree(&h[hk+1-n],n,t+900,q.side)>=3)S.push_back({t+900,q.side,q.stop,q.target,q.maxBars,2,(int)i,false});}}
+    if((t+900)%3600==0&&hk>=(size_t)W1&&h[hk].time+3600==t+900){const MqlRates*q=&h[hk+1-W1];
+      if(SigTurtle(q,W1,p))S.push_back({t+900,p.side,p.stop,p.target,p.maxBars,1,(int)hk,true});
+      if(SigFlag(q,W1,p))S.push_back({t+900,p.side,p.stop,p.target,p.maxBars,0,(int)hk,true});}}
+  stable_sort(S.begin(),S.end(),[](const Sg&a,const Sg&b){return a.c!=b.c?a.c<b.c:a.k<b.k;});
+  auto tr=[&](const Sg&g,Tr&o){const VB&x=g.hr?h:m;int sec=g.hr?3600:900,n=x.size(),i=g.i,s=g.s;if(!hrs(g.c)||i+2>=n)return false;double en=x[i+1].open,R=s*(en-g.st);if(R<=.0003*en)return false;int end=min(i+g.mx,n-1),j=end,f=2;double ex=x[end].close,mae=0;
+    for(int q=i+1;q<=end;q++){if(s>0?x[q].low<=g.st:x[q].high>=g.st){ex=s>0?min(g.st,x[q].open):max(g.st,x[q].open);j=q;mae=max(mae,1.);break;}mae=max(mae,(s>0?en-x[q].low:x[q].high-en)/R);if(s>0?x[q].high>=g.tg:x[q].low<=g.tg){ex=g.tg;j=q;f=1;break;}}
+    o={g.c,x[j].time+sec,s,(s*(ex-en)-cost(en,f,g.c,x[j].time+sec,s))/R,mae,g.k};return true;};
+  auto robot=[&](int mode){vector<Tr>o;long b=0;for(auto&g:S){int y=yd(g.c);if(y<0)continue;if(mode==0&&tf&&g.k==1&&t100[y]!=g.s)continue;if(mode==1&&(g.s<0||!t50[y]))continue;if(g.c<b)continue;
+      long day=(g.c+BerlinOffset(g.c)*3600)/86400;double sum=0;int row=0;for(int j=max(0,(int)o.size()-12);j<(int)o.size();j++)if((o[j].e+BerlinOffset(o[j].e)*3600)/86400==day){sum+=o[j].r;row=o[j].r<0?row+1:0;}
+      if(sum<=-3||row>=3)continue;Tr t;if(!tr(g,t))continue;o.push_back(t);b=t.e;}return o;};
+  Out o;o.rob=robot(0);if(!rally)return o;o.v3=robot(1);
+  // V1, V2 on hourly bars
+  for(int v=0;v<2;v++){auto&ov=v?o.v2:o.v1;int n=h.size(),last=1;double K=v?2:3;
+    for(int i=300;i<n-2;i++){long c=h[i].time+3600;int y=yd(c);if(y<60)continue;int on=t50[y];bool go=false;
+      if(!on){last=0;continue;} if(!hrs(c)||!GoldOpen(c))continue;
+      if(!v){if(last==0){go=true;}}else{double hh=0;for(int j=i-48;j<i;j++)hh=max(hh,h[j].high);go=h[i].close>hh;}
+      if(!go)continue;last=1;double en=h[i+1].open,A=da[y],R=K*A,best=en,ex=0,mae=0;int j=i+1;
+      for(;j<n;j++){double st=best-K*da[max(yd(h[j].time),0)];if(h[j].low<=st){ex=min(st,h[j].open);mae=max(mae,(en-ex)/R);break;}mae=max(mae,(en-h[j].low)/R);best=max(best,h[j].close);if(!t50[yd(h[j].time+3600)]){ex=h[j].close;break;}if(j==n-1){ex=h[j].close;break;}}
+      if(j>=n)j=n-1;ov.push_back({c,h[j].time+3600,1,(ex-en-cost(en,2,c,h[j].time+3600,1))/R,mae,5+v});i=j;if(!v)last=1;}}
+  return o;}
+static double mean(const vector<Tr>&t){double s=0;for(auto&x:t)s+=x.r;return t.empty()?0:1000*s/t.size();}
+// exam on closed trades with the worst point; returns 1 pass, 2 bust, 0 open
+int exam(const vector<Tr>&t,size_t&k,double tg){double eq=0,pk=0,low=0,d0=0;long cd=-1;bool cut=false;
+  for(;k<t.size();k++){auto&x=t[k];long a=(x.o+BerlinOffset(x.o)*3600)/86400,b=(x.e+BerlinOffset(x.e)*3600)/86400;if(a!=cd){cd=a;d0=eq;}
+    if(!cut&&pk-eq>=2){cut=true;low=eq;}if(cut){low=min(low,eq);if(eq>low&&eq>=(pk+low)/2)cut=false;}double w=cut?.375:.75,z=min(-min(x.mae,1.)*w,x.r*w);if(eq+z<=d0-3||eq+z<=-10)return 2;eq+=x.r*w;pk=max(pk,eq);if(b!=cd){cd=b;d0=eq;}if(eq>=tg){k++;return 1;}}return 0;}
+VB rd(const char*f,long a,long b){VB m;FILE*q=fopen(f,"r");MqlRates r{};while(fscanf(q,"%ld,%lf,%lf,%lf,%lf",&r.time,&r.open,&r.high,&r.low,&r.close)==5)if(r.time>=a&&r.time<b)m.push_back(r);fclose(q);return m;}
+struct Rel{double o,h,l,c;};typedef map<int,Rel> Wk;
+static long loc(long t){return t+(BerlinOffset(t)+1)*3600;} static int slot(long t){return ((loc(t)-4*86400)%604800)/900;} static long week(long t){return (loc(t)-4*86400)/604800;}
+vector<vector<Rel>> weeks(const VB&m){vector<vector<Rel>>w;long cur=-1;for(size_t i=1;i<m.size();i++){long k=week(m[i].time);if(k!=cur){w.push_back(vector<Rel>(672,Rel{NAN,0,0,0}));cur=k;}double p=m[i-1].close;if(m[i].time-m[i-1].time>5*86400)p=m[i].open;w.back()[slot(m[i].time)]={m[i].open/p,m[i].high/p,m[i].low/p,m[i].close/p};}w.erase(w.begin());w.pop_back();return w;}
+// kind 0 candle, 1 week, 4 blocks of 4 weeks. dst: timestamps to fill
+VB mix(const VB&dst,const vector<vector<vector<Rel>>>&src,int kind,mt19937&g,double p0){VB o;o.reserve(dst.size());long cur=-1;int left=0,wi=0,pi=0;double p=p0;int tot=0;for(auto&s:src)tot+=s.size();
+  auto pick=[&](int&a,int&b){int z=g()%tot;a=0;while(z>=(int)src[a].size()){z-=src[a].size();a++;}b=z;};
+  for(auto&d:dst){long k=week(d.time);int s=slot(d.time);if(k!=cur){cur=k;if(kind){if(left>0){left--;wi++;}else{do pick(pi,wi);while(wi+kind>(int)src[pi].size());left=kind-1;}}}
+    Rel r;if(kind)r=src[pi][wi][s];else{int n=0;do{pick(pi,wi);r=src[pi][wi][s];}while(isnan(r.o)&&++n<200);}
+    if(isnan(r.o))r={1,1,1,1};MqlRates x{};x.time=d.time;x.open=p*r.o;x.high=p*r.h;x.low=p*r.l;x.close=p*r.c;p=x.close;o.push_back(x);}return o;}
+static double q(vector<double>v,double a){if(v.empty())return 0;sort(v.begin(),v.end());return v[(size_t)(a*(v.size()-1))];}
+void st(const char*n,const vector<Tr>&t,long a,long b){vector<double>r;for(auto&x:t)if(x.o>=a&&x.o<b)r.push_back(1000*x.r);double m=0,v=0;for(double x:r)m+=x;m/=max<size_t>(1,r.size());for(double x:r)v+=(x-m)*(x-m);double tt=r.size()>2?m/sqrt(v/(r.size()-1)/r.size()):0;printf(" %s %+.0f€ (%zu, t %.1f)",n,m,r.size(),tt);}
+int main(int c,char**v){string mode=v[1];int n=atoi(v[2]);int seed=atoi(v[3]);VB a=rd("/home/claude/old15/u.csv",0,1e12),b=rd("/home/claude/old15/n.csv",0,1e12);mt19937 g(seed);
+  if(mode=="real"){for(auto*x:{&a,&b}){Out o=run(*x);Out p=run(*x,false,false);const char*nm[]={"robot szűrővel","V1","V2","V3"};int i=0;st("\nrobot szűrő nélkül",p.rob,0,1e12);for(auto*t:{&o.rob,&o.v1,&o.v2,&o.v3}){printf("\n%s:",nm[i++]);st("mind",*t,0,1e12);st("2012-16",*t,0,1483228800);st("2017-22",*t,1483228800,1655000000);st("2022-26",*t,1655000000,1e12);}puts("");}return 0;}
+  auto wa=weeks(a),wb=weeks(b);
+  if(mode=="mix"){VB dst;for(auto&x:b)if(x.time<b[0].time+4*365*86400L)dst.push_back(x);int kind=atoi(v[4]),era=atoi(v[5]);vector<vector<vector<Rel>>>src;if(era!=1)src.push_back(wa);if(era!=0)src.push_back(wb);
+    for(int i=0;i<n;i++){VB m=mix(dst,src,kind,g,era==1?1700:era==0?1557:1700);Out o=run(m,false);int P=0,B=0,K=0;for(size_t s=0;s<o.rob.size();s+=10){size_t k=s;int e=exam(o.rob,k,10);if(e==1)e=exam(o.rob,k,6);P+=e==1;B+=e==2;}printf("%.2f %zu %d %d\n",mean(o.rob),o.rob.size(),P,B);}return 0;}
+  // scenario: one real lead-in of 300 days, then a mixed year
+  long T0=b.back().time;VB lead;for(auto&x:b)if(x.time>=T0-420*86400L)lead.push_back(x);VB dst;for(auto&x:b)if(x.time>=T0-371*86400L&&x.time<=T0-5*86400L){auto y=x;y.time+=371*86400L;dst.push_back(y);}  // 53 weeks later, same weekday; NY/EU clock differs by at most a week
+  VB d2;for(auto&x:dst)if(x.time>T0+3600)d2.push_back(x);
+  for(int i=0;i<n;i++){VB m=mix(d2,{wa,wb},4,g,lead.back().close);int hit=0;for(auto&x:m){if(x.high>=4500){hit=1;break;}if(x.low<=3200){hit=-1;break;}}VB z=lead;z.insert(z.end(),m.begin(),m.end());Out o=run(z);printf("%d %.0f",hit,m.back().close);for(auto*t:{&o.rob,&o.v1,&o.v2,&o.v3}){double s=0;int k=0;for(auto&x:*t)if(x.o>T0){s+=600*x.r;k++;}printf(" %.0f %d",s,k);}puts("");}
+}

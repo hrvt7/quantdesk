@@ -1,0 +1,14 @@
+gyertyánként régi    közép -50 € (5–95%: -110 … +15), kötés 991, vizsga 7% | valódi +3 €, a kevert utak 90%-ánál jobb
+gyertyánként új      közép -18 € (5–95%: -74 … +33), kötés 939, vizsga 14% | valódi +134 €, a kevert utak 100%-ánál jobb
+gyertyánként összes  közép -32 € (5–95%: -89 … +26), kötés 969, vizsga 10% | valódi +41 €, a kevert utak 97%-ánál jobb
+hetenként    régi    közép -6 € (5–95%: -77 … +55), kötés 962, vizsga 25% | valódi +3 €, a kevert utak 60%-ánál jobb
+hetenként    új      közép +77 € (5–95%: +5 … +139), kötés 935, vizsga 87% | valódi +134 €, a kevert utak 92%-ánál jobb
+hetenként    összes  közép +19 € (5–95%: -47 … +85), kötés 952, vizsga 49% | valódi +41 €, a kevert utak 69%-ánál jobb
+4 hetenként  régi    közép +1 € (5–95%: -65 … +57), kötés 969, vizsga 31% | valódi +3 €, a kevert utak 52%-ánál jobb
+4 hetenként  új      közép +97 € (5–95%: +35 … +167), kötés 936, vizsga 95% | valódi +134 €, a kevert utak 81%-ánál jobb
+4 hetenként  összes  közép +37 € (5–95%: -30 … +101), kötés 960, vizsga 62% | valódi +41 €, a kevert utak 53%-ánál jobb
+
+FORGATÓKÖNYV 1500 út: előbb 4500 27% előbb 3200 36% egyik sem 37%
+4500 bejön 406 {'r': '+7956 € (kötés 244, pluszos 77%)', 'v1': '+1491 € (kötés 6, pluszos 86%)', 'v2': '+2639 € (kötés 10, pluszos 91%)', 'v3': '+7644 € (kötés 97, pluszos 86%)'}
+nem jön be 1094 {'r': '+6700 € (kötés 243, pluszos 74%)', 'v1': '-134 € (kötés 6, pluszos 40%)', 'v2': '-28 € (kötés 7, pluszos 43%)', 'v3': '+1402 € (kötés 52, pluszos 56%)'}
+összes 1500 {'r': '+7040 € (kötés 243, pluszos 75%)', 'v1': '+306 € (kötés 6, pluszos 52%)', 'v2': '+694 € (kötés 8, pluszos 56%)', 'v3': '+3091 € (kötés 65, pluszos 64%)'}

@@ -1,0 +1,72 @@
+
+1) napi határ 3%
+2012–2016 A 0,75                   vizsga  45% (103/126, nyitva 10) közép 275 nap, fizetős év él  14%, kifizetés 4919 €
+2012–2016 B + trendszűrő           vizsga  51% (112/108, nyitva 19) közép 287 nap, fizetős év él  32%, kifizetés 4420 €
+2012–2016 C + kockázatcsökkentés   vizsga  73% (124/46, nyitva 69) közép 738 nap, fizetős év él  75%, kifizetés 3774 €
+2012–2016 D mindkettő              vizsga  55% (61/49, nyitva 129) közép 416 nap, fizetős év él  76%, kifizetés 3799 €
+2012–2016 E 0,5 szűrővel           vizsga  34% (40/77, nyitva 122) közép 679 nap, fizetős év él  55%, kifizetés 3783 €
+2017–2022 A 0,75                   vizsga   8% (18/216, nyitva 36) közép 252 nap, fizetős év él   0%, kifizetés 3245 €
+2017–2022 B + trendszűrő           vizsga  22% (52/185, nyitva 33) közép 211 nap, fizetős év él   8%, kifizetés 5431 €
+2017–2022 C + kockázatcsökkentés   vizsga   3% (5/165, nyitva 100) közép 37 nap, fizetős év él  60%, kifizetés 3330 €
+2017–2022 D mindkettő              vizsga  39% (79/122, nyitva 69) közép 302 nap, fizetős év él  56%, kifizetés 5314 €
+2017–2022 E 0,5 szűrővel           vizsga  28% (61/155, nyitva 54) közép 361 nap, fizetős év él  53%, kifizetés 4541 €
+2012–2022 A 0,75                   vizsga  26% (121/352, nyitva 36) közép 268 nap, fizetős év él   7%, kifizetés 5068 €
+2012–2022 B + trendszűrő           vizsga  36% (173/303, nyitva 33) közép 232 nap, fizetős év él  18%, kifizetés 5616 €
+2012–2022 C + kockázatcsökkentés   vizsga  39% (159/250, nyitva 100) közép 696 nap, fizetős év él  71%, kifizetés 4318 €
+2012–2022 D mindkettő              vizsga  41% (182/258, nyitva 69) közép 341 nap, fizetős év él  69%, kifizetés 4990 €
+2012–2022 E 0,5 szűrővel           vizsga  29% (133/322, nyitva 54) közép 598 nap, fizetős év él  55%, kifizetés 4538 €
+2022–2026 A 0,75                   vizsga  82% (153/33, nyitva 37) közép 176 nap, fizetős év él  56%, kifizetés 13496 €
+2022–2026 B + trendszűrő           vizsga  82% (157/35, nyitva 31) közép 164 nap, fizetős év él  57%, kifizetés 14884 €
+2022–2026 C + kockázatcsökkentés   vizsga 100% (190/0, nyitva 33) közép 294 nap, fizetős év él 100%, kifizetés 10503 €
+2022–2026 D mindkettő              vizsga  98% (185/4, nyitva 34) közép 271 nap, fizetős év él 100%, kifizetés 12045 €
+2022–2026 E 0,5 szűrővel           vizsga  84% (151/28, nyitva 44) közép 270 nap, fizetős év él  74%, kifizetés 10893 €
+
+1) napi határ 5%
+2012–2016 A 0,75                   vizsga  69% (157/72, nyitva 10) közép 268 nap, fizetős év él  27%, kifizetés 6132 €
+2012–2016 B + trendszűrő           vizsga  62% (143/86, nyitva 10) közép 311 nap, fizetős év él  41%, kifizetés 4995 €
+2012–2016 C + kockázatcsökkentés   vizsga  77% (154/46, nyitva 39) közép 712 nap, fizetős év él  75%, kifizetés 3774 €
+2012–2016 D mindkettő              vizsga  67% (93/46, nyitva 100) közép 403 nap, fizetős év él  76%, kifizetés 3799 €
+2012–2016 E 0,5 szűrővel           vizsga  41% (52/76, nyitva 111) közép 658 nap, fizetős év él  55%, kifizetés 3783 €
+2017–2022 A 0,75                   vizsga  10% (23/211, nyitva 36) közép 171 nap, fizetős év él   0%, kifizetés 3245 €
+2017–2022 B + trendszűrő           vizsga  25% (60/177, nyitva 33) közép 184 nap, fizetős év él   8%, kifizetés 5431 €
+2017–2022 C + kockázatcsökkentés   vizsga   4% (6/165, nyitva 99) közép 75 nap, fizetős év él  60%, kifizetés 3330 €
+2017–2022 D mindkettő              vizsga  39% (79/122, nyitva 69) közép 288 nap, fizetős év él  56%, kifizetés 5314 €
+2017–2022 E 0,5 szűrővel           vizsga  29% (63/153, nyitva 54) közép 340 nap, fizetős év él  53%, kifizetés 4541 €
+2012–2022 A 0,75                   vizsga  39% (183/290, nyitva 36) közép 260 nap, fizetős év él  12%, kifizetés 5565 €
+2012–2022 B + trendszűrő           vizsga  43% (206/270, nyitva 33) közép 235 nap, fizetős év él  22%, kifizetés 5852 €
+2012–2022 C + kockázatcsökkentés   vizsga  46% (190/220, nyitva 99) közép 637 nap, fizetős év él  71%, kifizetés 4318 €
+2012–2022 D mindkettő              vizsga  55% (244/196, nyitva 69) közép 411 nap, fizetős év él  69%, kifizetés 4990 €
+2012–2022 E 0,5 szűrővel           vizsga  35% (159/296, nyitva 54) közép 570 nap, fizetős év él  55%, kifizetés 4538 €
+2022–2026 A 0,75                   vizsga  83% (161/33, nyitva 29) közép 162 nap, fizetős év él  56%, kifizetés 13496 €
+2022–2026 B + trendszűrő           vizsga  82% (157/35, nyitva 31) közép 155 nap, fizetős év él  57%, kifizetés 14884 €
+2022–2026 C + kockázatcsökkentés   vizsga 100% (190/0, nyitva 33) közép 279 nap, fizetős év él 100%, kifizetés 10503 €
+2022–2026 D mindkettő              vizsga  98% (185/4, nyitva 34) közép 262 nap, fizetős év él 100%, kifizetés 12045 €
+2022–2026 E 0,5 szűrővel           vizsga  85% (153/28, nyitva 42) közép 253 nap, fizetős év él  74%, kifizetés 10893 €
+
+2) MÁSODIK LÁB (napi 3%)
+2017-10–2022-03 D                vizsga  49% (79/83, nyitva 69) közép 302 nap, fizetős év él  47%, kifizetés 5853 €
+2017-10–2022-03 D + BTC          vizsga  57% (98/74, nyitva 59) közép 306 nap, fizetős év él  51%, kifizetés 7016 €
+2017-10–2022-03 D + kiváró       vizsga  48% (80/86, nyitva 65) közép 300 nap, fizetős év él  47%, kifizetés 5351 €
+2017-10–2022-03 D + mindkettő    vizsga  54% (97/81, nyitva 53) közép 306 nap, fizetős év él  53%, kifizetés 6239 €
+2022–2026 D                vizsga  98% (185/4, nyitva 34) közép 271 nap, fizetős év él 100%, kifizetés 12045 €
+2022–2026 D + BTC          vizsga 100% (190/0, nyitva 33) közép 269 nap, fizetős év él 100%, kifizetés 11617 €
+2022–2026 D + kiváró       vizsga  99% (191/2, nyitva 30) közép 232 nap, fizetős év él 100%, kifizetés 13812 €
+2022–2026 D + mindkettő    vizsga 100% (195/0, nyitva 28) közép 239 nap, fizetős év él 100%, kifizetés 14093 €
+
+3) NAPI HATÁR: napok száma, −2% alatt, −3% alatt (D, végig futtatva)
+2012–2022 ['3560', '0', '0']
+2022–2026 ['1555', '0', '0']
+
+SZIMULÁCIÓ, 10 000
+régi   A 0,75                   átment 26%, bukás napi határon 6%, teljes határon 68%, 5 év alatt nyitva 0% | hónap közép 6.8 (10–90%: 2.8–15.0) | fizetős év él 14%, kifizetés átlag 5208 € közép 3564 €
+régi   D mindkettő              átment 34%, bukás napi határon 0%, teljes határon 61%, 5 év alatt nyitva 5% | hónap közép 16.6 (10–90%: 4.4–41.7) | fizetős év él 64%, kifizetés átlag 4344 € közép 3016 €
+régi   E 0,5 szűrővel           átment 31%, bukás napi határon 0%, teljes határon 68%, 5 év alatt nyitva 1% | hónap közép 16.8 (10–90%: 6.8–36.9) | fizetős év él 51%, kifizetés átlag 4230 € közép 3369 €
+régi   D + BTC                  átment 39%, bukás napi határon 0%, teljes határon 57%, 5 év alatt nyitva 4% | hónap közép 16.7 (10–90%: 4.5–40.6) | fizetős év él 67%, kifizetés átlag 4585 € közép 3254 €
+új     A 0,75                   átment 79%, bukás napi határon 0%, teljes határon 21%, 5 év alatt nyitva 0% | hónap közép 6.0 (10–90%: 2.7–12.7) | fizetős év él 57%, kifizetés átlag 13866 € közép 13471 €
+új     D mindkettő              átment 96%, bukás napi határon 0%, teljes határon 4%, 5 év alatt nyitva 0% | hónap közép 9.5 (10–90%: 3.4–22.3) | fizetős év él 94%, kifizetés átlag 12618 € közép 11927 €
+új     E 0,5 szűrővel           átment 93%, bukás napi határon 0%, teljes határon 7%, 5 év alatt nyitva 0% | hónap közép 10.3 (10–90%: 5.1–20.2) | fizetős év él 88%, kifizetés átlag 10968 € közép 10830 €
+új     D + BTC                  átment 97%, bukás napi határon 0%, teljes határon 3%, 5 év alatt nyitva 0% | hónap közép 9.1 (10–90%: 3.3–21.3) | fizetős év él 96%, kifizetés átlag 12911 € közép 12230 €
+összes A 0,75                   átment 42%, bukás napi határon 5%, teljes határon 53%, 5 év alatt nyitva 0% | hónap közép 6.9 (10–90%: 2.8–14.9) | fizetős év él 24%, kifizetés átlag 7202 € közép 5414 €
+összes D mindkettő              átment 62%, bukás napi határon 0%, teljes határon 34%, 5 év alatt nyitva 3% | hónap közép 15.9 (10–90%: 4.7–39.0) | fizetős év él 77%, kifizetés átlag 6283 € közép 5072 €
+összes E 0,5 szűrővel           átment 58%, bukás napi határon 0%, teljes határon 41%, 5 év alatt nyitva 1% | hónap közép 15.5 (10–90%: 6.7–32.6) | fizetős év él 66%, kifizetés átlag 5934 € közép 5218 €
+összes D + BTC                  átment 67%, bukás napi határon 0%, teljes határon 30%, 5 év alatt nyitva 3% | hónap közép 15.8 (10–90%: 4.5–38.3) | fizetős év él 80%, kifizetés átlag 6519 € közép 5300 €

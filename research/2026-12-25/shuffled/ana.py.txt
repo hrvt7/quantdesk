@@ -1,0 +1,11 @@
+import pandas as pd,numpy as np,os
+W='/home/claude/old15/';real={0:(3,None),1:(134,None),2:(None,None)}
+real2=(2469*3+1003*134)/(2469+1003)
+for k,n in((0,'gyertyánként'),(1,'hetenként'),(4,'4 hetenként')):
+    for e,en,re in((0,'régi',3),(1,'új',134),(2,'összes',real2)):
+        f=W+f'mix_{k}_{e}.txt'
+        if not os.path.getsize(f): print(n,en,'nincs kész');continue
+        d=pd.read_csv(f,sep=' ',names='m n p b'.split());print(f"{n:13}{en:7} közép {d.m.median():+.0f} € (5–95%: {d.m.quantile(.05):+.0f} … {d.m.quantile(.95):+.0f}), kötés {d.n.median():.0f}, vizsga {100*d.p.sum()/max(1,(d.p+d.b).sum()):.0f}% | valódi {re:+.0f} €, a kevert utak {100*(d.m<re).mean():.0f}%-ánál jobb")
+s=pd.read_csv(W+'scen.txt',sep=' ',names='hit last r rn v1 v1n v2 v2n v3 v3n'.split());print('\nFORGATÓKÖNYV',len(s),'út: előbb 4500',f"{100*(s.hit==1).mean():.0f}%",'előbb 3200',f"{100*(s.hit==-1).mean():.0f}%",'egyik sem',f"{100*(s.hit==0).mean():.0f}%")
+for nm,q in(('4500 bejön',s[s.hit==1]),('nem jön be',s[s.hit!=1]),('összes',s)):
+    print(nm,len(q),{k:f"{q[k].mean():+.0f} € (kötés {q[k+'n'].mean():.0f}, pluszos {100*(q[k]>0).mean():.0f}%)" for k in('r','v1','v2','v3')})

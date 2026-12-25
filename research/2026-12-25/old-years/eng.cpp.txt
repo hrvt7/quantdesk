@@ -1,0 +1,51 @@
+// account engine: hourly equity with the worst point of each hour. Input: file from sim.py
+#include <cstdio>
+#include <vector>
+#include <cmath>
+#include <algorithm>
+#include <random>
+using namespace std;
+struct T{int o,d,g;double s,en,R,r,mae;int leg;}; // o start hour, d last hour offset, g original start hour
+int N;vector<double>P[2][3];vector<char>nd;vector<double>wd;
+struct Cfg{double w[3];double cut;};
+struct Res{int st;int end;double paid;int nloss;};
+// mode exam: tg>0; paid year: until>0. st 0 open, 1 pass, 2 bust day, 3 bust total
+Res seg(const vector<T>&t,int s0,int n,const vector<char>&day,Cfg c,double dl,double tg,int until,vector<double>*dayworst=nullptr){
+  size_t k=lower_bound(t.begin(),t.end(),s0,[](const T&a,int b){return a.o<b;})-t.begin();
+  struct O{const T*t;double w;};vector<O>op;double bal=0,pk=0,low=0,d0=0,eq=0,paid=0,dw=0;bool cut=false;int nextp=s0+336;
+  for(int i=s0;i<n;i++){
+    if(until&&i>=until) return{0,i,paid+max(bal,0.)*.8,0};
+    if(until&&i>=nextp&&op.empty()){ if(bal>0){paid+=.8*bal;bal=0;pk=0;cut=false;eq=0;d0=0;} nextp+=336; }
+    if(day[i]){ if(dayworst&&i>s0) dayworst->push_back(dw); d0=bal;dw=0; } // FTMO counts from the balance at midnight
+    while(k<t.size()&&t[k].o==i){ if(c.w[t[k].leg]>0) op.push_back({&t[k],c.w[t[k].leg]*(cut?.5:1)}); k++; }
+    double wo=bal,mk=bal; double real=0;
+    for(size_t q=0;q<op.size();){ const T&x=*op[q].t;double w=op[q].w;int a=i-x.o;
+      if(a>=x.d){ double z=min(-min(x.mae,1.),x.r);wo+=w*z;real+=w*x.r;mk+=w*x.r;op.erase(op.begin()+q);continue; }
+      int g=min(x.g+a,N-1);int L=x.leg==2;double C=P[L][0][g],B=P[L][x.s>0?2:1][g];
+      wo+=w*max(x.s*(B-x.en)/x.R,-1.15);mk+=w*x.s*(C-x.en)/x.R;q++; }
+    dw=min(dw,wo-d0);
+    if(wo<=-10) return{3,i,paid,0}; if(wo<=d0-dl) return{2,i,paid,0};
+    bal+=real;eq=mk; if(tg>0&&eq>=tg) return{1,i,0,0};
+    if(c.cut>0&&real!=0){ pk=max(pk,bal); if(!cut&&pk-bal>=c.cut){cut=true;low=bal;} if(cut){low=min(low,bal); if(bal>low&&bal>=(pk+low)/2) {cut=false;} } }
+  }
+  return{0,n,paid+max(bal,0.)*.8,0};
+}
+int main(int c,char**v){
+  FILE*f=fopen(v[1],"r");int m,ns;fscanf(f,"%d %d %d",&N,&m,&ns);nd.resize(N);for(int b=0;b<2;b++)for(int j=0;j<3;j++)P[b][j].resize(N);
+  for(int i=0;i<N;i++){int z;fscanf(f,"%d",&z);nd[i]=z;for(int b=0;b<2;b++)for(int j=0;j<3;j++)fscanf(f,"%lf",&P[b][j][i]);}
+  vector<T>t(m);for(auto&x:t)fscanf(f,"%d %d %lf %lf %lf %lf %lf %d",&x.o,&x.d,&x.s,&x.en,&x.R,&x.r,&x.mae,&x.leg),x.g=x.o;
+  vector<int>st(ns);for(auto&x:st)fscanf(f,"%d",&x);
+  int nb;double dl;Cfg cf;double tg2;int nblk;fscanf(f,"%lf %lf %lf %lf %lf %lf %d %d",&cf.w[0],&cf.w[1],&cf.w[2],&cf.cut,&dl,&tg2,&nb,&nblk);
+  vector<int>bl(nblk);for(auto&x:bl)fscanf(f,"%d",&x);
+  if(!nb){ // historical starts: start, exam state, exam end, year state, paid
+    for(int s:st){ Res e=seg(t,s,N,nd,cf,dl,10,0);if(e.st==1)e=seg(t,e.end+1,N,nd,cf,dl,tg2,0);
+      Res y{-1,0,0,0};if(s+8760<=N)y=seg(t,s,N,nd,cf,dl,0,s+8760);
+      printf("%d %d %d %d %.4f\n",s,e.st,e.end-s,y.st,y.paid);}
+    vector<double>dw;Cfg q=cf;seg(t,st[0],N,nd,q,1e9,0,0,&dw); int a=0,b=0;for(double x:dw){a+=x<=-2;b+=x<=-3;} fprintf(stderr,"%zu %d %d\n",dw.size(),a,b);
+  }else{ mt19937 rng(7);const int B=672,K=65;vector<char>day(B*K);
+    for(int r=0;r<nb;r++){ vector<T>u;
+      for(int k=0;k<K;k++){int g=bl[rng()%nblk];for(int i=0;i<B;i++)day[k*B+i]=nd[min(g+i,N-1)];auto it=lower_bound(t.begin(),t.end(),g,[](const T&a,int b){return a.o<b;});for(;it!=t.end()&&it->o<g+B;++it){T x=*it;x.o=k*B+(it->o-g);u.push_back(x);}}
+      int n=B*K;Res e=seg(u,0,n,day,cf,dl,10,0);int s1=e.st;if(e.st==1)e=seg(u,e.end+1,n,day,cf,dl,tg2,0);Res y=seg(u,0,n,day,cf,dl,0,8760);
+      printf("%d %d %d %d %.4f\n",s1,e.st,e.end,y.st,y.paid);}
+  }
+}
