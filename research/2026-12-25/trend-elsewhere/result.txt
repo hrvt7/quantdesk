@@ -1,0 +1,32 @@
+fx {'AUDJPY': (57642, '2012-11-14', np.float64(84684.0)), 'AUDUSD': (57635, '2012-11-14', np.float64(73739.0)), 'EURCHF': (57626, '2012-10-29', np.float64(100241.0)), 'EURGBP': (57636, '2012-11-14', np.float64(82587.0)), 'EURJPY': (57635, '2012-11-14', np.float64(125546.0)), 'EURUSD': (57633, '2012-11-14', np.float64(109305.0)), 'GBPJPY': (57635, '2012-11-14', np.float64(152001.0)), 'GBPUSD': (57633, '2012-11-14', np.float64(132331.0)), 'USDCAD': (57646, '2012-11-14', np.float64(127345.0)), 'USDCHF': (57634, '2012-11-14', np.float64(91684.0)), 'USDJPY': (57639, '2012-11-14', np.float64(114854.0))}
+== B) 20 napos kitores, napi
+bitcoin (proba)        n   62 +2607 EUR t +1.3 nyero 35% | felek +4176/+821 | vetel +4812 eladas +402 | pluszos 1/1 | BTC +2607(62)
+arany                  n  158  +670 EUR t +2.4 nyero 33% | felek +799/+531 | vetel +912 eladas +132 | pluszos 1/1 | GC +670(158)
+femek                  n  528  +445 EUR t +1.3 nyero 24% | felek +559/+342 | vetel +673 eladas +99 | pluszos 3/3 | SI +297(186) HG +291(177) PL +775(165)
+energia                n  457   -11 EUR t +0.1 nyero 25% | felek -249/+205 | vetel +27 eladas -56 | pluszos 1/3 | CL -15(162) BZ +306(115) NG -209(180)
+indexek                n 1029   -74 EUR t -1.5 nyero 28% | felek -37/-110 | vetel +45 eladas -308 | pluszos 2/6 | ES -71(167) NQ +229(159) YM -10(149) ^GDAXI -189(180) ^N225 +28(184) ^FTSE -371(190)
+tech                   n 1684  +381 EUR t +3.3 nyero 29% | felek +441/+340 | vetel +639 eladas -125 | pluszos 9/12 | NVDA +1026(148) TSLA +521(95) AMD +763(157) META +10(94) NFLX +565(145) SMCI -129(121) MU +314(166) AVGO +10(108) AAPL +1355(144) MSFT -232(185) AMZN +328(173) GOOGL -63(148)
+termeny                n 1068   -29 EUR t -0.2 nyero 24% | felek +97/-151 | vetel +310 eladas -345 | pluszos 3/6 | ZC -170(185) ZW -356(191) ZS +135(166) KC -46(188) SB +130(170) CT +192(168)
+deviza                 n  619  -181 EUR t -2.4 nyero 23% | felek -87/-271 | vetel -40 eladas -300 | pluszos 3/11 | AUDJPY -86(52) AUDUSD +140(52) EURCHF +157(42) EURGBP -357(61) EURJPY -574(61) EURUSD -239(63) GBPJPY +191(54) GBPUSD -304(61) USDCAD -17(55) USDCHF -484(62) USDJPY -188(56)
+osszes arany es deviza nelkul evek: 2000:-432 2001:-69 2002:-219 2003:+388 2004:-78 2005:+650 2006:-98 2007:+1197 2008:+562 2009:+113 2010:+601 2011:-340 2012:+54 2013:+155 2014:+270 2015:-147 2016:+187 2017:+248 2018:-109 2019:+155 2020:+664 2021:+180 2022:-33 2023:+41 2024:+123 2025:+107 2026:-34
+OSSZES                 n 4766  +160 EUR t +1.5 nyero 27% | felek +203/+125 | vetel +390 eladas -191 | pluszos 1/1 | o +160(4766)
+== T) Teknos 1 ora trenddel
+arany                  n  136  +264 EUR t +1.6 nyero 44% | felek +294/+222 | vetel +280 eladas +205 | pluszos 1/1 | GC +264(136)
+femek                  n  357   -19 EUR t -1.1 nyero 36% | felek -170/+122 | vetel -77 eladas +144 | pluszos 1/3 | SI +77(134) HG -101(102) PL -57(121)
+energia                n  286  -267 EUR t -2.8 nyero 29% | felek -334/-193 | vetel -126 eladas -381 | pluszos 0/3 | CL -109(88) BZ -60(85) NG -545(113)
+indexek                n  678   -47 EUR t -0.8 nyero 35% | felek +114/-159 | vetel -70 eladas +100 | pluszos 3/6 | ES +33(149) NQ -111(155) YM -94(133) ^GDAXI +35(84) ^N225 +129(68) ^FTSE -215(89)
+tech                   n  711   -40 EUR t -1.2 nyero 35% | felek +42/-117 | vetel +6 eladas -141 | pluszos 5/12 | NVDA +119(62) TSLA -19(52) AMD +126(62) META +27(57) NFLX +361(64) SMCI -151(63) MU +372(65) AVGO -244(60) AAPL -283(57) MSFT -175(57) AMZN -524(56) GOOGL -209(56)
+deviza 2012-2022       n 4737   -38 EUR t -2.4 nyero 36% | felek -57/-20 | vetel -56 eladas -21 | pluszos 3/11 | AUDJPY +168(365) AUDUSD -80(367) EURCHF -221(414) EURGBP -68(442) EURJPY +23(436) EURUSD -94(484) GBPJPY -7(437) GBPUSD -31(511) USDCAD -38(431) USDCHF -93(435) USDJPY +49(415)
+== T) Teknos 1 ora szuro nelkul
+arany                  n  231   +94 EUR t +1.1 nyero 39% | felek -10/+213 | vetel +200 eladas -47 | pluszos 1/1 | GC +94(231)
+femek                  n  700  -159 EUR t -2.5 nyero 31% | felek -252/-58 | vetel -160 eladas -157 | pluszos 0/3 | SI -86(238) HG -184(214) PL -207(248)
+energia                n  819  -150 EUR t -2.1 nyero 33% | felek -202/-96 | vetel -110 eladas -198 | pluszos 0/3 | CL -25(264) BZ -98(251) NG -301(304)
+indexek                n 1300   -98 EUR t -1.9 nyero 33% | felek -18/-161 | vetel -35 eladas -186 | pluszos 2/6 | ES -130(280) NQ -162(293) YM -143(284) ^GDAXI +23(159) ^N225 +27(126) ^FTSE -66(158)
+tech                   n 1345   -57 EUR t -1.2 nyero 34% | felek +25/-137 | vetel +38 eladas -173 | pluszos 4/12 | NVDA -51(116) TSLA -153(111) AMD +4(117) META +164(103) NFLX +90(103) SMCI -32(113) MU +188(115) AVGO -41(109) AAPL -109(110) MSFT -86(105) AMZN -310(120) GOOGL -285(123)
+deviza 2012-2022       n10944   -60 EUR t -3.4 nyero 35% | felek -55/-65 | vetel -64 eladas -57 | pluszos 3/11 | AUDJPY +101(895) AUDUSD -116(932) EURCHF -305(962) EURGBP -65(1056) EURJPY -9(947) EURUSD -90(1033) GBPJPY +59(995) GBPUSD -86(1086) USDCAD -61(1038) USDCHF -116(1052) USDJPY +44(948)
+S&P100 mind 73 papir n 12682 -207 t -7.1 felek -246 -173
+  vetel 73 papir n 7532 -145 t -5.8 felek -215 -85
+  eladas 73 papir n 5150 -298 t -11.1 felek -288 -308
+pluszos papirok vetelnel 21 73
+12 valodi vetel 639 veletlen kozep 474 95% 643 jobb 0.06
+73 valodi vetel -145 veletlen kozep -139 95% -102 jobb 0.55

@@ -1,0 +1,66 @@
+import json,glob,numpy as np,pandas as pd,sys
+def yh(s,i):
+    j=json.load(open(s.replace('^','_').replace('=','_')+f'.{i}.json'))['chart']['result'][0];q=j['indicators']['quote'][0];d=pd.DataFrame(q,index=pd.to_datetime(j['timestamp'],unit='s',utc=True))[['open','high','low','close']].dropna();d=d[(d>0).all(axis=1)];d=d[~d.index.duplicated()]
+    d['high']=d[['open','high','close']].max(axis=1);d['low']=d[['open','low','close']].min(axis=1)
+    if i=='1h':d=d[d.index.minute.isin([0,30])]
+    return d
+G=dict(arany=['GC=F'],femek=['SI=F','HG=F','PL=F'],energia=['CL=F','BZ=F','NG=F'],indexek=['ES=F','NQ=F','YM=F','^GDAXI','^N225','^FTSE'],tech='NVDA TSLA AMD META NFLX SMCI MU AVGO AAPL MSFT AMZN GOOGL'.split(),termeny=['ZC=F','ZW=F','ZS=F','KC=F','SB=F','CT=F'])
+C={'SI=F':.001,'PL=F':.001,'GC=F':.0002,'NG=F':.003}
+def cost(g,s):
+    c=C.get(s,dict(femek=.0008,energia=.0008,indexek=.0003,tech=.0008,termeny=.0015,deviza=.0002,arany=.0002,btc=.001).get(g));cash=g=='tech' or s[0]=='^'
+    return c,(.07,.015) if cash else (.015,.015) if g=='deviza' else (.2,0) if g=='btc' else (.025,.025)
+def atr(H,L,Cc,n=14):
+    p=np.r_[Cc[0],Cc[:-1]];return pd.Series(np.maximum(H,p)-np.minimum(L,p)).rolling(n).mean().values
+def sim(d,sig,fc,tgt,exitf,mx):
+    O,H,L,Cc=[d[k].values for k in('open','high','low','close')];T=d.index;n=len(d);c,(fl,fs)=fc;busy=-1;out=[]
+    for i,s,k in sig:
+        if i<=busy or i+2>=n:continue
+        en=O[i+1];st=Cc[i]-s*k;R=s*(en-st)
+        if R<=.2*k:continue
+        tp=Cc[i]+s*tgt*k if tgt else None;ex=None
+        for q in range(i+1,min(i+1+mx,n)):
+            if s*(st-(L[q] if s>0 else H[q]))>=0:ex=min(st,O[q]) if s>0 else max(st,O[q]);break
+            if tp and s*((H[q] if s>0 else L[q])-tp)>=0:ex=max(tp,O[q]) if s>0 else min(tp,O[q]);break
+            if exitf is not None and exitf(q,s):ex=Cc[q];break
+        if ex is None:ex=Cc[q]
+        busy=q;out.append((T[i],s,(s*(ex-en)-en*c-en*(fl if s>0 else fs)*(T[q]-T[i]).total_seconds()/31536000)/R))
+    return pd.DataFrame(out,columns=['t','s','r'])
+def turtle(d,g,s,filt):
+    H,L,Cc=[d[k].values for k in('high','low','close')];A=atr(H,L,Cc);hh=pd.Series(H).rolling(55).max().shift().values;ll=pd.Series(L).rolling(55).min().shift().values
+    dd=yh(s,'1d').close if g!='deviza' else d.close.resample('1D').last().dropna();dd.index=dd.index.normalize();m=dd.rolling(100).mean();tr=pd.Series(np.where((dd>m)&(m>m.shift(5)),1,np.where((dd<m)&(m<m.shift(5)),-1,0)),index=dd.index).shift();t=tr.reindex(d.index.normalize(),method='ffill').values
+    hr=(d.index+pd.Timedelta(hours=1)).tz_convert('Europe/Vienna').hour;ok=np.ones(len(d),bool) if g=='tech' or s[0]=='^' else (hr>=8)&(hr<22);sg=[]
+    for i in range(60,len(d)):
+        q=1 if Cc[i]>hh[i] and Cc[i-1]<=hh[i-1] else -1 if Cc[i]<ll[i] and Cc[i-1]>=ll[i-1] else 0
+        if q and ok[i] and (not filt or t[i]==q):sg.append((i,q,2*A[i]))
+    return sim(d,sg,cost(g,s),2,None,100)
+def b20(d,g,s):
+    H,L,Cc=[d[k].values for k in('high','low','close')];A=atr(H,L,Cc)/2.45;S=pd.Series;hh,ll=S(H).rolling(20).max().shift().values,S(L).rolling(20).min().shift().values;hx,lx=S(H).rolling(10).max().shift().values,S(L).rolling(10).min().shift().values;m=S(Cc).rolling(200).mean().shift().values;pc=S(Cc).shift().values;sg=[]
+    for i in range(201,len(d)):
+        q=1 if Cc[i]>hh[i] and Cc[i-1]<=hh[i-1] and pc[i]>m[i] else -1 if Cc[i]<ll[i] and Cc[i-1]>=ll[i-1] and pc[i]<m[i] else 0
+        if q:sg.append((i,q,3*A[i]))
+    return sim(d,sg,cost(g,s),None,lambda q,z:Cc[q]<lx[q] if z>0 else Cc[q]>hx[q],2000)
+def T(x):return x.mean()/x.std()*len(x)**.5 if len(x)>2 else float('nan')
+def show(nm,E):
+    e=pd.concat(E.values());
+    if not len(e):print(nm,0);return
+    m=e.groupby(e.t.dt.strftime('%Y%m')).r.mean();mid=e.t.min()+(e.t.max()-e.t.min())/2;e1=e[e.t<mid].r;e2=e[e.t>=mid].r;ok=[k for k,v in E.items() if len(v) and v.r.mean()>0]
+    print(f"{nm:22s} n{len(e):5d} {e.r.mean()*1000:+5.0f} EUR t {T(m):+.1f} nyero {100*(e.r>0).mean():.0f}% | felek {e1.mean()*1000:+.0f}/{e2.mean()*1000:+.0f} | vetel {e[e.s>0].r.mean()*1000:+.0f} eladas {e[e.s<0].r.mean()*1000:+.0f} | pluszos {len(ok)}/{len(E)} | "+' '.join(f"{k.replace('=F','').replace('.csv','')} {v.r.mean()*1000:+.0f}({len(v)})" for k,v in E.items() if len(v)))
+    return e
+FX={}
+for f in sorted(glob.glob('/home/claude/flow/*.csv')):
+    k=f.split('/')[-1][:-4]
+    if k not in('AUDJPY','AUDUSD','EURCHF','EURGBP','EURJPY','EURUSD','GBPJPY','GBPUSD','USDCAD','USDCHF','USDJPY'):continue
+    d=pd.read_csv(f);d.columns=[x.lower() for x in d.columns];d.index=pd.to_datetime(d.iloc[:,0]).dt.tz_localize('Europe/Helsinki',ambiguous='NaT',nonexistent='NaT').dt.tz_convert('UTC');d=d[d.index.notna()];FX[k]=d[['open','high','low','close']].resample('1h').agg(dict(open='first',high='max',low='min',close='last')).dropna()
+print('fx',{k:(len(v),str(v.index[0])[:10],round(v.close.iloc[-1],1)) for k,v in FX.items()})
+bt=pd.read_csv('/home/claude/btc/BTCUSDT.csv');bt.index=pd.to_datetime(bt.time,utc=True);bt=bt[['open','high','low','close']].resample('1D').agg(dict(open='first',high='max',low='min',close='last')).dropna()
+print('== B) 20 napos kitores, napi');show('bitcoin (proba)',{'BTC':b20(bt,'btc','BTC')});al=[]
+for g,l in G.items():
+    e=show(g,{s:(lambda d:b20(d[d.index>='1999-06'],g,s))(yh(s,'1d')) for s in l})
+    if g!='arany':al.append(e)
+show('deviza',{k:b20(v.resample('1D').agg(dict(open='first',high='max',low='min',close='last')).dropna().pipe(lambda d:d[d.index.dayofweek<5]),'deviza',k) for k,v in FX.items()})
+x=pd.concat(al);print('osszes arany es deviza nelkul evek:',' '.join(f"{y}:{v.r.mean()*1000:+.0f}" for y,v in x.groupby(x.t.dt.year)));show('OSSZES',{'o':x})
+for f,nm in((1,'trenddel'),(0,'szuro nelkul')):
+    print('== T) Teknos 1 ora',nm)
+    for g,l in G.items():
+        if g!='termeny':show(g,{s:turtle(yh(s,'1h'),g,s,f) for s in l})
+    show('deviza 2012-2022',{k:turtle(v,'deviza',k,f) for k,v in FX.items()})

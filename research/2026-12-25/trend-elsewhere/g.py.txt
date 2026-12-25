@@ -1,0 +1,9 @@
+import subprocess,json,concurrent.futures as F
+H='GC=F SI=F HG=F PL=F CL=F BZ=F NG=F ES=F NQ=F YM=F ^GDAXI ^N225 ^FTSE NVDA TSLA AMD META NFLX SMCI MU AVGO AAPL MSFT AMZN GOOGL'.split()
+Dl=H+'ZC=F ZW=F ZS=F KC=F SB=F CT=F CC=F ^GSPC ^NDX ^DJI ^STOXX50E'.split()
+def f(a):
+    s,i=a;n=s.replace('^','_').replace('=','_')+'.'+i+'.json';p='range=729d' if i=='1h' else 'period1=300000000&period2=1798300000'
+    subprocess.run(['curl','-s','-A','Mozilla/5.0','-m','40','-o',n,f'https://query1.finance.yahoo.com/v8/finance/chart/{s.replace("^","%5E")}?interval={i}&{p}'])
+    try:return a,len(json.load(open(n))['chart']['result'][0]['timestamp'])
+    except Exception as e:return a,0
+print(list(F.ThreadPoolExecutor(4).map(f,[(s,'1h') for s in H]+[(s,'1d') for s in Dl])))

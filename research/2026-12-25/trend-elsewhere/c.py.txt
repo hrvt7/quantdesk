@@ -1,0 +1,34 @@
+import os,random
+src=open('t.py').read().split("FX={}")[0];exec(src)
+L=json.load(open('/home/claude/reb2/list'));S=[x for x in L['S'] if x not in('S','EMC') and x not in G['tech']];os.chdir('/home/claude/reb2')
+def y2(s):
+    j=json.load(open(s+'.json'))['chart']['result'][0];q=j['indicators']['quote'][0];d=pd.DataFrame(q,index=pd.to_datetime(j['timestamp'],unit='s',utc=True))[['open','high','low','close']].dropna();d=d[(d>0).all(axis=1)];d['high']=d[['open','high','close']].max(axis=1);d['low']=d[['open','low','close']].min(axis=1);return d[~d.index.duplicated()]
+E={}
+for s in S:
+    try:E[s]=b20(y2(s)['1999-06':],'tech',s)
+    except Exception:pass
+e=pd.concat(E.values());m=e.groupby(e.t.dt.strftime('%Y%m')).r.mean()
+for nm,x in(('S&P100 mind',e),('  vetel',e[e.s>0]),('  eladas',e[e.s<0])):
+    mm=x.groupby(x.t.dt.strftime('%Y%m')).r.mean();print(nm,len(E),'papir n',len(x),round(x.r.mean()*1000),'t',round(T(mm),1),'felek',round(x[x.t<'2013'].r.mean()*1000),round(x[x.t>='2013'].r.mean()*1000))
+print('pluszos papirok vetelnel',sum(v[v.s>0].r.mean()>0 for v in E.values()),len(E))
+os.chdir('/home/claude/trend2');random.seed(4)
+def ctl(names,rd,reps):
+    real=[];pool=[]
+    for s in names:
+        try:d=rd(s)
+        except Exception:continue
+        d=d['1999-06':];q=b20(d,'tech',s);q=q[q.s>0]
+        if not len(q):continue
+        O,H,Lw,Cc=[d[k].values for k in('open','high','low','close')];A=atr(H,Lw,Cc)/2.45;m=pd.Series(Cc).rolling(200).mean().values;P=[i for i in range(201,len(d)-60) if Cc[i]>m[i]];real+=list(q.r);pool.append((s,d,P,A,len(q)))
+    X=pd.Series
+    ms=[]
+    for _ in range(reps):
+        rr=[]
+        for s,d,P,A,n in pool:
+            H,Lw,Cc=[d[k].values for k in('high','low','close')]
+            if not hasattr(d,'attrs') or 'lx' not in d.attrs:d.attrs['lx']=pd.Series(Lw).rolling(10).min().shift().values
+            lx=d.attrs['lx'];sg=sorted((i,1,3*A[i]) for i in random.sample(P,n));rr+=list(sim(d,sg,cost('tech',s),None,lambda q,z:Cc[q]<lx[q],2000).r)
+        ms.append(np.mean(rr))
+    print(len(pool),'valodi vetel',round(np.mean(real)*1000),'veletlen kozep',round(np.median(ms)*1000),'95%',round(np.quantile(ms,.95)*1000),'jobb',np.mean(np.array(ms)>=np.mean(real)))
+ctl(G['tech'],lambda s:yh(s,'1d'),200)
+os.chdir('/home/claude/reb2');ctl(S,y2,40)
