@@ -1,0 +1,22 @@
+
+napi határ 3 %
+állandó 0,75                               vizsga 83% (160/32) [71% (79/32) | 100% (81/0)] közép 163 nap || fizetős év 57% él, átlag +14963 € [34% él, átlag +10649 € | 100% él, átlag +22945 €]
+állandó 0,625                              vizsga 78% (143/40) [64% (71/40) | 100% (72/0)] közép 193 nap || fizetős év 64% él, átlag +13169 € [44% él, átlag +9952 € | 100% él, átlag +19120 €]
+állandó 0,5                                vizsga 86% (155/25) [77% (86/25) | 100% (69/0)] közép 261 nap || fizetős év 74% él, átlag +10936 € [59% él, átlag +8580 € | 100% él, átlag +15296 €]
+0,75→fele 2% esésnél, vissza csúcsnál      vizsga 97% (174/6) [95% (105/6) | 100% (69/0)] közép 272 nap || fizetős év 100% él, átlag +11293 € [100% él, átlag +8563 € | 100% él, átlag +16345 €]
+0,75→fele 2% esésnél, vissza félúton       vizsga 95% (180/9) [92% (102/9) | 100% (78/0)] közép 263 nap || fizetős év 100% él, átlag +11866 € [100% él, átlag +9064 € | 100% él, átlag +17048 €]
+0,75→fele 3% esésnél, vissza csúcsnál      vizsga 97% (175/5) [95% (106/5) | 100% (69/0)] közép 283 nap || fizetős év 87% él, átlag +11781 € [79% él, átlag +8181 € | 100% él, átlag +18441 €]
+0,75→fele 3% esésnél, vissza félúton       vizsga 98% (179/4) [96% (107/4) | 100% (72/0)] közép 262 nap || fizetős év 87% él, átlag +12895 € [79% él, átlag +9022 € | 100% él, átlag +20059 €]
+0,75→fele 4% esésnél, vissza csúcsnál      vizsga 96% (173/7) [94% (104/7) | 100% (69/0)] közép 239 nap || fizetős év 87% él, átlag +13444 € [79% él, átlag +9907 € | 100% él, átlag +19987 €]
+0,75→fele 4% esésnél, vissza félúton       vizsga 96% (174/8) [93% (103/8) | 100% (71/0)] közép 234 nap || fizetős év 87% él, átlag +13918 € [79% él, átlag +10226 € | 100% él, átlag +20749 €]
+
+napi határ 5 %
+állandó 0,75                               vizsga 83% (160/32) [71% (79/32) | 100% (81/0)] közép 163 nap || fizetős év 57% él, átlag +14963 € [34% él, átlag +10649 € | 100% él, átlag +22945 €]
+állandó 0,625                              vizsga 78% (143/40) [64% (71/40) | 100% (72/0)] közép 193 nap || fizetős év 64% él, átlag +13169 € [44% él, átlag +9952 € | 100% él, átlag +19120 €]
+állandó 0,5                                vizsga 86% (155/25) [77% (86/25) | 100% (69/0)] közép 261 nap || fizetős év 74% él, átlag +10936 € [59% él, átlag +8580 € | 100% él, átlag +15296 €]
+0,75→fele 2% esésnél, vissza csúcsnál      vizsga 97% (174/6) [95% (105/6) | 100% (69/0)] közép 272 nap || fizetős év 100% él, átlag +11293 € [100% él, átlag +8563 € | 100% él, átlag +16345 €]
+0,75→fele 2% esésnél, vissza félúton       vizsga 95% (180/9) [92% (102/9) | 100% (78/0)] közép 263 nap || fizetős év 100% él, átlag +11866 € [100% él, átlag +9064 € | 100% él, átlag +17048 €]
+0,75→fele 3% esésnél, vissza csúcsnál      vizsga 97% (175/5) [95% (106/5) | 100% (69/0)] közép 283 nap || fizetős év 87% él, átlag +11781 € [79% él, átlag +8181 € | 100% él, átlag +18441 €]
+0,75→fele 3% esésnél, vissza félúton       vizsga 98% (179/4) [96% (107/4) | 100% (72/0)] közép 262 nap || fizetős év 87% él, átlag +12895 € [79% él, átlag +9022 € | 100% él, átlag +20059 €]
+0,75→fele 4% esésnél, vissza csúcsnál      vizsga 96% (173/7) [94% (104/7) | 100% (69/0)] közép 239 nap || fizetős év 87% él, átlag +13444 € [79% él, átlag +9907 € | 100% él, átlag +19987 €]
+0,75→fele 4% esésnél, vissza félúton       vizsga 96% (174/8) [93% (103/8) | 100% (71/0)] közép 234 nap || fizetős év 87% él, átlag +13918 € [79% él, átlag +10226 € | 100% él, átlag +20749 €]

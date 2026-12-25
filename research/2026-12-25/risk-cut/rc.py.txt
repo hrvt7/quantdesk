@@ -1,0 +1,43 @@
+from team import *
+day=pd.to_datetime((ALL.o.dt.tz_convert('America/New_York')+pd.Timedelta(hours=7)).dt.strftime('%Y-%m-%d'));tr=tp.trend(100)[0].astype(float);T=tr.shift(1).reindex(tr.index.union(day.unique())).ffill().reindex(day).values
+q=robot(ALL[(ALL.k!='turtle55').values|(T==ALL.s.values)]);o=q.o.values;e=q.e.dt.tz_localize(None).values.astype('datetime64[s]');od=q.o.dt.tz_convert(V).dt.strftime('%Y%m%d').astype(int).values;ed=q.e.dt.tz_convert(V).dt.strftime('%Y%m%d').astype(int).values;os_=q.o.dt.tz_localize(None).values.astype('datetime64[s]');r=q.r.values;mae=np.minimum(q.mae.values,1);n=len(r)
+def seg(i,mode,dl,target=None,until=None,pay=False):
+    eq=0.;pk=0.;cut=False;low=0.;d0=0.;cd=None;paid=0.;nextp=os_[i]+np.timedelta64(14,'D') if i<n else None
+    while i<n:
+        if until is not None and os_[i]>=until: return 'él',i,paid+max(eq,0)*.8
+        if pay:
+            while os_[i]>=nextp:
+                if eq>0: paid+=.8*eq;eq=0.;pk=0.;cut=False;d0=0.
+                nextp+=np.timedelta64(14,'D')
+        if od[i]!=cd: cd=od[i];d0=eq
+        w,X,rs=mode
+        if X:
+            dd=pk-eq
+            if not cut and dd>=X: cut=True;low=eq
+            if cut:
+                low=min(low,eq)
+                if (rs=='a' and eq>=pk) or (rs=='b' and eq>=(pk+low)/2 and eq>low): cut=False
+            if cut: w=w/2
+        worst=min(-mae[i]*w,r[i]*w)
+        if eq+worst<=d0-dl or eq+worst<=-10: return 'buk',i,paid
+        eq+=r[i]*w;pk=max(pk,eq)
+        if cut is False and X and rs=='b' and pk-eq<X: pass
+        if ed[i]!=cd: cd=ed[i];d0=eq
+        i+=1
+        if target and eq>=target: return 'át',i,paid
+    return 'nyitva',n,paid+max(eq,0)*.8
+wk=pd.date_range('2022-09-19','2026-12-14',freq='7D');st_=np.searchsorted(os_,wk.values.astype('datetime64[s]'));cut=np.datetime64('2024-11-01')
+M=[('állandó 0,75',(.75,0,'')),('állandó 0,625',(.625,0,'')),('állandó 0,5',(.5,0,''))]+[(f'0,75→fele {X}% esésnél, vissza {"csúcsnál" if c=="a" else "félúton"}',(.75,X,c)) for X in(2,3,4) for c in'ab']
+for dl in(3,5):
+    print('\nnapi határ',dl,'%')
+    for nm,md in M:
+        ex=[];fu=[]
+        for a,t0 in zip(st_,wk.values):
+            if a>=n: continue
+            z,i,_=seg(a,md,dl,10)
+            if z=='át': z,i,_=seg(i,md,dl,5)
+            ex.append((t0,z,(e[i-1]-t0.astype('datetime64[s]')).astype(int)/86400 if z=='át' else None))
+            u=t0.astype('datetime64[s]')+np.timedelta64(365,'D')
+            if u<=e[-1]: fu.append((t0,)+seg(a,md,dl,None,u,True))
+        f=lambda x:(lambda A,B:f"{100*A/max(A+B,1):.0f}% ({A}/{B})")(sum(y[1]=='át' for y in x),sum(y[1]=='buk' for y in x));g=lambda x:f"{100*np.mean([y[1]!='buk' for y in x]):.0f}% él, átlag {800*np.mean([y[3] for y in x]):+.0f} €"
+        print(f"{nm:42} vizsga {f(ex)} [{f([x for x in ex if x[0]<cut])} | {f([x for x in ex if x[0]>=cut])}] közép {np.median([x[2] for x in ex if x[2]]):.0f} nap || fizetős év {g(fu)} [{g([x for x in fu if x[0]<cut])} | {g([x for x in fu if x[0]>=cut])}]")
