@@ -1,0 +1,24 @@
+exec(open('why.py').read().split("print('\\nB)")[0].replace("print(s,str(x.index[0])","(lambda *a:0)(s,str(x.index[0])"))
+v,first=fedr(look(ts:=pd.read_csv('/home/claude/m1/BTCUSDT.csv',header=None)[0].values//1000,*(lambda a:(a[1].values,a[4].values))(pd.read_csv('/home/claude/m1/BTCUSDT.csv',header=None)),60));w=pd.Series(100*v,fed).dropna();print('BTC Fed évente',w.groupby(w.index.year).agg(['mean','size']).round(2).T.to_string());print('legjobb 3 nélkül',round(w.sort_values()[:-3].mean(),2),'t',round(T(w.sort_values()[:-3]),1),'| közép',round(w.median(),2))
+print('\nC2) UTÓLAG összevonva: 6 altcoin −15%/24 óra után, egy naptári hullám (3 napon belül) = egy adat')
+R=[]
+for s in 'ETH SOL XRP BNB ADA LTC'.split():
+    q=K[s].close.resample('1h').last().ffill();b=K['BTC'].close.resample('1h').last().ffill();e=q.index[q.pct_change(24)<=-.15];keep=[]
+    for t in e:
+        if not keep or t-keep[-1]>=pd.Timedelta(hours=336): keep.append(t)
+    for t in keep:
+        o={'t':t,'s':s}
+        for h in(6,24,72,168): o[h]=100*(q.shift(-h).get(t,np.nan)/q[t]-1-(q.shift(-h)/q-1)[(q.index.year<2022)==(t.year<2022)].mean())
+        o['min']=100*(q[t:t+pd.Timedelta(hours=24)].min()/q[t]-1);R.append(o)
+R=pd.DataFrame(R).sort_values('t');g=(R.t.diff()>pd.Timedelta(days=3)).cumsum();W=R.groupby(g).agg({'t':'first',6:'mean',24:'mean',72:'mean',168:'mean','min':'mean','s':'size'})
+for lab,k in(('2017–2021',W.t<'2022-01-01'),('2022–2026',W.t>='2022-01-01'),('mind',W.t>'2000')): print(lab,int(k.sum()),'hullám:',{h:f"{W[h][k].mean():+.1f}% (t {T(W[h][k].dropna()):+.1f}, pluszos {100*(W[h][k]>0).mean():.0f}%)" for h in(6,24,72,168)},'közben legmélyebb átlag',round(W['min'][k].mean(),1))
+print(W[W.t>='2022'].round(1).to_string())
+# other threshold, not chosen after the fact: neighbours
+for th in(.1,.12,.18,.2):
+    r=[]
+    for s in 'ETH SOL XRP BNB ADA LTC'.split():
+        q=K[s].close.resample('1h').last().ffill();e=q.index[q.pct_change(24)<=-th];keep=[]
+        for t in e:
+            if not keep or t-keep[-1]>=pd.Timedelta(hours=336): keep.append(t)
+        r+=[(t,100*(q.shift(-24).get(t,np.nan)/q[t]-1)) for t in keep]
+    r=pd.DataFrame(r,columns=['t','x']).sort_values('t').dropna();c=r.groupby((r.t.diff()>pd.Timedelta(days=3)).cumsum()).agg(t=('t','first'),x=('x','mean'));print('küszöb',th,'1 nap',' / '.join(f"{z.mean():+.1f}% t {T(z):+.1f} ({len(z)})" for z in(c.x[c.t<'2022-01-01'],c.x[c.t>='2022-01-01'])))

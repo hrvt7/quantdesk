@@ -1,0 +1,84 @@
+import pandas as pd,numpy as np,zipfile,glob,io,contextlib,warnings;warnings.filterwarnings('ignore')
+F='/home/claude/flow/';sec=lambda ix:ix.asi8//{'s':1,'ms':10**3,'us':10**6,'ns':10**9}[ix.unit]
+T=lambda x:x.mean()/x.std()*len(x)**.5 if len(x)>4 else np.nan
+src=open('/home/claude/quantdesk/research/2026-12-25/anatomy/an.py.txt').read();FED=src.split("FED='''")[1].split("'''")[0].split()
+import subprocess
+def ej(s):
+    p=F+s+'.csv'
+    a=pd.read_csv(p,parse_dates=['Date']);a.index=pd.DatetimeIndex(a.Date).tz_localize('Europe/Helsinki',ambiguous='NaT',nonexistent='NaT').tz_convert('UTC');return a[a.index.notna()][['open','high','low','close']]
+def look(ts,o,c,step):
+    def at(t0):
+        i=np.searchsorted(ts,t0);i2=np.minimum(i,len(ts)-1);p=np.where((i<len(ts))&(ts[i2]-t0<=step),o[i2],np.nan);j=np.maximum(i-1,0);return np.where(t0<ts[0],np.nan,np.where(np.isnan(p)&(t0-ts[j]<=2*step),c[j],p))
+    return at
+gold=pd.read_csv('/home/claude/old15/XAUUSDm15.csv',parse_dates=['Date']);gold.index=pd.DatetimeIndex(gold.Date).tz_localize('Europe/Helsinki',ambiguous='NaT',nonexistent='NaT').tz_convert('UTC');gh=gold[gold.index.notna()].close.resample('1h').last().pct_change()
+fed=pd.DatetimeIndex(FED);t14=sec((fed+pd.Timedelta(hours=14)).tz_localize('America/New_York').tz_convert('UTC'))
+print('A) órák ellenőrzése, Fed-nap csúcsa NY szerint; javítás ahol egy óra csúszás van');PAIRS='EURUSD GBPUSD USDJPY AUDUSD USDCHF USDCAD EURGBP EURJPY GBPJPY AUDJPY EURCHF'.split();X={}
+ref=None
+for s in PAIRS:
+    x=ej(s);r=x.close.resample('1h').last().pct_change()
+    fix=[]
+    if ref is None: ref_=gh
+    out=x.copy();bad=[]
+    for p,g in r.groupby(r.index.to_period('Q')):
+        c={}
+        for k in(-1,0,1):
+            z=pd.concat([g.shift(k,freq='h').abs(),(gh if s=='EURUSD' else ref).abs()],axis=1,join='inner').dropna();c[k]=z.iloc[:,0].corr(z.iloc[:,1]) if len(z)>300 else -9
+        b=max(c,key=c.get)
+        if b!=0 and c[b]>c[0]+.05: bad.append((str(p),b))
+    ix=x.index.to_series();q=x.index.to_period('Q').astype(str)
+    for p,b in bad: m=q==p;ix[m]=ix[m]+pd.Timedelta(hours=b)
+    x.index=pd.DatetimeIndex(ix);x=x[~x.index.duplicated()].sort_index();X[s]=x;print(s,str(x.index[0])[:10],'javított negyedévek',bad)
+    if s=='EURUSD': ref=x.close.resample('1h').last().pct_change()
+def fedr(at): a=at(t14);b=at(t14+1800);c=at(t14+86400);return np.sign(b/a-1)*(c/b-1),(b/a-1)
+Z={}
+for s,x in X.items():
+    v,_=fedr(look(sec(x.index),x.open.values,x.close.values,900));sd=x.close.resample('1D').last().dropna().pct_change().std();Z[s]=pd.Series(v/sd,fed);w=Z[s].dropna();print(f"A1 {s} {len(w)} Fed-nap, folytatás {w.mean():+.2f} napi szórás, t {T(w):+.1f}, {100*(w>0).mean():.0f}% folytatta")
+mj=pd.DataFrame({k:Z[k] for k in 'EURUSD GBPUSD USDJPY AUDUSD USDCHF USDCAD'.split()}).mean(axis=1).dropna();allp=pd.DataFrame(Z).mean(axis=1).dropna();print('A1 dollárpárok átlaga',round(mj.mean(),3),'t',round(T(mj),2),len(mj),'| mind',round(allp.mean(),3),'t',round(T(allp),2))
+for s in('BTCUSDT','ETHUSDT'):
+    a=pd.read_csv(f'/home/claude/m1/{s}.csv',header=None);ts=a[0].values//1000;v,_=fedr(look(ts,a[1].values,a[4].values,60));w=pd.Series(100*v,fed).dropna();print(f"A1 {s} {len(w)} Fed-nap, folytatás {w.mean():+.2f}%, t {T(w):+.1f}, {100*(w>0).mean():.0f}% folytatta | 2023-tól {w['2023':].mean():+.2f}% ({len(w['2023':])})")
+def quiet(D,five=5):   # D: h,l,c daily
+    pc=D.c.shift();tr=np.maximum(D.h-D.l,np.maximum((D.h-pc).abs(),(D.l-pc).abs()))/D.c;q=tr.rolling(20).mean().rolling(500,min_periods=250).rank(pct=True);n=five;p=np.sign(D.c/D.c.shift(n)-1);f=p*(D.c.shift(-n)/D.c-1)/D.c.pct_change().rolling(250).std()/n**.5;k=np.arange(len(D))%n==0;return f[k],q[k]
+def rep(nm,parts):
+    L=[];H=[];
+    for f,q in parts: L.append(f[q<1/3]);H.append(f[q>2/3])
+    g=lambda P:(lambda s:s.groupby(s.index.to_period('W')).mean())(pd.concat(P).dropna());l,h=g(L),g(H);d=l.mean()-h.mean();se=(l.var()/len(l)+h.var()/len(h))**.5;print(f"A2 {nm}: csendes {l.mean():+.3f} (t {T(l):+.1f}, {len(l)} hét) mozgalmas {h.mean():+.3f} (t {T(h):+.1f}, {len(h)}) különbség {d:+.3f} t {d/se:+.1f}")
+dd=lambda x:x.resample('1D').agg(dict(high='max',low='min',close='last')).dropna().set_axis(['h','l','c'],axis=1).pipe(lambda z:z[z.index.weekday<5])
+P=[quiet(dd(x)) for x in X.values()];rep('11 devizapár',P)
+a=pd.read_csv('/home/claude/spx/f1.csv',index_col=0,parse_dates=['Date']).set_index('Date')[['High','Low','Close']].set_axis(['h','l','c'],axis=1);b=pd.read_csv('/home/claude/spx/f2.csv');b.columns=['d','c'];b=b.set_index(pd.to_datetime(b.d)).c;b=b[b.index>a.index[-1]];pc=b.shift().fillna(b.iloc[0]);a=pd.concat([a,pd.DataFrame({'h':np.maximum(b,pc),'l':np.minimum(b,pc),'c':b})])
+for lab,q in(('S&P 1950–1985',a[:'1985']),('S&P 1986–2022',a['1984':])): rep(lab,[quiet(q)])
+K={}
+for s in 'BTC ETH SOL XRP BNB ADA LTC'.split():
+    x=pd.read_csv(f'/home/claude/btc/{s}USDT.csv');x.index=pd.to_datetime(x.time,utc=True);K[s]=x[['open','high','low','close']];
+rep('BTC',[quiet(K['BTC'].resample('1D').agg(dict(high='max',low='min',close='last')).dropna().set_axis(['h','l','c'],axis=1))]);rep('7 kriptó',[quiet(x.resample('1D').agg(dict(high='max',low='min',close='last')).dropna().set_axis(['h','l','c'],axis=1)) for x in K.values()])
+print('\nB) KÉNYSZERZÁRÁSOK')
+def rz(f):
+    with zipfile.ZipFile(f) as z: return pd.read_csv(z.open(z.namelist()[0]))
+SP=pd.Timestamp('2023-01-01',tz='UTC')
+def after(px,ev,h,gap=72):
+    ev=[e for e in ev if e in px.index];keep=[];last=None
+    for e in ev:
+        if last is None or (e-last)>=pd.Timedelta(hours=gap): keep.append(e);last=e
+    f=px.shift(-h)/px-1;return f,pd.DatetimeIndex(keep)
+def line(nm,px,ev,gap=72,sp=SP,hs=(24,72,168),names=('1 nap','3 nap','7 nap')):
+    o=nm+': '
+    for h,n in zip(hs,names):
+        f,k=after(px,ev,h,gap);k=k[k>=px.index[0]];x=[]
+        for a,b in((px.index[0],sp),(sp,px.index[-1])):
+            base=f[(f.index>=a)&(f.index<b)].mean();q=(f.reindex(k[(k>=a)&(k<b)]).dropna()-base)*100;x.append(f"{q.mean():+.1f}% (t {T(q):+.1f}, {len(q)})")
+        o+=f"{n} {x[0]} / {x[1]} | "
+    print(o)
+for s in 'BTC ETH SOL XRP BNB ADA LTC'.split():
+    fr=pd.concat([rz(f) for f in sorted(glob.glob(F+f'fr/{s}USDT-*.zip'))]);fr.index=pd.to_datetime(fr.calc_time//3600000*3600,unit='s',utc=True);r=fr.last_funding_rate[~fr.index.duplicated()].sort_index();h8=r.rolling('3D').sum();pr=h8.rolling('365D',min_periods=300).rank(pct=True);px=K[s].close.resample('1h').last().ffill()
+    if s=='BTC': FRQ=pr
+    line(f'B1 {s} zsúfolt vevők',px,pr.index[pr>=.95]);line(f'B2 {s} zsúfolt eladók',px,pr.index[pr<=.05])
+    K[s+'_f']=pr
+for s in('BTC','ETH'):
+    m=pd.concat([rz(f) for f in sorted(glob.glob(F+f'me/{s}USDT-*.zip'))]);m.index=pd.to_datetime(m.create_time,utc=True);oi=pd.to_numeric(m.sum_open_interest,errors='coerce').replace(0,np.nan).resample('1h').last();px=K[s].close.resample('1h').last().ffill();px=px[oi.index[0]:];oi=oi.reindex(px.index).ffill(limit=6);d1=oi.pct_change(24,fill_method=None);d7=oi.pct_change(168,fill_method=None);p1=px.pct_change(24);w=365*24;q1=d1.rolling(w,min_periods=2400).rank(pct=True);q7=d7.rolling(w,min_periods=2400).rank(pct=True);fq=K[s+'_f'].reindex(px.index,method='ffill');print(s,'nyitott pozíció',str(oi.index[0])[:10],'hiányzó óra',int(oi.isna().sum()),'nagy ugrás',int((oi.pct_change(fill_method=None).abs()>.2).sum()))
+    ix=px.index
+    line(f'B3 {s} kisöprés lefelé',px,ix[(q1<=.05)&(p1<0)]);line(f'B4 {s} kisöprés felfelé',px,ix[(q1<=.05)&(p1>0)]);line(f'B5 {s} felépülés zsúfolt vevőkkel',px,ix[(q7>=.95)&(fq>=.8)]);line(f'B6 {s} új pozíciók eső árnál',px,ix[(q1>=.95)&(p1<0)])
+print('\nC) HÍRSOKK')
+hs=(6,24,72,168,720);nm=('6 óra','1 nap','3 nap','7 nap','30 nap');mid=pd.Timestamp('2022-01-01',tz='UTC')
+px=K['BTC'].close.resample('1h').last().ffill();p1=px.pct_change(24);line('BTC −10% után',px,px.index[p1<=-.1],336,mid,hs,nm);line('BTC +10% után',px,px.index[p1>=.1],336,mid,hs,nm)
+for s in 'ETH SOL XRP BNB ADA LTC'.split(): q=K[s].close.resample('1h').last().ffill();line(f'{s} −15% után',q,q.index[q.pct_change(24)<=-.15],336,mid,hs,nm)
+f,k=after(px,px.index[p1<=-.1],168,336);print('BTC események:');[print(str(e)[:13],f"{px[e]:.0f}",'mélypont 7 napon belül',f"{100*(px[e:e+pd.Timedelta(days=7)].min()/px[e]-1):+.0f}%",'7 nap',f"{100*f[e]:+.0f}%" if f[e]==f[e] else '-','30 nap',f"{100*(px[e+pd.Timedelta(days=30)]/px[e]-1):+.0f}%" if e+pd.Timedelta(days=30) in px.index else '-') for e in k]
+print('BTC utolsó',px.index[-1],px.iloc[-1])

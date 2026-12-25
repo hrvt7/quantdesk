@@ -1,0 +1,31 @@
+import pandas as pd,numpy as np,zipfile,glob
+F='/home/claude/flow/kl/';T=lambda x:x.mean()/x.std()*len(x)**.5
+def load(s):
+    L=[]
+    for f in sorted(glob.glob(F+s+'-*.zip')):
+        with zipfile.ZipFile(f) as z: a=pd.read_csv(z.open(z.namelist()[0]),header=None)
+        a=a[pd.to_numeric(a[0],errors='coerce').notna()].astype(float);L.append(a[[0,1,2,3,4]])
+    a=pd.concat(L);t=a[0].where(a[0]<1e14,a[0]/1000);a.index=pd.to_datetime(t//1000,unit='s',utc=True);a=a[~a.index.duplicated()].sort_index();a.columns=['t','o','h','l','c'];return a
+N='DOGE AVAX LINK DOT MATIC ATOM BCH EOS TRX XLM ETC NEO FIL UNI NEAR WAVES ALGO SUSHI LUNA FTT SRM'.split();X={s:load(s) for s in N}
+OLD={}
+for s in 'ETH SOL XRP BNB ADA LTC BTC'.split():
+    x=pd.read_csv(f'/home/claude/btc/{s}USDT.csv');x.index=pd.to_datetime(x.time,utc=True);OLD[s]=x[['open','high','low','close']].set_axis(list('ohlc'),axis=1)
+def ev(X,th,hold=24,cost=.4,delay=1):
+    R=[]
+    for s,x in X.items():
+        g=x.asfreq('1h');c=g.c.ffill(limit=6);r=c.pct_change(24,fill_method=None);last=None;tm=g.index
+        for t in tm[(r<=-th).values]:
+            if last is not None and t-last<pd.Timedelta(hours=336): continue
+            last=t;w=g[t+pd.Timedelta(hours=delay):t+pd.Timedelta(hours=delay+hold-1)].dropna()
+            if len(w)<2: R.append((t,s,-100.,-100.,r[t]*100)) if t<tm[-1]-pd.Timedelta(days=2) else None;continue
+            R.append((t,s,100*(w.c.iloc[-1]/w.o.iloc[0]-1)-cost,100*(w.l.min()/w.o.iloc[0]-1),100*r[t]))
+    return pd.DataFrame(R,columns='t s x low drop'.split()).sort_values('t')
+def wv(R): return R.groupby((R.t.diff()>pd.Timedelta(days=3)).cumsum()).agg(t=('t','first'),x=('x','mean'),low=('low','mean'),n=('s','size'),s=('s',lambda v:' '.join(v)[:40]))
+def pr(nm,R):
+    W=wv(R);o=nm+f': {len(R)} eset, '
+    for lab,k in(('2017–21',W.t<'2022-01-01'),('2022–26',W.t>='2022-01-01'),('mind',W.t>'2000')): q=W[k];o+=f"{lab} {q.x.mean():+.1f}% közép {q.x.median():+.1f}% (t {T(q.x):+.1f}, {len(q)} hullám, pluszos {100*(q.x>0).mean():.0f}%) | "
+    print(o+f"legrosszabb hullám {W.x.min():+.0f}%, legrosszabb eset {R.x.min():+.0f}%, menet közben átlag {R.low.mean():.0f}%, 5%: {R.low.quantile(.05):.0f}%");return W
+W=pr('ÚJ érmék −15%',ev(X,.15));print(W.sort_values('x').head(6).round(1).to_string());pr('ÚJ érmék −20%',ev(X,.2));pr('ÚJ −10%',ev(X,.1));pr('ÚJ −30%',ev(X,.3))
+for h in(6,12,48,72): pr(f'ÚJ −15%, tartás {h} óra',ev(X,.15,h))
+R=ev(X,.15);print('érménként',{s:f"{v.x.mean():+.1f} ({len(v)})" for s,v in R.groupby('s')});y=wv(R);print('évente',{int(k):f"{v.x.mean():+.1f} ({len(v)})" for k,v in y.groupby(y.t.dt.year)})
+pr('RÉGI 6 érme ugyanígy (költség, késés)',ev({k:v for k,v in OLD.items() if k!='BTC'},.15));pr('BTC −10%',ev({'BTC':OLD['BTC']},.1));pr('ETH −15%',ev({'ETH':OLD['ETH']},.15))

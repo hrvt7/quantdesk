@@ -1,0 +1,118 @@
+A) órák ellenőrzése, Fed-nap csúcsa NY szerint; javítás ahol egy óra csúszás van
+EURUSD 2012-11-14 javított negyedévek [('2012Q4', 1), ('2013Q1', 1), ('2013Q2', 1), ('2013Q3', 1), ('2013Q4', 1), ('2014Q1', 1), ('2014Q2', 1), ('2014Q3', 1), ('2014Q4', 1)]
+GBPUSD 2012-11-14 javított negyedévek [('2012Q4', 1), ('2013Q1', 1), ('2013Q2', 1), ('2013Q3', 1), ('2013Q4', 1), ('2014Q1', 1), ('2014Q2', 1), ('2014Q3', 1), ('2014Q4', 1)]
+USDJPY 2012-11-14 javított negyedévek [('2012Q4', 1), ('2013Q1', 1), ('2013Q2', 1), ('2013Q3', 1), ('2013Q4', 1), ('2014Q1', 1), ('2014Q2', 1), ('2014Q3', 1), ('2014Q4', 1)]
+AUDUSD 2012-11-14 javított negyedévek [('2012Q4', 1), ('2013Q1', 1), ('2013Q2', 1), ('2013Q3', 1), ('2013Q4', 1), ('2014Q1', 1), ('2014Q2', 1), ('2014Q3', 1), ('2014Q4', 1)]
+USDCHF 2012-11-14 javított negyedévek [('2012Q4', 1), ('2013Q1', 1), ('2013Q2', 1), ('2013Q3', 1), ('2013Q4', 1), ('2014Q1', 1), ('2014Q2', 1), ('2014Q3', 1), ('2014Q4', 1)]
+USDCAD 2012-11-14 javított negyedévek [('2012Q4', 1), ('2013Q1', 1), ('2013Q2', 1), ('2013Q3', 1), ('2013Q4', 1), ('2014Q1', 1), ('2014Q2', 1), ('2014Q3', 1), ('2014Q4', 1)]
+EURGBP 2012-11-14 javított negyedévek [('2012Q4', 1), ('2013Q1', 1), ('2013Q2', 1), ('2013Q3', 1), ('2013Q4', 1), ('2014Q1', 1), ('2014Q2', 1), ('2014Q3', 1), ('2014Q4', 1)]
+EURJPY 2012-11-14 javított negyedévek [('2012Q4', 1), ('2013Q1', 1), ('2013Q2', 1), ('2013Q3', 1), ('2013Q4', 1), ('2014Q1', 1), ('2014Q2', 1), ('2014Q3', 1), ('2014Q4', 1)]
+GBPJPY 2012-11-14 javított negyedévek [('2012Q4', 1), ('2013Q1', 1), ('2013Q2', 1), ('2013Q3', 1), ('2013Q4', 1), ('2014Q1', 1), ('2014Q2', 1), ('2014Q3', 1), ('2014Q4', 1)]
+AUDJPY 2012-11-14 javított negyedévek [('2012Q4', 1), ('2013Q1', 1), ('2013Q2', 1), ('2013Q3', 1), ('2013Q4', 1), ('2014Q1', 1), ('2014Q3', 1), ('2014Q4', 1)]
+EURCHF 2012-10-29 javított negyedévek [('2012Q4', 1), ('2013Q1', 1), ('2013Q2', 1), ('2013Q3', 1), ('2013Q4', 1), ('2014Q1', 1), ('2014Q2', 1), ('2014Q3', 1), ('2014Q4', 1)]
+A1 EURUSD 77 Fed-nap, folytatás +0.09 napi szórás, t +0.6, 53% folytatta
+A1 GBPUSD 77 Fed-nap, folytatás +0.04 napi szórás, t +0.3, 52% folytatta
+A1 USDJPY 77 Fed-nap, folytatás +0.06 napi szórás, t +0.4, 51% folytatta
+A1 AUDUSD 77 Fed-nap, folytatás +0.14 napi szórás, t +0.8, 48% folytatta
+A1 USDCHF 77 Fed-nap, folytatás +0.17 napi szórás, t +1.1, 48% folytatta
+A1 USDCAD 77 Fed-nap, folytatás +0.21 napi szórás, t +1.3, 51% folytatta
+A1 EURGBP 77 Fed-nap, folytatás +0.10 napi szórás, t +0.7, 52% folytatta
+A1 EURJPY 77 Fed-nap, folytatás -0.04 napi szórás, t -0.2, 43% folytatta
+A1 GBPJPY 77 Fed-nap, folytatás +0.14 napi szórás, t +1.0, 51% folytatta
+A1 AUDJPY 77 Fed-nap, folytatás -0.03 napi szórás, t -0.2, 45% folytatta
+A1 EURCHF 77 Fed-nap, folytatás -0.33 napi szórás, t -3.2, 35% folytatta
+A1 dollárpárok átlaga 0.118 t 1.07 77 | mind 0.05 t 0.67
+A1 BTCUSDT 112 Fed-nap, folytatás +0.51%, t +2.4, 27% folytatta | 2023-tól +1.27% (32)
+A1 ETHUSDT 112 Fed-nap, folytatás +0.70%, t +2.5, 31% folytatta | 2023-tól +1.93% (32)
+A2 11 devizapár: csendes -0.163 (t -1.1, 372 hét) mozgalmas -0.024 (t -0.5, 311) különbség -0.140 t -0.9
+A2 S&P 1950–1985: csendes +0.062 (t +1.6, 675 hét) mozgalmas +0.092 (t +1.7, 628) különbség -0.031 t -0.5
+A2 S&P 1986–2022: csendes -0.103 (t -3.5, 734 hét) mozgalmas -0.009 (t -0.2, 676) különbség -0.094 t -1.6
+A2 BTC: csendes +0.134 (t +2.0, 196 hét) mozgalmas +0.010 (t +0.1, 137) különbség +0.124 t +1.2
+A2 7 kriptó: csendes +0.059 (t +1.8, 322 hét) mozgalmas +0.035 (t +0.8, 248) különbség +0.024 t +0.4
+
+B) KÉNYSZERZÁRÁSOK
+B1 BTC zsúfolt vevők: 1 nap +0.6% (t +0.4, 15) / +0.5% (t +1.1, 38) | 3 nap +0.9% (t +0.4, 15) / +1.0% (t +1.6, 38) | 7 nap +1.8% (t +0.6, 15) / +1.1% (t +1.0, 38) | 
+B2 BTC zsúfolt eladók: 1 nap +0.6% (t +0.6, 20) / -0.2% (t -0.6, 37) | 3 nap +2.5% (t +1.9, 20) / +0.4% (t +0.7, 37) | 7 nap +1.9% (t +0.8, 20) / +0.8% (t +0.9, 37) | 
+B1 ETH zsúfolt vevők: 1 nap -1.4% (t -1.1, 18) / -0.2% (t -0.4, 39) | 3 nap -1.4% (t -0.5, 18) / +0.6% (t +0.9, 39) | 7 nap -0.9% (t -0.3, 18) / +0.7% (t +0.6, 39) | 
+B2 ETH zsúfolt eladók: 1 nap +1.1% (t +1.3, 42) / +0.3% (t +0.6, 40) | 3 nap +1.2% (t +0.8, 42) / +0.2% (t +0.3, 40) | 7 nap +2.2% (t +1.1, 42) / -0.4% (t -0.4, 40) | 
+B1 SOL zsúfolt vevők: 1 nap -0.9% (t -0.3, 9) / +0.3% (t +0.4, 45) | 3 nap +6.4% (t +1.1, 9) / +1.6% (t +1.2, 45) | 7 nap +16.6% (t +2.0, 9) / +1.6% (t +0.8, 45) | 
+B2 SOL zsúfolt eladók: 1 nap -1.9% (t -0.6, 24) / -1.7% (t -2.0, 30) | 3 nap +0.2% (t +0.1, 24) / -2.6% (t -1.8, 30) | 7 nap +2.2% (t +0.5, 24) / -5.1% (t -2.6, 30) | 
+B1 XRP zsúfolt vevők: 1 nap +1.5% (t +0.4, 19) / -0.6% (t -1.2, 50) | 3 nap +4.3% (t +1.1, 19) / -1.1% (t -1.3, 50) | 7 nap +7.6% (t +1.0, 19) / -3.3% (t -2.8, 50) | 
+B2 XRP zsúfolt eladók: 1 nap +0.4% (t +0.3, 37) / +0.6% (t +0.6, 37) | 3 nap -1.7% (t -1.0, 37) / -1.0% (t -0.9, 37) | 7 nap +0.1% (t +0.1, 37) / -0.6% (t -0.4, 37) | 
+B1 BNB zsúfolt vevők: 1 nap +0.7% (t +0.3, 23) / -0.7% (t -1.4, 58) | 3 nap +0.6% (t +0.2, 23) / +0.5% (t +0.7, 58) | 7 nap +5.5% (t +0.8, 23) / -0.6% (t -0.5, 58) | 
+B2 BNB zsúfolt eladók: 1 nap -0.3% (t -0.2, 22) / -0.6% (t -1.5, 16) | 3 nap -3.8% (t -2.4, 22) / -0.5% (t -0.7, 16) | 7 nap -7.0% (t -2.7, 22) / -1.7% (t -1.4, 16) | 
+B1 ADA zsúfolt vevők: 1 nap -0.7% (t -0.3, 16) / +0.3% (t +0.5, 42) | 3 nap +1.2% (t +0.3, 16) / +2.0% (t +1.6, 42) | 7 nap +7.3% (t +1.3, 16) / +2.4% (t +1.1, 42) | 
+B2 ADA zsúfolt eladók: 1 nap +1.2% (t +0.9, 30) / -0.2% (t -0.4, 38) | 3 nap +1.5% (t +0.7, 30) / -0.7% (t -0.6, 38) | 7 nap +3.8% (t +1.7, 30) / +1.5% (t +0.9, 37) | 
+B1 LTC zsúfolt vevők: 1 nap -1.6% (t -1.0, 20) / +0.8% (t +1.3, 45) | 3 nap +0.3% (t +0.1, 20) / +0.1% (t +0.1, 45) | 7 nap +1.3% (t +0.3, 20) / +1.1% (t +0.8, 45) | 
+B2 LTC zsúfolt eladók: 1 nap +1.1% (t +0.7, 21) / +0.5% (t +0.9, 43) | 3 nap +1.4% (t +0.7, 21) / +2.1% (t +2.0, 43) | 7 nap +6.5% (t +2.4, 21) / +1.8% (t +1.3, 42) | 
+BTC nyitott pozíció 2020-09-01 hiányzó óra 22 nagy ugrás 2
+B3 BTC kisöprés lefelé: 1 nap +0.1% (t +0.1, 46) / +0.4% (t +1.3, 93) | 3 nap -0.4% (t -0.4, 46) / +0.7% (t +1.8, 93) | 7 nap -2.2% (t -1.6, 46) / +0.1% (t +0.1, 93) | 
+B4 BTC kisöprés felfelé: 1 nap -1.2% (t -2.5, 42) / +0.1% (t +0.4, 68) | 3 nap -0.4% (t -0.5, 42) / +0.4% (t +0.6, 68) | 7 nap +0.8% (t +0.5, 42) / +0.4% (t +0.4, 68) | 
+B5 BTC felépülés zsúfolt vevőkkel: 1 nap +1.6% (t +1.0, 8) / -1.0% (t -1.9, 17) | 3 nap -1.7% (t -0.8, 8) / -2.2% (t -2.0, 17) | 7 nap -2.6% (t -0.6, 8) / -3.1% (t -2.3, 17) | 
+B6 BTC új pozíciók eső árnál: 1 nap +0.8% (t +1.3, 45) / -0.3% (t -0.6, 53) | 3 nap -0.5% (t -0.4, 45) / -0.4% (t -0.6, 53) | 7 nap -2.1% (t -1.2, 45) / -1.5% (t -1.6, 52) | 
+ETH nyitott pozíció 2021-12-01 hiányzó óra 4 nagy ugrás 0
+B3 ETH kisöprés lefelé: 1 nap +0.6% (t +0.7, 40) / +0.1% (t +0.4, 112) | 3 nap -0.1% (t -0.1, 40) / -0.1% (t -0.2, 112) | 7 nap +0.3% (t +0.2, 40) / -0.5% (t -0.6, 112) | 
+B4 ETH kisöprés felfelé: 1 nap -0.2% (t -0.2, 30) / +0.3% (t +0.6, 64) | 3 nap -0.9% (t -0.8, 30) / +0.4% (t +0.5, 64) | 7 nap +0.2% (t +0.1, 30) / +0.4% (t +0.3, 64) | 
+B5 ETH felépülés zsúfolt vevőkkel: 1 nap +1.0% (t +nan, 1) / -1.1% (t -1.3, 12) | 3 nap +1.2% (t +nan, 1) / -3.0% (t -1.6, 12) | 7 nap +1.0% (t +nan, 1) / -2.0% (t -0.7, 12) | 
+B6 ETH új pozíciók eső árnál: 1 nap +0.2% (t +0.2, 19) / +1.4% (t +1.8, 42) | 3 nap -0.3% (t -0.1, 19) / +1.9% (t +1.4, 42) | 7 nap +0.7% (t +0.2, 19) / +0.5% (t +0.3, 42) | 
+
+C) HÍRSOKK
+BTC −10% után: 6 óra +0.5% (t +0.9, 38) / -0.4% (t -0.6, 11) | 1 nap +1.0% (t +1.3, 38) / -1.1% (t -0.6, 11) | 3 nap +0.3% (t +0.2, 38) / -3.3% (t -1.2, 11) | 7 nap +0.3% (t +0.1, 38) / -3.8% (t -1.5, 11) | 30 nap -0.1% (t -0.0, 38) / -4.0% (t -1.6, 10) | 
+BTC +10% után: 6 óra -0.5% (t -1.5, 41) / +0.1% (t +0.4, 19) | 1 nap -1.2% (t -1.4, 41) / +0.8% (t +0.8, 19) | 3 nap -0.9% (t -0.7, 41) / +1.2% (t +1.1, 19) | 7 nap +0.9% (t +0.5, 41) / +2.3% (t +1.2, 19) | 30 nap +3.1% (t +0.6, 41) / +2.9% (t +0.9, 18) | 
+ETH −15% után: 6 óra +1.7% (t +2.6, 31) / +1.5% (t +0.9, 9) | 1 nap +2.3% (t +2.8, 31) / +3.8% (t +1.3, 9) | 3 nap -1.9% (t -1.2, 31) / +3.2% (t +1.3, 9) | 7 nap -4.5% (t -1.7, 31) / +0.7% (t +0.2, 9) | 30 nap -3.1% (t -0.5, 31) / -3.7% (t -0.8, 9) | 
+SOL −15% után: 6 óra +1.1% (t +0.9, 14) / +3.4% (t +2.2, 14) | 1 nap +5.8% (t +2.1, 14) / +1.5% (t +0.4, 14) | 3 nap +6.1% (t +2.0, 14) / -1.3% (t -0.3, 14) | 7 nap +7.9% (t +1.7, 14) / +2.9% (t +0.4, 14) | 30 nap -17.3% (t -0.9, 14) / +11.1% (t +0.7, 14) | 
+XRP −15% után: 6 óra +1.5% (t +1.2, 23) / +2.3% (t +1.0, 13) | 1 nap +2.4% (t +1.4, 23) / +8.2% (t +3.8, 13) | 3 nap +1.2% (t +0.3, 23) / +8.8% (t +2.4, 13) | 7 nap +2.4% (t +0.4, 23) / +9.8% (t +2.0, 13) | 30 nap -0.5% (t -0.1, 23) / +8.6% (t +1.3, 13) | 
+BNB −15% után: 6 óra +0.3% (t +0.2, 27) / +2.6% (t +1.2, 6) | 1 nap -0.6% (t -0.3, 27) / +7.0% (t +6.4, 6) | 3 nap +1.9% (t +0.8, 27) / +0.1% (t +0.0, 6) | 7 nap +6.3% (t +1.3, 27) / +4.3% (t +1.4, 6) | 30 nap +34.1% (t +1.0, 27) / +3.8% (t +1.4, 6) | 
+ADA −15% után: 6 óra +1.6% (t +1.4, 29) / +2.4% (t +1.7, 18) | 1 nap +3.4% (t +2.0, 29) / +7.0% (t +5.5, 18) | 3 nap +0.9% (t +0.4, 29) / +6.7% (t +2.5, 18) | 7 nap -0.0% (t -0.0, 29) / +7.7% (t +2.1, 18) | 30 nap +9.4% (t +0.7, 29) / +10.7% (t +1.7, 18) | 
+LTC −15% után: 6 óra +0.5% (t +0.6, 29) / +0.5% (t +0.5, 17) | 1 nap +1.4% (t +1.4, 29) / +1.9% (t +1.1, 17) | 3 nap -0.0% (t -0.0, 29) / +3.7% (t +1.7, 17) | 7 nap -1.0% (t -0.6, 29) / +5.6% (t +1.8, 17) | 30 nap +0.4% (t +0.1, 29) / +10.9% (t +2.5, 17) | 
+BTC események:
+2017-08-22 04 3501 mélypont 7 napon belül +0% 7 nap +25% 30 nap +10%
+2017-09-05 05 3960 mélypont 7 napon belül -4% 7 nap +9% 30 nap +5%
+2017-11-10 18 6400 mélypont 7 napon belül -13% 7 nap +22% 30 nap +134%
+2017-11-30 10 9402 mélypont 7 napon belül -4% 7 nap +57% 30 nap +37%
+2017-12-19 10 16852 mélypont 7 napon belül -29% 7 nap -11% 30 nap -33%
+2018-01-08 09 14650 mélypont 7 napon belül -12% 7 nap -8% 30 nap -46%
+2018-01-22 13 10520 mélypont 7 napon belül -4% 7 nap +8% 30 nap +2%
+2018-02-05 13 7636 mélypont 7 napon belül -21% 7 nap +14% 30 nap +38%
+2018-02-21 17 10523 mélypont 7 napon belül -11% 7 nap -1% 30 nap -18%
+2018-03-08 02 9597 mélypont 7 napon belül -19% 7 nap -19% 30 nap -29%
+2018-03-29 23 7090 mélypont 7 napon belül -9% 7 nap -5% 30 nap +32%
+2018-06-10 17 6749 mélypont 7 napon belül -7% 7 nap -4% 30 nap -6%
+2018-08-08 16 6249 mélypont 7 napon belül -5% 7 nap +5% 30 nap +3%
+2018-09-06 00 6462 mélypont 7 napon belül -5% 7 nap -1% 30 nap +3%
+2018-11-14 20 5768 mélypont 7 napon belül -23% 7 nap -21% 30 nap -44%
+2018-12-07 00 3375 mélypont 7 napon belül -4% 7 nap -2% 30 nap +12%
+2018-12-25 03 3709 mélypont 7 napon belül -4% 7 nap -0% 30 nap -5%
+2019-01-10 18 3574 mélypont 7 napon belül -3% 7 nap +1% 30 nap +2%
+2019-05-17 03 7344 mélypont 7 napon belül -4% 7 nap +7% 30 nap +22%
+2019-06-04 18 7669 mélypont 7 napon belül -2% 7 nap +3% 30 nap +54%
+2019-06-27 16 11083 mélypont 7 napon belül -12% 7 nap +6% 30 nap -15%
+2019-07-14 23 10174 mélypont 7 napon belül -10% 7 nap +4% 30 nap +7%
+2019-09-24 18 8636 mélypont 7 napon belül -10% 7 nap -4% 30 nap -14%
+2019-11-22 10 7080 mélypont 7 napon belül -8% 7 nap +6% 30 nap +1%
+2020-03-09 04 7851 mélypont 7 napon belül -47% 7 nap -33% 30 nap -6%
+2020-05-10 00 8704 mélypont 7 napon belül -5% 7 nap +9% 30 nap +11%
+2020-09-03 23 10141 mélypont 7 napon belül -2% 7 nap +2% 30 nap +4%
+2020-11-26 08 16879 mélypont 7 napon belül -2% 7 nap +15% 30 nap +48%
+2021-01-04 10 30271 mélypont 7 napon belül +0% 7 nap +17% 30 nap +19%
+2021-01-21 14 31180 mélypont 7 napon belül -5% 7 nap +2% 30 nap +81%
+2021-02-23 05 49950 mélypont 7 napon belül -14% 7 nap -3% 30 nap +5%
+2021-03-16 03 54273 mélypont 7 napon belül -0% 7 nap +1% 30 nap +16%
+2021-04-18 03 55014 mélypont 7 napon belül -13% 7 nap -10% 30 nap -19%
+2021-05-12 23 49631 mélypont 7 napon belül -29% 7 nap -26% 30 nap -25%
+2021-05-28 11 35352 mélypont 7 napon belül -4% 7 nap +3% 30 nap -6%
+2021-06-21 21 31532 mélypont 7 napon belül -7% 7 nap +10% 30 nap +1%
+2021-09-07 21 46550 mélypont 7 napon belül -6% 7 nap +0% 30 nap +17%
+2021-12-04 04 50257 mélypont 7 napon belül -7% 7 nap -3% 30 nap -7%
+2022-01-21 14 38429 mélypont 7 napon belül -14% 7 nap -4% 30 nap -1%
+2022-05-09 18 30787 mélypont 7 napon belül -12% 7 nap -3% 30 nap -2%
+2022-06-13 07 24812 mélypont 7 napon belül -28% 7 nap -19% 30 nap -21%
+2022-08-19 22 20975 mélypont 7 napon belül -2% 7 nap -2% 30 nap -7%
+2022-09-14 11 20225 mélypont 7 napon belül -9% 7 nap -5% 30 nap -3%
+2022-11-08 18 18601 mélypont 7 napon belül -15% 7 nap -10% 30 nap -7%
+2024-08-05 01 54433 mélypont 7 napon belül -9% 7 nap +8% 30 nap +4%
+2025-03-04 01 83381 mélypont 7 napon belül -7% 7 nap -5% 30 nap +0%
+2025-11-21 09 82208 mélypont 7 napon belül +0% 7 nap +11% 30 nap +8%
+2026-02-05 19 65266 mélypont 7 napon belül -4% 7 nap +1% 30 nap +3%
+2026-12-03 09 53039 mélypont 7 napon belül -22% 7 nap -10% 30 nap -
+BTC utolsó 2026-12-24 23:00:00+00:00 49212.94
