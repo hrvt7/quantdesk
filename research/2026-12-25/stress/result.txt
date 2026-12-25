@@ -1,0 +1,48 @@
+
+ROBOT 1.40 aranyrésze
+1 nagy zuhanás         3% az utaknak | év közép +7460 €, rossz 5% -1156, esés közép 4762 / 95% 6431, elveszett 0%, +8000 megvan 64%, pluszos 93%
+2 csökkenés           14% az utaknak | év közép +6299 €, rossz 5% -2948, esés közép 4579 / 95% 7505, elveszett 1%, +8000 megvan 56%, pluszos 84%
+3 csendes oldalazás   26% az utaknak | év közép +2430 €, rossz 5% -5401, esés közép 4934 / 95% 8236, elveszett 3%, +8000 megvan 32%, pluszos 67%
+4 vad oldalazás        9% az utaknak | év közép +6936 €, rossz 5% -3644, esés közép 4346 / 95% 7280, elveszett 1%, +8000 megvan 59%, pluszos 81%
+5 emelkedés           24% az utaknak | év közép +2328 €, rossz 5% -5452, esés közép 4807 / 95% 7842, elveszett 2%, +8000 megvan 31%, pluszos 67%
+6 nagy emelkedés      24% az utaknak | év közép +4842 €, rossz 5% -3163, esés közép 4551 / 95% 7634, elveszett 1%, +8000 megvan 45%, pluszos 82%
+mozgás csendes  (0.93–1.16%/nap) | év közép +2564 €, rossz 5% -5421, esés közép 4920 / 95% 8180, elveszett 3%, +8000 megvan 34%, pluszos 67%
+mozgás közepes  (1.16–1.28%/nap) | év közép +4540 €, rossz 5% -4148, esés közép 4746 / 95% 7636, elveszett 1%, +8000 megvan 43%, pluszos 77%
+mozgás vad      (1.28–1.92%/nap) | év közép +5302 €, rossz 5% -4007, esés közép 4503 / 95% 7671, elveszett 1%, +8000 megvan 47%, pluszos 82%
+összes | év közép +4047 €, rossz 5% -4851, esés közép 4720 / 95% 7902, elveszett 2%, +8000 megvan 42%, pluszos 75%
+
+régi öt szabály
+1 nagy zuhanás         3% az utaknak | év közép +8504 €, rossz 5% -1536, esés közép 5708 / 95% 9209, elveszett 4%, +8000 megvan 66%, pluszos 88%
+2 csökkenés           14% az utaknak | év közép +5322 €, rossz 5% -8058, esés közép 5579 / 95% 9624, elveszett 7%, +8000 megvan 52%, pluszos 77%
+3 csendes oldalazás   26% az utaknak | év közép +1985 €, rossz 5% -8079, esés közép 6222 / 95% 9883, elveszett 9%, +8000 megvan 34%, pluszos 63%
+4 vad oldalazás        9% az utaknak | év közép +5908 €, rossz 5% -4698, esés közép 5448 / 95% 8993, elveszett 2%, +8000 megvan 54%, pluszos 80%
+5 emelkedés           24% az utaknak | év közép +2885 €, rossz 5% -8108, esés közép 5819 / 95% 9651, elveszett 9%, +8000 megvan 39%, pluszos 66%
+6 nagy emelkedés      24% az utaknak | év közép +5204 €, rossz 5% -6135, esés közép 5806 / 95% 9190, elveszett 5%, +8000 megvan 52%, pluszos 77%
+mozgás csendes  (0.93–1.16%/nap) | év közép +1826 €, rossz 5% -8135, esés közép 6252 / 95% 9890, elveszett 13%, +8000 megvan 35%, pluszos 60%
+mozgás közepes  (1.16–1.28%/nap) | év közép +4297 €, rossz 5% -5653, esés közép 5739 / 95% 9434, elveszett 4%, +8000 megvan 46%, pluszos 75%
+mozgás vad      (1.28–1.92%/nap) | év közép +5290 €, rossz 5% -6098, esés közép 5529 / 95% 9034, elveszett 5%, +8000 megvan 54%, pluszos 78%
+összes | év közép +3746 €, rossz 5% -8061, esés közép 5834 / 95% 9605, elveszett 7%, +8000 megvan 45%, pluszos 71%
+
+TERHELÉS
+T1 3× díj | év közép +1864 €, rossz 5% -6729, esés közép 5222 / 95% 8578, elveszett 4%, +8000 megvan 30%, pluszos 62%
+T2 rosszabb stop | év közép -728 €, rossz 5% -8185, esés közép 6336 / 95% 9586, elveszett 13%, +8000 megvan 20%, pluszos 45%
+T3 évi 4 rés | év közép -758 €, rossz 5% -8151, esés közép 6319 / 95% 9397, elveszett 13%, +8000 megvan 17%, pluszos 43%
+T4 együtt | év közép -6571 €, rossz 5% -8354, esés közép 8262 / 95% 11464, elveszett 47%, +8000 megvan 6%, pluszos 12%
+
+legrosszabb kombináció
+                                 n       p     l     g
+csendes · 5 emelkedés          185  1087.0  0.03  0.23
+csendes · 3 csendes oldalazás  208  1686.0  0.04  0.30
+vad · 3 csendes oldalazás      121  2179.0  0.04  0.31
+közepes · 3 csendes oldalazás  191  3288.0  0.01  0.35
+közepes · 5 emelkedés          169  3404.0  0.02  0.34
+vad · 5 emelkedés              130  4213.0  0.01  0.39
+csendes · 6 nagy emelkedés     177  4309.0  0.01  0.41
+közepes · 6 nagy emelkedés     142  4743.5  0.02  0.47
+vad · 6 nagy emelkedés         157  5533.0  0.01  0.48
+csendes · 2 csökkenés           79  5556.0  0.04  0.54
+vad · 2 csökkenés              124  6248.0  0.00  0.55
+közepes · 4 vad oldalazás       60  6844.5  0.00  0.60
+vad · 4 vad oldalazás          104  6979.5  0.02  0.60
+vad · 1 nagy zuhanás            31  7049.0  0.00  0.68
+közepes · 2 csökkenés           85  7399.0  0.00  0.58

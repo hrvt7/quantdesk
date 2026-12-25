@@ -1,0 +1,15 @@
+import io,contextlib
+with contextlib.redirect_stdout(io.StringIO()): exec(open('an.py').read())
+a=loc(nyd,18,0,'America/New_York')
+for y in(2013,2016,2019,2020,2021,2023,2024,2025,2026):
+    k=pd.to_datetime(a,unit='s').year==y;q=[1e5*np.nanmean(mv(a[k]+i*900,a[k]+(i+1)*900)) for i in range(4)];print(y,'18 óra NY negyedórái €',np.round(q,1),'db',int((~np.isnan(mv(a[k],a[k]+3600))).sum()))
+print('dollár: egyidejű együttmozgás és az előző óráé, évente')
+for y in range(2013,2023):
+    k=(j.index.year==y);print(y,'egyidejű',round(re[k].corr(rg[k]),2),'euró → arany köv. óra',round(re[k].corr(rg.shift(-1)[k]),3),'arany → euró köv. óra',round(rg[k].corr(re.shift(-1)[k]),3))
+f=pd.to_datetime
+ge=lambda f:(lambda a:(a.high-a.low).set_axis(a.Date))(pd.read_csv(W+f,parse_dates=['Date']))
+G,EU=ge('XAUUSDm15.csv'),ge('EURUSDm15.csv')
+print('Fed-nap csúcs a fájl órája szerint (helyes: 21:00 nyáron, 21:00 télen)')
+for d in('2013-06-19','2013-09-18','2013-12-18','2014-03-19','2014-06-18','2014-09-17','2014-12-17','2015-06-17','2016-12-14'): print(d,'arany',G[d].idxmax().strftime('%H:%M'),'euró',EU[d].idxmax().strftime('%H:%M'))
+i=np.searchsorted(ts,a);k=pd.to_datetime(a,unit='s').year==2026;i=i[k];i=i[(i<len(ts))&(i>0)];i=i[ts[i]%86400>=22*3600-3600]
+print('2026, 18 órás nyitógyertya: nyitó az előző záróhoz €',np.round(np.quantile(1e5*(ov[i]/cv[i-1]-1),[.1,.25,.5,.75,.9]),0),'nyitógyertya elmozdulása €',np.round(np.quantile(1e5*(cv[i]/ov[i]-1),[.1,.25,.5,.75,.9]),0),'a kettő együtt átlag',round(1e5*np.mean(cv[i]/cv[i-1]-1),1))

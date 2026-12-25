@@ -14,3 +14,5 @@ Számla: órás egyenleg, minden óra legrosszabb pontjával; minden hétfőn in
 3) Napi határ: −2% alatti nap egy sem volt; a bukások a teljes 10%-on történnek. Szimuláció (10 000, összes év): A 42%, D 62%, D + BTC 67% átmenés; fizetős év 24 / 77 / 80% túlélés.
 UTÓLAGOS (nem előre leírt): csak zászló + Teknős trenddel + korai sáv: régi +57 € (1191), új +226 € (535); szimulációban 84% átmenés, 95% túlélés, kb. 6 660 € egy év alatt (öt szabály: 62%, 77%, 6 280 €). A szabályok kiválasztása ugyanezen az adaton történt, ezért élőben kell igazolódnia.
 Az élő robot nem változott.
+## BEÉPÍTVE (2026-12-25, Ádám: „Jó, akkor optimalizáljuk így.”): FTMO-robot 1.40
+Három aranyszabály + BTC 0,25% + csökkentés (visszaáll, ha az esés fele megvan ÉS 2%-nál kisebb a hiány). Pontosan ezzel újramérve: összes év 88% átmenés, közép 18,3 hónap, fizetős év 96%, átlag 7 004 €; új évek 100%, 10,2 hónap, 12 123 €.

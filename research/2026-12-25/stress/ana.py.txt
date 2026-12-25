@@ -1,0 +1,12 @@
+import pandas as pd,numpy as np
+V=['uj','regi','t1','t2','t3','t4'];d=pd.concat([pd.read_csv(f'/home/claude/old15/st{i}.txt',sep=' ',names=['ret','rng','vol']+[v+x for v in V for x in('_p','_dd','_l','_g')]) for i in(1,2)])
+w=np.select([d.ret<=-.2,d.ret<=-.08,(d.ret<.08)&(d.rng<.25),d.ret<.08,d.ret<.2],['1 nagy zuhanás','2 csökkenés','3 csendes oldalazás','4 vad oldalazás','5 emelkedés'],'6 nagy emelkedés')
+def s(q,v='uj'): return f"év közép {q[v+'_p'].median():+.0f} €, rossz 5% {q[v+'_p'].quantile(.05):+.0f}, esés közép {q[v+'_dd'].median():.0f} / 95% {q[v+'_dd'].quantile(.95):.0f}, elveszett {100*q[v+'_l'].mean():.0f}%, +8000 megvan {100*q[v+'_g'].mean():.0f}%, pluszos {100*(q[v+'_p']>0).mean():.0f}%"
+for v,n in(('uj','ROBOT 1.40 aranyrésze'),('regi','régi öt szabály')):
+    print('\n'+n)
+    for k,q in d.groupby(w): print(f"{k:20} {100*len(q)/len(d):3.0f}% az utaknak |",s(q,v))
+    for k,q in d.groupby(pd.qcut(d.vol,3,labels=['csendes','közepes','vad'])): print(f"mozgás {k:8} ({q.vol.min():.2f}–{q.vol.max():.2f}%/nap) |",s(q,v))
+    print('összes |',s(d,v))
+print('\nTERHELÉS')
+for v,n in(('t1','T1 3× díj'),('t2','T2 rosszabb stop'),('t3','T3 évi 4 rés'),('t4','T4 együtt')): print(n,'|',s(d,v))
+print('\nlegrosszabb kombináció');c=pd.Series(pd.qcut(d.vol,3,labels=['csendes','közepes','vad']).astype(str).values+' · '+pd.Series(w).values);z=d.reset_index(drop=True).groupby(c).agg(n=('ret','size'),p=('uj_p','median'),l=('uj_l','mean'),g=('uj_g','mean'));print(z[z.n>=30].sort_values('p').round(2).to_string())

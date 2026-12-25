@@ -1,0 +1,67 @@
+                                                    kérdés   fel_€  fel_t  fel_n   ell_€  ell_t  ell_n    nyom
+                                            A 18–19 óra NY     5.7    2.0   1469    42.6    7.1   1315 majdnem
+                                            A 19–20 óra NY     3.4    1.3   1562    11.9    2.6   1330        
+                                            A 20–21 óra NY     2.8    0.7   1562     9.3    1.5   1330        
+                                            A 21–22 óra NY     8.2    2.0   1560    -2.3   -0.3   1328        
+                                            A 22–23 óra NY     3.8    1.1   1560    -0.7   -0.1   1328        
+                                             A 23–0 óra NY    -2.3   -0.7   1564     0.5    0.1   1329        
+                                              A 0–1 óra NY     5.9    2.5   1959     1.8    0.4   1662        
+                                              A 1–2 óra NY     8.4    2.8   1960    -5.4   -1.1   1662        
+                                              A 2–3 óra NY   -16.0   -4.4   1968    13.0    2.4   1662        
+                                              A 3–4 óra NY    -7.5   -1.7   1968     3.5    0.7   1663        
+                                              A 4–5 óra NY    -4.7   -1.3   1968    -0.5   -0.1   1662        
+                                              A 5–6 óra NY    -5.6   -1.7   1968    -4.5   -1.0   1663        
+                                              A 6–7 óra NY     2.2    0.7   1968     3.6    0.7   1663        
+                                              A 7–8 óra NY     2.5    0.7   1968     4.8    0.9   1663        
+                                              A 8–9 óra NY    -2.3   -0.3   1968     2.3    0.2   1663        
+                                             A 9–10 óra NY   -12.7   -2.0   1968   -11.2   -1.3   1662        
+                                            A 10–11 óra NY     7.4    1.2   1968    -1.3   -0.1   1662        
+                                            A 11–12 óra NY     1.4    0.3   1966     3.7    0.6   1662        
+                                            A 12–13 óra NY    -1.9   -0.5   1958    -4.9   -0.9   1662        
+                                            A 13–14 óra NY    -0.1   -0.0   1914     5.5    1.2   1646        
+                                            A 14–15 óra NY    -0.7   -0.1   1903     1.1    0.2   1613        
+                                            A 15–16 óra NY    -4.2   -1.2   1902     4.2    0.8   1608        
+                                            A 16–17 óra NY     0.1    0.1   1878     2.2    0.6   1430        
+                                  B fix 10:30 előtte 1 óra    -8.3   -2.5   1968    -8.0   -1.7   1662        
+                                   B fix 10:30 utána 1 óra     7.9    2.6   1968    11.1    2.2   1663 majdnem
+                      B fix 10:30 utána az előző irányában    -0.4   -0.1   1968   -12.1   -2.4   1662        
+                                  B fix 15:00 előtte 1 óra   -15.2   -2.4   1968    -5.1   -0.6   1662        
+                                   B fix 15:00 utána 1 óra     9.6    1.5   1968   -10.1   -1.1   1662        
+                      B fix 15:00 utána az előző irányában     8.2    1.3   1968    -0.2   -0.0   1662        
+                                                   C hétfő   -46.6   -1.0    394    61.5    1.0    332        
+                                                    C kedd   -33.8   -0.9    393    69.4    1.1    336        
+                                                  C szerda    -4.3   -0.1    395    64.2    1.0    333        
+                                               C csütörtök    14.9    0.3    396    75.1    1.2    334        
+                                                  C péntek    86.8    1.8    389    73.8    1.0    328        
+                                       C hó utolsó 3 napja   -92.6   -1.9    276   -38.1   -0.5    237        
+                                         C hó első 3 napja    84.1    1.5    275   249.3    3.1    236        
+                                 C negyedév utolsó 3 napja  -159.3   -1.6     93    46.3    0.3     81        
+                                    D lejárat előtti 2 nap    75.2    1.3    184    12.4    0.1    156        
+                                           D lejárat napja    30.3    0.4     92    13.8    0.1     79        
+                                     D lejárat utáni 2 nap  -140.9   -2.5    184    -3.9   -0.0    158        
+            E foglalkoztatás: 30 perc után 4 óra folytatás   151.7    2.5     89   -33.4   -0.4     74        
+                   E Fed: 30 perc után a zárásig folytatás   176.8    2.7     61    23.9    0.2     46        
+                                       E Fed előtti 24 óra    76.1    0.9     61   137.6    1.1     51        
+                      E Fed: 30 perc után 24 óra folytatás   530.9    3.1     61   178.8    0.9     51        
+                           F nagy nap után 1 nap folytatás    44.1    0.1     21   157.7    0.5     21        
+                           F nagy nap után 3 nap folytatás  -202.0   -0.4     21 -1004.7   -1.4     21        
+                       G hétvégi rés: hétfő a rés irányába   -17.3   -0.3    172    85.9    0.9    152        
+                              H sanghaji nyitás első 2 óra    16.1    2.9   1955    11.0    1.3   1660        
+                I kerek 50 $ átlépése után 4 óra folytatás    11.0    0.5    526     1.2    0.1   1330        
+           J dollár nagy óra után az arany következő órája    26.8    8.9   6842     0.7    0.2   3642        
+J arany a dollár nélkül mozgott: visszafordul? (folytatás)     3.0    1.0   6560    -2.5   -0.5   3660        
+                                         K 1 óra folytatás    -0.8   -0.9  42841    -3.0   -2.4  36223        
+                                 K 1 óra folytatás csendes    -1.7   -1.5  15623    -0.7   -0.4   9219        
+                               K 1 óra folytatás mozgalmas     2.5    1.1   9316    -4.1   -1.8  17131        
+                                         K 4 óra folytatás     2.1    0.6  11754     8.0    1.7   9932        
+                                 K 4 óra folytatás csendes     3.8    0.9   4282    10.9    1.7   2523        
+                               K 4 óra folytatás mozgalmas    -5.7   -0.7   2555     8.2    1.0   4704        
+                                         K 1 nap folytatás   -15.5   -0.8   1966   -21.3   -0.7   1660        
+                                 K 1 nap folytatás csendes    38.2    1.5    717    15.2    0.4    421        
+                               K 1 nap folytatás mozgalmas   -82.9   -1.6    428   -63.0   -1.3    786        
+                                         K 5 nap folytatás    53.5    0.6    392   -17.6   -0.1    329        
+                                 K 5 nap folytatás csendes   175.0    1.3    141   601.1    2.9     80        
+                               K 5 nap folytatás mozgalmas    -8.7   -0.0     85  -427.0   -1.8    154        
+                                        K 20 nap folytatás  -481.9   -1.2     97   562.4    0.9     80        
+                                K 20 nap folytatás csendes   335.3    0.6     34   482.2    0.4     18        
+                              K 20 nap folytatás mozgalmas -1198.1   -1.4     19  -551.1   -0.6     34        

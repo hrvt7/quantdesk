@@ -1,0 +1,45 @@
+import pandas as pd,numpy as np
+W='/home/claude/old15/';rd=lambda f:(lambda a:a.set_index(pd.to_datetime(a.t,unit='s',utc=True))[['o','h','l','c']])(pd.read_csv(W+f,names='t o h l c'.split()))
+m=pd.concat([rd('u.csv'),rd('n.csv')]);NY=m.index.tz_convert('America/New_York');LO=m.index.tz_convert('Europe/London');C=m.c;ns=lambda ix:ix.asi8//{'s':1,'ms':10**3,'us':10**6,'ns':10**9}[ix.unit];ts=ns(m.index);cv=C.values;ov=m.o.values
+res=[];CUT=pd.Timestamp('2020-01-01',tz='UTC').timestamp()
+def rec(nm,t,x,cut=CUT):
+    t=np.asarray(t,float);x=np.asarray(x,float);k=~np.isnan(x);t,x=t[k],x[k];o=[]
+    for q in(x[t<cut],x[t>=cut]): o+=[1e5*q.mean() if len(q)>9 else np.nan,q.mean()/q.std()*len(q)**.5 if len(q)>9 else np.nan,len(q)]
+    res.append([nm]+o)
+def at(t0):  # price at a moment: open of the bar starting there
+    i=np.searchsorted(ts,t0);ok=(i<len(ts));i=np.minimum(i,len(ts)-1);p=np.where(ok&(ts[i]-t0<=900),ov[i],np.nan);j=np.maximum(i-1,0);p=np.where(np.isnan(p)&(t0-ts[j]<=1800),cv[j],p);return p
+def mv(a,b): return at(b)/at(a)-1
+nyd=pd.DatetimeIndex(sorted(set((NY[(NY.weekday<5)]).strftime('%Y-%m-%d'))));full=nyd
+loc=lambda d,h,mi,z:ns((d+pd.Timedelta(hours=h,minutes=mi)).tz_localize(z,ambiguous='NaT',nonexistent='NaT').tz_convert('UTC'))
+for h in list(range(18,24))+list(range(0,17)):
+    a=loc(nyd,h,0,'America/New_York');rec(f'A {h}–{(h+1)%24} óra NY',a,mv(a,a+3600))
+for h,mi in((10,30),(15,0)):
+    a=loc(nyd,h,mi,'Europe/London');b,c=mv(a-3600,a),mv(a,a+3600);rec(f'B fix {h}:{mi:02d} előtte 1 óra',a,b);rec(f'B fix {h}:{mi:02d} utána 1 óra',a,c);rec(f'B fix {h}:{mi:02d} utána az előző irányában',a,np.sign(b)*c)
+ses=(NY+pd.Timedelta(hours=7)).strftime('%Y-%m-%d');D=m.groupby(ses).agg(o=('o','first'),h=('h','max'),l=('l','min'),c=('c','last'),n=('c','size'));D.index=pd.to_datetime(D.index);D=D[(D.n>=40)&(D.index.weekday<5)];D['r']=D.c.pct_change();D.loc[D.index.to_series().diff().dt.days>20,'r']=np.nan;T=ns(D.index.tz_localize('UTC'));tr=np.maximum(D.h-D.l,np.maximum((D.h-D.c.shift()).abs(),(D.l-D.c.shift()).abs()));D['a']=tr.rolling(14).mean().shift()
+for i,n in enumerate(('hétfő','kedd','szerda','csütörtök','péntek')): k=D.index.weekday==i;rec('C '+n,T[k],D.r[k])
+mo=D.index.to_period('M');fr=D.groupby(mo).cumcount()+1;bk=D.groupby(mo).cumcount(ascending=False)+1
+for nm,k in(('C hó utolsó 3 napja',bk<=3),('C hó első 3 napja',fr<=3),('C negyedév utolsó 3 napja',(bk<=3)&(D.index.month%3==0)),('D lejárat előtti 2 nap',(bk==5)|(bk==6)),('D lejárat napja',bk==4),('D lejárat utáni 2 nap',(bk==3)|(bk==2))): k=np.asarray(k);rec(nm,T[k],D.r[k])
+fri=pd.DatetimeIndex([d for d in nyd if d.weekday()==4 and d.day<=7]);a=loc(fri,8,30,'America/New_York');x=mv(a,a+1800);rec('E foglalkoztatás: 30 perc után 4 óra folytatás',a,np.sign(x)*mv(a+1800,a+1800+14400))
+FED='''2012-06-20 2012-08-01 2012-09-13 2012-10-24 2012-12-12 2013-01-30 2013-03-20 2013-05-01 2013-06-19 2013-07-31 2013-09-18 2013-10-30 2013-12-18 2014-01-29 2014-03-19 2014-04-30 2014-06-18 2014-07-30 2014-09-17 2014-10-29 2014-12-17 2015-01-28 2015-03-18 2015-04-29 2015-06-17 2015-07-29 2015-09-17 2015-10-28 2015-12-16 2016-01-27 2016-03-16 2016-04-27 2016-06-15 2016-07-27 2016-09-21 2016-11-02 2016-12-14 2017-02-01 2017-03-15 2017-05-03 2017-06-14 2017-07-26 2017-09-20 2017-11-01 2017-12-13 2018-01-31 2018-03-21 2018-05-02 2018-06-13 2018-08-01 2018-09-26 2018-11-08 2018-12-19 2019-01-30 2019-03-20 2019-05-01 2019-06-19 2019-07-31 2019-09-18 2019-10-30 2019-12-11 2020-01-29 2020-04-29 2020-06-10 2020-07-29 2020-09-16 2020-11-05 2020-12-16 2021-01-27 2021-03-17 2021-04-28 2021-06-16 2021-07-28 2021-09-22 2021-11-03 2021-12-15 2022-01-26 2022-09-21 2022-11-02 2022-12-14 2023-02-01 2023-03-22 2023-05-03 2023-06-14 2023-07-26 2023-09-20 2023-11-01 2023-12-13 2024-01-31 2024-03-20 2024-05-01 2024-06-12 2024-07-31 2024-09-18 2024-11-07 2024-12-18 2025-01-29 2025-03-19 2025-05-07 2025-06-18 2025-07-30 2025-09-17 2025-10-29 2025-12-10 2026-01-28 2026-03-18 2026-04-29 2026-06-17 2026-07-29 2026-09-16 2026-10-28 2026-12-09'''.split()
+f=pd.DatetimeIndex(FED);a=loc(f,14,0,'America/New_York');x=mv(a,a+1800);rec('E Fed: 30 perc után a zárásig folytatás',a,np.sign(x)*mv(a+1800,a+9000));rec('E Fed előtti 24 óra',a,mv(a-86400,a));n2=a+86400;rec('E Fed: 30 perc után 24 óra folytatás',a,np.sign(x)*mv(a+1800,n2))
+R=D.r.values;big=(np.abs(D.c.diff())>=2*D.a).values;s=np.sign(R);f1=pd.Series(R).shift(-1).values;f3=(D.c.shift(-3)/D.c-1).values.copy();f3[np.isnan(pd.Series(R).rolling(3).sum().shift(-3).values)]=np.nan
+rec('F nagy nap után 1 nap folytatás',T[big],(s*f1)[big]);rec('F nagy nap után 3 nap folytatás',T[big],(s*f3)[big])
+gp=(D.o/D.c.shift()-1);k=(D.index.weekday==0)&(gp.abs()>.001)&D.r.notna();rec('G hétvégi rés: hétfő a rés irányába',T[k],(np.sign(gp)*(D.c/D.o-1))[k])
+a=loc(nyd,9,0,'Asia/Shanghai');rec('H sanghaji nyitás első 2 óra',a,mv(a,a+7200))
+L=np.floor(cv/50);q=np.where((L[1:]!=L[:-1])&(np.diff(ts)<=3600))[0]+1;day=ts//86400;seen=set();t_,x_=[],[]
+for i in q:
+    lv=max(L[i],L[i-1]);
+    if (day[i],lv) in seen: continue
+    seen.add((day[i],lv));t_.append(ts[i]+900);x_.append(np.sign(L[i]-L[i-1]))
+t_=np.array(t_);rec('I kerek 50 $ átlépése után 4 óra folytatás',t_,np.array(x_)*mv(t_,t_+14400))
+e=pd.read_csv(W+'EURUSDh1.csv',parse_dates=['Date']);e.index=pd.DatetimeIndex(e.Date).tz_localize('Europe/Helsinki',ambiguous='NaT',nonexistent='NaT').tz_convert('UTC');e=e[e.index.notna()];h=m.resample('1h').agg(dict(o='first',c='last')).dropna();j=pd.concat([e.close.rename('e'),h.c],axis=1,join='inner').dropna();re,rg=j.e.pct_change(),j.c.pct_change();gap=j.index.to_series().diff().dt.total_seconds()==3600;nx=rg.shift(-1).where(gap.shift(-1,fill_value=False));k=gap&(re.abs()>re.abs().rolling(500).quantile(.8));tj=ns(j.index);c19=pd.Timestamp('2019-01-01',tz='UTC').timestamp();rec('J dollár nagy óra után az arany következő órája',tj[k],(np.sign(re)*nx)[k],c19);u=re.rolling(500).corr(rg)
+b=(rg.rolling(500).cov(re)/re.rolling(500).var());sp=rg-b.shift()*re;k2=gap&(sp.abs()>sp.abs().rolling(500).quantile(.8));rec('J arany a dollár nélkül mozgott: visszafordul? (folytatás)',tj[k2],(np.sign(sp)*nx)[k2],c19)
+vol=(tr/D.c).rolling(20).mean().shift();vq=vol.rolling(500,min_periods=250).rank(pct=True)
+for nm,sec in(('1 óra',3600),('4 óra',14400)):
+    g0=m.resample(f'{sec}s').agg(dict(o='first',c='last')).dropna();r=g0.c/g0.o-1;t=ns(g0.index);n1=np.where(np.r_[np.diff(t)==sec,False],r.shift(-1),np.nan);x=np.sign(r.values)*n1;v=vq.reindex(vq.index.union(g0.index.tz_localize(None))).ffill().reindex(g0.index.tz_localize(None)).values
+    for lab,k in(('',np.ones(len(x),bool)),(' csendes',v<1/3),(' mozgalmas',v>2/3)): rec(f'K {nm} folytatás{lab}',t[k],x[k])
+for nm,n in(('1 nap',1),('5 nap',5),('20 nap',20)):
+    p=D.c/D.c.shift(n)-1;ok=~pd.Series(R).rolling(2*n+1).sum().shift(-n).isna().values;x=(np.sign(p)*(D.c.shift(-n)/D.c-1)).values.copy();x[~ok]=np.nan;st=np.arange(len(x))%n==0
+    for lab,k in(('',np.ones(len(x),bool)),(' csendes',(vq<1/3).values),(' mozgalmas',(vq>2/3).values)): rec(f'K {nm} folytatás{lab}',T[k&st],x[k&st])
+z=pd.DataFrame(res,columns='kérdés fel_€ fel_t fel_n ell_€ ell_t ell_n'.split());z['nyom']=np.where((z.fel_t.abs()>=3)&(z.ell_t.abs()>=2)&(z.fel_t*z.ell_t>0),'NYOM',np.where((z.fel_t.abs()>=2)&(z.ell_t.abs()>=2)&(z.fel_t*z.ell_t>0),'majdnem',''))
+pd.set_option('display.width',200);print(z.round(1).to_string(index=False))
