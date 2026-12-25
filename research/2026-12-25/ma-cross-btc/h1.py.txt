@@ -1,0 +1,12 @@
+src=open('/home/claude/btc15/k3.py').read();exec(src.split("P=[]")[0])
+ns=dict(globals());exec("def k3"+src.split("def k3")[1].split("P=[]")[0].replace("if (g[i]-g[i-20])*s<=0 or not A[i]>0:continue","if not A[i]>0:continue"),ns);PA=[];PB=[]
+for s in 'BTC ETH BNB XRP LTC ADA SOL'.split():
+    a=load(s).resample('1h').agg({1:'first',2:'max',3:'min',4:'last'}).dropna();c=.0008 if s=='BTC' else .001
+    x=ns['k3'](a,c);y=k3(a,c)
+    if s!='BTC':PA.append(x);PB.append(y)
+    print(s,'minden',len(x),round(1000*x.r.mean()),'t',round(T(x.r),1),'| lassuval',len(y),round(1000*y.r.mean()),'t',round(T(y.r),1))
+for n,P in(('minden',PA),('lassuval',PB)):
+    p=pd.concat(P);m=p.r.mean();g=p.groupby(p.t.dt.date).r;S=g.sum()-g.count()*m;print('hat erme',n,len(p),round(1000*m),'t',round(m*len(p)/(S**2).sum()**.5,2))
+import json,urllib.request
+for iv in('15m','1h','4h'):
+    c=[float(x[4]) for x in json.load(urllib.request.urlopen(f'https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval={iv}&limit=230'))];f=lambda n,e=0:sum(c[len(c)-e-n:len(c)-e])/n;print(iv,c[-1],'20:',round(f(20)),'200:',round(f(200)),'200 20 gyertyaja:',round(f(200,20)))

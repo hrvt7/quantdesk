@@ -76,3 +76,19 @@ egyutt 892 831 t 3.34 top20 nelkul 85 felek 1402 459 nyero 27
 Megerősítve a rögzített mércével (6/6, +831 €, t 3,3), de a második fele gyengébb (+459 €), és a legjobb 20 kötés nélkül +85 €. Finanszírozás nincs benne. Ádám döntésére vár.
 
 A 15 perces K3 bekerült a laborba (lib/macross.ts, ma_cross), 2026-12-25, Ádám: „Betehetjük, jó."
+
+## 4. kör — órás (Ádám H1 képe), utólagos megnézés, nem előre rögzített mérce
+```
+BTC minden 694 398 t 2.5 | lassuval 232 730 t 2.3
+ETH minden 691 281 t 2.3 | lassuval 243 43 t 0.3
+BNB minden 631 363 t 1.7 | lassuval 200 285 t 1.5
+XRP minden 655 439 t 2.0 | lassuval 217 249 t 1.3
+LTC minden 775 45 t 0.5 | lassuval 278 161 t 1.1
+ADA minden 682 271 t 2.0 | lassuval 239 603 t 1.9
+SOL minden 480 321 t 2.1 | lassuval 167 215 t 1.0
+hat erme minden 3914 277 t 3.46
+hat erme lassuval 1344 258 t 2.68
+15m 49391.76 20: 49710 200: 48510 200 20 gyertyaja: 48254
+1h 49391.76 20: 49636 200: 46678 200 20 gyertyaja: 46131
+4h 49391.76 20: 48012 200: 51225 200 20 gyertyaja: 52479
+```
