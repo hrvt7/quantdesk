@@ -1,0 +1,74 @@
+===== ≥15 %
+SI=F                               n2 [[Timestamp('2011-09-23 00:00:00'), 'SI=F', -0.17754113317750053, -0.014655780043947351, -0.005626336789486262, 0.024425118557922287], [Timestamp('2026-01-30 00:00:00'), 'SI=F', -0.31346844308759625, -0.012302469135802517, -0.020812824369858707, 0.03461488124641443]]
+HG=F                               n1 [[Timestamp('2025-07-31 00:00:00'), 'HG=F', -0.22253141967258838, 0.006860588414236647, 0.017935406157227773, 0.013508789141965183]]
+CL=F                               eset     4 nap    4 | N +6.63% t +1.2 (hetente +1.2) nyero 75% | -6.85 (1) / +11.12 (3) | Z +8.12% t +1.8 | esetenkent +6.63 legrosszabb -7%
+PL=F                               eset     3 nap    3 | N +2.91% t +0.6 (hetente +0.6) nyero 67% | +2.06 (2) / +4.62 (1) | Z -0.29% t -0.1 | esetenkent +2.91 legrosszabb -7%
+TQQQ                               eset     7 nap    7 | N -6.01% t -1.9 (hetente -1.9) nyero 29% | +1.95 (1) / -7.33 (6) | Z +4.44% t +0.9 | esetenkent -6.01 legrosszabb -20%
+SOXL                               eset    35 nap   35 | N -0.31% t -0.2 (hetente -0.2) nyero 51% | -7.77 (2) / +0.14 (33) | Z +2.76% t +1.4 | esetenkent -0.31 legrosszabb -23%
+UPRO                               eset     4 nap    4 | N +2.26% t +0.3 (hetente +0.3) nyero 50% | +2.23 (1) / +2.27 (3) | Z +7.88% t +1.9 | esetenkent +2.26 legrosszabb -10%
+NVDA                               eset    12 nap   12 | N -1.57% t -0.8 (hetente -0.8) nyero 42% | -0.54 (9) / -4.66 (3) | Z -0.07% t -0.0 | esetenkent -1.57 legrosszabb -17%
+arany+ezust+platina                eset     5 nap    4 | N +1.09% t +0.3 (hetente +0.3) nyero 40% | +0.88 (3) / +1.69 (1) | Z -0.55% t -0.2 | esetenkent +1.21 legrosszabb -7%
+tech 12                            eset   126 nap  109 | N -0.07% t -0.1 (hetente -0.0) nyero 45% | -0.07 (54) / -0.07 (55) | Z -0.11% t -0.1 | esetenkent -0.28 legrosszabb -37%
+S&P100 reszvenyek                  eset   246 nap  160 | N +0.03% t +0.0 (hetente +0.3) nyero 49% | +0.58 (124) / -1.86 (36) | Z +0.05% t +0.1 | esetenkent +0.31 legrosszabb -43%
+  TOMEGES (>=20%)                  eset    50 nap    9 | N +0.99% t +0.2 (hetente +0.4) nyero 36% | +7.74 (5) / -7.44 (4) | Z +5.30% t +1.9 | esetenkent -1.10 legrosszabb -15%
+  (>=40%)                          eset    38 nap    6 | N -3.14% t -1.1 (hetente -0.6) nyero 32% | +5.45 (2) / -7.44 (4) | Z +8.19% t +2.3 | esetenkent -3.44 legrosszabb -15%
+  EGYEDI (<20%)                    eset   196 nap  151 | N -0.03% t -0.0 (hetente +0.5) nyero 52% | +0.27 (119) / -1.16 (32) | Z -0.26% t -0.4 | esetenkent +0.67 legrosszabb -43%
+  (<5%)                            eset   163 nap  127 | N -0.71% t -1.0 (hetente -0.5) nyero 49% | -0.33 (104) / -2.42 (23) | Z -0.53% t -0.8 | esetenkent +0.02 legrosszabb -29%
+===== ≥3 szoras
+GC=F                               eset    44 nap   44 | N -0.28% t -0.9 (hetente -0.9) nyero 55% | +0.26 (21) / -0.76 (23) | Z -0.27% t -1.0 | esetenkent -0.28 legrosszabb -8%
+SI=F                               eset    54 nap   54 | N -1.11% t -2.0 (hetente -2.0) nyero 43% | -1.33 (26) / -0.91 (28) | Z -0.81% t -1.4 | esetenkent -1.11 legrosszabb -16%
+HG=F                               eset    39 nap   39 | N +0.10% t +0.3 (hetente +0.3) nyero 64% | +0.05 (15) / +0.14 (24) | Z +0.25% t +0.7 | esetenkent +0.10 legrosszabb -5%
+CL=F                               eset    41 nap   41 | N -0.26% t -0.4 (hetente -0.4) nyero 44% | -1.93 (13) / +0.51 (28) | Z -0.02% t -0.0 | esetenkent -0.26 legrosszabb -8%
+PL=F                               eset    44 nap   44 | N -0.03% t -0.1 (hetente -0.1) nyero 59% | -0.33 (26) / +0.40 (18) | Z -0.17% t -0.4 | esetenkent -0.03 legrosszabb -12%
+SPY                                eset    50 nap   50 | N -0.53% t -1.9 (hetente -1.9) nyero 42% | +0.14 (21) / -1.02 (29) | Z +0.17% t +0.6 | esetenkent -0.53 legrosszabb -7%
+QQQ                                eset    40 nap   40 | N -0.77% t -1.6 (hetente -1.6) nyero 32% | +0.53 (11) / -1.26 (29) | Z +0.13% t +0.3 | esetenkent -0.77 legrosszabb -11%
+TQQQ                               eset    33 nap   33 | N -3.53% t -2.9 (hetente -2.9) nyero 33% | -4.11 (3) / -3.47 (30) | Z -0.07% t -0.1 | esetenkent -3.53 legrosszabb -25%
+SOXL                               eset    31 nap   31 | N -2.84% t -1.7 (hetente -1.7) nyero 42% | -12.55 (2) / -2.17 (29) | Z +1.35% t +0.6 | esetenkent -2.84 legrosszabb -23%
+UPRO                               eset    38 nap   38 | N -2.44% t -2.6 (hetente -2.6) nyero 37% | -1.38 (7) / -2.68 (31) | Z +0.01% t +0.0 | esetenkent -2.44 legrosszabb -21%
+NVDA                               eset    39 nap   39 | N -1.38% t -1.5 (hetente -1.5) nyero 51% | -1.60 (17) / -1.21 (22) | Z +0.34% t +0.3 | esetenkent -1.38 legrosszabb -17%
+arany+ezust+platina                eset   142 nap  106 | N -0.42% t -1.4 (hetente -0.8) nyero 51% | -0.44 (58) / -0.39 (48) | Z -0.36% t -1.3 | esetenkent -0.52 legrosszabb -16%
+tech 12                            eset   364 nap  298 | N -0.68% t -2.6 (hetente -2.1) nyero 43% | -0.62 (111) / -0.72 (187) | Z -0.51% t -1.6 | esetenkent -0.83 legrosszabb -37%
+S&P100 reszvenyek                  eset  3515 nap 1766 | N -0.13% t -2.2 (hetente -0.0) nyero 45% | -0.05 (747) / -0.19 (1019) | Z -0.19% t -3.1 | esetenkent -0.34 legrosszabb -50%
+  TOMEGES (>=20%)                  eset   613 nap   29 | N -0.78% t -1.0 (hetente -0.8) nyero 38% | +0.03 (13) / -1.44 (16) | Z +0.07% t +0.1 | esetenkent -1.32 legrosszabb -50%
+  (>=40%)                          eset   382 nap   15 | N -1.18% t -1.2 (hetente -1.5) nyero 33% | +0.34 (5) / -1.94 (10) | Z +1.27% t +1.2 | esetenkent -1.92 legrosszabb -34%
+  EGYEDI (<20%)                    eset  2902 nap 1737 | N -0.12% t -2.1 (hetente +0.1) nyero 47% | -0.05 (734) / -0.17 (1003) | Z -0.19% t -3.2 | esetenkent -0.13 legrosszabb -30%
+  (<5%)                            eset  2081 nap 1585 | N -0.11% t -1.9 (hetente -0.6) nyero 46% | -0.06 (678) / -0.15 (907) | Z -0.19% t -3.0 | esetenkent -0.12 legrosszabb -15%
+tomeges legjobb/legrosszabb              mean  size
+t                      
+2002-07-22 -0.108    10
+2020-03-12 -0.089    32
+2025-04-03 -0.060    39
+2011-08-10  0.041     5
+2008-10-09  0.059    10
+2015-08-21  0.061    16
+2001 1 -1.8 | 2002 1 -10.8 | 2007 2 +0.9 | 2008 3 +3.0 | 2010 2 +2.1 | 2011 3 +0.0 | 2012 1 -2.1 | 2015 2 +1.7 | 2016 1 -0.2 | 2018 5 +0.4 | 2020 6 -4.2 | 2025 2 -1.5 | 
+  print();x=E['NVDA'];print(x.tail(6).round(3).to_string());print('alap atlagos nap N %',np.mean([(P[s].open.pct_change()).mean() for s in L['S'] if s in P])*100)
+            t     s   fall      N      Z    gap
+33 2020-09-03  NVDA -0.093 -0.083 -0.031 -0.018
+34 2021-02-25  NVDA -0.082  0.008  0.030  0.033
+35 2024-04-19  NVDA -0.100  0.033  0.043  0.025
+36 2025-01-27  NVDA -0.170  0.038  0.088  0.029
+37 2026-11-05  NVDA -0.093 -0.095  0.027  0.052
+38 2026-11-20  NVDA -0.140 -0.049  0.314  0.331
+alap atlagos nap N % 0.04765559622774774
+  for s in('GC=F','SI=F'):print(s,E[s].tail(8).round(3).to_string())
+GC=F             t     s   fall      N      Z    gap
+36 2024-04-22  GC=F -0.028 -0.003 -0.002 -0.002
+37 2024-11-06  GC=F -0.027  0.017  0.011 -0.003
+38 2024-11-25  GC=F -0.035  0.002  0.001  0.003
+39 2025-04-04  GC=F -0.028 -0.019 -0.021  0.006
+40 2025-10-21  GC=F -0.057 -0.006 -0.011  0.007
+41 2025-12-29  GC=F -0.046  0.000  0.010  0.002
+42 2026-01-30  GC=F -0.108 -0.026 -0.020  0.015
+43 2026-11-20  GC=F -0.046  0.018  0.038  0.016
+  for s in('GC=F','SI=F'):print(s,E[s].tail(8).round(3).to_string())
+SI=F             t     s   fall      N      Z    gap
+46 2021-06-17  SI=F -0.070 -0.017  0.003  0.022
+47 2022-07-14  SI=F -0.051  0.031  0.019  0.003
+48 2023-10-02  SI=F -0.046  0.008 -0.003 -0.011
+49 2024-04-22  SI=F -0.055 -0.001  0.003 -0.003
+50 2025-04-03  SI=F -0.077 -0.097 -0.087 -0.013
+51 2025-10-17  SI=F -0.060  0.006  0.024  0.011
+52 2026-01-30  SI=F -0.313 -0.012 -0.021  0.035
+53 2026-11-20  SI=F -0.074 -0.043  0.050  0.036
+coinok: a 15%-os esesek szorasban, median nan

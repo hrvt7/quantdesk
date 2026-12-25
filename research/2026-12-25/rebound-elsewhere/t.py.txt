@@ -1,0 +1,50 @@
+import json,numpy as np,pandas as pd
+L=json.load(open('list'));L['S']=[x for x in L['S'] if x not in('S','EMC')]
+cost={'GC=F':.0003,'SI=F':.0015}
+def load(s):
+    try:j=json.load(open(s+'.json'))['chart']['result'][0]
+    except Exception:return None
+    q=j['indicators']['quote'][0]
+    if 'timestamp' not in j:return None
+    d=pd.DataFrame(q,index=(pd.to_datetime(j['timestamp'],unit='s')).normalize())[['open','high','low','close']].dropna();d=d[(d>0).all(axis=1)];return d[~d.index.duplicated()]
+P={s:load(s) for k in L.values() for s in k};P={k:v for k,v in P.items() if v is not None and len(v)>300}
+V={}
+def ev(s,mode):
+    d=P[s];C,O=d.close.values,d.open.values;r=np.r_[np.nan,C[1:]/C[:-1]-1];sg=pd.Series(r).rolling(60).std().shift().values;last=pd.Timestamp(0);out=[]
+    for i in range(61,len(C)-2):
+        hit=r[i]<=-.15 if mode==1 else r[i]<=-3*sg[i]
+        if hit and (d.index[i]-last).days>=14:
+            last=d.index[i];c=cost.get(s,.001);out.append((d.index[i],s,r[i],O[i+2]/O[i+1]-1-c,C[i+1]/C[i]-1-c,O[i+1]/C[i]-1))
+    return out
+cl=['t','s','fall','N','Z','gap']
+def T(x):return x.mean()/x.std()*len(x)**.5 if len(x)>2 else float('nan')
+def show(nm,e):
+    if len(e)<3:print(f'{nm:34s} n{len(e)}',e.values.tolist() if len(e) else '');return
+    g=e.groupby('t')[['N','Z']].mean();w=e.groupby(e.t.dt.to_period('W'))[['N']].mean().N;a,b=g[g.index<'2013'].N,g[g.index>='2013'].N
+    print(f"{nm:34s} eset {len(e):5d} nap {len(g):4d} | N {g.N.mean()*100:+.2f}% t {T(g.N):+.1f} (hetente {T(w):+.1f}) nyero {100*(e.N>0).mean():.0f}% | {a.mean()*100:+.2f} ({len(a)}) / {b.mean()*100:+.2f} ({len(b)}) | Z {g.Z.mean()*100:+.2f}% t {T(g.Z):+.1f} | esetenkent {e.N.mean()*100:+.2f} legrosszabb {e.N.min()*100:.0f}%")
+for mode in(1,2):
+    print('=====','≥15 %' if mode==1 else '≥3 szoras');E={s:pd.DataFrame(ev(s,mode),columns=cl) for s in P};E={s:x for s,x in E.items() if len(x)}
+    for s in L['M']+['NVDA']:
+        if s in E:show(s,E[s])
+    show('arany+ezust+platina',pd.concat([E[s] for s in('GC=F','SI=F','PL=F') if s in E]))
+    show('tech 12',pd.concat([E[s] for s in L['T'] if s in E]));st=pd.concat([E[s] for s in L['S'] if s in E]);show('S&P100 reszvenyek',st)
+    # share of the stocks that fall >=3 sigma on the day (without the 14-day pause)
+    if mode==1:
+        H={}
+        for s in L['S']:
+            if s in P:
+                r=P[s].close.pct_change();H[s]=(r<=-3*r.rolling(60).std().shift()).where(r.rolling(60).std().shift().notna())
+        H=pd.DataFrame(H).astype(float);sh=H.mean(axis=1)
+    m=st.t.map(sh).astype(float)
+    for lo,hi,nm in((.2,2,'  TOMEGES (>=20%)'),(.4,2,'  (>=40%)'),(-1,.2,'  EGYEDI (<20%)'),(-1,.05,'  (<5%)')):show(nm,st[(m>=lo)&(m<hi)])
+    if mode==2:
+        q=st[m>=.2].groupby('t').N.agg(['mean','size']);print('tomeges legjobb/legrosszabb',q.sort_values('mean').iloc[[0,1,2,-3,-2,-1]].round(3).to_string())
+        for y,z in q.groupby(q.index.year):print(y,len(z),f"{z['mean'].mean()*100:+.1f}",end=' | ')
+        print();x=E['NVDA'];print(x.tail(6).round(3).to_string());print('alap atlagos nap N %',np.mean([(P[s].open.pct_change()).mean() for s in L['S'] if s in P])*100)
+        for s in('GC=F','SI=F'):print(s,E[s].tail(8).round(3).to_string())
+# coin fall in sigmas
+import glob
+R=[]
+for s in('ETH','XRP','LTC','ADA','SOL'):
+    d=pd.read_csv(f'/home/claude/btc/{s}USDT.csv',index_col=0,parse_dates=True).close.resample('1D').last();r=d.pct_change();v=r.rolling(60).std().shift();R+=list((r/v)[r<=-.15])
+print('coinok: a 15%-os esesek szorasban, median',np.median(R).round(1))
