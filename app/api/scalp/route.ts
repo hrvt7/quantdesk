@@ -19,7 +19,7 @@ import { FAR, FRONT, filled, frontOrders } from "@/lib/frontrun";
 import { goldDay, NR7, nr7Signal } from "@/lib/nr7";
 import { ST, above200, goldBars, stNow } from "@/lib/supertrend";
 import { B20, b20Entry, b20Exit } from "@/lib/btcbreak";
-import { GP, pauseEntry, pauseState, pauseStop } from "@/lib/goldpause";
+import { goldTrend, TT, GP, pauseEntry, pauseState, pauseStop } from "@/lib/goldpause";
 import { bigMove, isNyOpen, minedHourly, prevDayBreak, type Mined } from "@/lib/mined";
 import { ownHourly } from "@/lib/own";
 import { ALL_RULES, SHOW_ID, pickShow, placeOf } from "@/lib/elo/show";
@@ -662,6 +662,18 @@ export async function GET(req: Request) {
       }
     }
   } catch (e) { no(`lab:trend_pause ${String(e).slice(0, 80)}`); }
+  // the Turtle breakout with the big trend only (lib/goldpause.ts), right after the hour, next to the original
+  if (!goldClosed() && !offHours("GOLD")) try {
+    const g = SYMS.find((x) => x.key === "GOLD")!, H = Math.floor(nowS / 3600) * 3600, busy = ((open ?? []) as Open[]).some((o) => (o.strategy as string) === TT.key && !closes.some((x) => x.id === o.id));
+    if (!busy && nowS - H < 90 && marketOpen("GOLD", H - 60)) {
+      const b = (await barsOf(g, "1h", 300)).filter((x) => x.time + 3600 <= H), i = b.length - 1, x = b[i]?.time === H - 3600 ? signal("turtle55", prepare(b), i) : null;
+      if (x) {
+        const [h1, h4] = await Promise.all([barsOf(g, "1h", GP.hours), barsOf(g, "4h", GP.fours)]), t = goldTrend(goldBars(h1), h4.filter((q) => barOpen("GOLD", q.time, 14400) && q.time + 14400 <= H), H), e0 = b[i].close, k = Math.abs(e0 - x.stop);
+        if (t === null) no("lab:turtle55_trend_no_data"); else if (t !== x.side) no("lab:turtle55_trend_against");
+        else if (k > 0.0003 * e0) opens.push({ id: `TT-GOLD-${H - 3600}`, strategy: TT.key, symbol: "GOLD", timeframe: "1h", side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK * TT.risk) / k, (bal * MAX_LEV) / e0, freeQty("GOLD", bal, e0, 0)).toFixed(6), entry: e0, stop: +x.stop.toFixed(g.d), target: +x.target.toFixed(g.d), max_bars: x.maxBars, entry_bar: H - 3600, account: "lab", regime: `a 100 napos ${t > 0 ? "emelkedő" : "eső"} trend irányába` });
+      }
+    }
+  } catch (e) { no(`lab:turtle55_trend ${String(e).slice(0, 80)}`); }
   opens.splice(0, opens.length, ...opens.filter((o) => !offHours(String(o.symbol))));   // no new positions 22:00–8:00 Vienna on any account, except BTC (open ones are still managed)
   // a signal that the AI trader has not picked up for five minutes means that it is down
   { const { data: late } = await sb.from("elo_notes").select("id,symbol").eq("kind", "jel").eq("done", false).lt("ts", new Date(Date.now() - 5 * 60e3).toISOString()).gt("ts", new Date(Date.now() - 6.5 * 60e3).toISOString()); if (late?.length) await telegram(`⚠️ Élő AI-kereskedő: ${late.map((x) => x.symbol).join(", ")} jelre 5 perce nem döntött, lehet, hogy leállt.`).then(() => null, () => null); }

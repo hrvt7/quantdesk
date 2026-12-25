@@ -13,3 +13,6 @@ Kötések: az FTMO-robot öt aranyszabálya (zászló 1ó, Teknős 1ó, korai s�
 3) Idősáv: nincs olyan sáv, amelyik mindhárom részben veszteséges. A 14–17 óra a leggyengébb (−11 / +130 / −12 €), nem a legjobb.
 4) Stop a nyerők visszaesése mögött: összesen −3 € (989 kötés, t −0,1). Csak a korai sávnál segít: +280 → +355 € (t 4,0).
 Az élő szabályok nem változtak.
+
+## Beépítve (2026-12-25, Ádám igenjével)
+Labor: turtle55_trend, az eredeti Teknős mellett, tizedkockázat; áttekintés 40 lezárt kötésnél, az eredetivel összevetve. FTMO-robot 1.20: InpTurtleTrend. A robot trendjelzése 9582 / 9582 időpontban egyezik a teszttel. A nyilvános számla nem változott.

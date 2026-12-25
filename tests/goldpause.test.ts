@@ -10,3 +10,7 @@ test("gold trend with a pause: sells only in a falling trend on a new two-day lo
   assert.equal(pauseEntry(pauseState(mk((h) => 8000 - h), F)!)!.side, 1); assert.equal(pauseState(mk((h) => 3500 + h).slice(-1500), F), null, "too little history");
   assert.ok(pauseStop(fall, -1, 3600, F - 10 * 14400) < 3600 && pauseStop(fall, -1, 3600, F - 10 * 14400) > fall.four.at(-1)!.close);
 });
+import { goldTrend } from "../lib/goldpause";
+test("the big gold trend: up, down, none, and too little history", () => {
+  assert.equal(goldTrend(mk((h) => 8000 - h), [], F), 1); assert.equal(goldTrend(mk((h) => 3500 + h), [], F), -1); assert.equal(goldTrend(mk((h) => (h > 60 ? 3500 + h : 9000)), [], F), 0); assert.equal(goldTrend(mk((h) => h).slice(-900), [], F), null);
+});

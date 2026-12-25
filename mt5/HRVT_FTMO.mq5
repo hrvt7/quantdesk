@@ -8,12 +8,13 @@
 //| It starts on simulated FTMO accounts only.                       |
 //+------------------------------------------------------------------+
 #property copyright "HRVT Trading"
-#property version   "1.10"
+#property version   "1.20"
 #property description "Five measured gold rules and one Bitcoin rule with fixed stops and the loss limits of a prop exam. No grid, no averaging."
 #include <Trade\Trade.mqh>
 #include "HRVT_Rules.mqh"
 #include "HRVT_Guard.mqh"
 #include "HRVT_Btc.mqh"
+#include "HRVT_Trend.mqh"
 
 input string InpGold="XAUUSD";        // Gold symbol
 input double InpStart=0;              // Starting balance of the account (0 = read it from the account)
@@ -27,6 +28,7 @@ input double InpMaxSpread=1.0;        // Widest spread for a new trade, $ (and n
 input bool   InpPush=true;            // Messages to the MetaTrader app on the phone
 input bool   InpFlag=true;            // Gold 1h: flag breakout
 input bool   InpTurtle=true;          // Gold 1h: 55-bar breakout
+input bool   InpTurtleTrend=true;     // 55-bar breakout only in the direction of the 100-day trend
 input bool   InpEarly=true;           // Gold 15m: early entry in the night range
 input bool   InpDayRange=true;        // Gold 15m: night-range breakout
 input bool   InpOrb=true;             // Gold 15m: New York opening range
@@ -223,7 +225,13 @@ void Run()
       if(n==300 && Fresh(t,3600))
         {
          if(InpFlag && SigFlag(r,n,p)!=0) TryOpen(0,InpGold,p,t,3600);
-         if(InpTurtle && SigTurtle(r,n,p)!=0) TryOpen(1,InpGold,p,t,3600);
+         if(InpTurtle && SigTurtle(r,n,p)!=0)
+           {
+            int big=p.side;
+            if(InpTurtleTrend) { MqlRates h[]; int nh=Load(InpGold,PERIOD_H1,TREND_BARS,h); big=BigTrend(h,nh,(long)r[n-1].time+3600); }
+            if(big==p.side) TryOpen(1,InpGold,p,t,3600);
+            else { gNote=big==TREND_SHORT ? "turtle55 skipped: not enough 1h history for the trend" : "turtle55 skipped: not in the direction of the big trend"; Print(gNote); }
+           }
         }
      }
    t=iTime(InpGold,PERIOD_M15,1);
