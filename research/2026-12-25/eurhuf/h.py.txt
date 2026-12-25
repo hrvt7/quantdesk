@@ -1,0 +1,44 @@
+import pandas as pd,numpy as np
+rd=lambda f:pd.read_csv(f,index_col=0,parse_dates=True)
+fr=lambda s:rd(f'{s}.csv').iloc[:,0].astype(float)
+ez=fr('IR3TIB01EZM156N');RT={'EURHUF':fr('IR3TIB01HUM156N'),'EURPLN':fr('IR3TIB01PLM156N'),'EURCZK':fr('IR3TIB01CZM156N')}
+e=rd('eurofxref-hist.csv').sort_index()
+def load(s):
+    d=rd(f'{s}.d.csv');d.index=(d.index+pd.Timedelta(hours=2)).normalize();d=d[~d.index.duplicated()];d=d[d.index.dayofweek<5]
+    x=pd.to_numeric(e[s[3:]],errors='coerce').reindex(d.index);bad=(d.close/x-1).abs()>.03;d.loc[bad,'close']=np.nan;d.loc[(d.open/x-1).abs()>.03,'open']=np.nan;nb=int(bad.sum());cor=d.close.pct_change().corr(x.pct_change())
+    d['close']=d.close.ffill();d['open']=d.open.fillna(d.close.shift());d=d.dropna()
+    df=(RT[s].reindex(d.index,method='ffill')-ez.reindex(d.index,method='ffill'))/100
+    return d,df.fillna(0).values,nb,cor
+def tr(d,df,i,j,s): # in at open i+1, out at close j ; return in R
+    O,C,T=d.open.values,d.close.values,d.index;en=O[i+1];days=(T[j]-T[i]).days;ca=(-s*df[i]-.025)*days/365
+    return s*(C[j]/en-1)-.0012+ca
+def cells(s):
+    d,df,nb,cor=load(s);C=d.close.values;n=len(C);r=np.r_[np.nan,np.diff(np.log(C))];sg=pd.Series(r).rolling(60).std().shift().values;R={};yr=d.index.year
+    if s=='EURHUF':print('kiszurt hibas zaro',nb,'egyezes EKB napi hozam',round(cor,2),'napi szoras %',round(np.nanstd(r)*100,2))
+    def add(k,L):R[k]=pd.DataFrame(L,columns=['t','s','r'])
+    for side,nm in((-1,'A panik utan forintvetel'),(1,'B hirtelen erosodes utan eurovetel')):
+        for H in(3,10):
+            L=[];b=-1
+            for i in range(261,n-H-1):
+                if i>b and r[i]*-side>=2.5*sg[i]:L.append((d.index[i],side,tr(d,df,i,i+H,side)/(3*sg[i])));b=i+H
+            add(f'{nm} {H}n',L)
+    for N,X in((55,20),(20,10)):
+        c=pd.Series(C);hh,ll=c.rolling(N).max().shift().values,c.rolling(N).min().shift().values;hx,lx=c.rolling(X).max().shift().values,c.rolling(X).min().shift().values;L=[];i=261
+        while i<n-2:
+            q=1 if C[i]>hh[i] else -1 if C[i]<ll[i] else 0
+            if not q:i+=1;continue
+            j=i+1
+            while j<n-1 and not(C[j]<lx[j] if q>0 else C[j]>hx[j]):j+=1
+            L.append((d.index[i],q,tr(d,df,i,j,q)/(3*sg[i])));i=j
+        add(f'C/D trend {N}/{X} oda-vissza',L);add(f'C/D trend {N}/{X} csak forinterosodes',[x for x in L if x[1]<0])
+    ma=pd.Series(C).rolling(200).mean().values;me=[k for k in range(261,n-1) if d.index[k].month!=d.index[k+1].month]
+    for f in(0,1):add('E forint tartas'+(' ha 200n alatt' if f else ' vegig'),[(d.index[a],-1,(tr(d,df,a,b,-1)+(0 if f else .0012))/(3*sg[a])) for a,b in zip(me,me[1:]) if not f or C[a]<ma[a]])
+    return R
+t=lambda x:x.mean()/x.std()*len(x)**.5
+al={s:cells(s) for s in RT}
+for k,q in al['EURHUF'].items():
+    o=pd.concat([al[s][k] for s in('EURPLN','EURCZK')]);a,b=q[q.t<'2015'],q[q.t>='2015']
+    print(f"{k:42s} n{len(q):4d} {q.r.mean()*1000:+6.0f} EUR t {t(q.r):+.2f} nyero {100*(q.r>0).mean():.0f}% | {a.r.mean()*1000:+.0f} ({len(a)}) / {b.r.mean()*1000:+.0f} ({len(b)}) | PLN+CZK {o.r.mean()*1000:+.0f} ({len(o)}) t {t(o.r):+.2f} | legjobb3 nelkul {np.sort(q.r)[:-3].mean()*1000:+.0f}")
+q=al['EURHUF']['E forint tartas vegig'];print('tartas evente %R',q.groupby(q.t.dt.year).r.sum().round(1).to_dict())
+h=rd('EURHUF.h.csv');h=h[h.index>'2024-03-13'];print('oras sav median HUF',(h.high-h.low).median().round(2),'napi sav',(h.high.resample('1D').max()-h.low.resample('1D').min()).median().round(2))
+d=load('EURHUF')[0];print(d.close.iloc[-1],'200n',d.close.rolling(200).mean().iloc[-1].round(1),'55n mely/csucs',d.close[-56:-1].min().round(1),d.close[-56:-1].max().round(1),'ev eleje',d.close[:'2025-12-31'].iloc[-1].round(1))

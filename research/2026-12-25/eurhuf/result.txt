@@ -1,0 +1,41 @@
+kiszurt hibas zaro 2 egyezes EKB napi hozam 0.48 napi szoras % 0.54
+A panik utan forintvetel 3n                n  85   -108 EUR t -1.28 nyero 48% | -21 (47) / -215 (38) | PLN+CZK -166 (167) t -2.34 | legjobb3 nelkul -158
+A panik utan forintvetel 10n               n  72   -301 EUR t -1.97 nyero 43% | -37 (41) / -650 (31) | PLN+CZK -70 (139) t -0.39 | legjobb3 nelkul -393
+B hirtelen erosodes utan eurovetel 3n      n  49   -140 EUR t -1.49 nyero 43% | -135 (18) / -144 (31) | PLN+CZK -340 (133) t -4.98 | legjobb3 nelkul -237
+B hirtelen erosodes utan eurovetel 10n     n  44   -228 EUR t -1.24 nyero 41% | +2 (17) / -374 (27) | PLN+CZK -553 (122) t -4.13 | legjobb3 nelkul -437
+C/D trend 55/20 oda-vissza                 n 102   -557 EUR t -3.42 nyero 27% | -332 (47) / -749 (55) | PLN+CZK -617 (223) t -3.78 | legjobb3 nelkul -734
+C/D trend 55/20 csak forinterosodes        n  44   -156 EUR t -0.81 nyero 36% | -147 (22) / -164 (22) | PLN+CZK -198 (121) t -1.33 | legjobb3 nelkul -381
+C/D trend 20/10 oda-vissza                 n 248   -289 EUR t -4.29 nyero 30% | -184 (107) / -368 (141) | PLN+CZK -408 (518) t -5.58 | legjobb3 nelkul -336
+C/D trend 20/10 csak forinterosodes        n 128   -312 EUR t -3.82 nyero 28% | -209 (53) / -385 (75) | PLN+CZK -212 (270) t -2.46 | legjobb3 nelkul -392
+E forint tartas vegig                      n 263   -205 EUR t -2.18 nyero 49% | -145 (121) / -256 (142) | PLN+CZK -122 (546) t -1.76 | legjobb3 nelkul -243
+E forint tartas ha 200n alatt              n 102   -332 EUR t -2.37 nyero 46% | -411 (51) / -253 (51) | PLN+CZK -372 (317) t -3.66 | legjobb3 nelkul -410
+tartas evente %R {2004: -0.4, 2005: -4.5, 2006: -3.5, 2007: -2.1, 2008: -2.8, 2009: 5.0, 2010: -0.6, 2011: -4.7, 2012: -0.2, 2013: -3.3, 2014: -0.4, 2015: -0.9, 2016: -3.7, 2017: -4.8, 2018: -7.8, 2019: -13.0, 2020: -11.8, 2021: -1.9, 2022: -1.6, 2023: 4.5, 2024: -6.0, 2025: 9.2, 2026: 1.3}
+oras sav median HUF 0.49 napi sav 2.15
+365.3999938964844 200n 363.4 55n mely/csucs 361.9 372.8 ev eleje 385.3
+eltolas -1 0.17
+eltolas 0 0.48
+eltolas 1 0.32
+kiszurt hibas zaro 2 egyezes EKB napi hozam 0.48 napi szoras % 0.54
+--- koltseg nelkul, teljes kamattal
+A panik utan forintvetel 3n                   +28 t +0.3 | PLN+CZK +97 t +1.4
+A panik utan forintvetel 10n                 -103 t -0.7 | PLN+CZK +302 t +1.7
+B hirtelen erosodes utan eurovetel 3n          -9 t -0.1 | PLN+CZK -70 t -1.3
+B hirtelen erosodes utan eurovetel 10n        -38 t -0.2 | PLN+CZK -174 t -1.5
+C/D trend 55/20 oda-vissza                   -189 t -1.1 | PLN+CZK -22 t -0.1
+C/D trend 55/20 csak forinterosodes          +175 t +0.9 | PLN+CZK +349 t +1.9
+C/D trend 20/10 oda-vissza                    -53 t -0.7 | PLN+CZK -12 t -0.2
+C/D trend 20/10 csak forinterosodes           -99 t -1.2 | PLN+CZK +171 t +1.9
+E forint tartas vegig                         +64 t +0.7 | PLN+CZK +320 t +4.7
+E forint tartas ha 200n alatt                 -65 t -0.5 | PLN+CZK +95 t +1.0
+kiszurt hibas zaro 2 egyezes EKB napi hozam 0.48 napi szoras % 0.54
+--- olcso broker: 0,08 % es evi 1 % levonas
+A panik utan forintvetel 3n                   -56 t -0.7 | PLN+CZK -65 t -1.0
+A panik utan forintvetel 10n                 -211 t -1.4 | PLN+CZK +98 t +0.6
+B hirtelen erosodes utan eurovetel 3n         -90 t -1.0 | PLN+CZK -236 t -3.9
+B hirtelen erosodes utan eurovetel 10n       -142 t -0.8 | PLN+CZK -382 t -3.1
+C/D trend 55/20 oda-vissza                   -364 t -2.2 | PLN+CZK -309 t -1.9
+C/D trend 55/20 csak forinterosodes           +18 t +0.1 | PLN+CZK +89 t +0.5
+C/D trend 20/10 oda-vissza                   -174 t -2.5 | PLN+CZK -218 t -3.1
+C/D trend 20/10 csak forinterosodes          -211 t -2.5 | PLN+CZK -28 t -0.3
+E forint tartas vegig                         -70 t -0.7 | PLN+CZK +100 t +1.5
+E forint tartas ha 200n alatt                -198 t -1.4 | PLN+CZK -138 t -1.4
