@@ -327,8 +327,10 @@ export async function GET(req: Request) {
       const prev = before.get(id);
       let msg = "";
       if (!prev) msg = `🟡 <b>${who}: ${sym} ${long ? "LONG" : "SHORT"}</b> (${w.timeframe})\nBelépő ${fp(w.entry)} · stop ${fp(w.stop)}\nCélok: ${(w.targets as number[]).map(fp).join(" → ")}\n${String(w.reason ?? "").replace(/[<>&]/g, "").slice(0, 300)}`;
-      else if (w.status === "lezárt") { const r = Number(w.r); msg = `${r >= 0 ? "🟢" : "🔴"} <b>${who}: ${sym} lezárva ${r >= 0 ? "+" : ""}${r.toFixed(2)}R</b> (${f(w.pnl)} $)\n${String(w.exit_reason ?? "")} · kilépő ${fp(w.exit)}`; }
-      else if (Number(w.tp_hit) > Number(prev.tp_hit || 0)) msg = `🎯 <b>${who}: ${sym} ${w.tp_hit}. cél elérve</b>\nStop a belépőre (${fp(w.entry)}) húzva, a maradék fut tovább.`;
+      // dollars, never R (Ádám); several targets can be booked in one run, because this job looks every 15 minutes: they are all named
+      else if (w.status === "lezárt") { const p = Number(w.pnl), T = (w.targets as number[]) ?? [], from = Number(prev.tp_hit || 0), to = Number(w.tp_hit);
+        msg = `${p >= 0 ? "🟢" : "🔴"} <b>${who}: ${sym} lezárva ${p >= 0 ? "+" : "−"}${f(Math.abs(p))} $</b>\n${to > from ? `Most elért: ${T.slice(from, to).map((x, i) => `${from + i + 1}. cél (${fp(x)})`).join(", ")}\n` : ""}${String(w.exit_reason ?? "")} · kilépő ${fp(w.exit)} · költséggel együtt`; }
+      else if (Number(w.tp_hit) > Number(prev.tp_hit || 0)) msg = `🎯 <b>${who}: ${sym} ${w.tp_hit}. cél elérve</b>\nEddig zárva: +${f(w.realized)} $ (költség nélkül)\nStop a belépőre (${fp(w.entry)}) húzva, a maradék fut tovább.`;
       if (msg) await telegram(`${msg}\n— HRVT Trading demó (virtuális pénz)`).catch(() => false);
     }
   }
