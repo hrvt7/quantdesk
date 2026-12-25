@@ -20,3 +20,7 @@ B) díj és nyitott pozíció: a leírt mércén egyik sem nyom. Legközelebb: B
 C) BTC −10% után nincs minta (7 nap: +0,3 / −3,8%). 
 D) IGAZOLT a leírt mércén: 21 új érme, az összeomlottakkal együtt, −15%/24 óra után a következő 24 óra +2,4% költség után (798 eset, 187 hullám, t 3,6, 64% pluszos); 2017–2021 +3,4% (t 3,2), 2022–2026 +1,4% (t 1,8); −20%-nál +2,5%; minden évben pluszos. Legrosszabb hullám −23%, legrosszabb eset −71%, a menet közbeni legrosszabb pont átlagosan −8%. BTC-n nem működik (+0,3%).
 Magyarázat: tőkeáttételes vevők kényszerzárása a sekély altcoin-könyvekben. Korlát: az érméket én válogattam a nagyok közül; az elszámolási ár eséskor élőben rosszabb lehet; stop nélkül mérve.
+
+## Portfólió (2026-12-25, Ádám: „ezekből akkor tudunk csinálni egy portfóliót”)
+ETH SOL XRP DOGE ADA DOT XLM LINK LTC AVAX, 100 $ érménként, 1 000 $ virtuális számla, `lib/rebound.ts`, tábla `rebound_trades`. Változatlan szabály. Ugyanez a tíz érme a múltban: 363 kötés, átlag +3,75% (nyerő 73%), 2022-től +4,0%, 1 000 $-ra évi kb. 120 $, legrosszabb hullám −71 $, legrosszabb kötés −44%. A tízet részben az eredmények ismeretében választottam, ezért ez szépít; a 21 új érmés próba +2,4%.
+2026: február 5–6. hét kötés átlag +11,2%; december 4–5. kilenc kötés átlag +0,3% (korán, a mélypont előtt vett). Áttekintés: 20 lezárt kötésnél vagy fél év után; élőben kell > +1%.

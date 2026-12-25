@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Watchlist from "@/components/Watchlist";
+import Rebound from "@/components/Rebound";
 import ScalpLab from "@/components/ScalpLab";
 import WeeklyScanner from "@/components/WeeklyScanner";
 import Eur500 from "@/components/Eur500";
@@ -272,7 +273,7 @@ export default function Page() {
             </div>
           </section>}
           </>}
-          {view === "labor" && <ScalpLab px={px} />}
+          {view === "labor" && <><Rebound /><ScalpLab px={px} /></>}
           {view === "jelzesek" && <>
           <WeeklyScanner />
             <div className="panel">
