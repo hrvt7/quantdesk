@@ -24,3 +24,6 @@ BTC +1,218R, t 2,65, 69 kötés; felek +1,527 / +0,919; LÁTATLAN +1,658 (12), L
 Egy feltétel hiányzik: 69 kötés a 100 helyett → „jelölt”, legfeljebb laborba. A többi öt cella nem ment át (result.txt).
 Utólagos próbák (rob.txt): 18 szomszédos beállítás, 4 másik átlag, 3 másik kilépés, 3 eltolt gyertyahatár, 2–3× díj: mind pluszos. Második, külön írt program: 69 kötés, +1,218R.
 Gyenge pontok: a haszon kevés nagy kötésből jön (legjobb 5 nélkül +0,33R, legjobb 10 nélkül −0,09R); 10 vesztes egymás után; legnagyobb visszaesés 9,5R; 924 nap új csúcs nélkül; évente kb. 8 kötés. Az utolsó kötés (eladás, 2026-11-13) az adat végén még nyitva volt, +6,4R-rel számolva; nélküle az átlag +1,14R.
+
+## A laborban (2026-12-25, Ádám: „Igen”)
+lib/btcbreak.ts, csak labor, tizedannyi kockázat, a következő új jeltől (a november 13-i eladásba utólag nem szállunk be). Az élő kód = teszt: 69-ből 69 kötés egyezik (belépő, irány, kilépés). Áttekintés 20 lezárt kötésnél, és évente; a szabályon addig nem változtatunk.

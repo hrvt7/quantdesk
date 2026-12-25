@@ -18,6 +18,7 @@ import { CONF, CONF_MARKETS, confluence, trailStop } from "@/lib/confluence";
 import { FAR, FRONT, filled, frontOrders } from "@/lib/frontrun";
 import { goldDay, NR7, nr7Signal } from "@/lib/nr7";
 import { ST, above200, goldBars, stNow } from "@/lib/supertrend";
+import { B20, b20Entry, b20Exit } from "@/lib/btcbreak";
 import { bigMove, isNyOpen, minedHourly, prevDayBreak, type Mined } from "@/lib/mined";
 import { ownHourly } from "@/lib/own";
 import { ALL_RULES, SHOW_ID, pickShow, placeOf } from "@/lib/elo/show";
@@ -620,6 +621,26 @@ export async function GET(req: Request) {
       }
     }
   } catch (e) { no(`lab:supertrend ${String(e).slice(0, 80)}`); }
+  // Bitcoin 20-day breakout (lib/btcbreak.ts), right after a 4h close, at any hour; the stop is watched every minute above
+  try {
+    const g = SYMS.find((x) => x.key === "BTC")!, F = Math.floor(nowS / 14400) * 14400;
+    if (nowS - F < 90) {
+      const h4 = (await barsOf(g, "4h", 900)).filter((x) => x.time + 14400 <= F), held = ((open ?? []) as Open[]).find((o) => (o.strategy as string) === B20.key && !closes.some((x) => x.id === o.id)), at = F - 14400;
+      if (h4.at(-1)?.time !== at) no("lab:btc_break20_no_data");
+      else if (held) {
+        const side = held.side === "buy" ? 1 : -1;
+        if (b20Exit(h4, side, Number(held.entry_bar))) {
+          const qty = Number(held.qty), e0 = Number(held.entry), k = Math.abs(e0 - Number(held.init_stop ?? held.stop)), px = h4[h4.length - 1].close, gross = side * (px - e0) * qty, fee = tradeCost("BTC", e0, qty, openT(held), nowS, side, "ic").total + slip(held, 2), pnl = gross - fee;
+          closes.push({ id: held.id, exit: +px.toFixed(g.d), gross: +gross.toFixed(2), fee: +fee.toFixed(2), pnl: +pnl.toFixed(2), r: +(pnl / (k * qty)).toFixed(3), exit_reason: B20.exit });
+        }
+      } else {
+        const days = await loadBars(g.bin, "1d" as TF, 260), x = b20Entry(h4, days); if (days.length < 201) no("lab:btc_break20_no_200d");
+        if (x) { const k = Math.abs(x.entry - x.stop);
+          opens.push({ id: `B20-BTC-${at}`, strategy: B20.key, symbol: "BTC", timeframe: "4h", side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK * B20.risk) / k, (bal * MAX_LEV) / x.entry, freeQty("BTC", bal, x.entry, 0)).toFixed(6), entry: x.entry, stop: +x.stop.toFixed(g.d), target: +Math.max(1, x.entry + x.side * 50 * k).toFixed(g.d),
+            max_bars: B20.maxBars, entry_bar: at, account: "lab", regime: `20 napos ${x.side > 0 ? "csúcs" : "mélypont"} (${x.level.toFixed(0)}) áttörve, a 200 napos átlag ${x.side > 0 ? "fölött" : "alatt"}` }); }
+      }
+    }
+  } catch (e) { no(`lab:btc_break20 ${String(e).slice(0, 80)}`); }
   opens.splice(0, opens.length, ...opens.filter((o) => !offHours(String(o.symbol))));   // no new positions 22:00–8:00 Vienna on any account, except BTC (open ones are still managed)
   // a signal that the AI trader has not picked up for five minutes means that it is down
   { const { data: late } = await sb.from("elo_notes").select("id,symbol").eq("kind", "jel").eq("done", false).lt("ts", new Date(Date.now() - 5 * 60e3).toISOString()).gt("ts", new Date(Date.now() - 6.5 * 60e3).toISOString()); if (late?.length) await telegram(`⚠️ Élő AI-kereskedő: ${late.map((x) => x.symbol).join(", ")} jelre 5 perce nem döntött, lehet, hogy leállt.`).then(() => null, () => null); }

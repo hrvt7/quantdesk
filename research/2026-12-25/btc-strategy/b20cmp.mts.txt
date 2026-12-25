@@ -1,0 +1,7 @@
+import { readFileSync } from "fs"; import { b20Entry, b20Exit } from "/home/claude/quantdesk/lib/btcbreak";
+const x=readFileSync("/home/claude/btc/BTCUSDT.csv","utf8").trim().split("\n").slice(1).map(l=>{const p=l.split(",");return{time:Date.parse(p[0].replace(" ","T"))/1e3,open:+p[1],high:+p[2],low:+p[3],close:+p[4],volume:1}});
+const grp=(sec:number)=>{const o:any[]=[];for(const r of x){const k=Math.floor(r.time/sec)*sec,q=o.at(-1);if(q&&q.time===k){q.high=Math.max(q.high,r.high);q.low=Math.min(q.low,r.low);q.close=r.close;}else o.push({...r,time:k});}return o;};
+const h=grp(14400),D=grp(86400),out:string[]=[];let i=130,long=0;
+while(i<h.length-2){const d=Math.floor(h[i].time/86400)*86400,n=Math.round((d-D[0].time)/86400),e=b20Entry(h.slice(Math.max(0,i-899),i+1),D.slice(Math.max(0,n-259),n+1));if(!e){i++;continue;}
+ let j=i+1;for(;j<h.length-1;j++){if(e.side>0?h[j].low<=e.stop:h[j].high>=e.stop)break;if(b20Exit(h.slice(Math.max(0,j-899),j+1),e.side,h[i].time))break;}long=Math.max(long,j-i);out.push(`${h[i].time},${e.side},${j-i}`);i=j+1;}
+const py=new Set(readFileSync("/tmp/b20py.csv","utf8").trim().split("\n"));console.log("élő",out.length,"teszt",py.size,"közös (belépő, irány, kilépés)",out.filter(q=>py.has(q)).length,"leghosszabb gyertya",long);
