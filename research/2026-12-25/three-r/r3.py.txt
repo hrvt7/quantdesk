@@ -1,0 +1,47 @@
+import pandas as pd,numpy as np,json
+def csv(fs,ms=False):
+    d=pd.concat([pd.read_csv(f,header=None,usecols=range(5)) for f in fs]);d.columns=['t','open','high','low','close'];d.index=pd.to_datetime(d.t,unit='ms' if ms else 's',utc=True);return d.drop(columns='t')
+def yh(s):
+    j=json.load(open(f'/home/claude/trend2/{s}_F.1h.json'))['chart']['result'][0];q=j['indicators']['quote'][0];d=pd.DataFrame(q,index=pd.to_datetime(j['timestamp'],unit='s',utc=True))[['open','high','low','close']].dropna();return d
+def run(d,mode,cost,day,rth=None):
+    key=day(d.index);g=d.groupby(key);D=g.agg(h=('high','max'),l=('low','min'),c=('close','last'),n=('close','size'));D=D[D.n>=D.n.median()*.5]
+    pc=D.c.shift();tr=np.maximum(D.h,pc)-np.minimum(D.l,pc);atr=tr.rolling(14).mean().shift();ma=D.c.rolling(50).mean().shift();bias=np.sign(pc-ma);out=[]
+    groups={k:v for k,v in g}
+    for i in range(51,len(D)):
+        k=D.index[i];x=groups[k];A=atr.iloc[i];b=bias.iloc[i]
+        if rth is not None:x=x[rth(x.index)]
+        if len(x)<4 or not A>0 or b==0:continue
+        for s in(-1,1):               # s=-1 sell at the upper level
+            if (s!=b)==(mode!='B'):continue
+            O,H,L,C=[x[q].values*(-s) for q in('open','high','low','close')]
+            if s>0:H,L=L,H
+            lvl=(D.h.iloc[i-1] if s<0 else -D.l.iloc[i-1]);hh=-1e18;ll=1e18
+            for t in range(len(C)-1):
+                hh=max(hh,H[t]);ll=min(ll,L[t])
+                if mode=='D':
+                    if t==0 or not(H[t]>=lvl and O[t]<lvl):continue
+                    en=lvl;st=lvl+.25*A;tg=min(L[:t]);j0=t
+                else:
+                    if t==0 or hh<lvl-.05*A or (mode!='C' and hh-ll<.7*A) or not C[t]<L[t-1]:continue
+                    en=O[t+1];st=hh+.05*A;tg=ll;j0=t+1
+                R=st-en;co=cost(abs(en))
+                if R<3*co or tg>=en:break
+                ex=C[-1]
+                for q in range(j0,len(C)):
+                    if H[q]>=st:ex=max(st,O[q]) if q>j0 or mode!='D' else st;break
+                    if L[q]<=tg and not(mode=='D' and q==j0):ex=tg;break
+                out.append((x.index[t],(en-ex-co)/R,(en-tg)/R,s));break
+    return pd.DataFrame(out,columns=['t','r','rr','s'])
+T=lambda x:x.mean()/x.std()*len(x)**.5 if len(x)>2 else 0
+ny=lambda i:(i.tz_convert('America/New_York')+pd.Timedelta(hours=7)).strftime('%Y-%m-%d');ut=lambda i:i.strftime('%Y-%m-%d');nr=lambda i:i.tz_convert('America/New_York').strftime('%Y-%m-%d')
+def rth(i):
+    z=i.tz_convert('America/New_York');m=z.hour*60+z.minute;return (m>=540)&(m<960)
+btc=csv(['/home/claude/m1/BTCUSDT.csv'],True).resample('15min').agg(dict(open='first',high='max',low='min',close='last')).dropna()
+gc=lambda p:max(.35,.00012*p);bc=lambda p:max(12.05,.0008*p)+.0002*p;ic=lambda p:.0002*p
+M=dict(arany=[('regi',csv(['/home/claude/old15/u.csv']),gc,ny),('uj',csv(['/home/claude/old15/n.csv']),gc,ny)],bitcoin=[('',btc,bc,ut)],index=[(s,(lambda d:d[rth(d.index)])(yh(s)),ic,nr) for s in('ES','NQ','YM')])
+for m,L in M.items():
+    for mode in'ABCD':
+        P=[run(d,mode,c,dy) for _,d,c,dy in L];e=pd.concat(P);mid=pd.Timestamp('2022-06',tz='UTC') if m=='arany' else e.t.min()+(e.t.max()-e.t.min())/2;a,b=e[e.t<mid].r,e[e.t>=mid].r
+        print(f"{m:8}{mode} n{len(e):5d} {1000*e.r.mean():+5.0f} EUR t{T(e.r):+.1f} nyero {100*(e.r>0).mean():.0f}% RR {e.rr.median():.1f} | felek {1000*a.mean():+.0f} ({len(a)}) / {1000*b.mean():+.0f} ({len(b)}) | eladas {1000*e[e.s<0].r.mean():+.0f} vetel {1000*e[e.s>0].r.mean():+.0f}")
+j=json.load(open('/home/claude/reb2/SPY.json'))['chart']['result'][0];q=j['indicators']['quote'][0];d=pd.DataFrame(q,index=pd.to_datetime(j['timestamp'],unit='s')).dropna();x=d['2011-09':'2026-09'];r=x.close/x.open-1;w=x.close.resample('YE').last().pct_change()
+print('SPY nyito->zaro nyero %',round(100*(r>0).mean(),1),'atlag %',round(100*r.mean(),3),'napos emelkedes',round(100*(x.close.pct_change()>0).mean(),1),'evek pluszos',(w>0).sum(),w.notna().sum())

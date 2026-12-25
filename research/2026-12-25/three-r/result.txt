@@ -1,0 +1,18 @@
+ arany   A n 1307   -60 EUR t-2.4 nyero 49% RR 2.3 | felek -80 (913) / -14 (394) | eladas -49 vetel -70
+ arany   B n 1553   -72 EUR t-2.7 nyero 47% RR 2.2 | felek -75 (1064) / -65 (489) | eladas -93 vetel -46
+ arany   C n 1628   -87 EUR t-3.3 nyero 47% RR 1.7 | felek -90 (1152) / -81 (476) | eladas -68 vetel -105
+ arany   D n 1477  -120 EUR t-4.1 nyero 43% RR 1.8 | felek -122 (1055) / -117 (422) | eladas -59 vetel -177
+ bitcoin A n  803  -134 EUR t-3.7 nyero 43% RR 2.1 | felek -120 (405) / -148 (398) | eladas -87 vetel -172
+ bitcoin B n 1022  -154 EUR t-5.1 nyero 42% RR 2.0 | felek -130 (501) / -178 (521) | eladas -173 vetel -130
+ bitcoin C n 1089  -154 EUR t-4.9 nyero 44% RR 1.5 | felek -111 (557) / -199 (532) | eladas -138 vetel -170
+ bitcoin D n  991  -187 EUR t-5.3 nyero 42% RR 1.7 | felek -141 (500) / -234 (491) | eladas -234 vetel -143
+ index   A n  263    -6 EUR t-0.2 nyero 63% RR 0.3 | felek +16 (133) / -28 (130) | eladas -65 vetel +20
+ index   B n  261    -3 EUR t-0.1 nyero 59% RR 0.3 | felek -29 (130) / +23 (131) | eladas +10 vetel -26
+ index   C n  441   -59 EUR t-2.8 nyero 61% RR 0.3 | felek -61 (220) / -58 (221) | eladas -125 vetel -26
+ index   D n  434  -239 EUR t-4.6 nyero 38% RR 1.7 | felek -135 (236) / -363 (198) | eladas -169 vetel -270
+ SPY nyito->zaro nyero % 54.1 atlag % 0.023 napos emelkedes 54.7 evek pluszos 12 15
+185369 2016-01-04 14:30:00+00:00 2025-06-17 19:55:00+00:00 legnagyobb ugras 0.102
+QQQ 5p A n  747   -75 EUR t-1.8 nyero 49% RR 2.6 | felek -25 (386) / -129 (361) | eladas -109 (208) vetel -62 (539)
+QQQ 5p B n  828   -91 EUR t-2.2 nyero 48% RR 2.9 | felek -16 (402) / -161 (426) | eladas -58 (579) vetel -167 (249)
+QQQ 5p C n 1052   -54 EUR t-1.7 nyero 54% RR 1.2 | felek -10 (535) / -100 (517) | eladas -94 (338) vetel -35 (714)
+QQQ 5p D n  820   -67 EUR t-1.8 nyero 49% RR 1.6 | felek -50 (418) / -85 (402) | eladas -32 (251) vetel -82 (569)

@@ -1,0 +1,12 @@
+import gzip
+s=open('r3.py').read();exec(s[:s.index("M=dict(")].replace("btc=csv(","btc=None and csv("),globals()) if False else exec(s[:s.index("btc=csv(")]+"\nic=lambda p:.0001*p\n",globals())
+rows=[]
+for l in gzip.open('/mnt/user-data/uploads/projects/mt5-quant-engine/research/pmh_retest/data/QQQ_5min.jsonl.gz','rt'):
+    j=json.loads(l)
+    if isinstance(j,dict):rows.append((j['t'],j['o'],j['h'],j['l'],j['c']))
+    else:rows+= [(x['t'],x['o'],x['h'],x['l'],x['c']) if isinstance(x,dict) else x[:5] for x in j]
+d=pd.DataFrame(rows,columns=['t','open','high','low','close']);d.index=pd.to_datetime(d.t,utc=True) if isinstance(d.t.iloc[0],str) else pd.to_datetime(d.t,unit='ms' if d.t.iloc[0]>1e11 else 's',utc=True);d=d.drop(columns='t').sort_index();d=d[~d.index.duplicated()]
+z=d.index.tz_convert('America/New_York');m=z.hour*60+z.minute;d=d[(m>=570)&(m<960)];print(len(d),d.index[0],d.index[-1],'legnagyobb ugras',d.close.pct_change().abs().max().round(3))
+for mode in'ABCD':
+    e=run(d,mode,ic,nr);mid=pd.Timestamp('2021-01-01',tz='UTC');a,b=e[e.t<mid].r,e[e.t>=mid].r
+    print(f"QQQ 5p {mode} n{len(e):5d} {1000*e.r.mean():+5.0f} EUR t{T(e.r):+.1f} nyero {100*(e.r>0).mean():.0f}% RR {e.rr.median():.1f} | felek {1000*a.mean():+.0f} ({len(a)}) / {1000*b.mean():+.0f} ({len(b)}) | eladas {1000*e[e.s<0].r.mean():+.0f} ({(e.s<0).sum()}) vetel {1000*e[e.s>0].r.mean():+.0f} ({(e.s>0).sum()})")
