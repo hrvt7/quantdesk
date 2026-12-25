@@ -10,7 +10,7 @@
 //| It starts on simulated FTMO accounts only.                       |
 //+------------------------------------------------------------------+
 #property copyright "HRVT Trading"
-#property version   "1.50"
+#property version   "1.51"
 #property description "Three measured gold rules, one Bitcoin rule and a small rebound rule on ten coins, with fixed stops and the loss limits of a prop exam. No grid, no averaging."
 #include <Trade\Trade.mqh>
 #include "HRVT_Rules.mqh"
@@ -108,6 +108,13 @@ void Queue(string kind,string eid,string rest)
    if(!InpTelegram || MQLInfoInteger(MQL_TESTER)) return;
    int n=ArraySize(gOut); if(n>=30) return; ArrayResize(gOut,n+1);
    gOut[n]="{\"p\":{\"login\":"+IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN))+",\"kind\":\""+kind+"\",\"eid\":\""+eid+"\",\"cur\":\""+AccountInfoString(ACCOUNT_CURRENCY)+"\",\"start\":"+Num(gStart)+",\"balance\":"+Num(AccountInfoDouble(ACCOUNT_BALANCE))+",\"equity\":"+Num(AccountInfoDouble(ACCOUNT_EQUITY))+rest+"}}";
+  }
+//--- a signal the robot did not take, with the reason: journal and database only, never a message. `why` may hold plain letters, digits and simple signs.
+void LogSkip(int rule,string sym,int side,datetime bar,string why)
+  {
+   string c=""; for(int i=0;i<StringLen(why) && StringLen(c)<150;i++) { ushort u=StringGetCharacter(why,i); c+=(u>=32 && u<127 && u!='"' && u!='\\') ? ShortToString(u) : " "; }
+   string low=sym; StringToLower(low); string e=""; for(int i=0;i<StringLen(low);i++) { ushort u=StringGetCharacter(low,i); if((u>='a' && u<='z') || (u>='0' && u<='9')) e+=ShortToString(u); }
+   Queue("skip","k"+IntegerToString(rule)+"-"+e+"-"+IntegerToString((long)bar/900),",\"rule\":\""+RULE_NAME[rule]+"\",\"sym\":\""+sym+"\",\"side\":"+IntegerToString(side)+",\"why\":\""+c+"\"");
   }
 void SendOut()
   {
@@ -303,7 +310,7 @@ void Run()
             int big=p.side;
             if(InpTurtleTrend) { MqlRates h[]; int nh=Load(InpGold,PERIOD_H1,TREND_BARS,h); big=BigTrend(h,nh,(long)r[n-1].time+3600); }
             if(big==p.side) TryOpen(1,InpGold,p,t,3600);
-            else { gNote=big==TREND_SHORT ? "turtle55 skipped: not enough 1h history for the trend" : "turtle55 skipped: not in the direction of the big trend"; Print(gNote); }
+            else { gNote=big==TREND_SHORT ? "turtle55 skipped: not enough 1h history for the trend" : "turtle55 skipped: not in the direction of the big trend"; Print(gNote); LogSkip(1,InpGold,p.side,t,gNote); }
            }
         }
      }
@@ -319,7 +326,7 @@ void Run()
             MqlRates h[]; int nh=Load(InpGold,PERIOD_H1,6000,h);
             int a=nh>=1500 ? FourTrendsAgree(h,nh,(long)r[n-1].time+900,p.side) : -1;
             if(a>=3) TryOpen(2,InpGold,p,t,900);
-            else gNote=a<0 ? "early_range: not enough 1h history yet" : StringFormat("early_range skipped: only %d of 4 trends agree",a);
+            else { gNote=a<0 ? "early_range skipped: not enough 1h history yet" : StringFormat("early_range skipped: only %d of 4 trends agree",a); Print(gNote); LogSkip(2,InpGold,p.side,t,gNote); }
            }
          if(InpDayRange && SigDayRange(r,n,p)!=0) TryOpen(3,InpGold,p,t,900);
          if(InpOrb && SigOrbGold(r,n,p)!=0) TryOpen(4,InpGold,p,t,900);
@@ -357,7 +364,7 @@ void RunRebound()
       if(SigRebound(r,n,now,last,fall,p)==0) { gRebAt[i]=t; continue; }
       MqlTick q; if(!SymbolInfoTick(sym,q) || !(q.ask>0) || q.ask-q.bid>q.ask*InpRebSpreadPct/100.0) { gRebNote=sym+" fell "+Num(-100*fall,1)+" %, waiting for a narrower spread"; continue; }
       gRebAt[i]=t; GlobalVariableSet(key,(double)now);
-      if(open>=InpRebMax) { gRebNote=sym+" skipped: "+IntegerToString(open)+" coins are open already"; Tell(gRebNote); continue; }
+      if(open>=InpRebMax) { gRebNote=sym+" skipped: "+IntegerToString(open)+" coins are open already"; Print(gRebNote); LogSkip(R_REB,sym,1,t,gRebNote); continue; }
       string was=gNote; TryOpen(R_REB,sym,p,t,3600); gRebNote=gNote; gNote=was;
       if(StringFind(gRebNote,"opened")>=0) open++;
      }
@@ -389,7 +396,7 @@ void RunBtc()
    Plan p; ZeroMemory(p);
    if(!Fresh(t,3600)) return;
    if(SigBtc(r,n,now,p)!=0) { TryOpen(R_BTC,InpBtcSym,p,t,3600); gBtcNote=gNote; }
-   else gBtcNote="no signal at "+TimeToString((datetime)now,TIME_DATE|TIME_MINUTES)+" UTC";
+   else { gBtcNote="no signal at "+TimeToString((datetime)now,TIME_DATE|TIME_MINUTES)+" UTC"; Print("btc_break20: ",gBtcNote); }
   }
 void Panel()
   {
@@ -434,6 +441,12 @@ bool DayStopped()
 
 void TryOpen(int rule,string sym,Plan &p,datetime bar,int sec)
   {
+   gNote=""; OpenNow(rule,sym,p,bar,sec);
+   if(gNote=="") { gNote=RULE_NAME[rule]+" "+sym+" skipped: no quote"; Print(gNote); }
+   if(StringFind(gNote,"skipped")>=0 || StringFind(gNote,"failed")>=0) LogSkip(rule,sym,p.side,bar,gNote);
+  }
+void OpenNow(int rule,string sym,Plan &p,datetime bar,int sec)
+  {
    string who=RULE_NAME[rule]+" "+sym+(p.side>0 ? " long" : " short");
    bool reb=rule==R_REB,btc=rule==R_BTC || reb; double pct=(reb ? InpRebRiskPct : btc ? InpBtcRiskPct : InpRiskPct)*(gCut.on ? 0.5 : 1.0);
    long u=ToUtc(TimeCurrent()); int vh=(int)(((u+(long)BerlinOffset(u)*3600)%86400)/3600);
@@ -452,7 +465,7 @@ void TryOpen(int rule,string sym,Plan &p,datetime bar,int sec)
    double px=p.side>0 ? q.ask : q.bid,risk0=MathAbs(p.entry-p.stop),d=p.side;
    //--- only near the signal's own price: not past the stop or target, and not after a quarter of the risk has run away
    if((long)TimeTradeServer()-(long)q.time>60) { gNote=who+" skipped: the quote is old"; Print(gNote); return; }
-   if(!SpreadOk(q.ask-q.bid,reb ? q.ask*InpRebSpreadPct/100.0 : btc ? InpBtcSpread : InpMaxSpread,risk0)) { gNote=StringFormat("%s skipped: the spread is %.2f",who,q.ask-q.bid); Tell(gNote); return; }
+   if(!SpreadOk(q.ask-q.bid,reb ? q.ask*InpRebSpreadPct/100.0 : btc ? InpBtcSpread : InpMaxSpread,risk0)) { gNote=StringFormat("%s skipped: the spread is %.2f",who,q.ask-q.bid); Print(gNote); return; }
    if(!(d*(px-p.stop)>0.25*risk0) || (!btc && !(d*(p.target-px)>0))) { gNote=who+" skipped: the setup is no longer valid"; Print(gNote); return; }
    if(d*(px-p.entry)>0.25*risk0) { gNote=who+" skipped: price has run away from the signal"; Print(gNote); return; }
    double sl=NormalizeDouble(MathRound(p.stop/ts)*ts,dg),tp=btc ? 0 : NormalizeDouble(MathRound(p.target/ts)*ts,dg),lim=SymbolInfoInteger(sym,SYMBOL_TRADE_STOPS_LEVEL)*pt;
@@ -464,8 +477,8 @@ void TryOpen(int rule,string sym,Plan &p,datetime bar,int sec)
    //--- once the target is there and only days are missing, the smallest useful size is enough
    double want=MathMin(gStart,AccountInfoDouble(ACCOUNT_EQUITY))*pct/100.0;
    if(InpTargetPct>0 && gDays<InpMinDays && AccountInfoDouble(ACCOUNT_BALANCE)>=gStart*(1.0+InpTargetPct/100.0)) want=gStart*0.001;
-   double worst=0; if(!WorstEquity(worst)) { gNote=who+" skipped: a position without a stop is open on this account"; Tell(gNote); return; }
-   if(!Fits(want,Room(worst,gDayBal,gStart,InpDayPct,InpMaxPct,InpBuffer))) { gNote=who+" skipped: a loss could come too close to the exam's limit"; Tell(gNote); return; }
+   double worst=0; if(!WorstEquity(worst)) { gNote=who+" skipped: a position without a stop is open on this account"; Print(gNote); return; }
+   if(!Fits(want,Room(worst,gDayBal,gStart,InpDayPct,InpMaxPct,InpBuffer))) { gNote=who+" skipped: a loss could come too close to the exam's limit"; Print(gNote); return; }
    double lots=MathFloor(want/per/step+1e-9)*step;
    double m1=0; if(OrderCalcMargin(type,sym,1.0,px,m1) && m1>0) lots=MathMin(lots,MathFloor(AccountInfoDouble(ACCOUNT_MARGIN_FREE)*0.9/m1/step+1e-9)*step);
    lots=MathMin(lots,vmax);
