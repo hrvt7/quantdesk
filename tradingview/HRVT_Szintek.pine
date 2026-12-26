@@ -19,6 +19,8 @@ bool   showPd   = input.bool(true, "Előző napi csúcs és alj", group = G2)
 bool   showOp   = input.bool(true, "Nyitóárak: 0:00, 8:30, 9:30", group = G2)
 bool   onlyLast = input.bool(true, "Csak a legutolsó szintek", group = G2, tooltip = "Minden csúcsból és aljból csak a legfrissebb marad. Kikapcsolva a régiek is látszanak.")
 int    keepLv   = input.int(24, "Ennyi szint maradjon", minval = 4, maxval = 120, group = G2)
+bool   showTl   = input.bool(true, "Ferde trendvonalak", group = G2, tooltip = "Egy ereszkedő vonal a csúcsokon, egy emelkedő az aljakon. Ha egy gyertya mögötte zár, a vonal eltűnik.")
+int    tlLen    = input.int(10, "Trendvonal: ennyi gyertya a csúcs két oldalán", minval = 3, maxval = 50, group = G2)
 string G3 = "Árrések (FVG)"
 bool   showGap  = input.bool(true, "Rések mutatása", group = G3)
 string gapIn    = input.timeframe("60", "Idősík", group = G3)
@@ -246,6 +248,64 @@ if barstate.islast
         for g in gaps
             if g.live
                 g.bx.set_right(time)
+
+// ---------------------------------------------------------------- sloping trend lines: marks only, not entry signals
+// falling line over the highs, rising line under the lows; the longest one that no closed candle has crossed
+max_bars_back(close, 600)
+max_bars_back(high, 600)
+max_bars_back(low, 600)
+var array<int>   phB = array.new<int>()
+var array<float> phP = array.new<float>()
+var array<int>   plB = array.new<int>()
+var array<float> plP = array.new<float>()
+keepPivot(array<int> bs, array<float> ps, float p) =>
+    if not na(p)
+        bs.push(bar_index - tlLen)
+        ps.push(p)
+        if bs.size() > 10
+            bs.shift()
+            ps.shift()
+    bs.size()
+float pvH = ta.pivothigh(high, tlLen, tlLen)
+float pvL = ta.pivotlow(low, tlLen, tlLen)
+if barstate.isconfirmed
+    keepPivot(phB, phP, pvH)
+    keepPivot(plB, plP, pvL)
+float tlTol = 0.3 * ta.atr(14)
+findLine(array<int> bs, array<float> ps, bool top) =>
+    int   fa = na
+    float pa = na
+    float sl = na
+    int   n  = bs.size()
+    int   d  = top ? 1 : -1
+    if n > 1
+        for a = 0 to n - 2
+            if na(fa) and bar_index - bs.get(a) <= 500
+                for b = n - 1 to a + 1
+                    if na(fa) and d * (ps.get(a) - ps.get(b)) > 0
+                        int   ba = bs.get(a)
+                        int   bb = bs.get(b)
+                        float m  = (ps.get(b) - ps.get(a)) / (bb - ba)
+                        bool  ok = true
+                        for o = bar_index - ba to barstate.isconfirmed ? 0 : 1
+                            float y = ps.get(a) + m * (bar_index - o - ba)
+                            if d * (close[o] - y) > 0 or (bar_index - o < bb and d * ((top ? high[o] : low[o]) - y) > tlTol)
+                                ok := false
+                                break
+                        if ok
+                            fa := ba
+                            pa := ps.get(a)
+                            sl := m
+    [fa, pa, sl]
+var line tlTop = na
+var line tlBot = na
+if showTl and barstate.islast
+    line.delete(tlTop)
+    line.delete(tlBot)
+    [ta1, tp1, ts1] = findLine(phB, phP, true)
+    [ta2, tp2, ts2] = findLine(plB, plP, false)
+    tlTop := na(ta1) ? na : line.new(ta1, tp1, bar_index + 10, tp1 + ts1 * (bar_index + 10 - ta1), color = color.new(#F0616A, 0), width = 2)
+    tlBot := na(ta2) ? na : line.new(ta2, tp2, bar_index + 10, tp2 + ts2 * (bar_index + 10 - ta2), color = color.new(#3E8BFF, 0), width = 2)
 
 // the same two averages the direction window uses, on the chart's own timeframe
 plot(showMa ? ta.sma(close, fastLen) : na, "Gyors vonal", color.new(#2BC4A8, 0), 2)
