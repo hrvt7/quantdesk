@@ -1,0 +1,49 @@
+import pickle,numpy as np,pandas as pd
+from numba import njit
+D=pickle.load(open('/home/claude/old15/s.pkl','rb'));S=D['S'];b=D['BT'];print(S['new_3'].describe().loc[['mean','min','max'],['R','r','mae']].round(4).to_string());print(b[['R','r','mae']].describe().loc[['mean','min','max']].round(4).to_string())
+T=pd.concat([S['old_3'].assign(w=1.),S['new_3'].assign(w=1.),b.assign(w=1/3)]).sort_values('e').reset_index(drop=True)
+RG=[('2012-06-01','2022-03-04'),('2022-09-15','2026-12-22')]
+B=[]
+for a,z in RG:
+    for d in pd.date_range(a,z,freq='28D',tz='UTC')[:-1]:B.append(d)
+T=T[[any(pd.Timestamp(a,tz='UTC')<=x<pd.Timestamp(z,tz='UTC') for a,z in RG) for x in T.e]]
+print('kotes',len(T),'evente',round(len(T)/14,1),'arany atlag',round(1000*T[T.w==1].r.mean()),'btc',round(1000*T[T.w<1].r.mean()))
+e=T.e.values.astype('datetime64[s]').astype('int64');Bs=np.array([int(x.timestamp()) for x in B]);lo=np.searchsorted(e,Bs);hi=np.searchsorted(e,Bs+28*86400)
+off=((e-0)//86400).astype(np.int64);R=T.r.values;M=-T.mae.values;MU=np.where(T.w==1,T[T.w==1].r.mean(),T[T.w<1].r.mean());W=T.w.values;Bd=Bs//86400
+@njit
+def sim(R,M,W,day,lo,hi,Bd,NA,mode,f,NP,seed,HB):
+    np.random.seed(seed);out=np.zeros((NP,4))
+    for p in range(NP):
+        bal=np.zeros(NA);ph=np.zeros(NA);dst=np.zeros(NA);dd=np.zeros(NA)-1;paid=np.zeros(NA);cash=-540.*NA;buys=NA;first=-1.;c=0
+        for h in range(HB):
+            q=np.random.randint(len(lo))
+            for half in range(2):
+                for i in range(lo[q],hi[q]):
+                    dr=day[i]-Bd[q]
+                    if (dr>=14)!=(half==1):continue
+                    d=h*28+dr;c+=1
+                    for a in range(NA):
+                        if mode==1 and a!=c%NA:continue
+                        if d!=dd[a]:dd[a]=d;dst[a]=bal[a]
+                        r=f*W[i];x=r*R[i];wst=bal[a]+min(r*M[i],x)
+                        if wst<=-10. or wst-dst[a]<=-5.:
+                            bal[a]=0;ph[a]=0;paid[a]=0;dst[a]=0;cash-=540.;buys+=1;continue
+                        bal[a]+=x
+                        if ph[a]==0 and bal[a]>=10.:ph[a]=1;bal[a]=0;dst[a]=0
+                        elif ph[a]==1 and bal[a]>=5.:ph[a]=2;bal[a]=0;dst[a]=0
+                for a in range(NA):
+                    if ph[a]==2 and bal[a]>0:
+                        cash+=.8*bal[a]*800
+                        if paid[a]==0:cash+=540.;paid[a]=1
+                        if first<0:first=(h*28+14*(half+1))/30.4
+                        bal[a]=0;dst[a]=0
+        out[p,0]=cash;out[p,1]=buys;out[p,2]=first
+    return out
+def show(n,NA,mode,f,k,HB=26):
+    o=sim(R-k*MU,M,W,off,lo,hi,Bd,NA,mode,f,10000,7,HB);c=o[:,0];fi=o[o[:,2]>=0,2]
+    print(f"{n:28s} atlag {c.mean():+9.0f} kozep {np.median(c):+9.0f} rossz tized {np.quantile(c,.1):+8.0f} | minusz {100*(c<0).mean():3.0f}% | vizsga {o[:,1].mean():5.1f} db | elso kifizetes kozep {np.median(fi):4.1f} ho ({100*len(fi)/1e4:.0f}%)",flush=True)
+for nm,sh in(('MERT ELONY',0.),('FELE ELONY',.5),('NULLA ELONY',1.)):
+    print('\n##',nm,'(2 ev)');k=sh
+    show('1 szamla 0,75%',1,0,.75,k)
+    for f in(.5,.75,1.,1.5,3.):show(f'5 szamla MIND {f}%',5,0,f,k)
+    for f in(.75,1.5,2.5,3.75,5.):show(f'5 szamla ELOSZTVA {f}%',5,1,f,k)
