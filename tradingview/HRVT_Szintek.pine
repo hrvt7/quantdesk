@@ -1,0 +1,216 @@
+//@version=6
+// HRVT Szintek: session highs and lows, previous day, opening prices and 1h gaps. It marks places on the chart, it is NOT an entry signal:
+// the sweep and the inverted gap measured as entries gave about zero after costs (research/2026-12-23/sweep-4h, research/2026-12-24/daxton-ifvg).
+indicator("HRVT Szintek", overlay = true, max_lines_count = 300, max_labels_count = 300, max_boxes_count = 200)
+
+string TZ = "America/New_York"
+string G1 = "Idősávok (New York-i idő)"
+bool   showAsia = input.bool(true, "Ázsia", group = G1, inline = "a")
+string sAsia    = input.session("2000-0000", "", group = G1, inline = "a")
+bool   showLon  = input.bool(true, "London", group = G1, inline = "b")
+string sLon     = input.session("0200-0500", "", group = G1, inline = "b")
+bool   showAm   = input.bool(true, "NY délelőtt", group = G1, inline = "c")
+string sAm      = input.session("0930-1200", "", group = G1, inline = "c")
+bool   showPm   = input.bool(true, "NY délután", group = G1, inline = "d")
+string sPm      = input.session("1330-1600", "", group = G1, inline = "d")
+string G2 = "Egyéb szintek"
+bool   showPd   = input.bool(true, "Előző napi csúcs és alj", group = G2)
+bool   showOp   = input.bool(true, "Nyitóárak: 0:00, 8:30, 9:30", group = G2)
+int    keepLv   = input.int(24, "Ennyi szint maradjon", minval = 4, maxval = 120, group = G2)
+string G3 = "Árrések (FVG)"
+bool   showGap  = input.bool(true, "Rések mutatása", group = G3)
+string gapIn    = input.timeframe("60", "Idősík", group = G3)
+float  gapMin   = input.float(0.1, "Legkisebb méret (ATR)", minval = 0, step = 0.1, group = G3)
+int    keepGap  = input.int(8, "Ennyi rés maradjon", minval = 1, maxval = 60, group = G3)
+string G4 = "Jelölések"
+bool   showEv   = input.bool(true, "Kiszúrás és átfordult rés jele", group = G4)
+
+color cAsia = color.new(#E5484D, 0)
+color cLon  = color.new(#F5A524, 0)
+color cAm   = color.new(#12A594, 0)
+color cPm   = color.new(#6E79D6, 0)
+color cDay  = color.new(#3E8BFF, 0)
+
+type Level
+    line  ln
+    label lb
+    float p
+    bool  hi
+    bool  live
+
+type Sess
+    bool  on = false
+    float h
+    float l
+    int   hb
+    int   lb
+
+type Gap
+    box   bx
+    float top
+    float bot
+    bool  up
+    bool  live
+
+var array<Level> levels = array.new<Level>()
+var array<Gap>   gaps   = array.new<Gap>()
+var Sess asia = Sess.new()
+var Sess lon  = Sess.new()
+var Sess am   = Sess.new()
+var Sess pm   = Sess.new()
+
+addLevel(string name, float p, int from, bool hi, color col) =>
+    int x1 = math.max(from, bar_index - 4500)
+    line  ln = line.new(x1, p, bar_index, p, color = col, width = 1)
+    label lb = label.new(bar_index, p, name, style = label.style_label_left, color = color.new(col, 100), textcolor = col, size = size.small)
+    levels.push(Level.new(ln, lb, p, hi, true))
+    if levels.size() > keepLv
+        Level old = levels.shift()
+        old.ln.delete()
+        old.lb.delete()
+
+track(Sess s, bool inside, string name, color col) =>
+    if inside
+        if not s.on
+            s.on := true
+            s.h  := high
+            s.l  := low
+            s.hb := bar_index
+            s.lb := bar_index
+        else
+            if high > s.h
+                s.h  := high
+                s.hb := bar_index
+            if low < s.l
+                s.l  := low
+                s.lb := bar_index
+    else if s.on
+        s.on := false
+        addLevel(name + " csúcs", s.h, s.hb, true, col)
+        addLevel(name + " alj", s.l, s.lb, false, col)
+
+inSess(string s) => not na(time(timeframe.period, s + ":1234567", TZ))
+opensAt(int h, int m) =>
+    int t = timestamp(TZ, year(time, TZ), month(time, TZ), dayofmonth(time, TZ), h, m)
+    time <= t and time_close > t
+
+bool intraday = timeframe.isintraday and timeframe.in_seconds() <= 3600
+bool inAsia = inSess(sAsia)
+bool inLon  = inSess(sLon)
+bool inAm   = inSess(sAm)
+bool inPm   = inSess(sPm)
+bool open0  = opensAt(0, 0)
+bool open8  = opensAt(8, 30)
+bool open9  = opensAt(9, 30)
+
+// closed candles only: [1] with lookahead is the last finished day or hour, so nothing repaints
+[pdh, pdl] = request.security(syminfo.tickerid, "D", [high[1], low[1]], lookahead = barmerge.lookahead_on)
+bool newDay = timeframe.change("D")
+string gapTf = timeframe.in_seconds(gapIn) >= timeframe.in_seconds() ? gapIn : timeframe.period
+[g1h, g1l, g3h, g3l, gt, ga] = request.security(syminfo.tickerid, gapTf, [high[3], low[3], high[1], low[1], time[2], ta.atr(14)[1]], lookahead = barmerge.lookahead_on)
+bool newGapBar = timeframe.change(gapTf)
+
+bool sweepUp = false
+bool sweepDn = false
+bool turnUp  = false
+bool turnDn  = false
+
+if barstate.isconfirmed
+    // 1. what this candle did to the levels and gaps that were there before it
+    if levels.size() > 0
+        for lv in levels
+            if lv.live and (lv.hi ? high > lv.p : low < lv.p)
+                lv.live := false
+                lv.ln.set_x2(bar_index)
+                lv.ln.set_style(line.style_dotted)
+                lv.lb.delete()
+                if lv.hi and close < lv.p
+                    sweepUp := true
+                if not lv.hi and close > lv.p
+                    sweepDn := true
+    if gaps.size() > 0
+        for g in gaps
+            if g.live and (g.up ? close < g.bot : close > g.top)
+                g.live := false
+                g.bx.set_right(time)
+                g.bx.set_bgcolor(color.new(color.gray, 93))
+                if g.up
+                    turnDn := true
+                else
+                    turnUp := true
+    // 2. new levels
+    if intraday
+        if showAsia
+            track(asia, inAsia, "Ázsia", cAsia)
+        if showLon
+            track(lon, inLon, "London", cLon)
+        if showAm
+            track(am, inAm, "NY de.", cAm)
+        if showPm
+            track(pm, inPm, "NY du.", cPm)
+    if showPd and newDay and not na(pdh) and timeframe.isintraday
+        addLevel("Előző nap csúcs", pdh, bar_index, true, cDay)
+        addLevel("Előző nap alj", pdl, bar_index, false, cDay)
+    // 3. new gap: the first and the third candle do not overlap
+    if showGap and newGapBar and not na(g1h) and not na(ga)
+        bool up = g3l > g1h
+        bool dn = g3h < g1l
+        if up or dn
+            float top = up ? g3l : g1l
+            float bot = up ? g1h : g3h
+            if top - bot >= gapMin * ga
+                box bx = box.new(gt, top, time, bot, xloc = xloc.bar_time, border_color = color.new(color.gray, 70), bgcolor = color.new(up ? color.teal : color.red, 86), text = "FVG", text_size = size.tiny, text_color = color.new(color.gray, 30), text_halign = text.align_right)
+                gaps.push(Gap.new(bx, top, bot, up, true))
+                if gaps.size() > keepGap
+                    Gap old = gaps.shift()
+                    old.bx.delete()
+
+// opening prices: one line each, up to the latest candle
+var line  l0 = na
+var line  l8 = na
+var line  l9 = na
+var label t0 = na
+var label t8 = na
+var label t9 = na
+openLine(line ln, label lb, bool now, string name) =>
+    line  a = ln
+    label b = lb
+    if now
+        line.delete(ln)
+        label.delete(lb)
+        a := line.new(bar_index, open, bar_index + 1, open, color = color.new(color.gray, 20), style = line.style_dotted)
+        b := label.new(bar_index + 1, open, name, style = label.style_label_left, color = color.new(color.gray, 100), textcolor = color.gray, size = size.small)
+    else if not na(a)
+        line.set_x2(a, bar_index)
+        label.set_x(b, bar_index)
+    [a, b]
+if showOp and intraday
+    [a0, b0] = openLine(l0, t0, open0, "0:00 nyitó")
+    l0 := a0
+    t0 := b0
+    [a8, b8] = openLine(l8, t8, open8, "8:30 nyitó")
+    l8 := a8
+    t8 := b8
+    [a9, b9] = openLine(l9, t9, open9, "9:30 nyitó")
+    l9 := a9
+    t9 := b9
+
+if barstate.islast
+    if levels.size() > 0
+        for lv in levels
+            if lv.live
+                lv.ln.set_x2(bar_index)
+                lv.lb.set_x(bar_index + 1)
+    if gaps.size() > 0
+        for g in gaps
+            if g.live
+                g.bx.set_right(time)
+
+plotshape(showEv and sweepUp, "Csúcs kiszúrva", shape.triangledown, location.abovebar, color.new(#E5484D, 0), size = size.tiny)
+plotshape(showEv and sweepDn, "Alj kiszúrva", shape.triangleup, location.belowbar, color.new(#12A594, 0), size = size.tiny)
+plotshape(showEv and turnDn, "Rés átfordult lefelé", shape.xcross, location.abovebar, color.new(#E5484D, 30), size = size.tiny)
+plotshape(showEv and turnUp, "Rés átfordult fölfelé", shape.xcross, location.belowbar, color.new(#12A594, 30), size = size.tiny)
+
+alertcondition(sweepUp, "Csúcs kiszúrva", "{{ticker}}: csúcs kiszúrva, a gyertya visszazárt alá ({{close}})")
+alertcondition(sweepDn, "Alj kiszúrva", "{{ticker}}: alj kiszúrva, a gyertya visszazárt fölé ({{close}})")
+alertcondition(turnUp or turnDn, "Rés átfordult", "{{ticker}}: árrés átfordult ({{close}})")
