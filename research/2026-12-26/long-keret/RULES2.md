@@ -1,0 +1,5 @@
+Rögzítve 2026-12-26 16:07, futtatás ELŐTT. Forrás: Planfomo, „This swing trading strategy WORKS in any market" (YouTube, 2025-12-18): csak a napi trend irányába; 1 vagy 4 órán visszaesés, a szerkezet átfordul (CHoCH), utána magasabb mélypont a 0,5–0,618 („golden") vagy a mélyebb („premium") zónában; cél a korábbi szintek.
+Ugyanaz a kód, mint a RULES.md javított változata, de a ZÓNA helyett TREND: az utolsó lezárt nap zárója az 50 napos átlag fölött, és az átlag 10 napja emelkedik (eladás tükrözve). Divergencia nincs.
+Belépő 0,5 / 0,618 / 0,705; stop a kis láb alja mögött; cél az esés 50, 70,5 vagy 100 %-a; 1 és 4 óra. 18 cella, 21 piacon összevonva ÉS külön az EURUSD+GBPUSD+USDJPY hármason. Elfogadás: > +50 €, >= 100 kötés, mindkét félidő plusz, heti csoportos t >= 3.
+
+EREDMÉNY (res2.txt): 36 sorból (18 cella x 2 piaccsoport) 0 ment át. 21 piac: −75 … −212 €, minden cella mínusz. A három devizapár: a legjobb +117 € (4 óra, 166 kötés, t 0,9), a zajon belül; 1 órán mind mínusz (−99 … −252 €).

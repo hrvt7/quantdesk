@@ -1,0 +1,36 @@
+21 piac     1o 0.500 cel 50% n 2487  1.8x nyer 32.5% kell 34.3% | dij nelkul   -56 t-1.6 | dij utan  -114 t -3.3 felek  -104/ -123
+21 piac     1o 0.500 cel 70% n 3723  2.2x nyer 29.7% kell 30.9% | dij nelkul   -58 t-1.8 | dij utan  -110 t -3.4 felek   -75/ -145
+21 piac     1o 0.500 cel100% n 4637  3.0x nyer 26.9% kell 26.4% | dij nelkul   -26 t-0.8 | dij utan   -75 t -2.3 felek   -83/  -68
+21 piac     1o 0.618 cel 50% n 2869  2.1x nyer 30.1% kell 31.8% | dij nelkul   -59 t-1.7 | dij utan  -128 t -3.7 felek  -141/ -116
+21 piac     1o 0.618 cel 70% n 3772  2.7x nyer 26.5% kell 27.7% | dij nelkul   -52 t-1.6 | dij utan  -117 t -3.5 felek   -97/ -138
+21 piac     1o 0.618 cel100% n 4295  3.8x nyer 22.8% kell 22.9% | dij nelkul   -36 t-1.0 | dij utan  -100 t -2.8 felek   -93/ -106
+21 piac     1o 0.705 cel 50% n 3081  2.5x nyer 27.8% kell 28.9% | dij nelkul   -47 t-1.4 | dij utan  -132 t -3.9 felek  -166/  -97
+21 piac     1o 0.705 cel 70% n 3639  3.4x nyer 23.9% kell 24.2% | dij nelkul   -28 t-0.8 | dij utan  -110 t -3.0 felek  -139/  -81
+21 piac     1o 0.705 cel100% n 3998  4.8x nyer 19.8% kell 19.8% | dij nelkul   -10 t-0.2 | dij utan   -89 t -2.2 felek  -135/  -43
+21 piac     4o 0.500 cel 50% n  325  1.4x nyer 35.4% kell 39.2% | dij nelkul  -115 t-1.7 | dij utan  -143 t -2.1 felek  -134/ -151
+21 piac     4o 0.500 cel 70% n  634  1.8x nyer 32.3% kell 35.2% | dij nelkul  -106 t-1.9 | dij utan  -132 t -2.3 felek   -44/ -220
+21 piac     4o 0.500 cel100% n  946  2.3x nyer 29.8% kell 31.0% | dij nelkul   -74 t-1.4 | dij utan   -98 t -1.8 felek   +41/ -236
+21 piac     4o 0.618 cel 50% n  452  1.7x nyer 30.8% kell 36.6% | dij nelkul  -171 t-2.7 | dij utan  -204 t -3.3 felek  -121/ -287
+21 piac     4o 0.618 cel 70% n  699  2.1x nyer 28.9% kell 32.2% | dij nelkul  -121 t-2.1 | dij utan  -152 t -2.7 felek    -1/ -303
+21 piac     4o 0.618 cel100% n  924  2.8x nyer 26.2% kell 27.9% | dij nelkul   -71 t-1.2 | dij utan  -100 t -1.7 felek   +11/ -211
+21 piac     4o 0.705 cel 50% n  540  2.0x nyer 27.8% kell 33.3% | dij nelkul  -172 t-2.8 | dij utan  -212 t -3.5 felek  -115/ -310
+21 piac     4o 0.705 cel 70% n  726  2.6x nyer 25.5% kell 28.7% | dij nelkul  -126 t-2.1 | dij utan  -165 t -2.7 felek  -120/ -210
+21 piac     4o 0.705 cel100% n  891  3.5x nyer 22.2% kell 24.5% | dij nelkul   -89 t-1.3 | dij utan  -125 t -1.9 felek   -50/ -201
+3 devizapar 1o 0.500 cel 50% n  423  1.8x nyer 31.0% kell 35.2% | dij nelkul  -106 t-1.5 | dij utan  -171 t -2.5 felek  -270/  -73
+3 devizapar 1o 0.500 cel 70% n  644  2.2x nyer 27.5% kell 31.3% | dij nelkul  -129 t-2.1 | dij utan  -189 t -3.0 felek  -242/ -135
+3 devizapar 1o 0.500 cel100% n  829  2.9x nyer 26.3% kell 27.0% | dij nelkul   -43 t-0.7 | dij utan   -99 t -1.5 felek  -164/  -34
+3 devizapar 1o 0.618 cel 50% n  513  2.0x nyer 29.0% kell 32.6% | dij nelkul   -98 t-1.4 | dij utan  -175 t -2.5 felek  -218/ -132
+3 devizapar 1o 0.618 cel 70% n  666  2.8x nyer 24.9% kell 27.9% | dij nelkul  -112 t-1.7 | dij utan  -185 t -2.7 felek  -252/ -119
+3 devizapar 1o 0.618 cel100% n  769  3.8x nyer 22.0% kell 23.2% | dij nelkul   -59 t-0.8 | dij utan  -129 t -1.7 felek  -218/  -41
+3 devizapar 1o 0.705 cel 50% n  547  2.6x nyer 25.6% kell 28.9% | dij nelkul  -121 t-1.7 | dij utan  -217 t -3.0 felek  -330/ -105
+3 devizapar 1o 0.705 cel 70% n  651  3.5x nyer 21.0% kell 24.2% | dij nelkul  -160 t-2.2 | dij utan  -252 t -3.5 felek  -319/ -186
+3 devizapar 1o 0.705 cel100% n  731  4.8x nyer 16.6% kell 20.1% | dij nelkul  -140 t-1.7 | dij utan  -229 t -2.7 felek  -272/ -185
+3 devizapar 4o 0.500 cel 50% n   48  1.4x nyer 35.4% kell 40.9% | dij nelkul  -150 t-0.9 | dij utan  -177 t -1.0 felek  +144/ -472
+3 devizapar 4o 0.500 cel 70% n  104  1.7x nyer 38.5% kell 36.3% | dij nelkul   +27 t+0.2 | dij utan    +1 t +0.0 felek   +86/  -85
+3 devizapar 4o 0.500 cel100% n  166  2.2x nyer 37.3% kell 32.3% | dij nelkul  +142 t+1.1 | dij utan  +117 t +0.9 felek  +165/  +70
+3 devizapar 4o 0.618 cel 50% n   72  1.6x nyer 36.1% kell 37.8% | dij nelkul  -114 t-0.8 | dij utan  -147 t -1.1 felek    -3/ -290
+3 devizapar 4o 0.618 cel 70% n  116  2.1x nyer 36.2% kell 33.0% | dij nelkul   +44 t+0.3 | dij utan   +13 t +0.1 felek  +188/ -163
+3 devizapar 4o 0.618 cel100% n  171  2.5x nyer 32.7% kell 29.7% | dij nelkul  +120 t+0.9 | dij utan   +89 t +0.6 felek  +207/  -27
+3 devizapar 4o 0.705 cel 50% n   86  2.0x nyer 31.4% kell 34.5% | dij nelkul  -141 t-1.0 | dij utan  -181 t -1.3 felek   -77/ -285
+3 devizapar 4o 0.705 cel 70% n  130  2.4x nyer 33.1% kell 30.9% | dij nelkul   +38 t+0.3 | dij utan    -2 t -0.0 felek  +154/ -159
+3 devizapar 4o 0.705 cel100% n  168  2.9x nyer 26.2% kell 27.0% | dij nelkul   +19 t+0.1 | dij utan   -18 t -0.1 felek   +34/  -70

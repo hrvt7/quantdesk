@@ -1,0 +1,99 @@
+src=open('../visszazaras/run.py.txt').read();exec(src[:src.index('@nb.njit')])
+def wt(t,r):
+    n=len(r)
+    if n<3:return 0
+    m=r.mean();_,k=np.unique((t//604800).astype(np.int64),return_inverse=True);v=np.bincount(k,r-m);s=np.sqrt((v*v).sum())/n;return m/s if s else 0
+def rs(B,q):
+    k=(B[:,0]//q).astype(np.int64);u,ix=np.unique(k,return_index=True);e=np.r_[ix[1:],len(B)]
+    return np.c_[u*float(q),B[ix,1],np.maximum.reduceat(B[:,2],ix),np.minimum.reduceat(B[:,3],ix),B[e-1,4]]
+@nb.njit
+def rsi(c,n):
+    o=np.full(len(c),50.);u=d=0.
+    for i in range(1,len(c)):
+        x=c[i]-c[i-1];u+=(max(x,0)-u)/n;d+=(max(-x,0)-d)/n
+        if u+d>0:o[i]=100*u/(u+d)
+    return o
+@nb.njit
+def dleg(h,l,a):   # after each closed day: low and high of the last leg, nan if none
+    n=len(h);LO=np.full(n,np.nan);HI=np.full(n,np.nan);L=-1;H=-1
+    for i in range(20,n):
+        p=i-5;ok=True
+        for k in range(p-5,p+6):
+            if k!=p and l[k]<=l[p]:ok=False;break
+        if ok and (L<0 or l[p]<l[L] or h[H]-l[L]<4*a[H] or i-H>60):   # keep the big leg; start anew only when it is broken, too small or old
+            L=p;H=p
+            for k in range(p,i+1):
+                if h[k]>h[H]:H=k
+        if L<0:continue
+        if l[i]<l[L]:L=-1;continue
+        if h[i]>h[H]:H=i
+        if h[H]-l[L]>=4*a[H] and 10<=H-L<=120:LO[i]=l[L];HI[i]=h[H]
+    return LO,HI
+@nb.njit
+def run(o,h,l,c,a,rs_,lo,hi,E,tight,tg,zone,div,cost):
+    n=len(c);R=[];G=[];I=[];K=[];free=-1;p1=-1;p2=-1;used=-1;ch=-1;top=0.
+    for i in range(210,n):
+        if ch>=0 and ch<i and used!=p2:
+            if i-ch>60:used=p2
+            else:
+                rg=top-l[p2];lv=top-E*rg
+                if l[i]<=lv:
+                    used=p2
+                    if i<=free:continue
+                    e=min(lv,o[i]);st=(top-(E+(.172 if E<.7 else .145))*rg) if tight else l[p2]-.1*a[p2]
+                    H=-1e18
+                    for k in range(p2-200,p2+1):H=max(H,h[k])
+                    t=l[p2]+tg*(H-l[p2])
+                    if e-st<.05*rg or t-e<e-st:continue
+                    x=np.nan;j=i
+                    while j<n and j<=i+300:
+                        if l[j]<=st:x=(min(st,o[j]) if j>i else st)-e;break
+                        if j>i and h[j]>=t:x=t-e;break
+                        j+=1
+                    if np.isnan(x):j=min(j,n-1);x=c[j]-e
+                    R.append(x/(e-st));G.append(cost*abs(e)/(e-st));I.append(i);K.append((t-e)/(e-st));free=j;continue
+        p=i-5;ok=True
+        for k in range(p-5,p+6):
+            if k!=p and l[k]<=l[p]:ok=False;break
+        if ok:p1=p2;p2=p;ch=-1
+        if p1<0 or used==p2:continue
+        if l[i]<l[p2]:used=p2;continue
+        if ch<0:
+            if l[p2]>=l[p1] or i-p2>100:continue
+            if div and not rs_[p2]>rs_[p1]:continue
+            if zone:
+                if not lo[p2]>0:continue
+            s=-1e18
+            for k in range(p1,p2+1):s=max(s,h[k])
+            hit=-1
+            for k in range(p2+1,i+1):
+                if c[k]>s:hit=k;break
+            if hit<0:continue
+            if hit<i and not ok:continue
+            ch=i;top=-1e18
+            for k in range(p2,i+1):top=max(top,h[k])
+            continue
+        top=max(top,h[i])
+    return np.array(R),np.array(G),np.array(I),np.array(K)
+D={}
+for m in MK:
+    b=load(m,'1h');d=rs(b,86400)
+    for tf,B in(('1o',b),('4o',rs(b,14400))):
+        for s in(1,-1):
+            f=(lambda X:(X[:,1],X[:,2],X[:,3],X[:,4])) if s>0 else (lambda X:(-X[:,1],-X[:,3],-X[:,2],-X[:,4]))
+            o,h,l,c=map(np.ascontiguousarray,f(B));_,dh,dl,_=map(np.ascontiguousarray,f(d));dc=np.ascontiguousarray(f(d)[3]);S5=sma(d[:,4],50)*s;up=(dc>S5)&(S5>np.r_[np.full(10,np.nan),S5[:-10]]);LO=np.where(up,1.,-1.);HI=LO
+            k=np.searchsorted(d[:,0]+86400,B[:,0],side='right')-1;w=lambda x:np.where(k>=0,x[np.maximum(k,0)],np.nan)
+            D[m,tf,s]=(B[:,0],o,h,l,c,atr(B),rsi(c,14),w(LO),w(HI))
+FX=("EURUSD","GBPUSD","USDJPY")
+for gn,G_ in(('21 piac',MK),('3 devizapar',FX)):
+    for tf in('1o','4o'):
+        for E in(.5,.618,.705):
+            for tg in(.5,.705,1.):
+                P=[[],[],[],[]]
+                for m in G_:
+                    for s in(1,-1):
+                        T,o,h,l,c,a,q,lo,hi=D[m,tf,s];r,g,ix,k=run(o,h,l,c,a,q,lo,hi,E,0,tg,1,0,C[m]/100)
+                        if len(r):
+                            for u,v in zip(P,(r,g,T[ix.astype(int)],k)):u.append(v)
+                r,g,t,k=map(np.concatenate,P);y=r-g;md=np.median(t);h1,h2=1000*y[t<md].mean(),1000*y[t>=md].mean();w=wt(t,y);ok=len(y)>=100 and y.mean()>.05 and min(h1,h2)>0 and w>=3
+                print(f"{gn:11s} {tf} {E:.3f} cel{int(tg*100):3d}% n{len(y):5d} {np.median(k):4.1f}x nyer {100*(r>0).mean():4.1f}% kell {100*(1/(1+k)).mean():4.1f}% | dij nelkul {1000*r.mean():+5.0f} t{wt(t,r):+4.1f} | dij utan {1000*y.mean():+5.0f} t{w:+5.1f} felek {h1:+5.0f}/{h2:+5.0f}{' *' if ok else ''}")
