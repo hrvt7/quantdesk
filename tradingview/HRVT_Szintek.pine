@@ -68,6 +68,7 @@ addLevel(string name, float p, int from, bool hi, color col) =>
         Level old = levels.shift()
         old.ln.delete()
         old.lb.delete()
+    levels.size()
 
 track(Sess s, bool inside, string name, color col) =>
     if inside
@@ -88,6 +89,7 @@ track(Sess s, bool inside, string name, color col) =>
         s.on := false
         addLevel(name + " csúcs", s.h, s.hb, true, col)
         addLevel(name + " alj", s.l, s.lb, false, col)
+    s.on
 
 inSess(string s) => not na(time(timeframe.period, s + ":1234567", TZ))
 opensAt(int h, int m) =>
