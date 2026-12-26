@@ -6,7 +6,8 @@
 //   4 gap: a new buying gap within 12 candles, or a close above the selling gap left by the push; limit at its edge, 24 candles, before 12:00
 // Stop 0.05 ATR behind the sweep, target 4 times the risk, out at 16:00, at most two trades a day and side.
 // research/2026-12-26/dovy-sajat, QQQ 2016–June 2025, all hours, 0.01 % costs: +0.41R, 117 trades, t 2.3, 9 of 10 years positive; against the direction −0.06R.
-// This file = the research code: 117 of 117 trades the same. The best of 30 cells and below our bar of t 2.5: NOT proven. On gold it lost. Review after 20 closed trades.
+// This file = the research code: 117 of 117 trades the same. The best of 30 cells and below our bar of t 2.5: NOT proven. On gold it lost.
+// Candles it had never seen, June 18, 2025 to Dec 26, 2026 (scan route, ?dovy=2025-06-18): −0.30R, 23 trades; all 140 together +0.29R. Review after 20 closed trades.
 import type { Bar } from "./market";
 
 export const DOVY = { key: "dovy_list", risk: 0.1, n: 24, from: 570, to: 720, out: 960, target: 4, cost: 0.0001 };

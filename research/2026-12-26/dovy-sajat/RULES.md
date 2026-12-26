@@ -20,3 +20,5 @@ Döntés: a t >= 2,5 küszöb alatt (2,4), 30 cellából választva, évi ~11 k�
 JAVÍTÁS (2026-12-26 este): a kutatókód tükrözött (eladási) oldalán az „áttört rés" sosem számított (bg>0 feltétel negatív árakon). Az élő kóddal való összevetés találta meg. Javítva, minden újramérve (res.txt, res2.txt, dovy-plusz-poc/res.txt):
 QQQ NY 9:30-12: 117 kötés, 39 % nyerő, +0,411R (nem 104 / +0,468R), t 2,3, félidők +0,401/+0,421, 10 évből 9 pluszos (2019 -0,11R). Irány ellen -0,063R, véletlen belépő 95 % +0,057R, mind a 8 szomszéd pluszos. Arany 5p fő próba -0,072R: továbbra is elutasítva. POC együtt +0,660R, 34 kötés.
 LABOR (Ádám: „Tedd be a laborba"): lib/dovy.ts, dovy_list, tizedkockázat; az élő kód = kutatás, 117 / 117. Áttekintés 20 lezárt kötésnél.
+
+FRISS ADAT (2025-06-18 → 2026-12-26, addig nem látott, az élő kóddal, SIP 5p): 23 kötés, 5 nyerő, -0,300R átlag, összesen -6,9R (t -1,1). Az átfedő 2024-08 → 2025-03 időszak 13 kötése mind egyezik a régi adattal. Mind a 140 kötés együtt +0,294R. A különpróbán NEM igazolódott; a laborban mérésként marad, robotra nem javasolt.
