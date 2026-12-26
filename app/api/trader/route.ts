@@ -15,7 +15,7 @@ import { chochBreakout, history } from "@/lib/backtest";
 import { absorptionSignals, volumeProfile } from "@/lib/orderflow";
 import { telegram } from "@/lib/alerts";
 import { blackout, offHours, upcoming } from "@/lib/macro";
-import { riskFor, slipCost, tradeCost, usedMargin } from "@/lib/costs";
+import { COST_MAX, costShare, riskFor, slipCost, tradeCost, usedMargin } from "@/lib/costs";
 import { sizePosition } from "@/lib/broker";
 import { OWN_HOLD, ownRecent, ownRule, type OwnSignal } from "@/lib/own";
 import { marketOpen, realRules, stopFill } from "@/lib/hours";
@@ -207,13 +207,14 @@ export async function GET(req: Request) {
         const lv = levels(price, [c15, c1], inst.digits);
         let tg = (side > 0 ? lv.resistances_above : lv.supports_below).filter((x) => side * (x - price) >= risk).slice(0, 3);
         if (!tg.length) tg = [price + side * 1.5 * risk, price + side * 2 * risk];
-        const qty = size(inst.key, risk, price);
+        // Dec 26 (Ádám): not worth it when the expected cost is more than a fifth of the risk; logged, no message
+        const dear = costShare(inst.key, price, stop), qty = dear > COST_MAX ? 0 : size(inst.key, risk, price);
         if (qty > 0) writes.push({ id: `SB-${inst.key}-${Date.now()}`, symbol: inst.key, timeframe: "15m", side: side > 0 ? "buy" : "sell", qty: +qty.toFixed(6),
           entry: price, stop: +stop.toFixed(inst.digits), init_stop: +stop.toFixed(inst.digits), target: +tg[tg.length - 1].toFixed(inst.digits),
           targets: tg.map((x) => +x.toFixed(inst.digits)), tp_hit: 0, remaining: 1, realized: 0, opened_at: new Date().toISOString(), status: "nyitott", confidence: 0,
           reason: `Szerkezet-kitörés 15p: CHoCH ${side > 0 ? "fel" : "le"}, majd ${sig.pattern.toLowerCase()}-kitörés ugyanarra. Hipotézis, a gyors teszt kriptón negatív volt.`, model: "szabály: szerkezet-kitörés" });
-        decisions.push({ symbol: inst.key, timeframe: "15m", bar_time: new Date(sig.time * 1000).toISOString(), action: `${side > 0 ? "open_long" : "open_short"} · Szerkezet-kitörés`,
-          confidence: 0, reason: `Szabály: CHoCH + ${sig.pattern} ugyanabba az irányba.`, price, model: "szabály: szerkezet-kitörés" });
+        decisions.push({ symbol: inst.key, timeframe: "15m", bar_time: new Date(sig.time * 1000).toISOString(), action: dear > COST_MAX ? "vár" : `${side > 0 ? "open_long" : "open_short"} · Szerkezet-kitörés`,
+          confidence: 0, reason: dear > COST_MAX ? `Szerkezet-kitörés kihagyva: a várható díj a kockázat ${Math.round(dear * 100)} %-a, a határ ${COST_MAX * 100} %.` : `Szabály: CHoCH + ${sig.pattern} ugyanabba az irányba.`, price, model: "szabály: szerkezet-kitörés" });
       }
     }
     if (inst.stock) continue;                                   // the AI analyst trades crypto only (API budget)

@@ -6,3 +6,5 @@ test("only new trades count, split by the cost at entry, with the first stop", (
   const t = { symbol: "GOLD", entry: 3650, stop: 3650, init_stop: 3630, opened_at: "2026-12-24T10:00:00Z", closed_at: "x", r: 1.5 }, s = costSplit([t, { ...t, init_stop: 3649, r: -1.2 }, { ...t, closed_at: null, r: null }, { ...t, opened_at: "2026-12-24T09:00:00Z" }]);
   assert.deepEqual([s.keep.n, s.keep.open, s.keep.eur, s.skip.n, s.skip.eur], [1, 1, 1500, 1, -1200]);
 });
+
+test("the ETH structure breakout of Dec 26 costs more than its risk, a normal gold one passes", () => { assert.ok(costShare("ETH", 1574.26, 1568.78) > 1); assert.ok(costShare("GOLD", 3598.7, 3605.85) < 0.2); });
