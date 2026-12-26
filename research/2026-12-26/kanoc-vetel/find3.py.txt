@@ -1,0 +1,22 @@
+import re,json
+src=open('../sajat-minta/feat2.py.txt').read();exec(src[:src.index('@njit')])
+d=pd.concat([old(),new()]);d=d[~d.index.duplicated()].sort_index()
+print('adat',d.index[0],d.index[-1])
+H,L,C=d.h.values,d.l.values,d.c.values
+# keplet az M1 kepekrol: perc a csucshoz kepest -> ar (csucs 3718.3)
+shape={-41:3694.5,-36:3699,-27:3698.5,-24:3703.5,-21:3701,-17:3707,-12:3708,-10:3704.5,-4:3707.3,-3:3710,-2:3713,2:3713.6,7:3711,8:3708,11:3702.9,15:3707,19:3700.5,21:3694.6}
+top=3718.3
+for lo,hi,name in((3700,3737,'arszint +-18$'),(0,1e9,'barmely arszint, csak a forma')):
+    r=[]
+    pk=np.nonzero((H>=lo)&(H<=hi)&(H>=pd.Series(H).rolling(81,center=True).max().values))[0]
+    for i in pk:
+        if i<45 or i+25>=len(C):continue
+        if (d.index[i+21]-d.index[i-41]).total_seconds()>4200:continue
+        e=np.sqrt(np.mean([((C[i+k]-H[i])-(v-top))**2 for k,v in shape.items()]))
+        r.append((e,str(d.index[i].tz_convert('Europe/Vienna')),H[i],H[i]-L[i:i+22].min(),L[max(0,i-150):i].min()-H[i]))
+    r.sort();print(name,len(r))
+    for x in r[:6]:print('  hiba %.2f$  %s csucs %.2f eses21p %.1f elotte150p melypont %.1f'%x)
+x=d['2026-12-01':'2026-12-15'];g=x.resample('1D').agg({'h':'max','l':'min'}).dropna();print(g.round(1).to_string())
+n=219;avg=8139.10/(n*.01)
+print('atlag belepo margobol',round(avg,3),'| profitbol', [round(p+v/n,3) for p,v in((3684.149,7080.99),(3695.903,4507.74),(3702.399,10225.24-7141),(3707.846,6308.19-4417.5))])
+print('5 lot zaras',3716.681-(39828.06-34548.06)/500,'| lot',5+n*.01,'| 1$ =',100*(5+n*.01),'| tokeattetel',(5+n*.01)*100*3716.5/34548)

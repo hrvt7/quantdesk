@@ -1,0 +1,40 @@
+src0=open('../pontos-belepo/pb.py.txt').read();exec(src0[:src0.index('@njit\ndef ex(')])
+s1=src0[src0.index('@njit\ndef ex('):src0.index('@njit\ndef entry(')];exec(s1)
+@njit
+def pyr(O,H,L,C,i,end,s,e,r,step,N,add,tg):  # euro/1000 units: result in r, without fee; units
+    st=e-s*r;k=0;su=e;u=1;j=i;p=C[end];gross=0.
+    while j<=end:
+        if (L[j]<=st if s>0 else H[j]>=st):p=st if j==i else (min(st,O[j]) if s>0 else max(st,O[j]));break
+        while k<N:
+            lv=e+s*(k+1)*step*r
+            if tg>0 and (k+1)*step>=tg:break
+            if (H[j]>=lv if s>0 else L[j]<=lv):
+                if add:su+=max(lv,O[j]) if s>0 else min(lv,O[j]);u+=1
+                st=e+s*k*step*r;k+=1
+            else:break
+        if tg>0 and (H[j]>=e+s*tg*r if s>0 else L[j]<=e+s*tg*r):p=e+s*tg*r;break
+        j+=1
+    return (s*(p*u-su)-.00013*su)/r,u
+Q=lambda x:x.mean()/x.std()
+def dd(x):
+    e=np.cumsum(x);return (np.maximum.accumulate(np.r_[0,e])[1:]-e).max()
+acc={}
+for k,(a1,a2),own in (('m_morning',(3,5),4),('push16',(2,0),2)):
+    d,sg,ri=CAP[k];ht=d.index.values.astype('datetime64[s]').astype('int64');c=d.c.values;free=0;S=[]
+    for i in np.nonzero((sg!=0)&np.isfinite(ri)&(ri>.0003*c))[0]:
+        if i+49>=len(d):continue
+        t0=ht[i]+3600;p=np.searchsorted(tm,t0)
+        if t0<free or p>=len(tm) or tm[p]-t0>300:continue
+        if tm[np.searchsorted(tm,ht[i+48]+3600)-1]-t0>6*86400 or np.diff(tm[p:np.searchsorted(tm,ht[i+48]+3600)]).max()>4.5*86400:print("kihagyva, adathiany:",k,pd.Timestamp(t0,unit="s"));continue
+        s=int(sg[i]);r=ri[i];e=O[p];st=e-s*r;end=np.searchsorted(tm,ht[i+48]+3600)-1
+        v,j=ex(O,H,L,C,p,end,s,e,st,e+s*a1*r,e+s*a2*r if a2 else 0.,r);free=tm[j];S.append((p,end,s,e,r,(v-.00013*e)/r,pd.Timestamp(t0,unit='s').year))
+    B=np.array([q[5] for q in S]);Y=np.array([q[6] for q in S]);o=Y<2017
+    show=lambda x:f'{1000*x.mean():+5.0f} t{T(x):+4.1f} | 2009-16 {1000*x[o].mean():+5.0f} 2017-26 {1000*x[~o].mean():+5.0f} | nyero {100*(x>0).mean():3.0f}% | visszaeses {1000*dd(x):6.0f} nyereseg/visszaeses {x.sum()/dd(x):5.1f} | legnagyobb {1000*x.max():6.0f} legrosszabb {1000*x.min():6.0f}'
+    print(f'\n{k} jel {len(B)}\n ALAP                         ',show(B))
+    for step in(.5,1.):
+        for N in(1,2,3):
+            for tn,tg in(('sajat',own),('10x',10),('nincs',0)):
+                z=[np.array([pyr(O,H,L,C,q[0],q[1],q[2],q[3],q[4],step,N,a,float(tg))[0] for q in S]) for a in(False,True)]
+                x=z[1];good=Q(x[o])>Q(B[o]) and Q(x[~o])>Q(B[~o]) and x.sum()/dd(x)>B.sum()/dd(B);acc.setdefault((step,N,tn),[]).append(good)
+                print(f' L{step} N{N} cel {tn:5s}',' RAEPIT' ,show(x),'*' if good else '');print(' '*19,'kontroll',show(z[0]))
+print('\nelfogadott',[k for k,v in acc.items() if all(v)])

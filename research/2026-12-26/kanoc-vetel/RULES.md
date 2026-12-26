@@ -11,3 +11,6 @@ EREDMÉNY (res.txt): a 16 cellából egy sem ment át, díj után mind mínuszos
 Díj nélkül a zárón való belépő +69 € (13 497 kötés, t 4,5), vagyis van benne egy kis visszapattanás, de a díj ennek a sokszorosa. A kanócba tett limitnél a stop 1,4 $, a díj 470 € 1000-ből.
 A FUT kilépésnél a legnagyobb nyerő 85–87x, de a kötések 0,8–2,4 %-a éri el a 20x-ot, a leghosszabb vesztes sor 39–78.
 A két poszt kötéseit a saját aranyárainkban nem találtuk meg egyértelműen.
+
+Kiegészítés: a harmadik poszt (S7 SYSTEM, eladás ~3716) megvan az adatunkban: 2026-12-14 13:52 bécsi idő, csúcs nálunk 3722,55, az ő ára kb. 4 $-ral lejjebb, az alak hibája 1,1 $. 219 db 0,01 lot + 5 lot = 7,19 lot, 34 548 $ számlán, látható stop nélkül.
+A december 4-i kép: vételek 3631 körül, zárás 13:40:22-kor 3702,17-en; nálunk 13:30 UTC-kor egy perc alatt 3644-ről 3707-re ugrott az ár.
