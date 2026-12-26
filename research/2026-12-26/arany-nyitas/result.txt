@@ -1,0 +1,20 @@
+adat 2012-05-15 05:00:00+00:00 2026-12-22 09:30:00+00:00
+15p 14 ev  SZELES 1 kitores        n 3123  -114 EUR t-5.4 nyero 39% | felek -159/-68 | dij nelkul +49
+15p 14 ev  SZELES 2 hamis kitores  n 3123  -185 EUR t-9.1 nyero 39% | felek -264/-102 | dij nelkul -22
+15p 14 ev  SZELES 3 kovetes        n 3557  -133 EUR t-6.2 nyero 38% | felek -150/-115 | dij nelkul +24
+15p 14 ev  SZELES 4 fordulas       n 3557  -148 EUR t-7.1 nyero 39% | felek -208/-84 | dij nelkul +10
+15p 14 ev  SZELES 5 elozmeny       n 3586  -157 EUR t-6.9 nyero 35% | felek -207/-104 | dij nelkul +11
+15p 14 ev  SZELES 6 elozmeny ellen n 3586  -135 EUR t-5.9 nyero 36% | felek -184/-83 | dij nelkul +34
+perces 2025-12-11 08:05:00+00:00 2026-12-18 23:59:00+00:00
+perces 1ev SZELES 1 kitores        n  260   -53 EUR t-0.7 nyero 41% | felek -68/-38 | dij nelkul -12
+perces 1ev SZELES 2 hamis kitores  n  260  -104 EUR t-1.4 nyero 38% | felek -52/-158 | dij nelkul -64
+perces 1ev SZELES 3 kovetes        n  266  -144 EUR t-2.0 nyero 37% | felek -263/-27 | dij nelkul -104
+perces 1ev SZELES 4 fordulas       n  266    -6 EUR t-0.1 nyero 41% | felek +51/-63 | dij nelkul +34
+perces 1ev SZELES 5 elozmeny       n  265    -8 EUR t-0.1 nyero 34% | felek -24/+7 | dij nelkul +42
+perces 1ev SZELES 6 elozmeny ellen n  265  -112 EUR t-1.3 nyero 33% | felek -211/-16 | dij nelkul -62
+perces 1ev KICSI  1 kitores        n  257  -140 EUR t-1.4 nyero 29% | felek -165/-114 | dij nelkul -12
+perces 1ev KICSI  2 hamis kitores  n  257   +11 EUR t+0.1 nyero 33% | felek +12/+9 | dij nelkul +139
+perces 1ev KICSI  3 kovetes        n  263   -60 EUR t-0.6 nyero 31% | felek -47/-73 | dij nelkul +67
+perces 1ev KICSI  4 fordulas       n  263   +14 EUR t+0.1 nyero 33% | felek +72/-43 | dij nelkul +140
+perces 1ev KICSI  5 elozmeny       n  263  -114 EUR t-1.2 nyero 30% | felek +108/-328 | dij nelkul +51
+perces 1ev KICSI  6 elozmeny ellen n  263  -297 EUR t-3.2 nyero 25% | felek -462/-137 | dij nelkul -132
