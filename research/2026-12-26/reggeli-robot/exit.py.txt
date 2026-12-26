@@ -1,0 +1,7 @@
+import re,pandas as pd,numpy as np
+src=open('/home/claude/quantdesk/research/2026-12-26/tobb-idosik/extra.py.txt').read();exec(src[:src.index("for s in SY:run(s)")])
+H=rd('GOLD','1h');H=H[~(H.index.tz_convert('America/New_York').dayofweek==5)];r=pd.read_csv('/tmp/mk/ex_GOLD.csv',header=None,names=['k','tf','t','t2','s','e','r','x'])
+body=src[src.index("def run(sym):"):src.index("    # 4h")].replace("add('m_morning','1h',H,3600,two(lambda s:(v<600)&(dt==s)&qu(s)),1.5*A,3,5,48)","[add(f'mm{a}_{b}','1h',H,3600,two(lambda s:(v<600)&(dt==s)&qu(s)),1.5*A,a,b,48) for a,b in((3,5),(3,0),(4,0),(5,0))]")+"    return pd.concat(R)\n"
+exec(body);z=run('GOLD');z['yr']=pd.to_datetime(z.t,unit='s').dt.year;g=z.s*(z.x-z.e);days=(z.t2-z.t)/86400;z['y']=(g-.00013*z.e-np.where(z.s>0,.052,-.035)*days/365*z.e)/z.r
+for k,q in z[z.k.str.startswith('mm')].groupby('k'):
+    q=q.sort_values('t');e=q.y.cumsum();print(k,' | '.join(f'{n} {1000*w.y.mean():+.0f} n{len(w)} t{w.y.mean()/w.y.std()*len(w)**.5:.1f}' for n,w in(('mind',q),('2007-2014',q[q.yr<2015]),('2015-2026',q[q.yr>=2015]))),'nyero %d%%'%(100*(q.y>0).mean()),'visszaeses',round(1000*(e.cummax()-e).max()))
