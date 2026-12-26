@@ -1,0 +1,25 @@
+s=open('k.py.txt').read();exec(s[:s.index("import numba")] if 'import numba' in s[:0] else "import numba as nb;exec(open('/home/claude/btc15/k3.py').read().split('def k3')[0])")
+def ret(d):
+    H,L,C=[d[k].values for k in(2,3,4)];pc=np.r_[C[0],C[:-1]];A=pd.Series(np.maximum(H,pc)-np.minimum(L,pc)).rolling(14).mean().values;f=d[4].rolling(20).mean().values;g=d[4].rolling(200).mean().values;z=np.sign(f-g);n=len(C)
+    ix=[i for i in range(260,n-400) if z[i]!=z[i-1] and z[i]!=0];o=[]
+    for i in ix:
+        s=z[i]
+        if s*(C[i]-g[i])<=0:continue
+        j=i+1
+        while j<n-60 and z[j]==s and not (L[j]<=g[j] if s>0 else H[j]>=g[j]):j+=1
+        if j>=n-60 or z[j]!=s:o.append((i,s,0,0,0,np.nan,np.nan,np.nan,np.nan));continue
+        w=0
+        for k in range(j+1,min(n,j+400)):
+            up=H[k]-C[j]>=2*A[j];dn=C[j]-L[k]>=2*A[j]
+            if up and dn:break
+            if up or dn:w=(1 if up else -1)*s;break
+        o.append((i,s,j-i,1 if (g[i]-g[i-20])*s<0 else 0,1 if (C[j]-g[j])*s>0 else 0,w,*[s*(C[j+k]-C[j])/A[j] for k in(4,16,32)]))
+    x=pd.DataFrame(o,columns='i s n opp hold w r4 r16 r32'.split());x['t']=d.index[x.i];return x
+B=ret(load('BTC'));P=pd.concat([ret(load(s)) for s in 'ETH BNB XRP LTC ADA SOL'.split()])
+def L(x):
+    q=x[x.w.isin([1,-1])];p=(q.w>0).mean();return f"n{len(q):5d} kereszt iranyaba elobb {100*p:.0f}% (z{(p-.5)/(.25/max(len(q),1))**.5:+.1f}) | 4/16/32 gyertya mulva {x.r4.mean():+.2f}/{x.r16.mean():+.2f}/{x.r32.mean():+.2f} ATR, 16 utan jo iranyban {100*(x.r16>0).mean():.0f}%"
+for nm,X in(('BTC',B),('hat erme',P)):
+    print('\n==',nm,'kereszt',len(X),'visszaert valaha',f"{100*(X.n>0).mean():.0f}%",'5 gyertyan belul',f"{100*((X.n>0)&(X.n<=5)).mean():.0f}%",'16-on belul',f"{100*((X.n>0)&(X.n<=16)).mean():.0f}%");X=X[X.n>0]
+    for a,b in((1,5),(6,16),(17,9999)):
+        y=X[(X.n>=a)&(X.n<=b)];print(f'{a}-{b} gyertya  mind          ',L(y))
+        for t,m in(('lassu szemben (mint most)',y.opp==1),(' es innen zart',(y.opp==1)&(y.hold==1)),(' es tul zart',(y.opp==1)&(y.hold==0)),(' lefele kereszt, lassu emelk.',(y.opp==1)&(y.s<0)),('  ebbol innen zart',(y.opp==1)&(y.s<0)&(y.hold==1)),('  ebbol tul zart',(y.opp==1)&(y.s<0)&(y.hold==0)),('lassu vele megy',y.opp==0)):print(f'   {t:30s}',L(y[m]))

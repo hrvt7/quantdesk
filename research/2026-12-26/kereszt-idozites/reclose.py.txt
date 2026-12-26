@@ -1,0 +1,25 @@
+import numba as nb;exec(open('/home/claude/btc15/k3.py').read().split('def k3')[0])
+def rc(d):
+    H,L,C=[d[k].values for k in(2,3,4)];pc=np.r_[C[0],C[:-1]];A=pd.Series(np.maximum(H,pc)-np.minimum(L,pc)).rolling(14).mean().values;f=d[4].rolling(20).mean().values;g=d[4].rolling(200).mean().values;z=np.sign(f-g);n=len(C);o=[]
+    for i in [i for i in range(260,n-400) if z[i]!=z[i-1] and z[i]!=0]:
+        s=z[i]
+        if s*(C[i]-g[i])<=0:continue
+        for j in range(i+1,i+11):
+            if z[j]!=s:break
+            if s*(C[j]-g[j])<0:
+                v=s*(f[i]-f[i-1]);flat=s*(f[j]-f[j-1])<=.25*v;w=0
+                for k in range(j+1,j+390):
+                    a=H[k]-C[j]>=2*A[j];b=C[j]-L[k]>=2*A[j]
+                    if a and b:break
+                    if a or b:w=(1 if a else -1)*-s;break
+                rx=next((k for k in range(j+1,j+390) if z[k]!=s),j+999)-j
+                o.append((i,s,j-i,flat,(g[i]-g[i-20])*s<0,w,rx,*[-s*(C[j+k]-C[j])/A[j] for k in(4,16,32)]));break
+    x=pd.DataFrame(o,columns='i s n flat opp w rx r4 r16 r32'.split());x['t']=d.index[x.i];return x
+B=rc(load('BTC'));P=pd.concat([rc(load(s)) for s in 'ETH BNB XRP LTC ADA SOL'.split()])
+def L(x):
+    q=x[x.w.isin([1,-1])];p=(q.w>0).mean();return f"n{len(q):5d} vissza (kereszttel szemben) elobb {100*p:.0f}% (z{(p-.5)/(.25/max(len(q),1))**.5:+.1f}) | 4/16/32: {x.r4.mean():+.2f}/{x.r16.mean():+.2f}/{x.r32.mean():+.2f} ATR | visszakereszt 16 gyertyan belul {100*(x.rx<=16).mean():.0f}%, median {x.rx.median():.0f}"
+for nm,X in(('BTC',B),('hat erme',P)):
+    print('\n==',nm)
+    for a,b in((1,5),(6,10),(1,10)):
+        y=X[(X.n>=a)&(X.n<=b)]
+        for t,m in(('mind',y.n>0),('kilaposodott',y.flat),('meg meredek',~y.flat),('kilap. + lassu szemben (mint most)',y.flat&y.opp),('  ebbol lefele kereszt',y.flat&y.opp&(y.s<0)),('minden lefele kereszt, lassu emelk.',y.opp&(y.s<0))):print(f'{a}-{b} {t:36s}',L(y[m]))

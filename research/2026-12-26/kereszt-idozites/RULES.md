@@ -211,3 +211,107 @@ Külön a nyugalomszűrővel (napi ATR rang <= 2/3) együtt, és a nyugalomszűr
   utolso 10 gyertya      nincs     BTC +2088 (n39, nagy 13%, ota +2156) t-0.0 | ermek  +408 (n224, nagy 5%, ota +377) t-1.4 jobb 2/6
 ```
 A kanóc nem felel meg: a 15 perces kereszt gyertyáján a „mellette" kanóc bitcoinon rosszabb (−344, t −2,5), az érméken kicsit jobb (+135), vagyis az irány sem egyezik. A nyugalomszűrő a 15 perces szabályon: BTC +324 / −105, érmék +158 / −37; a laborba betéve (ma_cross_calm).
+
+# Visszateszt a lassú vonalra a kereszt után — futtatás ELŐTT rögzítve, 2026-12-26 (Ádám: mi lesz, ha a kereszt után egy vagy négy órán belül visszaér)
+15 perces 20/200-as kereszt, bitcoin 2018–2026.11, ellenőrzésnek hat érme. Az ár a kereszt gyertyájának zárójakor a lassú vonal kereszt felőli oldalán van. ÉRINTÉS: az első későbbi gyertya, amely eléri a lassú vonalat (visszakereszt előtt).
+Idő: 1–5 gyertya (kb. egy óra), 6–16 (négy óráig), 17–. Külön: a lassú vonal a kereszttel szemben megy-e (mint most), és az érintő gyertya a vonal innenső vagy túlsó oldalán zárt-e.
+Kimenet az érintő gyertya zárójától: melyik jön előbb, 2 ATR a kereszt irányába vagy 2 ATR ellene; a változás 4, 16 és 32 gyertya múlva a kereszt irányában (ATR). Leíró számolás; ami nem tér el 50 %-tól legalább 3 szórással, az pénzfeldobás.
+
+## Kiegészítés — futtatás ELŐTT: visszazárás a lassú vonal túloldalára (Ádám: „10 gyertyán belül… vagy 5-ön belül visszafordul, kilaposodik, és egy gyertya vissza fölé tud zárni")
+Az első gyertya a kereszt után 1–5, 6–10 gyertyán belül, amely a lassú vonal kereszttel ellentétes oldalán zár. KILAPOSODOTT: a gyors vonal utolsó lépése a kereszt irányában legfeljebb negyede a keresztkori lépésnek, vagy már visszafordult. Kimenet a kereszttel SZEMBEN: 2 ATR előbb arra vagy vissza; 4/16/32 gyertya; hány gyertyán belül jött a visszakereszt.
+
+```
+
+== BTC kereszt 2497 visszaert valaha 99% 5 gyertyan belul 29% 16-on belul 48%
+1-5 gyertya  mind           n  728 kereszt iranyaba elobb 47% (z-1.5) | 4/16/32 gyertya mulva -0.00/-0.21/-0.14 ATR, 16 utan jo iranyban 48%
+   lassu szemben (mint most)      n  497 kereszt iranyaba elobb 45% (z-2.0) | 4/16/32 gyertya mulva -0.10/-0.45/-0.50 ATR, 16 utan jo iranyban 45%
+    es innen zart                 n  254 kereszt iranyaba elobb 44% (z-1.9) | 4/16/32 gyertya mulva -0.24/-0.62/-0.75 ATR, 16 utan jo iranyban 44%
+    es tul zart                   n  243 kereszt iranyaba elobb 47% (z-1.0) | 4/16/32 gyertya mulva +0.05/-0.28/-0.23 ATR, 16 utan jo iranyban 46%
+    lefele kereszt, lassu emelk.  n  254 kereszt iranyaba elobb 49% (z-0.4) | 4/16/32 gyertya mulva -0.06/-0.45/-0.21 ATR, 16 utan jo iranyban 46%
+     ebbol innen zart             n  126 kereszt iranyaba elobb 46% (z-0.9) | 4/16/32 gyertya mulva -0.22/-0.63/-0.63 ATR, 16 utan jo iranyban 41%
+     ebbol tul zart               n  128 kereszt iranyaba elobb 52% (z+0.4) | 4/16/32 gyertya mulva +0.08/-0.28/+0.19 ATR, 16 utan jo iranyban 50%
+   lassu vele megy                n  231 kereszt iranyaba elobb 51% (z+0.3) | 4/16/32 gyertya mulva +0.20/+0.30/+0.62 ATR, 16 utan jo iranyban 53%
+6-16 gyertya  mind           n  477 kereszt iranyaba elobb 52% (z+1.1) | 4/16/32 gyertya mulva -0.01/+0.05/+0.02 ATR, 16 utan jo iranyban 53%
+   lassu szemben (mint most)      n  287 kereszt iranyaba elobb 52% (z+0.8) | 4/16/32 gyertya mulva -0.02/+0.11/-0.02 ATR, 16 utan jo iranyban 51%
+    es innen zart                 n  162 kereszt iranyaba elobb 53% (z+0.8) | 4/16/32 gyertya mulva +0.13/+0.33/+0.07 ATR, 16 utan jo iranyban 55%
+    es tul zart                   n  125 kereszt iranyaba elobb 51% (z+0.3) | 4/16/32 gyertya mulva -0.21/-0.17/-0.13 ATR, 16 utan jo iranyban 46%
+    lefele kereszt, lassu emelk.  n  143 kereszt iranyaba elobb 48% (z-0.6) | 4/16/32 gyertya mulva -0.06/+0.05/-0.07 ATR, 16 utan jo iranyban 49%
+     ebbol innen zart             n   77 kereszt iranyaba elobb 49% (z-0.1) | 4/16/32 gyertya mulva -0.05/+0.04/-0.28 ATR, 16 utan jo iranyban 56%
+     ebbol tul zart               n   66 kereszt iranyaba elobb 45% (z-0.7) | 4/16/32 gyertya mulva -0.06/+0.06/+0.18 ATR, 16 utan jo iranyban 41%
+   lassu vele megy                n  190 kereszt iranyaba elobb 53% (z+0.7) | 4/16/32 gyertya mulva +0.02/-0.04/+0.08 ATR, 16 utan jo iranyban 55%
+17-9999 gyertya  mind           n 1259 kereszt iranyaba elobb 52% (z+1.6) | 4/16/32 gyertya mulva -0.01/+0.12/+0.20 ATR, 16 utan jo iranyban 56%
+   lassu szemben (mint most)      n  828 kereszt iranyaba elobb 51% (z+0.6) | 4/16/32 gyertya mulva -0.09/-0.01/+0.01 ATR, 16 utan jo iranyban 55%
+    es innen zart                 n  451 kereszt iranyaba elobb 51% (z+0.5) | 4/16/32 gyertya mulva -0.09/-0.07/-0.18 ATR, 16 utan jo iranyban 56%
+    es tul zart                   n  377 kereszt iranyaba elobb 51% (z+0.3) | 4/16/32 gyertya mulva -0.09/+0.06/+0.23 ATR, 16 utan jo iranyban 55%
+    lefele kereszt, lassu emelk.  n  420 kereszt iranyaba elobb 52% (z+0.9) | 4/16/32 gyertya mulva -0.11/-0.12/-0.25 ATR, 16 utan jo iranyban 55%
+     ebbol innen zart             n  223 kereszt iranyaba elobb 54% (z+1.1) | 4/16/32 gyertya mulva -0.12/-0.10/-0.56 ATR, 16 utan jo iranyban 57%
+     ebbol tul zart               n  197 kereszt iranyaba elobb 50% (z+0.1) | 4/16/32 gyertya mulva -0.09/-0.14/+0.09 ATR, 16 utan jo iranyban 52%
+   lassu vele megy                n  431 kereszt iranyaba elobb 55% (z+2.0) | 4/16/32 gyertya mulva +0.15/+0.38/+0.57 ATR, 16 utan jo iranyban 59%
+
+== hat erme kereszt 14399 visszaert valaha 99% 5 gyertyan belul 28% 16-on belul 49%
+1-5 gyertya  mind           n 4082 kereszt iranyaba elobb 50% (z+0.3) | 4/16/32 gyertya mulva +0.04/+0.13/+0.08 ATR, 16 utan jo iranyban 51%
+   lassu szemben (mint most)      n 2628 kereszt iranyaba elobb 49% (z-1.2) | 4/16/32 gyertya mulva +0.02/+0.08/+0.00 ATR, 16 utan jo iranyban 50%
+    es innen zart                 n 1398 kereszt iranyaba elobb 49% (z-0.4) | 4/16/32 gyertya mulva +0.01/-0.05/-0.18 ATR, 16 utan jo iranyban 48%
+    es tul zart                   n 1230 kereszt iranyaba elobb 48% (z-1.4) | 4/16/32 gyertya mulva +0.02/+0.24/+0.22 ATR, 16 utan jo iranyban 52%
+    lefele kereszt, lassu emelk.  n 1317 kereszt iranyaba elobb 50% (z-0.1) | 4/16/32 gyertya mulva +0.02/-0.07/-0.19 ATR, 16 utan jo iranyban 49%
+     ebbol innen zart             n  673 kereszt iranyaba elobb 49% (z-0.3) | 4/16/32 gyertya mulva +0.00/-0.15/-0.32 ATR, 16 utan jo iranyban 47%
+     ebbol tul zart               n  644 kereszt iranyaba elobb 50% (z+0.1) | 4/16/32 gyertya mulva +0.04/+0.01/-0.05 ATR, 16 utan jo iranyban 52%
+   lassu vele megy                n 1454 kereszt iranyaba elobb 53% (z+2.0) | 4/16/32 gyertya mulva +0.08/+0.20/+0.22 ATR, 16 utan jo iranyban 52%
+6-16 gyertya  mind           n 2983 kereszt iranyaba elobb 49% (z-0.6) | 4/16/32 gyertya mulva +0.05/+0.02/-0.04 ATR, 16 utan jo iranyban 51%
+   lassu szemben (mint most)      n 1773 kereszt iranyaba elobb 49% (z-1.0) | 4/16/32 gyertya mulva +0.03/-0.03/-0.08 ATR, 16 utan jo iranyban 50%
+    es innen zart                 n  958 kereszt iranyaba elobb 46% (z-2.3) | 4/16/32 gyertya mulva +0.02/-0.15/-0.23 ATR, 16 utan jo iranyban 48%
+    es tul zart                   n  815 kereszt iranyaba elobb 52% (z+1.1) | 4/16/32 gyertya mulva +0.03/+0.11/+0.11 ATR, 16 utan jo iranyban 53%
+    lefele kereszt, lassu emelk.  n  884 kereszt iranyaba elobb 51% (z+0.9) | 4/16/32 gyertya mulva +0.01/-0.03/-0.27 ATR, 16 utan jo iranyban 53%
+     ebbol innen zart             n  463 kereszt iranyaba elobb 49% (z-0.4) | 4/16/32 gyertya mulva -0.00/-0.16/-0.54 ATR, 16 utan jo iranyban 52%
+     ebbol tul zart               n  421 kereszt iranyaba elobb 54% (z+1.7) | 4/16/32 gyertya mulva +0.02/+0.10/+0.03 ATR, 16 utan jo iranyban 55%
+   lassu vele megy                n 1210 kereszt iranyaba elobb 50% (z+0.3) | 4/16/32 gyertya mulva +0.07/+0.09/+0.02 ATR, 16 utan jo iranyban 51%
+17-9999 gyertya  mind           n 7125 kereszt iranyaba elobb 52% (z+2.6) | 4/16/32 gyertya mulva +0.03/+0.11/+0.19 ATR, 16 utan jo iranyban 54%
+   lassu szemben (mint most)      n 4733 kereszt iranyaba elobb 52% (z+2.6) | 4/16/32 gyertya mulva +0.02/+0.08/+0.10 ATR, 16 utan jo iranyban 54%
+    es innen zart                 n 2612 kereszt iranyaba elobb 52% (z+2.0) | 4/16/32 gyertya mulva +0.08/+0.11/+0.13 ATR, 16 utan jo iranyban 54%
+    es tul zart                   n 2121 kereszt iranyaba elobb 52% (z+1.6) | 4/16/32 gyertya mulva -0.06/+0.05/+0.07 ATR, 16 utan jo iranyban 55%
+    lefele kereszt, lassu emelk.  n 2409 kereszt iranyaba elobb 52% (z+1.5) | 4/16/32 gyertya mulva -0.02/+0.05/+0.01 ATR, 16 utan jo iranyban 53%
+     ebbol innen zart             n 1280 kereszt iranyaba elobb 52% (z+1.5) | 4/16/32 gyertya mulva +0.09/+0.13/+0.04 ATR, 16 utan jo iranyban 53%
+     ebbol tul zart               n 1129 kereszt iranyaba elobb 51% (z+0.7) | 4/16/32 gyertya mulva -0.14/-0.04/-0.03 ATR, 16 utan jo iranyban 53%
+   lassu vele megy                n 2392 kereszt iranyaba elobb 51% (z+0.9) | 4/16/32 gyertya mulva +0.05/+0.16/+0.36 ATR, 16 utan jo iranyban 54%
+
+
+== BTC
+1-5 mind                                 n  511 vissza (kereszttel szemben) elobb 52% (z+0.8) | 4/16/32: -0.04/+0.16/-0.05 ATR | visszakereszt 16 gyertyan belul 55%, median 15
+1-5 kilaposodott                         n  260 vissza (kereszttel szemben) elobb 51% (z+0.4) | 4/16/32: -0.04/+0.27/-0.16 ATR | visszakereszt 16 gyertyan belul 61%, median 13
+1-5 meg meredek                          n  251 vissza (kereszttel szemben) elobb 52% (z+0.7) | 4/16/32: -0.05/+0.04/+0.06 ATR | visszakereszt 16 gyertyan belul 49%, median 18
+1-5 kilap. + lassu szemben (mint most)   n  186 vissza (kereszttel szemben) elobb 54% (z+1.2) | 4/16/32: +0.05/+0.58/+0.43 ATR | visszakereszt 16 gyertyan belul 58%, median 14
+1-5   ebbol lefele kereszt               n   86 vissza (kereszttel szemben) elobb 51% (z+0.2) | 4/16/32: +0.20/+1.22/+0.83 ATR | visszakereszt 16 gyertyan belul 64%, median 14
+1-5 minden lefele kereszt, lassu emelk.  n  183 vissza (kereszttel szemben) elobb 49% (z-0.2) | 4/16/32: -0.03/+0.46/+0.14 ATR | visszakereszt 16 gyertyan belul 50%, median 16
+6-10 mind                                 n  257 vissza (kereszttel szemben) elobb 48% (z-0.7) | 4/16/32: +0.12/+0.21/+0.13 ATR | visszakereszt 16 gyertyan belul 52%, median 16
+6-10 kilaposodott                         n  209 vissza (kereszttel szemben) elobb 47% (z-0.8) | 4/16/32: +0.16/+0.12/-0.06 ATR | visszakereszt 16 gyertyan belul 52%, median 16
+6-10 meg meredek                          n   48 vissza (kereszttel szemben) elobb 50% (z+0.0) | 4/16/32: -0.05/+0.59/+0.98 ATR | visszakereszt 16 gyertyan belul 50%, median 16
+6-10 kilap. + lassu szemben (mint most)   n  139 vissza (kereszttel szemben) elobb 50% (z+0.1) | 4/16/32: +0.16/+0.25/+0.37 ATR | visszakereszt 16 gyertyan belul 49%, median 18
+6-10   ebbol lefele kereszt               n   78 vissza (kereszttel szemben) elobb 50% (z+0.0) | 4/16/32: +0.06/+0.08/+0.03 ATR | visszakereszt 16 gyertyan belul 55%, median 16
+6-10 minden lefele kereszt, lassu emelk.  n   91 vissza (kereszttel szemben) elobb 49% (z-0.1) | 4/16/32: +0.06/+0.12/+0.09 ATR | visszakereszt 16 gyertyan belul 54%, median 16
+1-10 mind                                 n  768 vissza (kereszttel szemben) elobb 50% (z+0.2) | 4/16/32: +0.01/+0.17/+0.01 ATR | visszakereszt 16 gyertyan belul 54%, median 15
+1-10 kilaposodott                         n  469 vissza (kereszttel szemben) elobb 49% (z-0.2) | 4/16/32: +0.05/+0.20/-0.12 ATR | visszakereszt 16 gyertyan belul 57%, median 14
+1-10 meg meredek                          n  299 vissza (kereszttel szemben) elobb 52% (z+0.6) | 4/16/32: -0.05/+0.13/+0.21 ATR | visszakereszt 16 gyertyan belul 49%, median 18
+1-10 kilap. + lassu szemben (mint most)   n  325 vissza (kereszttel szemben) elobb 53% (z+0.9) | 4/16/32: +0.10/+0.44/+0.41 ATR | visszakereszt 16 gyertyan belul 54%, median 15
+1-10   ebbol lefele kereszt               n  164 vissza (kereszttel szemben) elobb 51% (z+0.2) | 4/16/32: +0.13/+0.68/+0.45 ATR | visszakereszt 16 gyertyan belul 60%, median 14
+1-10 minden lefele kereszt, lassu emelk.  n  274 vissza (kereszttel szemben) elobb 49% (z-0.2) | 4/16/32: -0.00/+0.35/+0.12 ATR | visszakereszt 16 gyertyan belul 51%, median 16
+
+== hat erme
+1-5 mind                                 n 2735 vissza (kereszttel szemben) elobb 50% (z+0.1) | 4/16/32: -0.04/-0.10/-0.07 ATR | visszakereszt 16 gyertyan belul 55%, median 14
+1-5 kilaposodott                         n 1360 vissza (kereszttel szemben) elobb 52% (z+1.1) | 4/16/32: -0.02/+0.02/+0.09 ATR | visszakereszt 16 gyertyan belul 60%, median 12
+1-5 meg meredek                          n 1375 vissza (kereszttel szemben) elobb 49% (z-1.0) | 4/16/32: -0.05/-0.22/-0.22 ATR | visszakereszt 16 gyertyan belul 51%, median 16
+1-5 kilap. + lassu szemben (mint most)   n  912 vissza (kereszttel szemben) elobb 54% (z+2.4) | 4/16/32: -0.00/+0.15/+0.28 ATR | visszakereszt 16 gyertyan belul 55%, median 14
+1-5   ebbol lefele kereszt               n  453 vissza (kereszttel szemben) elobb 52% (z+1.0) | 4/16/32: -0.01/+0.12/+0.18 ATR | visszakereszt 16 gyertyan belul 56%, median 14
+1-5 minden lefele kereszt, lassu emelk.  n  892 vissza (kereszttel szemben) elobb 51% (z+0.5) | 4/16/32: -0.04/+0.09/+0.19 ATR | visszakereszt 16 gyertyan belul 50%, median 17
+6-10 mind                                 n 1566 vissza (kereszttel szemben) elobb 50% (z+0.0) | 4/16/32: -0.07/-0.05/-0.01 ATR | visszakereszt 16 gyertyan belul 52%, median 16
+6-10 kilaposodott                         n 1272 vissza (kereszttel szemben) elobb 50% (z+0.3) | 4/16/32: -0.06/-0.01/-0.05 ATR | visszakereszt 16 gyertyan belul 53%, median 16
+6-10 meg meredek                          n  294 vissza (kereszttel szemben) elobb 48% (z-0.7) | 4/16/32: -0.12/-0.22/+0.13 ATR | visszakereszt 16 gyertyan belul 49%, median 17
+6-10 kilap. + lassu szemben (mint most)   n  778 vissza (kereszttel szemben) elobb 50% (z+0.2) | 4/16/32: -0.09/-0.07/-0.05 ATR | visszakereszt 16 gyertyan belul 46%, median 18
+6-10   ebbol lefele kereszt               n  380 vissza (kereszttel szemben) elobb 49% (z-0.5) | 4/16/32: -0.04/+0.00/+0.13 ATR | visszakereszt 16 gyertyan belul 47%, median 18
+6-10 minden lefele kereszt, lassu emelk.  n  470 vissza (kereszttel szemben) elobb 49% (z-0.5) | 4/16/32: -0.04/+0.00/+0.16 ATR | visszakereszt 16 gyertyan belul 47%, median 18
+1-10 mind                                 n 4301 vissza (kereszttel szemben) elobb 50% (z+0.1) | 4/16/32: -0.05/-0.08/-0.05 ATR | visszakereszt 16 gyertyan belul 54%, median 15
+1-10 kilaposodott                         n 2632 vissza (kereszttel szemben) elobb 51% (z+1.1) | 4/16/32: -0.04/+0.01/+0.03 ATR | visszakereszt 16 gyertyan belul 57%, median 14
+1-10 meg meredek                          n 1669 vissza (kereszttel szemben) elobb 49% (z-1.2) | 4/16/32: -0.07/-0.22/-0.16 ATR | visszakereszt 16 gyertyan belul 51%, median 16
+1-10 kilap. + lassu szemben (mint most)   n 1690 vissza (kereszttel szemben) elobb 52% (z+1.9) | 4/16/32: -0.04/+0.05/+0.13 ATR | visszakereszt 16 gyertyan belul 51%, median 16
+1-10   ebbol lefele kereszt               n  833 vissza (kereszttel szemben) elobb 51% (z+0.4) | 4/16/32: -0.02/+0.06/+0.16 ATR | visszakereszt 16 gyertyan belul 52%, median 16
+1-10 minden lefele kereszt, lassu emelk.  n 1362 vissza (kereszttel szemben) elobb 50% (z+0.1) | 4/16/32: -0.04/+0.06/+0.18 ATR | visszakereszt 16 gyertyan belul 49%, median 17
+```
