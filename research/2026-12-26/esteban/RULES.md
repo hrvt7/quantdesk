@@ -197,3 +197,27 @@ ETH 15p mind T n 1781 dijjal   -94 EUR t-1.7 | dij nelkul +115 t+2.1 nyero 19% f
 ETH 15p mind F n 1781 dijjal  -130 EUR t-3.2 | dij nelkul  +79 t+1.9 nyero 31% felek +116/+40 | dij/kockazat 18% stop 0.48%
 ```
 Díjjal mind a 24 sor mínusz. A perces díj nélküli plusz a kedvező belépőperc-feltevést is tartalmazza, 5 és 15 percen BTC-n eltűnik. ELUTASÍTVA.
+
+# 7. kör: másik olvasat, reggeli irány + beszúrás a 14:30-as hírek után — futtatás ELŐTT rögzítve, 2026-12-26 (hívásban elmondva)
+1. Irány: a londoni nyitás (3:00 New York) és 8:30 közti elmozdulás iránya.
+2. 8:30 után az ár beszúr a reggeli sáv iránnyal szembeni széle mögé (vételnél a mélypont alá), és a gyertya visszazár a sávba. Sáv: RÖVID = 7:00–8:30, HOSSZÚ = 3:00–8:30.
+3. Belépő a következő nyitón, 10:30-ig, naponta az első. Stop a beszúrás vége mögött 0,1 ATR (>= 1 $ perces, >= 2x díj 15 perces adaton). Cél: a sáv másik széle. Csak ha a cél >= 1x a kockázat. Zárás 12:00.
+Kontroll: ugyanaz, de a reggeli irány ELLEN (a sáv másik szélén, ellenkező kötés).
+Adat: 15 perces arany 2012–2026 (döntő), perces XAUUSDT egy év (tájékoztató). Költség 0,49 $ / 0,013 % és IC-szerű 0,20 $. Gyertyán belül stop előbb.
+Átment: 15 percen > +0,05R FTMO-díjjal, >= 100 kötés, mindkét fél pluszos, t >= 2,5, jobb a kontrollnál.
+
+## Eredmény, 7. kör
+```
+15p 14e ROVID  irany n 1001 FTMO  -302 EUR t-6.2 | IC  -136 | dij nelkul  -22 t-0.4 | nyero 33% cel/stop 2.2 | felek -387/-195
+15p 14e ROVID  ellen n 1331 FTMO  -207 EUR t-4.4 | IC   -54 | dij nelkul  +51 t+1.1 | nyero 34% cel/stop 2.1 | felek -246/-165
+15p 14e HOSSZU irany n  710 FTMO  -319 EUR t-5.9 | IC  -183 | dij nelkul  -89 t-1.7 | nyero 31% cel/stop 2.8 | felek -334/-303
+15p 14e HOSSZU ellen n 1536 FTMO  -201 EUR t-4.3 | IC   -65 | dij nelkul  +27 t+0.6 | nyero 33% cel/stop 3.1 | felek -217/-183
+perces  ROVID  irany n  113 FTMO  +556 EUR t+1.4 | IC  +676 | dij nelkul +741 t+1.9 | nyero 29% cel/stop 4.2 | felek +1286/-136
+   az o napjain jel: 7 / 22, azonos irany 2
+perces  ROVID  ellen n  144 FTMO  -192 EUR t-0.8 | IC   -68 | dij nelkul   -3 t-0.0 | nyero 16% cel/stop 4.7 | felek -99/-302
+perces  HOSSZU irany n   66 FTMO   -70 EUR t-0.2 | IC   +21 | dij nelkul  +70 t+0.2 | nyero 23% cel/stop 4.9 | felek -235/+153
+   az o napjain jel: 5 / 22, azonos irany 1
+perces  HOSSZU ellen n  144 FTMO   -37 EUR t-0.1 | IC   +68 | dij nelkul +125 t+0.4 | nyero 19% cel/stop 6.2 | felek +55/-127
+   a reggeli irany (3:00-8:30) egyezik vele 13 / 22
+```
+Nem ment át: 14 év 15 perces adaton −302 / −319 EUR. Rá sem hasonlít: a reggeli irány 22 napból 13-szor az övé, a jel 7 közös napból 2-szer. ELUTASÍTVA.

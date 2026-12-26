@@ -1,0 +1,11 @@
+15p 14e ROVID  irany n 1001 FTMO  -302 EUR t-6.2 | IC  -136 | dij nelkul  -22 t-0.4 | nyero 33% cel/stop 2.2 | felek -387/-195
+15p 14e ROVID  ellen n 1331 FTMO  -207 EUR t-4.4 | IC   -54 | dij nelkul  +51 t+1.1 | nyero 34% cel/stop 2.1 | felek -246/-165
+15p 14e HOSSZU irany n  710 FTMO  -319 EUR t-5.9 | IC  -183 | dij nelkul  -89 t-1.7 | nyero 31% cel/stop 2.8 | felek -334/-303
+15p 14e HOSSZU ellen n 1536 FTMO  -201 EUR t-4.3 | IC   -65 | dij nelkul  +27 t+0.6 | nyero 33% cel/stop 3.1 | felek -217/-183
+perces  ROVID  irany n  113 FTMO  +556 EUR t+1.4 | IC  +676 | dij nelkul +741 t+1.9 | nyero 29% cel/stop 4.2 | felek +1286/-136
+   az o napjain jel: 7 / 22, azonos irany 2
+perces  ROVID  ellen n  144 FTMO  -192 EUR t-0.8 | IC   -68 | dij nelkul   -3 t-0.0 | nyero 16% cel/stop 4.7 | felek -99/-302
+perces  HOSSZU irany n   66 FTMO   -70 EUR t-0.2 | IC   +21 | dij nelkul  +70 t+0.2 | nyero 23% cel/stop 4.9 | felek -235/+153
+   az o napjain jel: 5 / 22, azonos irany 1
+perces  HOSSZU ellen n  144 FTMO   -37 EUR t-0.1 | IC   +68 | dij nelkul +125 t+0.4 | nyero 19% cel/stop 6.2 | felek +55/-127
+   a reggeli irany (3:00-8:30) egyezik vele 13 / 22

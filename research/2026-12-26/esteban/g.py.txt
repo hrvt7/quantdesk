@@ -1,0 +1,46 @@
+import pandas as pd,numpy as np,glob,zipfile
+HIS=dict(x.split() for x in '11-09 b,11-10 s,11-11 s,11-12 s,11-13 b,11-23 b,11-24 s,11-25 s,11-27 s,12-01 s,12-02 s,12-03 b,12-04 b,12-07 b,12-08 s,12-09 b,12-11 s,12-14 s,12-15 s,12-16 s,12-17 s,12-18 s'.split(','))
+T=lambda r:r.mean()/r.std()*len(r)**.5
+def run(d,name,step,match):
+    ny=d.index.tz_convert('America/New_York').tz_localize(None);mi=np.asarray(ny.hour*60+ny.minute);day=ny.normalize();O,H,L,C=[d[c].values.astype(float) for c in('open','high','low','close')]
+    pc=np.r_[C[0],C[:-1]];A=pd.Series(np.maximum(H,pc)-np.minimum(L,pc)).rolling(14).mean().values;dv=day.values
+    st=np.r_[0,np.where(dv[1:]!=dv[:-1])[0]+1];en=np.r_[st[1:],len(d)];res={}
+    for a,b in zip(st,en):
+        if day[a].dayofweek>4:continue
+        m=mi[a:b];lon=np.where((m>=180)&(m<510))[0]+a;w=np.where((m>=510)&(m<630))[0]+a;tr=np.where((m>=510)&(m<720))[0]+a
+        if len(lon)<330/step*.9 or len(tr)<210/step*.9:continue
+        dr=np.sign(C[lon[-1]]-O[lon[0]])
+        if dr==0:continue
+        for rn,lo in(('ROVID',420),('HOSSZU',180)):
+            g=lon[mi[lon]>=lo];hi_,lo_=H[g].max(),L[g].min()
+            for cn,s in(('irany',dr),('ellen',-dr)):
+                for i in w:
+                    if (L[i]<lo_ and C[i]>lo_) if s>0 else (H[i]>hi_ and C[i]<hi_):
+                        k=i+1
+                        if k>tr[-1]:break
+                        ext=L[g[-1]+1:i+1].min() if s>0 else H[g[-1]+1:i+1].max();sl=ext-s*.1*A[i];tg=hi_ if s>0 else lo_;px=O[k];co=max(.49,.00013*px);R=max(s*(px-sl),1. if step==1 else 2*co);sl=px-s*R
+                        if s*(tg-px)<R:break
+                        ex=None
+                        for j in range(k,tr[-1]+1):
+                            if (L[j]<=sl if s>0 else H[j]>=sl):ex=sl if j==k else(min(sl,O[j]) if s>0 else max(sl,O[j]));break
+                            if (H[j]>=tg if s>0 else L[j]<=tg):ex=tg;break
+                        if ex is None:ex=C[tr[-1]]
+                        res.setdefault((rn,cn),[]).append((day[a],s,s*(ex-px)/R,co/R,.2/R,s*(tg-px)/R));break
+    for (rn,cn),v in sorted(res.items(),reverse=True):
+        q=pd.DataFrame(v,columns=['t','s','r','c','ic','rr']);mid=q.t.min()+(q.t.max()-q.t.min())/2;r=q.r-q.c;x,y=r[q.t<mid],r[q.t>=mid]
+        print(f"{name:7s} {rn:6s} {cn} n{len(q):5d} FTMO {1000*r.mean():+5.0f} EUR t{T(r):+.1f} | IC {1000*(q.r-q.ic).mean():+5.0f} | dij nelkul {1000*q.r.mean():+4.0f} t{T(q.r):+.1f} | nyero {100*(r>0).mean():.0f}% cel/stop {q.rr.median():.1f} | felek {1000*x.mean():+.0f}/{1000*y.mean():+.0f}")
+        if match and cn=='irany':
+            z={str(t)[5:10]:s for t,s in zip(q.t,q.s) if str(t)[:7] in('2026-11','2026-12')};c=[a for a in HIS if a in z];print('   az o napjain jel:',len(c),'/ 22, azonos irany',sum((z[a]>0)==(HIS[a]=='b') for a in c))
+    if match:
+        ok=n=0
+        for a,b in HIS.items():
+            ix=np.where(dv==np.datetime64('2026-'+a))[0];l=ix[(mi[ix]>=180)&(mi[ix]<510)];ok+=(C[l[-1]]>O[l[0]])==(b=='b');n+=1
+        print('   a reggeli irany (3:00-8:30) egyezik vele',ok,'/',n)
+a=pd.read_csv('/home/claude/old15/XAUUSDm15.csv',parse_dates=['Date']);g=a[['open','high','low','close']]/100;g.index=pd.DatetimeIndex(a.Date).tz_localize('Europe/Helsinki',ambiguous='NaT',nonexistent='NaT').tz_convert('UTC');g=g[g.index.notna()]
+n=pd.read_csv('/home/claude/audit/M15_fixed.csv',parse_dates=['time']).set_index('time')[['open','high','low','close']];g=pd.concat([g,n[n.index>g.index[-1]]]).sort_index();g=g[~g.index.duplicated()]
+run(g,'15p 14e',15,False)
+R=[]
+for f in sorted(glob.glob('/home/claude/esteban/m/*.zip'))+sorted(glob.glob('/home/claude/esteban/z/*.zip')):
+    z=zipfile.ZipFile(f);x=pd.read_csv(z.open(z.namelist()[0]),header=None,usecols=range(5));R.append(x[pd.to_numeric(x[0],errors='coerce').notna()].astype(float))
+d=pd.concat(R).drop_duplicates(0).sort_values(0);d.index=pd.DatetimeIndex(pd.to_datetime(d[0].astype('int64'),unit='ms',utc=True));d=d[[1,2,3,4]].set_axis(['open','high','low','close'],axis=1)
+run(d,'perces',1,True)
