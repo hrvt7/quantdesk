@@ -17,6 +17,7 @@ string sPm      = input.session("1330-1600", "", group = G1, inline = "d")
 string G2 = "Egyéb szintek"
 bool   showPd   = input.bool(true, "Előző napi csúcs és alj", group = G2)
 bool   showOp   = input.bool(true, "Nyitóárak: 0:00, 8:30, 9:30", group = G2)
+bool   onlyLast = input.bool(true, "Csak a legutolsó szintek", group = G2, tooltip = "Minden csúcsból és aljból csak a legfrissebb marad. Kikapcsolva a régiek is látszanak.")
 int    keepLv   = input.int(24, "Ennyi szint maradjon", minval = 4, maxval = 120, group = G2)
 string G3 = "Árrések (FVG)"
 bool   showGap  = input.bool(true, "Rések mutatása", group = G3)
@@ -66,6 +67,7 @@ type Level
     float p
     bool  hi
     bool  live
+    string name
 
 type Sess
     bool  on = false
@@ -90,9 +92,16 @@ var Sess pm   = Sess.new()
 
 addLevel(string name, float p, int from, bool hi, color col) =>
     int x1 = math.max(from, bar_index - 4500)
+    if onlyLast and levels.size() > 0
+        for i = levels.size() - 1 to 0
+            Level prev = levels.get(i)
+            if prev.name == name
+                prev.ln.delete()
+                prev.lb.delete()
+                levels.remove(i)
     line  ln = line.new(x1, p, bar_index, p, color = col, width = 1)
     label lb = label.new(bar_index, p, name, style = label.style_label_lower_right, color = color.new(col, 100), textcolor = col, size = size.small)
-    levels.push(Level.new(ln, lb, p, hi, true))
+    levels.push(Level.new(ln, lb, p, hi, true, name))
     if levels.size() > keepLv
         Level old = levels.shift()
         old.ln.delete()
