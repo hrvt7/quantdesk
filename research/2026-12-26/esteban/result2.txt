@@ -1,0 +1,15 @@
+AT FTMO n253   -79 EUR t-0.6 nyero 20% | felek -58/-99 | dij nelkul +31 | ellenkezo irany -58 | median stop 4.9$
+AT IC   n253   -14 EUR t-0.1 nyero 20% | felek +4/-31 | dij nelkul +31 | ellenkezo irany +7 | median stop 4.9$
+AF FTMO n253  -105 EUR t-0.9 nyero 25% | felek -124/-88 | dij nelkul +4 | ellenkezo irany -24 | median stop 4.9$
+AF IC   n253   -40 EUR t-0.4 nyero 25% | felek -62/-20 | dij nelkul +4 | ellenkezo irany +41 | median stop 4.9$
+BT FTMO n235    -5 EUR t-0.0 nyero 21% | felek -128/+116 | dij nelkul +101 | ellenkezo irany -149 | median stop 4.9$
+BT IC   n235   +58 EUR t+0.4 nyero 21% | felek -71/+185 | dij nelkul +101 | ellenkezo irany -86 | median stop 4.9$
+BF FTMO n235    +5 EUR t+0.0 nyero 28% | felek -134/+144 | dij nelkul +112 | ellenkezo irany -146 | median stop 4.9$
+BF IC   n235   +68 EUR t+0.6 nyero 28% | felek -77/+212 | dij nelkul +112 | ellenkezo irany -83 | median stop 4.9$
+CT FTMO n178   -60 EUR t-0.4 nyero 21% | felek +161/-285 | dij nelkul +44 | ellenkezo irany -219 | median stop 4.9$
+CT IC   n178    +1 EUR t+0.0 nyero 21% | felek +215/-217 | dij nelkul +44 | ellenkezo irany -158 | median stop 4.9$
+CF FTMO n178  -113 EUR t-0.8 nyero 26% | felek +26/-254 | dij nelkul -9 | ellenkezo irany -143 | median stop 4.9$
+CF IC   n178   -51 EUR t-0.4 nyero 26% | felek +80/-186 | dij nelkul -9 | ellenkezo irany -82 | median stop 4.9$
+A 9 / 19 11-09:mas 09:36 11-10:egyezik 09:27 11-11:egyezik 09:32 11-12:mas 09:15 11-13:nincs 11-23:egyezik 09:16 11-24:egyezik 10:05 11-25:nincs 11-27:mas 09:50 12-01:egyezik 09:00 12-02:egyezik 10:26 12-03:mas 09:00 12-04:mas 10:23 12-07:nincs 12-08:mas 09:15 12-09:egyezik 09:30 12-11:mas 09:13 12-14:egyezik 09:17 12-15:mas 09:01 12-16:egyezik 09:14 12-17:mas 09:45 12-18:mas 09:32
+B 11 / 18 11-09:mas 09:36 11-10:egyezik 09:27 11-11:egyezik 09:32 11-12:egyezik 09:47 11-13:nincs 11-23:egyezik 09:16 11-24:egyezik 10:05 11-25:nincs 11-27:egyezik 10:09 12-01:egyezik 09:00 12-02:egyezik 10:26 12-03:mas 09:00 12-04:nincs 12-07:nincs 12-08:mas 09:15 12-09:egyezik 09:30 12-11:mas 09:13 12-14:egyezik 09:17 12-15:mas 09:01 12-16:egyezik 09:14 12-17:mas 09:45 12-18:mas 09:32
+C 3 / 14 11-09:mas 09:36 11-10:egyezik 09:27 11-11:nincs 11-12:mas 09:15 11-13:nincs 11-23:egyezik 09:16 11-24:nincs 11-25:nincs 11-27:mas 09:50 12-01:mas 09:54 12-02:nincs 12-03:mas 09:00 12-04:mas 10:23 12-07:nincs 12-08:mas 09:15 12-09:nincs 12-11:mas 10:26 12-14:nincs 12-15:mas 09:01 12-16:mas 09:31 12-17:egyezik 09:04 12-18:mas 10:22
