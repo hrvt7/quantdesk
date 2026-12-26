@@ -1,0 +1,28 @@
+s=open('k.py.txt').read();exec(s[:s.index("M={'A")]);exec(s[s.index("ag=lambda"):s.index("Q={s:load")])
+@nb.njit
+def tou(C,A,G,D):
+    o=[];arm=False;i=260;n=len(C)
+    while i<n-1:
+        s=np.sign(G[i])
+        if i>260 and s!=np.sign(G[i-1]):arm=False
+        d=abs(G[i])/A[i]
+        if d>=D+1:arm=True
+        elif arm and d<=D and s!=0:
+            arm=False;sp=(abs(G[i-3])-abs(G[i]))/3;j=i+1;r=0
+            while j<n:
+                if np.sign(G[j])!=s:r=1;break
+                if abs(G[j])/A[j]>=D+1:r=2;break
+                j+=1
+            if r:o.append((i,r,j-i,-s*(C[j]-C[i])/A[i],1. if sp>0 and abs(G[i])<=3*sp else 0.,A[i]))
+        i+=1
+    return o
+q=load('BTC')
+for tf in('15min','4h'):
+    d=q if tf=='15min' else ag(q,tf);O,H,L,C=[d[k].values for k in(1,2,3,4)];pc=np.r_[C[0],C[:-1]];A=pd.Series(np.maximum(H,pc)-np.minimum(L,pc)).rolling(14).mean().values
+    G=(d[4].rolling(20).mean()-d[4].rolling(200).mean()).values;print('\n',tf)
+    for D in(.1,.25,.5,.75,1,1.5,2,3):
+        x=pd.DataFrame(tou(C,A,G,D),columns='i r n p st a'.split());k=x.r==1;m=x.st==1;h=len(x)//2
+        print(f"D {D:4} ATR n{len(x):5d} kereszt {100*k.mean():.0f}% (felek {100*k[:h].mean():.0f}/{100*k[h:].mean():.0f}) meredek {100*k[m].mean():.0f}% (n{m.sum()}) lassu {100*k[~m].mean():.0f}% | kereszt median {x.n[k].median():.0f} gyertya mulva, ar addig atlag {x.p[k].mean():+.2f} median {x.p[k].median():+.2f} ATR | visszafordult: {x.p[~k].mean():+.2f} ATR | mind {x.p.mean():+.3f} ATR t{T(x.p):+.1f}")
+import json,urllib.request
+b=[[float(y) for y in x[1:5]] for x in json.load(urllib.request.urlopen('https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=15m&limit=300'))][:-1]
+c=np.array([x[3] for x in b]);a=np.mean([max(b[k][1],c[k-1])-min(b[k][2],c[k-1]) for k in range(len(b)-14,len(b))]);print('most',c[-1],'ATR15',a,'res',c[-20:].mean()-c[-200:].mean())

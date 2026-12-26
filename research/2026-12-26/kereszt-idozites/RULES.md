@@ -76,3 +76,32 @@ H korai+ellenorzes         n  119   +441 EUR t+1.4 ossz    +52e nyero 32% | fele
   H korai+ellenorzes         n   689   +585 EUR t naponta +2.5 2022.06 ota +69 pluszos erme 5/6
 ```
 15 perc: a legjobb a D (késői L20, 3 gyertyán belül) +302 a +224 helyett, de t 2,6 < 3, a többlet 111 kötésből jön, és a hat érmén nem jobb (+99 a +107 helyett). VEG szerinti késői belépők: −77 (150 kötés), érmék nélküli haszon. Korai belépés −5; 8 %-ban nem jött kereszt, ott −774. 4 óra: egyik sem jobb a mostaninál összegben.
+
+# Honnan nincs visszaút? — futtatás ELŐTT rögzítve, 2026-12-26 (Ádám: „mi az átlagos távolság, ahonnan már nem fordult vissza")
+Leíró számolás, nem új belépő. Rés = |20-as − 200-as átlag| ATR14-ben. Közeledés: a rés D alá ér, miután D+1 ATR fölött járt. KERESZT, ha összeérnek, mielőtt a rés újra D+1 ATR lenne; különben VISSZAFORDULT.
+D: 0,1 0,25 0,5 0,75 1 1,5 2 3. Mérjük: a kereszt aránya, hány gyertya múlva jött, mennyit ment még az ár az irányba a keresztig (illetve a visszafordulásig), és külön a meredek (a rés 3 gyertya alatt elfogyna) közeledések aránya.
+
+```
+
+ 15min
+D  0.1 ATR n 1344 kereszt 96% (felek 96/96) meredek 96% (n1324) lassu 90% | kereszt median 1 gyertya mulva, ar addig atlag +0.12 median +0.03 ATR | visszafordult: -3.11 ATR | mind -0.009 ATR t-0.3
+D 0.25 ATR n 2022 kereszt 94% (felek 94/95) meredek 96% (n1834) lassu 81% | kereszt median 2 gyertya mulva, ar addig atlag +0.18 median +0.04 ATR | visszafordult: -3.47 ATR | mind -0.021 ATR t-0.6
+D  0.5 ATR n 2067 kereszt 91% (felek 90/92) meredek 97% (n1201) lassu 82% | kereszt median 3 gyertya mulva, ar addig atlag +0.36 median +0.17 ATR | visszafordult: -4.28 ATR | mind -0.056 ATR t-1.2
+D 0.75 ATR n 2050 kereszt 88% (felek 87/88) meredek 98% (n459) lassu 85% | kereszt median 5 gyertya mulva, ar addig atlag +0.54 median +0.26 ATR | visszafordult: -4.33 ATR | mind -0.062 ATR t-1.1
+D    1 ATR n 2028 kereszt 84% (felek 84/85) meredek 98% (n127) lassu 84% | kereszt median 6 gyertya mulva, ar addig atlag +0.74 median +0.41 ATR | visszafordult: -4.43 ATR | mind -0.062 ATR t-0.9
+D  1.5 ATR n 2054 kereszt 78% (felek 78/78) meredek 100% (n4) lassu 78% | kereszt median 10 gyertya mulva, ar addig atlag +1.10 median +0.76 ATR | visszafordult: -4.66 ATR | mind -0.170 ATR t-2.0
+D    2 ATR n 2033 kereszt 73% (felek 74/72) meredek nan% (n0) lassu 73% | kereszt median 13 gyertya mulva, ar addig atlag +1.50 median +1.12 ATR | visszafordult: -4.38 ATR | mind -0.084 ATR t-0.9
+D    3 ATR n 2021 kereszt 65% (felek 69/61) meredek nan% (n0) lassu 65% | kereszt median 24 gyertya mulva, ar addig atlag +2.13 median +1.81 ATR | visszafordult: -4.26 ATR | mind -0.107 ATR t-1.0
+
+ 4h
+D  0.1 ATR n   78 kereszt 96% (felek 95/97) meredek 96% (n78) lassu nan% | kereszt median 1 gyertya mulva, ar addig atlag +0.16 median +0.04 ATR | visszafordult: -1.23 ATR | mind +0.107 ATR t+1.0
+D 0.25 ATR n  117 kereszt 95% (felek 93/97) meredek 96% (n110) lassu 71% | kereszt median 1 gyertya mulva, ar addig atlag +0.17 median -0.02 ATR | visszafordult: -2.94 ATR | mind +0.007 ATR t+0.1
+D  0.5 ATR n  123 kereszt 91% (felek 90/92) meredek 97% (n79) lassu 80% | kereszt median 3 gyertya mulva, ar addig atlag +0.18 median +0.02 ATR | visszafordult: -3.35 ATR | mind -0.136 ATR t-0.9
+D 0.75 ATR n  124 kereszt 88% (felek 89/87) meredek 95% (n44) lassu 84% | kereszt median 4 gyertya mulva, ar addig atlag +0.38 median +0.18 ATR | visszafordult: -4.17 ATR | mind -0.173 ATR t-0.8
+D    1 ATR n  127 kereszt 84% (felek 84/84) meredek 100% (n14) lassu 82% | kereszt median 6 gyertya mulva, ar addig atlag +0.43 median +0.15 ATR | visszafordult: -3.69 ATR | mind -0.221 ATR t-0.9
+D  1.5 ATR n  125 kereszt 80% (felek 79/81) meredek 100% (n1) lassu 80% | kereszt median 8 gyertya mulva, ar addig atlag +0.66 median +0.21 ATR | visszafordult: -4.76 ATR | mind -0.426 ATR t-1.3
+D    2 ATR n  125 kereszt 74% (felek 76/71) meredek nan% (n0) lassu 74% | kereszt median 11 gyertya mulva, ar addig atlag +0.92 median +0.58 ATR | visszafordult: -4.59 ATR | mind -0.534 ATR t-1.4
+D    3 ATR n  146 kereszt 59% (felek 58/60) meredek nan% (n0) lassu 59% | kereszt median 15 gyertya mulva, ar addig atlag +1.61 median +0.94 ATR | visszafordult: -3.25 ATR | mind -0.390 ATR t-1.2
+most 49053.66 ATR15 120.32214285714456 res -169.88594999999623
+```
+Olyan távolság, ahonnan soha nem fordult vissza, nincs: 0,1 ATR-nél is 4 % visszafordult. 0,5 ATR + meredek: 97 %, de az ár a keresztig medián 0,17 ATR-t ment, a visszafordulók átlag 4,3 ATR-t ellene. A kettő együtt nulla (minden D-nél, díj előtt).
