@@ -1,0 +1,13 @@
+import pandas as pd,numpy as np
+d=pd.read_csv('/home/claude/m1/BTCUSDT.csv',header=None);d=d[pd.to_numeric(d[0],errors='coerce').notna()].astype(float).iloc[:,:5];d[0]=d[0].where(d[0]<1e14,d[0]/1000).where(d[0]>1e11,d[0]*1000);d=d.drop_duplicates(0).sort_values(0)
+ix=pd.to_datetime(d[0].astype('int64'),unit='ms',utc=True);O,H,L,C=[d[k].values for k in(1,2,3,4)];loc=ix.dt.tz_convert('Europe/Athens');m=(loc.dt.hour*60+loc.dt.minute).values;n=len(C);print(ix.iloc[0],ix.iloc[-1],n)
+for B in(5,15):
+    R=[]
+    for i in np.where(m==0)[0]:
+        if i<1 or i+B+10080>=n:continue
+        p=C[i-1];e=O[i+B];g=e/p-1
+        if abs(g)<.001:continue
+        s=np.sign(g);h,l=H[i+B:i+B+10080],L[i+B:i+B+10080];q=e+(e-p);f=np.where(l<=p if s>0 else h>=p)[0];a=np.where(h>=q if s>0 else l<=q)[0];f=f[0] if len(f) else 10**9;a=a[0] if len(a) else 10**9;R.append((abs(g)*100,s,f,a))
+    x=pd.DataFrame(R,columns=['g','s','f','a']);print('\nszunet',B,'perc')
+    for nm,y in(('mind >=0,1%',x),('0,1-0,25%',x[x.g<.25]),('0,25-0,5%',x[(x.g>=.25)&(x.g<.5)]),('0,5% folott',x[x.g>=.5]),('folfele res >=0,25%',x[(x.g>=.25)&(x.s>0)])):
+        z=y[y.f!=y.a];print(f"{nm:20s} n{len(y):5d} kitoltve 1/4/24 ora/7 nap: "+'/'.join(f"{100*(y.f<k).mean():.0f}%" for k in(60,240,1440,10080))+" | ugyanannyit tovabb: "+'/'.join(f"{100*(y.a<k).mean():.0f}%" for k in(60,240,1440,10080))+f" | elobb a kitoltes {100*(z.f<z.a).mean():.0f}%")
