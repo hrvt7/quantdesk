@@ -1,0 +1,87 @@
+kereses sorok 237508 erintetlen 121386 2026 22932
+
+JO PONT aranya minden gyertyan: 14.0% (kereses) 13.4% (erintetlen). A nullahoz dij nelkul 20% kell.
+  8-10 ora                               n 38860 jo pont 21.0% | erintetlen 20.0% | 2026 20.3%
+  nyugodt ora (ATR < 0,7)                n 27884 jo pont 20.2% | erintetlen 18.6% | 2026 17.5%
+  10-12 ora                              n 38864 jo pont 19.1% | erintetlen 19.3% | 2026 18.7%
+  12-14:30                               n 48600 jo pont 19.0% | erintetlen 18.9% | 2026 18.6%
+  a mai sav szuk (<0,5 ATR)              n 84594 jo pont 18.8% | erintetlen 18.1% | 2026 18.5%
+  nagy gyertya vele (1 ATR+)             n 16243 jo pont 17.2% | erintetlen 16.2% | 2026 15.3%
+  ejszakai sav elso attorese             n  2987 jo pont 16.7% | erintetlen 15.7% | 2026 19.1%
+  nagy gyertya szemben (1 ATR+)          n 16243 jo pont 16.5% | erintetlen 16.4% | 2026 16.3%
+  hosszu kanoc mellette                  n 22768 jo pont 16.5% | erintetlen 15.9% | 2026 15.9%
+  tegnapi csucs elso attorese            n  1156 jo pont 16.4% | erintetlen 15.4% | 2026 8.8%
+  hosszu kanoc ellene                    n 22768 jo pont 16.3% | erintetlen 16.4% | 2026 16.8%
+  1 ora lendulet eros vele               n  9872 jo pont 16.1% | erintetlen 15.2% | 2026 15.9%
+  18-20 ora                              n 43162 jo pont 2.9% | erintetlen 1.6% | 2026 3.7%
+  16-18 ora                              n 38866 jo pont 6.6% | erintetlen 4.5% | 2026 6.3%
+  kis gyertya (<0,4 ATR)                 n  6210 jo pont 6.8% | erintetlen 3.9% | 2026 5.0%
+  ideges ora (ATR > 1,3)                 n 73154 jo pont 6.9% | erintetlen 5.8% | 2026 6.8%
+  a mai sav kesz (>1 ATR)                n 36052 jo pont 7.2% | erintetlen 7.5% | 2026 8.4%
+  ma szemben ment 0,5 ATR+               n 24556 jo pont 9.5% | erintetlen 8.9% | 2026 9.6%
+
+kiprobalt minta (>=400 eset) x kilepes: 118832 | IC utan pluszos: 31% | nyers t >= 3: 5650 t >= 4: 3005
+egyszerre egy kotessel ujraszamolva: 3973 legjobb t 4.546016585647479
+a leirt kuszobot elerte: 13
+
+== a legjobbak a leirt szabaly szerint
+20 nap lendulet vele + harom gyertya vele + kedd  [stop 2 ATR, cel 2x]
+    kereses n1120 (112/ev) IC +176 t+4.5 FTMO +141 | ERINTETLEN n589 IC +82 t+1.6 FTMO +53 nyero 45% | 2026 n96 IC -157 t-1.3 FTMO -175 nyero 35%
+a nap savjanak elejen (80%+) + tegnap szuk nap (NR7) + 8-10 ora  [stop 2 ATR, cel 2x]
+    kereses n429 (43/ev) IC +322 t+4.5 FTMO +266 | ERINTETLEN n199 IC +42 t+0.4 FTMO -3 nyero 37% | 2026 n27 IC +13 t+0.0 FTMO -9 nyero 33%
+4o trend vele + tegnapi gyertya szemben + nyugodt ora (ATR < 0,7)  [stop 1 ATR, cel 4x]
+    kereses n1543 (154/ev) IC +250 t+4.4 FTMO +133 | ERINTETLEN n543 IC -108 t-1.3 FTMO -207 nyero 21% | 2026 n115 IC +64 t+0.3 FTMO +2 nyero 24%
+4o trend vele + tegnapi gyertya szemben + hosszu kanoc mellette  [stop 2 ATR, cel 2x]
+    kereses n2042 (204/ev) IC +125 t+4.3 FTMO +88 | ERINTETLEN n1027 IC +2 t+0.1 FTMO -30 nyero 39% | 2026 n174 IC +88 t+0.9 FTMO +68 nyero 45%
+1o trend vele + tegnapi gyertya szemben + 8-10 ora  [stop 2 ATR, cel 2x]
+    kereses n1013 (101/ev) IC +194 t+4.2 FTMO +140 | ERINTETLEN n493 IC +20 t+0.3 FTMO -22 nyero 36% | 2026 n95 IC -110 t-0.8 FTMO -135 nyero 31%
+napi trend vele + 1 ora lendulet eros vele + 4 ora lendulet eros vele  [stop 2 ATR, cel 2x]
+    kereses n528 (53/ev) IC +248 t+4.2 FTMO +213 | ERINTETLEN n251 IC -24 t-0.3 FTMO -54 nyero 37% | 2026 n43 IC +283 t+1.3 FTMO +266 nyero 44%
+4o trend vele + tegnapi gyertya szemben + nagy gyertya vele (1 ATR+)  [stop 2 ATR, cel nelkul]
+    kereses n1274 (127/ev) IC +289 t+4.1 FTMO +247 | ERINTETLEN n669 IC +71 t+0.9 FTMO +37 nyero 32% | 2026 n111 IC +291 t+1.4 FTMO +267 nyero 34%
+RSI14 > 70 + 1 ora lendulet eros vele + kedd  [stop 2 ATR, cel 2x]
+    kereses n543 (54/ev) IC +237 t+4.1 FTMO +204 | ERINTETLEN n245 IC +66 t+0.8 FTMO +37 nyero 43% | 2026 n38 IC -113 t-0.6 FTMO -130 nyero 34%
+
+== enyhebb rosta (t>=3.2), csak tajekoztatas:  705
+20 nap lendulet vele + harom gyertya vele + kedd  [stop 2 ATR, cel 2x]
+    kereses n1120 (112/ev) IC +176 t+4.5 FTMO +141 | ERINTETLEN n589 IC +82 t+1.6 FTMO +53 nyero 45% | 2026 n96 IC -157 t-1.3 FTMO -175 nyero 35%
+a nap savjanak elejen (80%+) + tegnap szuk nap (NR7) + 8-10 ora  [stop 2 ATR, cel 2x]
+    kereses n429 (43/ev) IC +322 t+4.5 FTMO +266 | ERINTETLEN n199 IC +42 t+0.4 FTMO -3 nyero 37% | 2026 n27 IC +13 t+0.0 FTMO -9 nyero 33%
+4o trend vele + tegnapi gyertya szemben + nyugodt ora (ATR < 0,7)  [stop 1 ATR, cel 4x]
+    kereses n1543 (154/ev) IC +250 t+4.4 FTMO +133 | ERINTETLEN n543 IC -108 t-1.3 FTMO -207 nyero 21% | 2026 n115 IC +64 t+0.3 FTMO +2 nyero 24%
+4o trend vele + tegnapi gyertya szemben + hosszu kanoc mellette  [stop 2 ATR, cel 2x]
+    kereses n2042 (204/ev) IC +125 t+4.3 FTMO +88 | ERINTETLEN n1027 IC +2 t+0.1 FTMO -30 nyero 39% | 2026 n174 IC +88 t+0.9 FTMO +68 nyero 45%
+1o trend vele + tegnapi gyertya szemben + 8-10 ora  [stop 2 ATR, cel 2x]
+    kereses n1013 (101/ev) IC +194 t+4.2 FTMO +140 | ERINTETLEN n493 IC +20 t+0.3 FTMO -22 nyero 36% | 2026 n95 IC -110 t-0.8 FTMO -135 nyero 31%
+napi trend vele + 1 ora lendulet eros vele + 4 ora lendulet eros vele  [stop 2 ATR, cel 2x]
+    kereses n528 (53/ev) IC +248 t+4.2 FTMO +213 | ERINTETLEN n251 IC -24 t-0.3 FTMO -54 nyero 37% | 2026 n43 IC +283 t+1.3 FTMO +266 nyero 44%
+napi trend vele + tegnapi szelen kivul (iranyba) + RSI14 > 70  [stop 2 ATR, cel 2x]
+    kereses n1170 (117/ev) IC +158 t+4.1 FTMO +126 | ERINTETLEN n580 IC +45 t+0.9 FTMO +17 nyero 42% | 2026 n99 IC +74 t+0.6 FTMO +58 nyero 41%
+4o trend vele + tegnapi gyertya szemben + nagy gyertya vele (1 ATR+)  [stop 2 ATR, cel nelkul]
+    kereses n1274 (127/ev) IC +289 t+4.1 FTMO +247 | ERINTETLEN n669 IC +71 t+0.9 FTMO +37 nyero 32% | 2026 n111 IC +291 t+1.4 FTMO +267 nyero 34%
+RSI14 > 70 + 1 ora lendulet eros vele + kedd  [stop 2 ATR, cel 2x]
+    kereses n543 (54/ev) IC +237 t+4.1 FTMO +204 | ERINTETLEN n245 IC +66 t+0.8 FTMO +37 nyero 43% | 2026 n38 IC -113 t-0.6 FTMO -130 nyero 34%
+4o trend vele + a nap savjanak elejen (80%+) + kedd  [stop 2 ATR, cel 2x]
+    kereses n847 (85/ev) IC +180 t+3.9 FTMO +144 | ERINTETLEN n450 IC +76 t+1.2 FTMO +44 nyero 42% | 2026 n60 IC +111 t+0.7 FTMO +92 nyero 40%
+ar 200-as atlag jo oldalan + a nap savjanak elejen (80%+) + 50-es kerek szamnal  [stop 2 ATR, cel 2x]
+    kereses n634 (63/ev) IC +197 t+3.9 FTMO +170 | ERINTETLEN n684 IC +54 t+1.1 FTMO +30 nyero 43% | 2026 n318 IC +3 t+0.0 FTMO -13 nyero 40%
+4o trend vele + tegnapi gyertya szemben + ejszakai savban  [stop 2 ATR, cel nelkul]
+    kereses n1771 (177/ev) IC +252 t+3.9 FTMO +205 | ERINTETLEN n926 IC +87 t+1.1 FTMO +48 nyero 27% | 2026 n164 IC +364 t+1.8 FTMO +339 nyero 33%
+4o trend vele + 20-as atlagtol tavol iranyba (2 ATR+) + kedd  [stop 2 ATR, cel 2x]
+    kereses n607 (61/ev) IC +209 t+3.8 FTMO +173 | ERINTETLEN n272 IC +33 t+0.4 FTMO +1 nyero 40% | 2026 n33 IC +80 t+0.3 FTMO +62 nyero 42%
+1o trend szemben + ejszakai szel alaszuras es vissza + hosszu kanoc mellette  [stop 1 ATR, cel 4x]
+    kereses n1113 (111/ev) IC +232 t+3.8 FTMO +158 | ERINTETLEN n569 IC -168 t-2.3 FTMO -235 nyero 22% | 2026 n77 IC -287 t-1.5 FTMO -330 nyero 17%
+4o trend vele + RSI2 < 10 (iranyra nezve) + tegnap szeles nap  [stop 1 ATR, cel 2x]
+    kereses n957 (96/ev) IC +168 t+3.7 FTMO +106 | ERINTETLEN n487 IC -31 t-0.5 FTMO -81 nyero 37% | 2026 n91 IC +60 t+0.4 FTMO +31 nyero 37%
+4o trend vele + 1 ora lendulet eros vele + kedd  [stop 2 ATR, cel 2x]
+    kereses n567 (57/ev) IC +207 t+3.6 FTMO +170 | ERINTETLEN n262 IC +107 t+1.3 FTMO +75 nyero 43% | 2026 n34 IC -75 t-0.3 FTMO -94 nyero 35%
+4o trend vele + 20-as atlagtol tavol iranyba (2 ATR+) + tegnap szuk nap (NR7)  [stop 1 ATR, cel 4x]
+    kereses n536 (54/ev) IC +333 t+3.6 FTMO +257 | ERINTETLEN n250 IC -72 t-0.6 FTMO -137 nyero 24% | 2026 n47 IC +161 t+0.5 FTMO +128 nyero 26%
+a mai sav kesz (>1 ATR) + 1 ora lendulet eros vele + 4 ora lendulet eros vele  [stop 2 ATR, cel 2x]
+    kereses n446 (45/ev) IC +205 t+3.6 FTMO +183 | ERINTETLEN n210 IC +44 t+0.5 FTMO +24 nyero 43% | 2026 n37 IC -149 t-0.7 FTMO -162 nyero 35%
+20 nap lendulet vele + RSI2 > 90 + kedd  [stop 2 ATR, cel 2x]
+    kereses n1175 (118/ev) IC +136 t+3.6 FTMO +100 | ERINTETLEN n600 IC +86 t+1.7 FTMO +56 nyero 43% | 2026 n92 IC -171 t-1.4 FTMO -190 nyero 36%
+4o trend vele + RSI2 < 10 (iranyra nezve) + 12-14:30  [stop 1 ATR, cel 4x]
+    kereses n2044 (204/ev) IC +167 t+3.5 FTMO +91 | ERINTETLEN n1074 IC -10 t-0.2 FTMO -76 nyero 22% | 2026 n206 IC -251 t-2.0 FTMO -295 nyero 16%
+
+minden t>=3.2 jelolt az erintetlen eveken: pluszos 68% atlag 29 | ugyanezek a kereses alatt atlag 114

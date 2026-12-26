@@ -1,0 +1,70 @@
+import pickle,numpy as np,numba as nb,pandas as pd
+from numba import njit,prange
+z=pickle.load(open('/tmp/pat_old.pkl','rb'));w=pickle.load(open('/tmp/pat_new.pkl','rb'));names=z['names'];K=len(names);EX=['stop 1 ATR, cel 2x','stop 1 ATR, cel 4x','stop 2 ATR, cel 2x','stop 2 ATR, cel nelkul']
+def prep(z):
+    o=np.lexsort((-z['s'],z['k']));ok=~np.isnan(z['R'][:,o]).any(0);o=o[ok];return dict(X=z['X'][:,o],R=z['R'][:,o].astype(np.float64),E=z['E'][:,o],U=z['U'][:,o],k=z['k'][o],s=z['s'][o],yr=z['yr'][o],t=z['t'][o])
+Z=prep(z);W=prep(w);tr=Z['yr']<=2020
+def sub(q,m):return {a:(b[:,m] if b.ndim==2 else b[m]) for a,b in q.items()}
+A=sub(Z,tr);B=sub(Z,~tr);IC,FT=.000055,.00013
+print('kereses sorok',len(A['k']),'erintetlen',len(B['k']),'2026',len(W['k']))
+G=lambda q:q['R'][1]>=4
+g0,g1=G(A).mean(),G(B).mean();print(f'\nJO PONT aranya minden gyertyan: {100*g0:.1f}% (kereses) {100*g1:.1f}% (erintetlen). A nullahoz dij nelkul 20% kell.')
+v=[]
+for i,n in enumerate(names):
+    a,b,c=G(A)[A['X'][i]],G(B)[B['X'][i]],G(W)[W['X'][i]];v.append((a.mean(),b.mean(),c.mean(),len(a),n))
+for r in sorted(v,reverse=True)[:12]+sorted(v)[:6]:print(f"  {r[4]:38s} n{r[3]:6d} jo pont {100*r[0]:.1f}% | erintetlen {100*r[1]:.1f}% | 2026 {100*r[2]:.1f}%")
+@njit(parallel=True)
+def allc(X,Y):
+    K,N=X.shape;M=Y.shape[0];out=np.zeros((K,K,K,M,3))
+    for a in prange(K):
+        ra=np.nonzero(X[a])[0]
+        for b in range(a,K):
+            rb=ra[X[b][ra]] if b>a else ra
+            if len(rb)<300:continue
+            for c in range(b,K):
+                if c==b and b>a or a==b and c==a:
+                    for q in range(M):
+                        for i in rb:out[a,b,c,q,0]+=1;out[a,b,c,q,1]+=Y[q,i];out[a,b,c,q,2]+=Y[q,i]**2
+                elif b>a:
+                    for i in rb:
+                        if X[c,i]:
+                            for q in range(M):out[a,b,c,q,0]+=1;out[a,b,c,q,1]+=Y[q,i];out[a,b,c,q,2]+=Y[q,i]**2
+    return out
+Y=A['R']-IC*A['U'];S=allc(np.ascontiguousarray(A['X']),np.ascontiguousarray(Y));n=S[...,0]
+with np.errstate(all='ignore'):
+    mu=S[...,1]/n;sd=np.sqrt(S[...,2]/n-mu**2);t=mu/sd*np.sqrt(n)
+ok=n>=400;print('\nkiprobalt minta (>=400 eset) x kilepes:',int(ok.sum()),'| IC utan pluszos:',f"{100*(mu[ok]>0).mean():.0f}%",'| nyers t >= 3:',int((t[ok]>=3).sum()),'t >= 4:',int((t[ok]>=4).sum()))
+@njit
+def seq(k,E):
+    o=np.zeros(len(k),np.bool_);b=-1
+    for i in range(len(k)):
+        if k[i]>b:o[i]=True;b=E[i]
+    return o
+def trades(q,c,e):
+    m=np.ones(len(q['k']),bool)
+    for j in set(c):m&=q['X'][j]
+    i=np.where(m)[0];i=i[seq(q['k'][i],q['E'][e][i])];return i
+T=lambda r:r.mean()/r.std()*len(r)**.5 if len(r)>5 else np.nan
+cand=[]
+for a,b,c,e in zip(*np.where(ok&(t>=3.2))):
+    i=trades(A,(a,b,c),e)
+    if len(i)<400:continue
+    r=A['R'][e][i];u=A['U'][e][i];x=r-IC*u;y=r-FT*u;h=A['yr'][i]<=2015
+    cand.append((T(x),x.mean(),y.mean(),T(x[h]),T(x[~h]),len(i),(a,b,c),e,i))
+print('egyszerre egy kotessel ujraszamolva:',len(cand),'legjobb t',max(q[0] for q in cand) if cand else None)
+strict=[q for q in cand if q[0]>=4 and q[3]>=2 and q[4]>=2 and q[2]>0];print('a leirt kuszobot elerte:',len(strict))
+def pick(L,N):
+    P=[]
+    for q in sorted(L,key=lambda q:-q[0]):
+        s=set(A['k'][q[8]]*2+(A['s'][q[8]]>0))
+        if all(len(s&p[1])/min(len(s),len(p[1]))<=.5 for p in P):P.append((q,s))
+        if len(P)==N:break
+    return [p[0] for p in P]
+def show(q):
+    c,e=q[6],q[7];nm=' + '.join(names[j] for j in dict.fromkeys(c));out=f"{nm}  [{EX[e]}]\n    kereses n{q[5]} ({q[5]/10:.0f}/ev) IC {1000*q[1]:+.0f} t{q[0]:+.1f} FTMO {1000*q[2]:+.0f}"
+    for l,Q in(('ERINTETLEN',B),('2026',W)):
+        i=trades(Q,c,e);r=Q['R'][e][i];u=Q['U'][e][i];x=r-IC*u;out+=f" | {l} n{len(i)} IC {1000*x.mean():+.0f} t{T(x):+.1f} FTMO {1000*(r-FT*u).mean():+.0f} nyero {100*(r>0).mean():.0f}%"
+    return out
+print('\n== a legjobbak a leirt szabaly szerint');[print(show(q)) for q in pick(strict,20)]
+loose=[q for q in cand if q[2]>0 and q[3]>1.5 and q[4]>1.5];print('\n== enyhebb rosta (t>=3.2), csak tajekoztatas: ',len(loose));L=pick(loose,20);[print(show(q)) for q in L]
+bb=[(lambda i,e:(B['R'][e][i]-IC*B['U'][e][i]).mean())(trades(B,q[6],q[7]),q[7]) for q in cand];print('\nminden t>=3.2 jelolt az erintetlen eveken: pluszos',f"{100*np.mean(np.array(bb)>0):.0f}%",'atlag',round(1000*np.nanmean(bb)),'| ugyanezek a kereses alatt atlag',round(1000*np.mean([q[1] for q in cand])))

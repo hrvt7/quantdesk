@@ -1,0 +1,26 @@
+
+== 1h 16 gyertyas lendulet eros vele
+  stop 1 ATR, cel 2x       | KERESES n1099 IC +31 t+0.6 FTMO -5 t-0.1 nyero 36% | ERINTETLEN n565 IC +33 t+0.5 FTMO -1 t-0.0 nyero 36% | 2026 n103 IC -41 t-0.3 FTMO -59 t-0.4 nyero 33%
+  stop 1 ATR, cel 4x       | KERESES n899 IC +71 t+1.0 FTMO +34 t+0.5 nyero 24% | ERINTETLEN n489 IC +96 t+1.0 FTMO +63 t+0.7 nyero 24% | 2026 n87 IC +337 t+1.4 FTMO +319 t+1.3 nyero 29%
+  stop 2 ATR, cel 2x       | KERESES n798 IC +105 t+2.0 FTMO +86 t+1.6 nyero 40% | ERINTETLEN n433 IC +84 t+1.2 FTMO +67 t+1.0 nyero 39% | 2026 n80 IC +72 t+0.5 FTMO +63 t+0.4 nyero 39%
+  stop 2 ATR, cel nelkul   | KERESES n637 IC +261 t+2.8 FTMO +242 t+2.6 nyero 34% | ERINTETLEN n343 IC +29 t+0.3 FTMO +12 t+0.1 nyero 31% | 2026 n67 IC +44 t+0.2 FTMO +35 t+0.1 nyero 31%
+stop 2 ATR, cel 2x evek FTMO: 2009:+258(59) 2010:-73(90) 2012:+3(87) 2014:+284(73) 2015:-104(88) 2016:+33(74) 2017:-28(95) 2018:+190(85) 2019:+49(85) 2020:+456(62) 2021:-35(90) 2022:-95(98) 2023:+48(85) 2024:+131(85) 2025:+348(75) | vetel 73 715 eladas 88 516 | 15 ev egyutt t 1.9 | top10 nelkul 63 | evente 82
+stop 2 ATR, cel nelkul evek FTMO: 2009:+565(44) 2010:+368(78) 2012:+74(72) 2014:+447(55) 2015:+367(67) 2016:+18(59) 2017:+66(79) 2018:+126(64) 2019:+49(69) 2020:+567(50) 2021:-192(72) 2022:-227(81) 2023:+408(62) 2024:-11(67) 2025:+191(61) | vetel 196 563 eladas 114 417 | 15 ev egyutt t 2.3 | top10 nelkul 44 | evente 65
+
+== 30min 16 gyertyas lendulet eros vele
+  stop 1 ATR, cel 2x       | KERESES n1454 IC +35 t+1.0 FTMO -13 t-0.4 nyero 38% | ERINTETLEN n653 IC +10 t+0.2 FTMO -31 t-0.6 nyero 37% | 2026 n147 IC -142 t-1.3 FTMO -167 t-1.5 nyero 31%
+  stop 1 ATR, cel 4x       | KERESES n1185 IC +92 t+1.7 FTMO +43 t+0.8 nyero 29% | ERINTETLEN n540 IC +72 t+0.9 FTMO +31 t+0.4 nyero 30% | 2026 n131 IC -35 t-0.2 FTMO -60 t-0.4 nyero 24%
+  stop 2 ATR, cel 2x       | KERESES n1036 IC +63 t+1.7 FTMO +38 t+1.0 nyero 42% | ERINTETLEN n484 IC +20 t+0.4 FTMO -2 t-0.0 nyero 42% | 2026 n112 IC +13 t+0.1 FTMO +0 t+0.0 nyero 41%
+  stop 2 ATR, cel nelkul   | KERESES n858 IC +89 t+1.5 FTMO +63 t+1.1 nyero 36% | ERINTETLEN n419 IC +26 t+0.3 FTMO +4 t+0.1 nyero 37% | 2026 n96 IC +42 t+0.3 FTMO +30 t+0.2 nyero 39%
+
+== 15min 16 gyertyas lendulet eros vele
+  stop 1 ATR, cel 2x       | KERESES n2381 IC -16 t-0.6 FTMO -79 t-2.8 nyero 36% | ERINTETLEN n1263 IC -23 t-0.6 FTMO -78 t-2.1 nyero 36% | 2026 n223 IC -51 t-0.6 FTMO -86 t-0.9 nyero 34%
+  stop 1 ATR, cel 4x       | KERESES n1933 IC +36 t+0.8 FTMO -28 t-0.7 nyero 27% | ERINTETLEN n1035 IC -37 t-0.7 FTMO -93 t-1.7 nyero 27% | 2026 n177 IC +45 t+0.3 FTMO +10 t+0.1 nyero 27%
+  stop 2 ATR, cel 2x       | KERESES n1668 IC +36 t+1.2 FTMO +4 t+0.1 nyero 40% | ERINTETLEN n915 IC +35 t+0.9 FTMO +7 t+0.2 nyero 42% | 2026 n155 IC +128 t+1.2 FTMO +110 t+1.1 nyero 45%
+  stop 2 ATR, cel nelkul   | KERESES n1364 IC +43 t+0.8 FTMO +10 t+0.2 nyero 33% | ERINTETLEN n769 IC +112 t+1.5 FTMO +82 t+1.1 nyero 36% | 2026 n127 IC +185 t+1.2 FTMO +166 t+1.1 nyero 40%
+
+== 4h 16 gyertyas lendulet eros vele
+  stop 1 ATR, cel 2x       | KERESES n265 IC +10 t+0.1 FTMO -6 t-0.1 nyero 35% | ERINTETLEN n152 IC +125 t+1.1 FTMO +109 t+0.9 nyero 39% | 2026 n22 IC -268 t-1.0 FTMO -276 t-1.0 nyero 27%
+  stop 1 ATR, cel 4x       | KERESES n219 IC +171 t+1.2 FTMO +155 t+1.1 nyero 27% | ERINTETLEN n124 IC +128 t+0.7 FTMO +113 t+0.6 nyero 27% | 2026 n18 IC -96 t-0.2 FTMO -104 t-0.2 nyero 22%
+  stop 2 ATR, cel 2x       | KERESES n202 IC +56 t+0.6 FTMO +47 t+0.5 nyero 40% | ERINTETLEN n115 IC +178 t+1.4 FTMO +171 t+1.3 nyero 44% | 2026 n17 IC -341 t-1.2 FTMO -345 t-1.2 nyero 29%
+  stop 2 ATR, cel nelkul   | KERESES n174 IC +76 t+0.5 FTMO +68 t+0.5 nyero 34% | ERINTETLEN n98 IC +181 t+1.0 FTMO +173 t+0.9 nyero 38% | 2026 n16 IC -180 t-0.5 FTMO -184 t-0.5 nyero 31%

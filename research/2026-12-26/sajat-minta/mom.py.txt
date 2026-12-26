@@ -1,0 +1,17 @@
+import sys;src=open('search2.py.txt').read();cut=src.index("g0,g1,g2=")
+f0=src[src.index("@njit\ndef seq"):src.index("cand=[]")]
+for TF_,nm in(('1h','16 gyertyas lendulet eros vele'),('30min','16 gyertyas lendulet eros vele'),('15min','16 gyertyas lendulet eros vele'),('4h','16 gyertyas lendulet eros vele')):
+    sys.argv=['x',TF_];import io,contextlib
+    with contextlib.redirect_stdout(io.StringIO()):exec(src[:cut]);exec(f0)
+    j=names.index(nm);print('\n==',TF_,nm)
+    for e in range(4):
+        out=f'  {EX[e]:24s}'
+        for l,Q in(('KERESES',A),('ERINTETLEN',B),('2026',W)):
+            i=trades(Q,(j,),e);r=Q['R'][e][i];u=Q['U'][e][i];x=r-IC*u;y=r-FT*u;out+=f" | {l} n{len(i)} IC {1000*x.mean():+.0f} t{T(x):+.1f} FTMO {1000*y.mean():+.0f} t{T(y):+.1f} nyero {100*(r>0).mean():.0f}%"
+        print(out)
+    if TF_=='1h':
+        for e in(2,3):
+            R=[]
+            for Q in(A,B,W):
+                i=trades(Q,(j,),e);R.append(pd.DataFrame(dict(y=Q['yr'][i],s=Q['s'][i],f=Q['R'][e][i]-FT*Q['U'][e][i],t=Q['t'][i])))
+            d=pd.concat(R[:2]);print(EX[e],'evek FTMO:',' '.join(f'{a}:{1000*b:+.0f}({c})' for a,b,c in zip(d.groupby('y').f.mean().index,d.groupby('y').f.mean(),d.groupby('y').f.size())),'| vetel',round(1000*d[d.s>0].f.mean()),len(d[d.s>0]),'eladas',round(1000*d[d.s<0].f.mean()),len(d[d.s<0]),'| 15 ev egyutt t',round(T(d.f.values),1),'| top10 nelkul',round(1000*d.f.sort_values().iloc[:-10].mean()),'| evente',round(len(d)/15))

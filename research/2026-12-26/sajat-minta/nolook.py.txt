@@ -1,0 +1,7 @@
+s=open('feat2.py.txt').read();exec(s[:s.index("if __name__")]);m=new()
+for tf in('5min','15min','30min','1h','4h'):
+    z=build(m,tf);bad=0;n=0
+    for cut in(m.index[int(len(m)*x)] for x in(.45,.6,.62,.75,.77,.9)):
+        q=build(m[m.index<=cut+pd.Timedelta('2min')],tf);t=max(q['t']);a=(z['t']==t);b=(q['t']==t);A_,B_=z['X'][:,a],q['X'][:,b];d=(A_!=B_).any(1);bad+=d.sum();n+=1
+        if d.any():print(tf,cut,t,[z['names'][i] for i in np.where(d)[0]])
+    print(tf,'vagasok',n,'elteres',bad)

@@ -1,0 +1,81 @@
+import pandas as pd,numpy as np,glob,zipfile,sys
+from numba import njit
+def old():
+    R=[pd.read_csv(f,header=None,usecols=range(6),names=['d','t','o','h','l','c']) for f in sorted(glob.glob('/home/claude/esteban/old/M1_XAUUSD/DAT_MT_XAUUSD_M1_20*.csv'))]
+    m=pd.concat(R);m.index=pd.DatetimeIndex(pd.to_datetime(m.d+' '+m.t,format='%Y.%m.%d %H:%M')).tz_localize('America/New_York',ambiguous='NaT',nonexistent='NaT').tz_convert('UTC');m=m[m.index.notna()][['o','h','l','c']].sort_index();return m[~m.index.duplicated()]
+def new():
+    d=pd.read_csv('/tmp/g1.csv',header=None).iloc[:,:5];d.columns=['t','o','h','l','c'];d.index=pd.to_datetime(d.t,unit='s',utc=True);d=d[['o','h','l','c']];ny=d.index.tz_convert('America/New_York');mi=ny.hour*60+ny.minute;w=ny.dayofweek
+    return d[~((w==5)|((w==4)&(mi>=1020))|((w==6)&(mi<1080))|((mi>=1020)&(mi<1080)))]
+@njit
+def sim(o,h,l,c,k0,en,atr,s,sm,tm):
+    n=len(k0);R=np.full(n,np.nan,np.float32);X=np.zeros(n,np.int64)
+    for q in range(n):
+        a=k0[q]
+        if a<0 or en[q]<=a:continue
+        e=o[a];r=sm*atr[q];st=e-s*r;tg=e+s*tm*r if tm>0 else np.nan;v=np.nan;j=a
+        while j<=en[q]:
+            if (l[j]<=st if s>0 else h[j]>=st):
+                p=st if j==a else (min(st,o[j]) if s>0 else max(st,o[j]));v=s*(p-e)/r;break
+            if tm>0 and (h[j]>=tg if s>0 else l[j]<=tg):v=tm;break
+            j+=1
+        if v!=v:j=en[q];v=s*(c[j]-e)/r
+        R[q]=v;X[q]=j
+    return R,X
+def build(m,tf='15min'):
+    TD=pd.Timedelta(tf);NB={'5min':0,'15min':0,'30min':0,'1h':48,'4h':30}[tf]
+    b=m.resample(tf,offset='1h' if tf=='4h' else None).agg({'o':'first','h':'max','l':'min','c':'last'}).dropna();O,H,L,C=[b[x].values for x in 'ohlc'];pc=np.r_[C[0],C[:-1]];tr=np.maximum(H,pc)-np.minimum(L,pc);S=pd.Series;A=S(tr).rolling(14).mean().values;A200=S(tr).rolling(400).mean().values
+    en=b.index+TD;vi=en.tz_convert('Europe/Vienna');vm=(vi.hour*60+vi.minute).values;dow=vi.dayofweek.values
+    ny=b.index.tz_convert('America/New_York')+pd.Timedelta('7h');day=pd.DatetimeIndex(ny.tz_localize(None)).normalize()   # trading day starts at 17:00 New York
+    D=b.groupby(day).agg({'o':'first','h':'max','l':'min','c':'last'});di=np.searchsorted(D.index.values,day.values);dt=(D.h.combine(D.c.shift(),max)-D.l.combine(D.c.shift(),min));DA=dt.rolling(14).mean().shift(1).values[di]
+    P=D.shift(1);ph,pl,pcl=P.h.values[di],P.l.values[di],P.c.values[di];rng=(D.h-D.l);nr=(rng<=rng.rolling(7).min()).shift(1).values[di]==True;wide=(rng>1.5*rng.rolling(14).mean()).shift(1).values[di]==True
+    dh=b.h.groupby(day).cummax().values;dl=b.l.groupby(day).cummin().values;dop=D.o.values[di]
+    bm=((b.index+TD-pd.Timedelta('1min')).tz_convert('Europe/Vienna').hour*60+(b.index+TD-pd.Timedelta('1min')).tz_convert('Europe/Vienna').minute).values;nt=bm<480;vd=pd.DatetimeIndex((b.index+TD-pd.Timedelta('1min')).tz_convert('Europe/Vienna').tz_localize(None)).normalize()
+    N=b[nt].groupby(vd[nt]).agg({'h':'max','l':'min'}).reindex(vd);nh,nl=N.h.values,N.l.values;after=bm>=480
+    # were the levels already broken today before this bar
+    f=lambda x,g:S(x).groupby(np.asarray(g)).cummax().groupby(np.asarray(g)).shift(1).fillna(0).values>0
+    def htf(t):
+        off='2h' if t=='4h' else None;d=m.c.resample(t,offset=off).last().dropna();e=d.ewm(span=50 if t!='1D' else 20,adjust=False).mean();s_=np.sign(e-e.shift(5));v=np.sign(d-e);x=np.searchsorted((d.index+pd.Timedelta(t)).values,en.values,'right')-1;ok=x>=0;return np.where(ok,s_.values[np.maximum(x,0)],0),np.where(ok,v.values[np.maximum(x,0)],0)
+    h1s,h1p=htf('1h');h4s,h4p=htf('4h');d1s,d1p=htf('1D');dc=D.c;w5=np.sign(dc.shift(1)-dc.shift(6)).values[di];w20=np.sign(dc.shift(1)-dc.shift(21)).values[di];yd=np.sign(P.c-P.o).values[di]
+    e20=S(C).ewm(span=20,adjust=False).mean().values;e200=S(C).ewm(span=200,adjust=False).mean().values;dl_=S(C).diff();rs=lambda n:(100-100/(1+dl_.clip(lower=0).ewm(alpha=1/n,adjust=False).mean()/(-dl_.clip(upper=0)).ewm(alpha=1/n,adjust=False).mean().replace(0,1e-9))).values
+    r2,r14=rs(2),rs(14);lag=lambda x,n:S(x).shift(n).values;hi=lambda n:S(H).rolling(n).max().shift(1).values;lo=lambda n:S(L).rolling(n).min().shift(1).values
+    R=np.maximum(H-L,1e-9);bd=(C-O);k0=np.searchsorted(m.index.values,en.values);k0=np.where((k0<len(m)),k0,-1);t0=m.index.values[np.maximum(k0,0)];k0=np.where((t0-en.values)<=np.timedelta64(2,'m'),k0,-1)
+    close=(vi.normalize()+pd.Timedelta('22h')).tz_convert('UTC');k1=np.searchsorted(m.index.values,close.values)-1
+    if NB:k1=np.minimum(np.searchsorted(m.index.values,en.values[np.minimum(np.arange(len(b))+NB,len(b)-1)]),len(m)-1)
+    gap=np.r_[True,np.diff(b.index.values)>np.timedelta64(20,'D')];age=(b.index.values-b.index.values[np.maximum.accumulate(np.where(gap,np.arange(len(b)),0))])>np.timedelta64(45,'D')
+    use=age&(vm>=(420 if tf=='4h' else 480))&(vm<=1200)&(dow<5)&(k0>=0)&np.isfinite(A200)&np.isfinite(DA)&np.isfinite(ph)&np.isfinite(nh)
+    F={}
+    def cond(s):
+        up=s>0;q={};c,o,h,l=C,O,H,L
+        q['1o trend vele']=h1s*s>0;q['1o trend szemben']=h1s*s<0;q['4o trend vele']=h4s*s>0;q['4o trend szemben']=h4s*s<0;q['napi trend vele']=d1s*s>0;q['napi trend szemben']=d1s*s<0
+        q['ar 200-as atlag jo oldalan']=(c-e200)*s>0;q['ar 200-as atlag tulso oldalan']=(c-e200)*s<0;q['5 nap lendulet vele']=w5*s>0;q['5 nap lendulet szemben']=w5*s<0;q['20 nap lendulet vele']=w20*s>0;q['20 nap lendulet szemben']=w20*s<0;q['tegnapi gyertya vele']=yd*s>0;q['tegnapi gyertya szemben']=yd*s<0
+        pos=(c-dl)/np.maximum(dh-dl,1e-9);pos=pos if up else 1-pos;q['a nap savjanak elejen (80%+)']=pos>=.8;q['a nap savjanak hatuljan (20%-)']=pos<=.2;mv=(c-dop)*s/DA;q['ma mar ment iranyba 0,5 ATR+']=mv>.5;q['ma szemben ment 0,5 ATR+']=mv<-.5;q['ma alig mozdult']=np.abs(mv)<.15
+        dr=(dh-dl)/DA;q['a mai sav szuk (<0,5 ATR)']=dr<.5;q['a mai sav kesz (>1 ATR)']=dr>1
+        lvU,lvD=(ph,pl) if up else(pl,ph);nU,nD=(nh,nl) if up else(nl,nh);x=lambda a,b:(a-b)*s>0;ext=h if up else l;ba=l if up else h
+        q['tegnapi szelen kivul (iranyba)']=x(c,lvU);b1=x(c,lvU)&~f(x(c,lvU)*1.,day);q['tegnapi csucs elso attorese']=b1;q['tegnapi melypont alaszuras es vissza']=x(lvD,ba)&x(c,lvD);q['tegnapi savban']=(c<=ph)&(c>=pl);q['tegnapi zaro folott (iranyba)']=x(c,pcl)
+        q['ejszakai savbol kitort']=x(c,nU)&after;q['ejszakai sav elso attorese']=x(c,nU)&after&~f(x(c,nU)*after*1.,vd);q['ejszakai szel alaszuras es vissza']=x(nD,ba)&x(c,nD)&after;q['ejszakai savban']=(c<=nh)&(c>=nl)
+        big=np.abs(bd)/A;q['nagy gyertya vele (1 ATR+)']=(big>=1)&(bd*s>0);q['nagy gyertya szemben (1 ATR+)']=(big>=1)&(bd*s<0);wu=(h-np.maximum(o,c))/R;wd=(np.minimum(o,c)-l)/R;q['hosszu kanoc mellette']=((wd if up else wu)>=.5)&(R>=.8*A);q['hosszu kanoc ellene']=((wu if up else wd)>=.5)&(R>=.8*A)
+        q['kis gyertya (<0,4 ATR)']=R<.4*A;q['belso gyertya']=(h<lag(h,1))&(l>lag(l,1));q['harom gyertya vele']=(bd*s>0)&(lag(bd,1)*s>0)&(lag(bd,2)*s>0);q['harom gyertya szemben']=(bd*s<0)&(lag(bd,1)*s<0)&(lag(bd,2)*s<0)
+        n20,n55=(hi(20),hi(55)) if up else(lo(20),lo(55));m20=lo(20) if up else hi(20);q['20 gyertyas kitores']=x(c,n20);q['55 gyertyas kitores']=x(c,n55);q['20 gyertyas hamis kitores']=x(m20,ba)&x(c,m20)
+        a2=r2 if up else 100-r2;a14=r14 if up else 100-r14;q['RSI2 < 10 (iranyra nezve)']=a2<10;q['RSI2 > 90']=a2>90;q['RSI14 < 30']=a14<30;q['RSI14 > 70']=a14>70;ds=(c-e20)*s/A;q['20-as atlagtol tavol iranyba (2 ATR+)']=ds>2;q['20-as atlagtol tavol szemben (2 ATR+)']=ds<-2;q['20-as atlagnal (0,3 ATR)']=np.abs(ds)<.3
+        vr=A/A200;q['nyugodt ora (ATR < 0,7)']=vr<.7;q['ideges ora (ATR > 1,3)']=vr>1.3
+        for n,t in((4,'4 gyertyas'),(16,'16 gyertyas')):
+            g=(c-lag(c,n))*s/(A*n**.5);q[f'{t} lendulet eros vele']=g>1.2;q[f'{t} lendulet eros szemben']=g<-1.2
+        q['tegnap szuk nap (NR7)']=nr;q['tegnap szeles nap']=wide;rn=np.abs(c-np.round(c/50)*50)/A;q['50-es kerek szamnal']=rn<1
+        for a_,z,t in((420,600,'8-10 ora'),(600,720,'10-12 ora'),(720,870,'12-14:30'),(870,960,'14:30-16'),(960,1080,'16-18 ora'),(1080,1201,'18-20 ora')):q[t]=(vm>=a_)&(vm<z)
+        for k_,t in enumerate(['hetfo','kedd','szerda','csutortok','pentek']):q[t]=dow==k_
+        return q
+    out=[];oo,hh,ll,cc=[m[x].values for x in 'ohlc'];ix=np.where(use)[0]
+    for s in(1,-1):
+        q=cond(s);names=list(q);X=np.stack([np.asarray(q[n])[ix] for n in names]).astype(bool);RS=[];XS=[]
+        for sm,tm in((1,2),(1,4),(2,2),(2,0)):r,x_=sim(oo,hh,ll,cc,k0[ix],k1[ix],A[ix],s,float(sm),float(tm));RS.append(r);XS.append(x_)
+        out.append((X,np.stack(RS),np.stack(XS)))
+    nd_=m.index.tz_convert('America/New_York')+pd.Timedelta('7h');dn=nd_.normalize().tz_localize(None).values.astype('datetime64[D]').astype(int)
+    ent=oo[k0[ix]];cost=np.stack([ent/(sm*A[ix]) for sm in(1,1,2,2)])
+    NT=np.hstack([dn[out[j][2]]-dn[k0[ix]][None,:] for j in(0,1)]).astype(np.int16)
+    return dict(NT=NT,names=names,X=np.hstack([out[0][0],out[1][0]]),R=np.hstack([out[0][1],out[1][1]]),E=np.hstack([out[0][2],out[1][2]]),U=np.hstack([cost,cost]),k=np.r_[k0[ix],k0[ix]],s=np.r_[np.ones(len(ix)),-np.ones(len(ix))],yr=np.r_[en[ix].year,en[ix].year],t=np.r_[en[ix].values,en[ix].values])
+if __name__=='__main__':
+    import pickle
+    for n,f_ in(('old',old),('new',new)):
+        m=f_()
+        for tf in('5min','15min','30min','1h','4h'):
+            z=build(m,tf);pickle.dump(z,open(f'/tmp/pat_{n}_{tf}.pkl','wb'),4);print(n,tf,z['X'].shape,'dij nelkul',np.nanmean(z['R'],1).round(4),'stop %',(100/np.nanmedian(z['U'],1)).round(3),'ejszaka',z['NT'].mean(1).round(2),flush=True)
