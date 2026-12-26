@@ -50,3 +50,116 @@ egyezes 15 / 20 10-30 nincs | 11-09 egyezik 09:14 4129.7 | 11-10 egyezik 09:27 4
 okt 30: 3936.98 kornyeke [Timestamp('2026-10-30 09:07:00'), Timestamp('2026-10-30 09:08:00'), Timestamp('2026-10-30 09:11:00')] 3965.47 3902.0
 ```
 Irányegyezés 15/20 (előtte 11/18), november 9-én a belépő perce is ugyanaz (9:14). De a szabály egy év alatt nem pluszos: a legjobb sor IC-díjjal −14 EUR. ELUTASÍTVA.
+
+# 4. kör: második videó (okt. 29. előtti poszt, „10:24 és még nincs belépő") — futtatás ELŐTT rögzítve, 2026-12-26
+Látszik: kitörés felfelé, visszahúzódás a letört szint zónájába, vétel ~4037-en, amikor újra elindul; stop 2,51 $ (376,50 $ / 1,5 lot); +958 $-nál (6,4 $ = 2,5x) 0,51 lotot zár, 0,99 marad. Kimondja: a cél 60 %-ánál részt vesz ki -> cél ~4,2x.
+Egyetlen új feltétel a 3. körhöz (Z): a lökés átlépte a lökés kezdete előtti 60 perc szélső árát, és a visszahúzódás visszaért ehhez a szinthez (0,5 ATR-en belül). Belépő 9:00–11:00.
+Kilépés: T teljes 5x; F ugyanaz mint előbb. Átmenet mint előbb. Ez a 4. próba ugyanazon az egy éven, ezért t >= 3 kell.
+Kiegészítés (az eredmény ismeretében, de új paraméter nélkül): a belépő perctől kötésenkénti (aggTrades) XAUUSDT adattal játsszuk le a Z jeleit, így a JÓ/ROSSZ feltevés helyett a valódi sorrend dönt. Belépő: az első kötés a szinten túl.
+
+## Eredmény, 4. kör (Z), perces
+```
+T JO    FTMO n171    -0 EUR t-0.0 nyero 20% | felek -17/+17 | dij nelkul +167 | ellenkezo -308 | median stop 3.1$
+T JO    IC   n171   +99 EUR t+0.5 nyero 20% | felek +74/+123 | dij nelkul +167 | ellenkezo -209 | median stop 3.1$
+T ROSSZ FTMO n171  -311 EUR t-2.0 nyero 15% | felek -361/-262 | dij nelkul -144 | ellenkezo -308 | median stop 3.1$
+T ROSSZ IC   n171  -212 EUR t-1.3 nyero 15% | felek -269/-156 | dij nelkul -144 | ellenkezo -209 | median stop 3.1$
+F JO    FTMO n171   -37 EUR t-0.3 nyero 33% | felek -24/-49 | dij nelkul +131 | ellenkezo -259 | median stop 3.1$
+F JO    IC   n171   +62 EUR t+0.5 nyero 33% | felek +67/+58 | dij nelkul +131 | ellenkezo -160 | median stop 3.1$
+F ROSSZ FTMO n171  -345 EUR t-2.9 nyero 25% | felek -341/-348 | dij nelkul -178 | ellenkezo -259 | median stop 3.1$
+F ROSSZ IC   n171  -246 EUR t-2.1 nyero 25% | felek -250/-242 | dij nelkul -178 | ellenkezo -160 | median stop 3.1$
+egyezes 10 / 15 10-30 nincs | 11-09 mas 09:59 4127.6 | 11-10 egyezik 10:44 4054.0 | 11-11 nincs | 11-12 nincs | 11-13 mas 10:00 3897.8 | 11-23 nincs | 11-24 egyezik 09:53 3632.7 | 11-25 egyezik 09:16 3487.9 | 11-27 egyezik 10:20 3634.7 | 12-01 nincs | 12-02 mas 09:30 3654.9 | 12-03 nincs | 12-04 egyezik 10:46 3740.6 | 12-07 egyezik 10:32 3777.9 | 12-08 mas 10:04 3793.7 | 12-09 egyezik 10:53 3797.2 | 12-11 nincs | 12-14 nincs | 12-15 egyezik 10:05 3696.4 | 12-16 egyezik 10:24 3635.9 | 12-17 mas 10:49 3679.0 | 12-18 egyezik 10:38 3639.0
+okt 30: 3936.98 kornyeke [Timestamp('2026-10-30 09:07:00'), Timestamp('2026-10-30 09:08:00'), Timestamp('2026-10-30 09:11:00')] 3965.47 3902.0
+2026-10-19 10:18-10:32 4153.2 4157.8
+2026-10-20 10:18-10:32 4142.7 4162.6
+2026-10-21 10:18-10:32 4133.9 4142.8
+2026-10-22 10:18-10:32 4055.4 4063.8
+2026-10-23 10:18-10:32 3985.0 4008.2
+2026-10-26 10:18-10:32 4016.1 4024.5
+2026-10-27 10:18-10:32 4041.2 4054.1
+2026-10-28 10:18-10:32 4049.4 4056.8
+2026-10-29 10:18-10:32 4030.4 4038.1
+szabaly 2026-10-19 09:16 eladas 4169.0
+szabaly 2026-10-20 10:08 vetel 4137.4
+szabaly 2026-10-21 10:40 eladas 4136.8
+szabaly 2026-10-22 09:11 vetel 4092.0
+szabaly 2026-10-28 09:00 vetel 4062.6
+szabaly 2026-10-29 09:19 eladas 4031.9
+```
+Z kötésenkénti adattal:
+```
+nap 171 hianyzik 0
+T FTMO n171   -46 EUR t-0.3 nyero 20% | felek -107/+14 | dij nelkul +121
+T IC   n171   +53 EUR t+0.3 nyero 20% | felek -15/+120 | dij nelkul +121
+F FTMO n171  -131 EUR t-1.0 nyero 31% | felek -185/-78 | dij nelkul +36
+F IC   n171   -32 EUR t-0.2 nyero 31% | felek -94/+28 | dij nelkul +36
+```
+Nem ment át.
+
+# 5. kör: „a vám" (harmadik videó, okt. 22. előtti poszt) — futtatás ELŐTT rögzítve, 2026-12-26
+Látszik: a kis csúcsot először csak kanóccal töri át és visszazár (ezt hívja vámnak), utána visszahúzódik, és a második, erős gyertyán vesz, ott, ahol az első kanóc vége volt. Stop 2,86 $ (429 $), +1284 $-nál (3x) még teljes a méret. Az okt. 30-i videóban is volt előtte kanócos beszúrás a dobozon át.
+Szabály: 3. kör feltételei, de az M szint ELSŐ áttörése csak akkor számít vámnak, ha a gyertya visszazár a szint mögé; belépő a vám-kanóc végének áttörésekor, 15 percen belül. Ha az első áttörés záróval történik, nincs kötés azon a szinten. 9:00–11:00, naponta az első, stop 1,2x ATR (>= 1 $), zárás 12:00. Sorok: P (így), PZ (a Z feltétellel is). Kilépés T és F mint előbb. Kötésenkénti adaton. Kontroll: ellenkező irány.
+Ötödik próba ugyanazon az éven: t >= 3 kell.
+
+## Eredmény, 5. kör („vám"), kötésenkénti adaton
+```
+P  T FTMO n164  -292 EUR t-1.8 nyero 15% | felek -447/-137 | dij nelkul -142 | ellenkezo -408
+P  T IC   n164  -203 EUR t-1.2 nyero 15% | felek -363/-43 | dij nelkul -142 | ellenkezo -319
+P  F FTMO n164  -252 EUR t-2.0 nyero 26% | felek -444/-61 | dij nelkul -102 | ellenkezo -193
+P  F IC   n164  -163 EUR t-1.3 nyero 26% | felek -360/+33 | dij nelkul -102 | ellenkezo -104
+P egyezes 15 / 16 11-10 egyezik 10:24 | 11-11 egyezik 10:03 | 11-12 egyezik 09:32 | 11-23 egyezik 10:18 | 11-24 egyezik 09:54 | 11-25 egyezik 09:25 | 11-27 egyezik 10:09 | 12-01 egyezik 10:04 | 12-02 mas 09:33 | 12-04 egyezik 10:48 | 12-09 egyezik 09:47 | 12-11 egyezik 10:16 | 12-15 egyezik 10:21 | 12-16 egyezik 09:11 | 12-17 egyezik 09:57 | 12-18 egyezik 09:38
+PZ T FTMO n93  -213 EUR t-0.9 nyero 16% | felek -263/-165 | dij nelkul -58 | ellenkezo -304
+PZ T IC   n93  -121 EUR t-0.5 nyero 16% | felek -181/-63 | dij nelkul -58 | ellenkezo -212
+PZ F FTMO n93  -205 EUR t-1.2 nyero 27% | felek -241/-169 | dij nelkul -49 | ellenkezo -139
+PZ F IC   n93  -113 EUR t-0.6 nyero 27% | felek -159/-68 | dij nelkul -49 | ellenkezo -47
+PZ egyezes 7 / 8 11-24 egyezik 09:54 | 11-25 egyezik 09:25 | 12-02 mas 09:33 | 12-04 egyezik 10:48 | 12-09 egyezik 10:55 | 12-15 egyezik 10:21 | 12-16 egyezik 10:25 | 12-18 egyezik 10:39
+
+real	1m6.158s
+user	1m12.685s
+sys	0m3.339s
+```
+Napról napra az ő kötéseivel:
+```
+nap    irany ido   szabaly ar  stop$  R teljes  R reszzaras  |  o: $/uncia
+11-09 nincs jel | 3.195
+11-10 E 10:24 4055.0 2.1 -1.10 -1.10 | 12.285
+11-11 E 10:03 4020.6 2.2 -1.09 -1.09 | 8.455
+11-12 E 09:32 3907.4 3.9 +4.95 +3.20 | 7.955
+11-13 nincs jel | 3.385
+11-23 V 10:18 3675.0 5.8 -1.04 -1.04 | 8.09
+11-24 E 09:54 3631.3 3.8 +4.95 +3.20 | 16.455
+11-25 E 09:25 3482.7 3.9 -1.05 -1.05 | 6.44
+11-27 E 10:09 3635.7 4.5 -1.04 -1.04 | 10.57
+12-01 E 10:04 3639.9 4.8 +4.96 +3.21 | 9.77
+12-02 V 09:33 3655.2 2.7 -1.07 -1.07 | 6.255
+12-03 nincs jel | 8.38
+12-04 V 10:48 3740.7 3.6 +4.94 +3.19 | 6.915
+12-07 nincs jel | 10.385
+12-08 nincs jel | 6.62
+12-09 V 09:47 3795.8 4.0 +4.95 +3.20 | -3.05
+12-11 E 10:16 3691.8 5.4 -1.04 -1.04 | 13.01
+12-14 nincs jel | 7.275
+12-15 E 10:21 3697.9 3.5 -1.06 -1.06 | -2.26
+12-16 E 09:11 3644.7 3.2 -1.07 -1.07 | 8.86
+12-17 E 09:57 3677.1 3.3 -1.06 +1.19 | 2.85
+12-18 E 09:38 3641.3 4.1 -1.05 -1.05 | -4.14
+az o napjain 16 T +817 F +411 EUR | a tobbi napon 148 T -313 F -225
+            T           F      
+        count  mean count  mean
+ho                             
+2025-12     9 -0.69     9 -0.88
+2026-01    13  0.77    13  0.41
+2026-02    12 -0.56    12 -0.70
+2026-03    13 -0.58    13 -0.21
+2026-04    12 -0.57    12 -0.34
+2026-05    15 -0.27    15 -0.20
+2026-06    13 -0.14    13 -0.41
+2026-07    18 -0.07    18  0.38
+2026-08    12  0.18    12  0.00
+2026-09    11 -1.07    11 -0.66
+2026-10    13 -0.38    13 -0.26
+2026-11    14 -0.21    14 -0.16
+2026-12     9  0.94     9  0.61
+sima viszonyitas: a 8:00-9:30 kozti irany egyezik 17 / 22
+utolag: a 9:00-11:00 kozti elmozdulas iranya egyezik 15 / 22
+```
+Irány 15/16 egyezik (de a 8:00–9:30 közti mozgás iránya is 17/22). Az ő napjain +817 EUR (16 kötés), a többi 148 napon −313 EUR. Egész évben −203 EUR IC-díjjal. ELUTASÍTVA. Ő szinte minden nap köt, tehát nem a napok kihagyása a különbség.

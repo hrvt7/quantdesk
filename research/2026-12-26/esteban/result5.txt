@@ -1,0 +1,5 @@
+nap 171 hianyzik 0
+T FTMO n171   -46 EUR t-0.3 nyero 20% | felek -107/+14 | dij nelkul +121
+T IC   n171   +53 EUR t+0.3 nyero 20% | felek -15/+120 | dij nelkul +121
+F FTMO n171  -131 EUR t-1.0 nyero 31% | felek -185/-78 | dij nelkul +36
+F IC   n171   -32 EUR t-0.2 nyero 31% | felek -94/+28 | dij nelkul +36

@@ -1,0 +1,25 @@
+T JO    FTMO n171    -0 EUR t-0.0 nyero 20% | felek -17/+17 | dij nelkul +167 | ellenkezo -308 | median stop 3.1$
+T JO    IC   n171   +99 EUR t+0.5 nyero 20% | felek +74/+123 | dij nelkul +167 | ellenkezo -209 | median stop 3.1$
+T ROSSZ FTMO n171  -311 EUR t-2.0 nyero 15% | felek -361/-262 | dij nelkul -144 | ellenkezo -308 | median stop 3.1$
+T ROSSZ IC   n171  -212 EUR t-1.3 nyero 15% | felek -269/-156 | dij nelkul -144 | ellenkezo -209 | median stop 3.1$
+F JO    FTMO n171   -37 EUR t-0.3 nyero 33% | felek -24/-49 | dij nelkul +131 | ellenkezo -259 | median stop 3.1$
+F JO    IC   n171   +62 EUR t+0.5 nyero 33% | felek +67/+58 | dij nelkul +131 | ellenkezo -160 | median stop 3.1$
+F ROSSZ FTMO n171  -345 EUR t-2.9 nyero 25% | felek -341/-348 | dij nelkul -178 | ellenkezo -259 | median stop 3.1$
+F ROSSZ IC   n171  -246 EUR t-2.1 nyero 25% | felek -250/-242 | dij nelkul -178 | ellenkezo -160 | median stop 3.1$
+egyezes 10 / 15 10-30 nincs | 11-09 mas 09:59 4127.6 | 11-10 egyezik 10:44 4054.0 | 11-11 nincs | 11-12 nincs | 11-13 mas 10:00 3897.8 | 11-23 nincs | 11-24 egyezik 09:53 3632.7 | 11-25 egyezik 09:16 3487.9 | 11-27 egyezik 10:20 3634.7 | 12-01 nincs | 12-02 mas 09:30 3654.9 | 12-03 nincs | 12-04 egyezik 10:46 3740.6 | 12-07 egyezik 10:32 3777.9 | 12-08 mas 10:04 3793.7 | 12-09 egyezik 10:53 3797.2 | 12-11 nincs | 12-14 nincs | 12-15 egyezik 10:05 3696.4 | 12-16 egyezik 10:24 3635.9 | 12-17 mas 10:49 3679.0 | 12-18 egyezik 10:38 3639.0
+okt 30: 3936.98 kornyeke [Timestamp('2026-10-30 09:07:00'), Timestamp('2026-10-30 09:08:00'), Timestamp('2026-10-30 09:11:00')] 3965.47 3902.0
+2026-10-19 10:18-10:32 4153.2 4157.8
+2026-10-20 10:18-10:32 4142.7 4162.6
+2026-10-21 10:18-10:32 4133.9 4142.8
+2026-10-22 10:18-10:32 4055.4 4063.8
+2026-10-23 10:18-10:32 3985.0 4008.2
+2026-10-26 10:18-10:32 4016.1 4024.5
+2026-10-27 10:18-10:32 4041.2 4054.1
+2026-10-28 10:18-10:32 4049.4 4056.8
+2026-10-29 10:18-10:32 4030.4 4038.1
+szabaly 2026-10-19 09:16 eladas 4169.0
+szabaly 2026-10-20 10:08 vetel 4137.4
+szabaly 2026-10-21 10:40 eladas 4136.8
+szabaly 2026-10-22 09:11 vetel 4092.0
+szabaly 2026-10-28 09:00 vetel 4062.6
+szabaly 2026-10-29 09:19 eladas 4031.9
