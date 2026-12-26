@@ -1,0 +1,67 @@
+import pandas as pd,numpy as np
+from numba import njit
+T=lambda x:x.mean()/x.std()*len(x)**.5
+f=open('/home/claude/quantdesk/research/2026-12-26/sajat-minta/feat2.py.txt').read();exec(f[:f.index('@njit')])
+g=pd.concat([old(),new()]);g=g[~g.index.duplicated()].sort_index();h=g.resample('1h').agg({'o':'first','h':'max','l':'min','c':'last'}).dropna()
+src=open('/home/claude/quantdesk/research/2026-12-26/tobb-idosik/extra.py.txt').read();exec(src[:src.index("def run(sym):")]);CAP={}
+def rd(s,n):return h if n=='1h' else g.resample('15min').agg({'o':'first','h':'max','l':'min','c':'last'}).dropna().iloc[:50]
+body=src[src.index("def run(sym):"):src.index("    # 4h")].replace("        a=[d[x].values for x in 'ohlc'];","        CAP[k]=(d,np.nan_to_num(np.asarray(sg,float)),np.asarray(ri,float));a=[d[x].values for x in 'ohlc'];");exec(body+"    return 0\n");run('GOLD')
+O,H,L,C=[g[x].values.astype(float) for x in 'ohlc'];tm=g.index.values.astype('datetime64[s]').astype('int64')
+@njit
+def ex(O,H,L,C,i,end,s,e,st,t1,t2,r):   # -> result in price, exit index; t2=0: one target
+    half=False;got=0.;p=C[end];j=i
+    while j<=end:
+        if (L[j]<=st if s>0 else H[j]>=st):p=st if j==i else (min(st,O[j]) if s>0 else max(st,O[j]));break
+        if not half and (H[j]>=t1 if s>0 else L[j]<=t1):
+            if t2==0:p=t1;break
+            half=True;got=s*(t1-e);st=e
+        if half and (H[j]>=t2 if s>0 else L[j]<=t2):p=t2;break
+        j+=1
+    v=s*(p-e);return ((got+v)/2 if half else v),min(j,end)
+@njit
+def entry(O,H,L,C,i,end,s,c,st,t1,r,x,w,mode):   # -> index, price, stop; -1: missed
+    lv=c-s*x*r;hit=False;ext=c;last=min(i+w,end)
+    for j in range(i,last):
+        if (L[j]<=st if s>0 else H[j]>=st):
+            if mode<2 and not hit and (O[j]>st if s>0 else O[j]<st):return j,(min(lv,O[j]) if s>0 else max(lv,O[j])),st   # filled on the way to the stop
+            return -1,0.,0.
+        ext=min(ext,L[j]) if s>0 else max(ext,H[j])
+        if not hit and (L[j]<=lv if s>0 else H[j]>=lv):
+            if mode<2:return j,(min(lv,O[j]) if s>0 else max(lv,O[j])),st
+            hit=True;continue
+        if (H[j]>=t1 if s>0 else L[j]<=t1):return -1,0.,0.
+        if mode==2 and hit and (C[j]>H[j-1] if s>0 else C[j]<L[j-1]):return j+1,O[j+1],ext-s*.1*r
+    if mode==1:return last,O[last],st
+    return -1,0.,0.
+@njit
+def first(O,H,L,i,last,s,e,d):   # +(j+1): went d the good way first, -(j+1): the bad way first (also when both in one minute), 0: neither
+    for j in range(i,last):
+        if (L[j]<=e-d if s>0 else H[j]>=e+d):return -(j+1)
+        if (H[j]>=e+d if s>0 else L[j]<=e-d):return j+1
+    return 0
+rows=[]
+for k,(a1,a2) in (('m_morning',(3,5)),('push16',(2,0))):
+    d,sg,ri=CAP[k];ht=d.index.values.astype('datetime64[s]').astype('int64');c=d.c.values;free=0;S=[]
+    for i in np.nonzero((sg!=0)&np.isfinite(ri)&(ri>.0003*c))[0]:
+        if i+1>=len(d) or i+49>=len(d):continue
+        t0=ht[i]+3600;p=np.searchsorted(tm,t0)
+        if t0<free or p>=len(tm) or tm[p]-t0>300:continue
+        s=int(sg[i]);r=ri[i];e=O[p];st=c[i]-s*r;t1=c[i]+s*a1*r;t2=c[i]+s*a2*r if a2 else 0.;end=np.searchsorted(tm,ht[i+48]+3600)-1
+        if s*(e-st)<=.2*r:continue
+        v,j=ex(O,H,L,C,p,end,s,e,st,t1,t2,r);free=tm[j];S.append((p,end,s,c[i],r,st,t1,t2,(v-.00013*e)/abs(e-st),pd.Timestamp(t0,unit='s').year))
+    B=np.array([q[8] for q in S]);Y=np.array([q[9] for q in S]);o=Y<2017;print(f'\n{k}: ALAP jel {len(B)} | {1000*B.mean():+.0f} t{T(B):.1f} | 2009-16 {1000*B[o].mean():+.0f} | 2017-26 {1000*B[~o].mean():+.0f} | talalat {100*(B>0).mean():.0f}% | nyero {1000*B[B>0].mean():.0f} veszto {1000*B[B<=0].mean():.0f}')
+    for nm in('D elobb jo iranyba','E rossz indulasnal ki'):
+        for w in(30,120):
+            for x in(.15,.25,.4):
+                R=np.full(len(S),np.nan)
+                for q,(p,end,s,c0,r,st,t1,t2,b0,_) in enumerate(S):
+                    k1=first(O,H,L,p,min(p+w,end),s,O[p],x*r)
+                    if nm[0]=='D':
+                        if k1<=0:continue
+                        i=k1-1;e=max(O[p]+x*r,O[i]) if s>0 else min(O[p]-x*r,O[i]);v,_j=ex(O,H,L,C,i+1,end,s,e,st,t1,t2,r);R[q]=(v-.00013*e)/abs(e-st)
+                    elif k1<0:
+                        i=-k1-1;e=O[p];xx=min(e-x*r,O[i]) if s>0 else max(e+x*r,O[i]);R[q]=(s*(xx-e)-.00013*e)/abs(e-st)
+                    else:R[q]=b0
+                m=~np.isnan(R);Z=np.where(m,R,0);D=Z-B;rows.append((k,nm,x,w,Z[o].mean()-B[o].mean(),Z[~o].mean()-B[~o].mean(),T(D)))
+                print(f'  {nm:22s} {int(100*x)}% {w:3d}p | kotes {m.sum()} ({100*m.mean():.0f}%) atlag {1000*R[m].mean():+.0f} t{T(R[m]):.1f} talalat {100*(R[m]>0).mean():.0f}% nyero {1000*R[m][R[m]>0].mean():.0f} veszto {1000*R[m][R[m]<=0].mean():.0f} | JELENKENT {1000*Z.mean():+.0f} (2009-16 {1000*Z[o].mean():+.0f}, 2017-26 {1000*Z[~o].mean():+.0f}) | alaphoz t{T(D):+.1f}')
+z=pd.DataFrame(rows,columns='k m x w d1 d2 t'.split());q=z.groupby(['m','x','w']).agg(d1=('d1','min'),d2=('d2','min'),t=('t','min'));print('\nelfogadott',len(q[(q.d1>0)&(q.d2>0)&(q.t>=2.5)]),'mindket szabalynal es idoszakban jobb',len(q[(q.d1>0)&(q.d2>0)]));print(q[(q.d1>0)&(q.d2>0)])

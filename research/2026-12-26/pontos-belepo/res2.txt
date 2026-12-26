@@ -1,0 +1,33 @@
+
+m_morning: ALAP jel 1164 | +213 t3.7 | 2009-16 +194 | 2017-26 +224 | talalat 32% | nyero 2876 veszto -1052
+  D elobb jo iranyba     15%  30p | kotes 600 (52%) atlag +98 t1.4 talalat 34% nyero 2331 veszto -1044 | JELENKENT +51 (2009-16 +40, 2017-26 +56) | alaphoz t-4.1
+  D elobb jo iranyba     25%  30p | kotes 536 (46%) atlag +162 t2.3 talalat 38% nyero 2085 veszto -1038 | JELENKENT +75 (2009-16 +27, 2017-26 +100) | alaphoz t-3.4
+  D elobb jo iranyba     40%  30p | kotes 363 (31%) atlag +85 t1.1 talalat 40% nyero 1766 veszto -1032 | JELENKENT +27 (2009-16 +24, 2017-26 +28) | alaphoz t-4.0
+  D elobb jo iranyba     15% 120p | kotes 608 (52%) atlag +97 t1.4 talalat 34% nyero 2339 veszto -1043 | JELENKENT +51 (2009-16 +43, 2017-26 +55) | alaphoz t-4.1
+  D elobb jo iranyba     25% 120p | kotes 621 (53%) atlag +153 t2.4 talalat 38% nyero 2096 veszto -1038 | JELENKENT +81 (2009-16 +19, 2017-26 +114) | alaphoz t-3.5
+  D elobb jo iranyba     40% 120p | kotes 605 (52%) atlag +178 t2.9 talalat 43% nyero 1782 veszto -1032 | JELENKENT +92 (2009-16 +15, 2017-26 +133) | alaphoz t-3.2
+  E rossz indulasnal ki  15%  30p | kotes 1164 (100%) atlag +58 t1.3 talalat 18% nyero 2842 veszto -562 | JELENKENT +58 (2009-16 +74, 2017-26 +49) | alaphoz t-4.0
+  E rossz indulasnal ki  25%  30p | kotes 1164 (100%) atlag +130 t2.7 talalat 23% nyero 2854 veszto -680 | JELENKENT +130 (2009-16 +81, 2017-26 +156) | alaphoz t-2.5
+  E rossz indulasnal ki  40%  30p | kotes 1164 (100%) atlag +177 t3.4 talalat 28% nyero 2867 veszto -857 | JELENKENT +177 (2009-16 +142, 2017-26 +195) | alaphoz t-1.6
+  E rossz indulasnal ki  15% 120p | kotes 1164 (100%) atlag +44 t1.0 talalat 18% nyero 2833 veszto -556 | JELENKENT +44 (2009-16 +42, 2017-26 +45) | alaphoz t-4.3
+  E rossz indulasnal ki  25% 120p | kotes 1164 (100%) atlag +105 t2.3 talalat 21% nyero 2859 veszto -614 | JELENKENT +105 (2009-16 +31, 2017-26 +144) | alaphoz t-3.0
+  E rossz indulasnal ki  40% 120p | kotes 1164 (100%) atlag +147 t3.0 talalat 24% nyero 2866 veszto -711 | JELENKENT +147 (2009-16 +54, 2017-26 +195) | alaphoz t-2.1
+
+push16: ALAP jel 1350 | +101 t2.6 | 2009-16 +89 | 2017-26 +108 | talalat 40% | nyero 1782 veszto -1013
+  D elobb jo iranyba     15%  30p | kotes 669 (50%) atlag +108 t2.2 talalat 45% nyero 1457 veszto -1002 | JELENKENT +54 (2009-16 +55, 2017-26 +52) | alaphoz t-1.8
+  D elobb jo iranyba     25%  30p | kotes 529 (39%) atlag +82 t1.6 talalat 47% nyero 1299 veszto -993 | JELENKENT +32 (2009-16 +42, 2017-26 +26) | alaphoz t-2.4
+  D elobb jo iranyba     40%  30p | kotes 331 (25%) atlag +56 t1.0 talalat 50% nyero 1070 veszto -965 | JELENKENT +14 (2009-16 +14, 2017-26 +13) | alaphoz t-2.6
+  D elobb jo iranyba     15% 120p | kotes 695 (51%) atlag +115 t2.4 talalat 46% nyero 1448 veszto -1003 | JELENKENT +59 (2009-16 +62, 2017-26 +58) | alaphoz t-1.6
+  D elobb jo iranyba     25% 120p | kotes 663 (49%) atlag +100 t2.2 talalat 48% nyero 1274 veszto -994 | JELENKENT +49 (2009-16 +64, 2017-26 +41) | alaphoz t-1.9
+  D elobb jo iranyba     40% 120p | kotes 604 (45%) atlag +110 t2.6 talalat 53% nyero 1060 veszto -974 | JELENKENT +49 (2009-16 +38, 2017-26 +56) | alaphoz t-1.8
+  E rossz indulasnal ki  15%  30p | kotes 1350 (100%) atlag +72 t2.4 talalat 25% nyero 1788 veszto -513 | JELENKENT +72 (2009-16 +76, 2017-26 +70) | alaphoz t-1.2
+  E rossz indulasnal ki  25%  30p | kotes 1350 (100%) atlag +71 t2.2 talalat 30% nyero 1780 veszto -646 | JELENKENT +71 (2009-16 +76, 2017-26 +68) | alaphoz t-1.4
+  E rossz indulasnal ki  40%  30p | kotes 1350 (100%) atlag +84 t2.4 talalat 36% nyero 1774 veszto -854 | JELENKENT +84 (2009-16 +62, 2017-26 +97) | alaphoz t-1.2
+  E rossz indulasnal ki  15% 120p | kotes 1350 (100%) atlag +58 t2.0 talalat 24% nyero 1800 veszto -483 | JELENKENT +58 (2009-16 +51, 2017-26 +62) | alaphoz t-1.7
+  E rossz indulasnal ki  25% 120p | kotes 1350 (100%) atlag +51 t1.7 talalat 25% nyero 1796 veszto -537 | JELENKENT +51 (2009-16 +45, 2017-26 +54) | alaphoz t-2.0
+  E rossz indulasnal ki  40% 120p | kotes 1350 (100%) atlag +78 t2.4 talalat 31% nyero 1783 veszto -671 | JELENKENT +78 (2009-16 +46, 2017-26 +97) | alaphoz t-1.1
+
+elfogadott 0 mindket szabalynal es idoszakban jobb 0
+Empty DataFrame
+Columns: [d1, d2, t]
+Index: []

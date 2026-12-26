@@ -1,0 +1,45 @@
+
+m_morning: ALAP jel 1164 | +213 t3.7 | 2009-16 +194 | 2017-26 +224 | talalat 32% | nyero 2876 veszto -1052
+  A limit, kimarad           vissza 15%  30p | kotes 738 (63%) atlag +276 talalat 29% nyero 3602 | JELENKENT +175 (2009-16 +153, 2017-26 +187) | alaphoz t-1.0 | lemaradtak az alapnal +431 | bejottek az alapnal +88
+  A limit, kimarad           vissza 25%  30p | kotes 515 (44%) atlag +191 talalat 24% nyero 4160 | JELENKENT +84 (2009-16 +91, 2017-26 +81) | alaphoz t-2.7 | lemaradtak az alapnal +463 | bejottek az alapnal -101
+  A limit, kimarad           vissza 40%  30p | kotes 283 (24%) atlag +222 talalat 20% nyero 5522 | JELENKENT +54 (2009-16 +77, 2017-26 +42) | alaphoz t-2.9 | lemaradtak az alapnal +366 | bejottek az alapnal -262
+  A limit, kimarad           vissza 15% 120p | kotes 947 (81%) atlag +259 talalat 28% nyero 3593 | JELENKENT +211 (2009-16 +181, 2017-26 +226) | alaphoz t-0.1 | lemaradtak az alapnal +833 | bejottek az alapnal +71
+  A limit, kimarad           vissza 25% 120p | kotes 811 (70%) atlag +152 talalat 24% nyero 4116 | JELENKENT +106 (2009-16 +155, 2017-26 +80) | alaphoz t-2.6 | lemaradtak az alapnal +1001 | bejottek az alapnal -130
+  A limit, kimarad           vissza 40% 120p | kotes 623 (54%) atlag +133 talalat 19% nyero 5457 | JELENKENT +71 (2009-16 +168, 2017-26 +20) | alaphoz t-2.7 | lemaradtak az alapnal +827 | bejottek az alapnal -319
+  B limit, vegul piaci       vissza 15%  30p | kotes 1163 (100%) atlag +206 talalat 32% nyero 2876 | JELENKENT +206 (2009-16 +185, 2017-26 +217) | alaphoz t-0.4 | lemaradtak az alapnal +2663 | bejottek az alapnal +211
+  B limit, vegul piaci       vissza 25%  30p | kotes 1163 (100%) atlag +194 talalat 32% nyero 2841 | JELENKENT +194 (2009-16 +179, 2017-26 +202) | alaphoz t-1.0 | lemaradtak az alapnal +2663 | bejottek az alapnal +211
+  B limit, vegul piaci       vissza 40%  30p | kotes 1163 (100%) atlag +187 talalat 32% nyero 2825 | JELENKENT +187 (2009-16 +190, 2017-26 +186) | alaphoz t-1.1 | lemaradtak az alapnal +2663 | bejottek az alapnal +211
+  B limit, vegul piaci       vissza 15% 120p | kotes 1155 (99%) atlag +216 talalat 32% nyero 2973 | JELENKENT +215 (2009-16 +178, 2017-26 +234) | alaphoz t+0.1 | lemaradtak az alapnal +2388 | bejottek az alapnal +196
+  B limit, vegul piaci       vissza 25% 120p | kotes 1153 (99%) atlag +178 talalat 31% nyero 2884 | JELENKENT +176 (2009-16 +168, 2017-26 +180) | alaphoz t-1.4 | lemaradtak az alapnal +2452 | bejottek az alapnal +192
+  B limit, vegul piaci       vissza 40% 120p | kotes 1149 (99%) atlag +149 talalat 31% nyero 2847 | JELENKENT +147 (2009-16 +180, 2017-26 +130) | alaphoz t-1.9 | lemaradtak az alapnal +3014 | bejottek az alapnal +177
+  C megerositett, szuk stop  vissza 15%  30p | kotes 692 (59%) atlag +360 talalat 11% nyero 12694 | JELENKENT +214 (2009-16 +305, 2017-26 +166) | alaphoz t+0.0 | lemaradtak az alapnal +370 | bejottek az alapnal +107
+  C megerositett, szuk stop  vissza 25%  30p | kotes 464 (40%) atlag +132 talalat 10% nyero 12560 | JELENKENT +53 (2009-16 +8, 2017-26 +76) | alaphoz t-1.9 | lemaradtak az alapnal +385 | bejottek az alapnal -45
+  C megerositett, szuk stop  vissza 40%  30p | kotes 231 (20%) atlag -89 talalat 8% nyero 12295 | JELENKENT -18 (2009-16 -130, 2017-26 +42) | alaphoz t-3.4 | lemaradtak az alapnal +316 | bejottek az alapnal -200
+  C megerositett, szuk stop  vissza 15% 120p | kotes 921 (79%) atlag +330 talalat 11% nyero 12484 | JELENKENT +261 (2009-16 +241, 2017-26 +271) | alaphoz t+0.4 | lemaradtak az alapnal +742 | bejottek az alapnal +74
+  C megerositett, szuk stop  vissza 25% 120p | kotes 782 (67%) atlag +37 talalat 9% nyero 12342 | JELENKENT +25 (2009-16 -56, 2017-26 +68) | alaphoz t-2.0 | lemaradtak az alapnal +894 | bejottek az alapnal -119
+  C megerositett, szuk stop  vissza 40% 120p | kotes 578 (50%) atlag -16 talalat 8% nyero 12935 | JELENKENT -8 (2009-16 +14, 2017-26 -20) | alaphoz t-2.5 | lemaradtak az alapnal +706 | bejottek az alapnal -286
+
+push16: ALAP jel 1350 | +101 t2.6 | 2009-16 +89 | 2017-26 +108 | talalat 40% | nyero 1782 veszto -1013
+  A limit, kimarad           vissza 15%  30p | kotes 767 (57%) atlag +69 talalat 33% nyero 2265 | JELENKENT +39 (2009-16 +26, 2017-26 +47) | alaphoz t-2.3 | lemaradtak az alapnal +353 | bejottek az alapnal -91
+  A limit, kimarad           vissza 25%  30p | kotes 506 (37%) atlag +95 talalat 30% nyero 2702 | JELENKENT +36 (2009-16 +32, 2017-26 +38) | alaphoz t-2.0 | lemaradtak az alapnal +267 | bejottek az alapnal -176
+  A limit, kimarad           vissza 40%  30p | kotes 235 (17%) atlag +126 talalat 24% nyero 3751 | JELENKENT +22 (2009-16 +33, 2017-26 +15) | alaphoz t-2.1 | lemaradtak az alapnal +190 | bejottek az alapnal -324
+  A limit, kimarad           vissza 15% 120p | kotes 1037 (77%) atlag +74 talalat 34% nyero 2243 | JELENKENT +57 (2009-16 +50, 2017-26 +60) | alaphoz t-2.0 | lemaradtak az alapnal +723 | bejottek az alapnal -87
+  A limit, kimarad           vissza 25% 120p | kotes 877 (65%) atlag +88 talalat 30% nyero 2663 | JELENKENT +57 (2009-16 +75, 2017-26 +47) | alaphoz t-1.6 | lemaradtak az alapnal +627 | bejottek az alapnal -183
+  A limit, kimarad           vissza 40% 120p | kotes 634 (47%) atlag +32 talalat 23% nyero 3597 | JELENKENT +15 (2009-16 +27, 2017-26 +8) | alaphoz t-2.5 | lemaradtak az alapnal +528 | bejottek az alapnal -381
+  B limit, vegul piaci       vissza 15%  30p | kotes 1345 (100%) atlag +78 talalat 39% nyero 1765 | JELENKENT +77 (2009-16 +69, 2017-26 +82) | alaphoz t-2.2 | lemaradtak az alapnal +1963 | bejottek az alapnal +94
+  B limit, vegul piaci       vissza 25%  30p | kotes 1345 (100%) atlag +76 talalat 39% nyero 1763 | JELENKENT +76 (2009-16 +68, 2017-26 +80) | alaphoz t-1.9 | lemaradtak az alapnal +1963 | bejottek az alapnal +94
+  B limit, vegul piaci       vissza 40%  30p | kotes 1345 (100%) atlag +74 talalat 39% nyero 1763 | JELENKENT +73 (2009-16 +68, 2017-26 +76) | alaphoz t-1.7 | lemaradtak az alapnal +1963 | bejottek az alapnal +94
+  B limit, vegul piaci       vissza 15% 120p | kotes 1335 (99%) atlag +82 talalat 39% nyero 1795 | JELENKENT +82 (2009-16 +53, 2017-26 +98) | alaphoz t-1.4 | lemaradtak az alapnal +1962 | bejottek az alapnal +80
+  B limit, vegul piaci       vissza 25% 120p | kotes 1331 (99%) atlag +89 talalat 39% nyero 1838 | JELENKENT +88 (2009-16 +77, 2017-26 +94) | alaphoz t-0.7 | lemaradtak az alapnal +1961 | bejottek az alapnal +74
+  B limit, vegul piaci       vissza 40% 120p | kotes 1322 (98%) atlag +69 talalat 38% nyero 1834 | JELENKENT +68 (2009-16 +71, 2017-26 +65) | alaphoz t-1.4 | lemaradtak az alapnal +1891 | bejottek az alapnal +63
+  C megerositett, szuk stop  vissza 15%  30p | kotes 726 (54%) atlag +105 talalat 13% nyero 8611 | JELENKENT +56 (2009-16 +14, 2017-26 +81) | alaphoz t-0.7 | lemaradtak az alapnal +286 | bejottek az alapnal -58
+  C megerositett, szuk stop  vissza 25%  30p | kotes 459 (34%) atlag +229 talalat 14% nyero 8695 | JELENKENT +78 (2009-16 +25, 2017-26 +109) | alaphoz t-0.4 | lemaradtak az alapnal +220 | bejottek az alapnal -130
+  C megerositett, szuk stop  vissza 40%  30p | kotes 196 (15%) atlag +348 talalat 15% nyero 8826 | JELENKENT +51 (2009-16 -36, 2017-26 +101) | alaphoz t-1.1 | lemaradtak az alapnal +167 | bejottek az alapnal -290
+  C megerositett, szuk stop  vissza 15% 120p | kotes 1019 (75%) atlag +61 talalat 12% nyero 8593 | JELENKENT +46 (2009-16 +30, 2017-26 +55) | alaphoz t-0.8 | lemaradtak az alapnal +641 | bejottek az alapnal -75
+  C megerositett, szuk stop  vissza 25% 120p | kotes 850 (63%) atlag +38 talalat 12% nyero 8669 | JELENKENT +24 (2009-16 -9, 2017-26 +43) | alaphoz t-1.2 | lemaradtak az alapnal +557 | bejottek az alapnal -167
+  C megerositett, szuk stop  vissza 40% 120p | kotes 601 (45%) atlag -38 talalat 11% nyero 8795 | JELENKENT -17 (2009-16 -111, 2017-26 +38) | alaphoz t-2.0 | lemaradtak az alapnal +466 | bejottek az alapnal -354
+
+elfogadott 0 mindket szabalynal es idoszakban jobb 0
+Empty DataFrame
+Columns: [d1, d2, t]
+Index: []
