@@ -1,0 +1,36 @@
+m_morning 1162 +202 euro, nyero 32%, median stop 0.29%
+push16 1349 +107 euro, nyero 40%, median stop 0.46%
+ev 16 kotes/ev 156.9 atlag 151 legrosszabb -2294 max vesztes sorozat 14
+
+MERT elony
+  0.1% | mult evi    +2.4% legn.visszaeses   5% | 1 ev kozep    +2.3% rossz tized   -0.5% jo tized    +5.4% | felezodik   0.0%  -10%   0.0% minuszos ev  15%
+ 0.25% | mult evi    +6.0% legn.visszaeses  11% | 1 ev kozep    +5.8% rossz tized   -1.4% jo tized   +14.0% | felezodik   0.0%  -10%   0.9% minuszos ev  15%
+  0.5% | mult evi   +12.0% legn.visszaeses  22% | 1 ev kozep   +11.7% rossz tized   -3.0% jo tized   +29.5% | felezodik   0.0%  -10%  27.1% minuszos ev  15%
+    1% | mult evi   +24.0% legn.visszaeses  40% | 1 ev kozep   +23.4% rossz tized   -6.8% jo tized   +65.6% | felezodik   0.0%  -10%  90.0% minuszos ev  17%
+    2% | mult evi   +47.3% legn.visszaeses  66% | 1 ev kozep   +45.9% rossz tized  -16.3% jo tized  +161.4% | felezodik   3.9%  -10% 100.0% minuszos ev  19%
+    3% | mult evi   +67.9% legn.visszaeses  82% | 1 ev kozep   +65.4% rossz tized  -27.5% jo tized  +294.4% | felezodik  24.6%  -10% 100.0% minuszos ev  22%
+    5% | mult evi   +93.8% legn.visszaeses  96% | 1 ev kozep   +89.6% rossz tized  -51.2% jo tized  +689.2% | felezodik  76.0%  -10% 100.0% minuszos ev  28%
+   10% | mult evi   +46.1% legn.visszaeses 100% | 1 ev kozep   +39.6% rossz tized  -89.9% jo tized +2115.9% | felezodik  99.9%  -10% 100.0% minuszos ev  44%
+   20% | mult evi   -93.1% legn.visszaeses 100% | 1 ev kozep   -93.6% rossz tized -100.0% jo tized +1148.7% | felezodik 100.0%  -10% 100.0% minuszos ev  75%
+
+FELE elony
+  0.1% | mult evi    +1.2% legn.visszaeses   7% | 1 ev kozep    +1.1% rossz tized   -1.7% jo tized    +4.2% | felezodik   0.0%  -10%   0.0% minuszos ev  31%
+ 0.25% | mult evi    +2.9% legn.visszaeses  17% | 1 ev kozep    +2.7% rossz tized   -4.3% jo tized   +10.6% | felezodik   0.0%  -10%   3.2% minuszos ev  32%
+  0.5% | mult evi    +5.5% legn.visszaeses  32% | 1 ev kozep    +5.3% rossz tized   -8.6% jo tized   +22.0% | felezodik   0.0%  -10%  44.8% minuszos ev  33%
+    1% | mult evi   +10.1% legn.visszaeses  54% | 1 ev kozep    +9.6% rossz tized  -17.2% jo tized   +47.1% | felezodik   0.0%  -10%  95.9% minuszos ev  34%
+    2% | mult evi   +16.2% legn.visszaeses  82% | 1 ev kozep   +15.1% rossz tized  -34.0% jo tized  +106.5% | felezodik  11.1%  -10% 100.0% minuszos ev  38%
+    3% | mult evi   +17.7% legn.visszaeses  93% | 1 ev kozep   +15.9% rossz tized  -49.3% jo tized  +177.0% | felezodik  42.8%  -10% 100.0% minuszos ev  41%
+    5% | mult evi    +7.1% legn.visszaeses  99% | 1 ev kozep    +4.8% rossz tized  -73.2% jo tized  +338.3% | felezodik  88.1%  -10% 100.0% minuszos ev  48%
+   10% | mult evi   -56.0% legn.visszaeses 100% | 1 ev kozep   -58.0% rossz tized  -97.0% jo tized  +580.6% | felezodik 100.0%  -10% 100.0% minuszos ev  66%
+   20% | mult evi   -99.4% legn.visszaeses 100% | 1 ev kozep   -99.5% rossz tized -100.0% jo tized    +7.1% | felezodik 100.0%  -10% 100.0% minuszos ev  90%
+
+NULLA elony
+  0.1% | mult evi    -0.0% legn.visszaeses  11% | 1 ev kozep    -0.1% rossz tized   -2.9% jo tized    +2.9% | felezodik   0.0%  -10%   0.0% minuszos ev  51%
+ 0.25% | mult evi    -0.1% legn.visszaeses  25% | 1 ev kozep    -0.3% rossz tized   -7.0% jo tized    +7.4% | felezodik   0.0%  -10%   9.5% minuszos ev  52%
+  0.5% | mult evi    -0.5% legn.visszaeses  44% | 1 ev kozep    -0.8% rossz tized  -13.8% jo tized   +15.0% | felezodik   0.0%  -10%  63.4% minuszos ev  53%
+    1% | mult evi    -2.2% legn.visszaeses  70% | 1 ev kozep    -2.6% rossz tized  -26.5% jo tized   +30.7% | felezodik   0.2%  -10%  98.7% minuszos ev  55%
+    2% | mult evi    -8.3% legn.visszaeses  93% | 1 ev kozep    -9.2% rossz tized  -47.9% jo tized   +63.0% | felezodik  24.5%  -10% 100.0% minuszos ev  59%
+    3% | mult evi   -17.5% legn.visszaeses  99% | 1 ev kozep   -18.8% rossz tized  -64.5% jo tized   +94.4% | felezodik  62.7%  -10% 100.0% minuszos ev  62%
+    5% | mult evi   -40.9% legn.visszaeses 100% | 1 ev kozep   -42.2% rossz tized  -85.3% jo tized  +142.9% | felezodik  95.3%  -10% 100.0% minuszos ev  69%
+   10% | mult evi   -86.9% legn.visszaeses 100% | 1 ev kozep   -87.5% rossz tized  -99.1% jo tized  +107.0% | felezodik 100.0%  -10% 100.0% minuszos ev  83%
+   20% | mult evi  -100.0% legn.visszaeses 100% | 1 ev kozep  -100.0% rossz tized -100.0% jo tized   -91.2% | felezodik 100.0%  -10% 100.0% minuszos ev  97%

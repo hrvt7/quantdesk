@@ -1,0 +1,22 @@
+src0=open('../pontos-belepo/pb.py.txt').read();exec(src0[:src0.index('@njit\ndef ex(')])
+s1=src0[src0.index('@njit\ndef ex('):src0.index('@njit\ndef entry(')];exec(s1)
+import os
+A=[]
+for k,(a1,a2) in (('m_morning',(3,5)),('push16',(2,0))):
+    d,sg,ri=CAP[k];ht=d.index.values.astype('datetime64[s]').astype('int64');c=d.c.values;free=0;n0=len(A)
+    for i in np.nonzero((sg!=0)&np.isfinite(ri)&(ri>.0003*c))[0]:
+        if i+49>=len(d):continue
+        t0=ht[i]+3600;p=np.searchsorted(tm,t0)
+        if t0<free or p>=len(tm) or tm[p]-t0>300:continue
+        q=np.searchsorted(tm,ht[i+48]+3600)
+        if tm[q-1]-t0>6*86400 or np.diff(tm[p:q]).max()>4.5*86400:continue
+        s=int(sg[i]);r=ri[i];e=O[p];v,j=ex(O,H,L,C,p,q-1,s,e,e-s*r,e+s*a1*r,e+s*a2*r if a2 else 0.,r);free=tm[j];A.append((tm[j],(v-.00013*e)/r,k,r/e))
+    z=np.array([a[1] for a in A[n0:]]);print(k,len(z),f'{1000*z.mean():+.0f} euro, nyero {100*(z>0).mean():.0f}%, median stop {100*np.median([a[3] for a in A[n0:]]):.2f}%')
+A.sort();t=np.array([a[0] for a in A]);x=np.array([a[1] for a in A]);yr=sorted({pd.Timestamp(a,unit='s').year for a in t});N=len(x)/len(yr);n=int(round(N));print('ev',len(yr),'kotes/ev',round(N,1),'atlag',round(1000*x.mean()),'legrosszabb',round(1000*x.min()),'max vesztes sorozat',max(len(s) for s in ''.join('0' if v>0 else '1' for v in x).split('0')))
+rng=np.random.default_rng(1);R=10000;idx=(rng.integers(0,len(x)-10,(R,n//10+1))[:,:,None]+np.arange(10)).reshape(R,-1)[:,:n]
+for nm,sh in (('MERT elony',0),('FELE elony',.5),('NULLA elony',1)):
+    y=x-sh*x.mean();print('\n'+nm)
+    for f in (.1,.25,.5,1,2,3,5,10,20):
+        g=np.maximum(1+f/100*y,1e-6);e=np.cumprod(g);dd=(1-e/np.maximum.accumulate(np.r_[1,e])[1:]).max();cg=e[-1]**(1/len(yr))-1
+        E=np.cumprod(g[idx],1);P=np.maximum.accumulate(np.maximum(E,1),1);D=(1-E/P).max(1);fin=E[:,-1]
+        print(f'{f:5}% | mult evi {100*cg:+7.1f}% legn.visszaeses {100*dd:3.0f}% | 1 ev kozep {100*(np.median(fin)-1):+7.1f}% rossz tized {100*(np.quantile(fin,.1)-1):+6.1f}% jo tized {100*(np.quantile(fin,.9)-1):+7.1f}% | felezodik {100*(D>=.5).mean():5.1f}%  -10% {100*(D>=.1).mean():5.1f}% minuszos ev {100*(fin<1).mean():3.0f}%')
