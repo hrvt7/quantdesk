@@ -25,7 +25,7 @@ string G3 = "Árrések (FVG)"
 bool   showGap  = input.bool(true, "Rések mutatása", group = G3)
 string gapIn    = input.timeframe("60", "Idősík", group = G3)
 float  gapMin   = input.float(0.1, "Legkisebb méret (ATR)", minval = 0, step = 0.1, group = G3)
-int    keepGap  = input.int(8, "Ennyi rés maradjon", minval = 1, maxval = 60, group = G3)
+int    keepGap  = input.int(4, "Ennyi rés maradjon", minval = 1, maxval = 60, group = G3)
 string G4 = "Jelölések"
 bool   showEv   = input.bool(true, "Kiszúrás és átfordult rés jele", group = G4)
 
@@ -272,6 +272,7 @@ if barstate.isconfirmed
     keepPivot(phB, phP, pvH)
     keepPivot(plB, plP, pvL)
 float tlTol = 0.3 * ta.atr(14)
+float tlFar = 8 * ta.atr(14)   // a line far from the price only clutters the chart
 findLine(array<int> bs, array<float> ps, bool top) =>
     int   fa = na
     float pa = na
@@ -286,7 +287,7 @@ findLine(array<int> bs, array<float> ps, bool top) =>
                         int   ba = bs.get(a)
                         int   bb = bs.get(b)
                         float m  = (ps.get(b) - ps.get(a)) / (bb - ba)
-                        bool  ok = true
+                        bool  ok = math.abs(ps.get(a) + m * (bar_index - ba) - close) <= tlFar
                         for o = bar_index - ba to barstate.isconfirmed ? 0 : 1
                             float y = ps.get(a) + m * (bar_index - o - ba)
                             if d * (close[o] - y) > 0 or (bar_index - o < bb and d * ((top ? high[o] : low[o]) - y) > tlTol)
@@ -304,12 +305,12 @@ if showTl and barstate.islast
     line.delete(tlBot)
     [ta1, tp1, ts1] = findLine(phB, phP, true)
     [ta2, tp2, ts2] = findLine(plB, plP, false)
-    tlTop := na(ta1) ? na : line.new(ta1, tp1, bar_index + 10, tp1 + ts1 * (bar_index + 10 - ta1), color = color.new(#F0616A, 0), width = 2)
-    tlBot := na(ta2) ? na : line.new(ta2, tp2, bar_index + 10, tp2 + ts2 * (bar_index + 10 - ta2), color = color.new(#3E8BFF, 0), width = 2)
+    tlTop := na(ta1) ? na : line.new(ta1, tp1, bar_index + 10, tp1 + ts1 * (bar_index + 10 - ta1), color = color.new(#F0616A, 20), width = 1)
+    tlBot := na(ta2) ? na : line.new(ta2, tp2, bar_index + 10, tp2 + ts2 * (bar_index + 10 - ta2), color = color.new(#3E8BFF, 20), width = 1)
 
 // the same two averages the direction window uses, on the chart's own timeframe
-plot(showMa ? ta.sma(close, fastLen) : na, "Gyors vonal", color.new(#2BC4A8, 0), 2)
-plot(showMa ? ta.sma(close, slowLen) : na, "Lassú vonal", color.new(#F5A524, 0), 2)
+plot(showMa ? ta.sma(close, fastLen) : na, "Gyors vonal", color.new(#2BC4A8, 0), 1)
+plot(showMa ? ta.sma(close, slowLen) : na, "Lassú vonal", color.new(#F5A524, 0), 1)
 plotshape(showEv and sweepUp, "Csúcs kiszúrva", shape.triangledown, location.abovebar, color.new(#E5484D, 0), size = size.tiny, display = display.pane)
 plotshape(showEv and sweepDn, "Alj kiszúrva", shape.triangleup, location.belowbar, color.new(#12A594, 0), size = size.tiny, display = display.pane)
 plotshape(showEv and turnDn, "Rés átfordult lefelé", shape.xcross, location.abovebar, color.new(#E5484D, 30), size = size.tiny, display = display.pane)
