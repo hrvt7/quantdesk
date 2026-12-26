@@ -1,0 +1,17 @@
+s=open('old.py.txt').read();exec(s[:s.index("ok=(mi>=540)")])
+def rows(a,b,end_min,hold):
+    ok=(mi>=a)&(mi<b)&(dow<5);ix=np.where(mi<end_min)[0];ld=pd.Series(ix,index=day[ix]).groupby(level=0).last();R=[]
+    for s in(-1,1):
+        h,l,c,o=(H,L,C,O) if s<0 else(-L,-H,-C,-O)
+        for k,e,w in sigP(h,l,c,A,ok,day,False,np.ones(len(C),bool)):
+            if mi[k]>=end_min-1:continue
+            e=min(e,o[k]);p=abs(e);r=max(w,.0003*p);end=int(min(ld[day[k]],k+hold))
+            x=play(o,h,l,c,k,e,r,end,True,False);y=play(o,h,l,c,k,e,r,end,True,True);R.append((k,x[0],x[1],y[0],y[1],p/r,day[k],x[2]))
+    return pd.DataFrame(R).sort_values(0).reset_index(drop=True)
+q=rows(540,660,720,10**6);f=~q[6].duplicated();nd=len(np.unique(day[(dow<5)&(mi==600)]))
+print('napok',nd,'jel naponta',round(len(q)/nd,2),'max egy nap',q[6].value_counts().max())
+report('P 9-11 elso',q[f].iloc[:,:6].values);report('P 9-11 tovabbi',q[~f].iloc[:,:6].values);report('P 9-11 mind',q.iloc[:,:6].values)
+g=q.groupby(6).cumcount();[report(f'P {i+1}. jel',q[g==i].iloc[:,:6].values) for i in range(4)]
+o=sum(any((q[0][j]<q[0][i])&(q[7][j]>=q[0][i]) for j in range(max(0,i-6),i)) for i in range(len(q)));print('nyitott kotes mellett nyilt',f'{100*o/len(q):.0f}%')
+for a,z in((120,540),(660,960)):
+    w=rows(a,z,1010,180);print('naponta',round(len(w)/nd,2));report(f'P {a//60}-{z//60} NY',w.iloc[:,:6].values)

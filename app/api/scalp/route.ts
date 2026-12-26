@@ -20,7 +20,7 @@ import { goldDay, NR7, nr7Signal } from "@/lib/nr7";
 import { ST, above200, goldBars, stNow } from "@/lib/supertrend";
 import { B20, B20LOW, b20Entry, b20Exit } from "@/lib/btcbreak";
 import { MX_ALL, MX_COINS, MX_RULES, mxEntry, mxExit, mxNervous } from "@/lib/macross";
-import { TOLL, tollDay, tollSignal, tollTime } from "@/lib/toll";
+import { TOLL, tollDay, tollSignals, tollTime } from "@/lib/toll";
 import { goldTrend, TT, GP, pauseEntry, pauseState, pauseStop } from "@/lib/goldpause";
 import { runRebound } from "@/lib/rebound";
 import { robotMsg, type RobotEvent } from "@/lib/robotmsg";
@@ -213,8 +213,10 @@ export async function GET(req: Request) {
   /** Slippage of a trade; the Alpaca rows already carry the broker's real fills. */
   const slip = (o: Open, fills: number) => (o.account !== "alpaca" && realRules(o.opened_at) ? slipCost(o.symbol, Number(o.entry), Number(o.qty), fills) : 0);
   // only the live accounts are managed; archived experiments stay frozen as they were
-  const LIVE = new Set(["lab", "eur500", "eur500x", "alpaca", SHOW_ID, AI2K]);
+  const LIVE = new Set(["lab", "labx", "eur500", "eur500x", "alpaca", SHOW_ID, AI2K]);
   // margin in use per account, kept up to date as this run opens trades (a broker refuses orders beyond free margin)
+  // labx (Dec 26, Ádám: "minden stratégia a laborban nyithasson több kötést is"): a new signal of a rule whose earlier trade is still open. Same size and exits, only measured;
+  // kept on its own account so that the lab's one-at-a-time record, the public account, the 500 € accounts, Alpaca and the tickets see exactly what they saw before
   const used: Record<string, number> = Object.fromEntries([...LIVE].map((a) => [a, usedMargin(((open ?? []) as Open[]).filter((o) => o.account === a))]));
   // the 500 € accounts take only what the broker would: valid lots, at most 30 % of the account as margin per trade, no crumbs (lib/broker.ts)
   const take = (acc: string, sym: string, bal: number, price: number, riskPct: number, dist: number) => {
@@ -390,7 +392,7 @@ export async function GET(req: Request) {
     if ((s.key === "GOLD" || s.key === "SILVER" || s.key === "EURUSD" || FXK.has(s.key)) && goldClosed()) continue;
     if (s.stock && !usOpen()) continue;   // shares: new trades only in the regular US session   // forex keeps the same weekend hours              // no new gold trades while the real gold market is closed   // no new 1m trades; don't trade old bars
     // liquidation cascade (lab only, measured live from Dec 21): an extreme wave of forced closes on the last closed bar → fade it
-    if (LIQ.some((m) => m.key === s.key) && (tf === "15m" || tf === "1h") && nowS - liqSince > 2 * 86400 && !mine.some((o) => o.account === "lab" && (o.strategy as string) === "liq_cascade")) {
+    if (LIQ.some((m) => m.key === s.key) && (tf === "15m" || tf === "1h") && nowS - liqSince > 2 * 86400 && !mine.some((o) => (o.strategy as string) === "liq_cascade" && Number(o.entry_bar) >= bars[i].time - sec)) {
       const lb = await liqBars(s.key, sec), A = p.a[i], bt = bars[i].time;
       const cur = lb.find((x) => x.t === bt), hist = lb.filter((x) => x.t < bt);
       if (cur && hist.length >= 96 && A > 0) {
@@ -401,18 +403,18 @@ export async function GET(req: Request) {
           const stop = side > 0 ? bars[i].low - 0.3 * A : bars[i].high + 0.3 * A, risk = Math.abs(entry - stop);
           if (risk > 0.0003 * entry) opens.push({ id: `LQ-${s.key}-${tf}-${bt}`, strategy: "liq_cascade", symbol: s.key, timeframe: tf, side: side > 0 ? "buy" : "sell",
             qty: +Math.min((bal * RISK) / risk, (bal * MAX_LEV) / entry, freeQty(s.key, bal, entry, 0)).toFixed(6), entry, stop: +stop.toFixed(s.d), target: +(entry + side * 2 * risk).toFixed(s.d),
-            max_bars: 24, entry_bar: bt, account: "lab", regime: `likvidáció long ${Math.round(cur.l)} / short ${Math.round(cur.s)} USD` });
+            max_bars: 24, entry_bar: bt, account: mine.some((o) => o.account === "lab" && (o.strategy as string) === "liq_cascade") ? "labx" : "lab", regime: `likvidáció long ${Math.round(cur.l)} / short ${Math.round(cur.s)} USD` });
         }
       }
     }
     // combined decision on 4h bars (Dec 23, lab only: +0.038R in the backtest, not proven)
-    if (tf === "4h" && CONF_MARKETS.has(s.key) && !mine.some((o) => o.account === "lab" && (o.strategy as string) === CONF.key && !closes.some((c) => c.id === o.id))) {
-      const g = confluence(bars, sec, s.key), entry = bars[i].close, cvC = convActive() ? quoteUsd(s.key, entry, rates, nowS) : 1;
+    if (tf === "4h" && CONF_MARKETS.has(s.key)) {
+      const more = mine.some((o) => o.account === "lab" && (o.strategy as string) === CONF.key && !closes.some((c) => c.id === o.id)), g0 = confluence(bars, sec, s.key), g = g0 && more && confluence(bars.slice(0, -1), sec, s.key)?.side === g0.side ? null : g0, entry = bars[i].close, cvC = convActive() ? quoteUsd(s.key, entry, rates, nowS) : 1;
       if (g && cvC === null) no("lab:no_fx_rate");
       if (g && cvC !== null) {
         const risk = Math.abs(entry - g.stop), qty = Math.min((bal * RISK) / (risk * cvC), (bal * MAX_LEV) / (entry * cvC), freeQty(s.key, bal, entry * cvC, 0));
         opens.push({ id: `CF-${s.key}-${bars[i].time}`, strategy: CONF.key, symbol: s.key, timeframe: tf, side: g.side > 0 ? "buy" : "sell", qty: +qty.toFixed(6), entry, stop: +g.stop.toFixed(s.d),
-          target: +g.target.toFixed(s.d), max_bars: g.maxBars, entry_bar: bars[i].time, account: "lab", regime: g.note });
+          target: +g.target.toFixed(s.d), max_bars: g.maxBars, entry_bar: bars[i].time, account: more ? "labx" : "lab", regime: g.note });
       }
     }
     // early entry inside gold's night range, with 3 of 4 trends (Dec 23, lab only: +0.13R in the backtest, not proven)
@@ -432,16 +434,17 @@ export async function GET(req: Request) {
       if (RETIRED(st.key, tf)) continue;
       if (st.key === "day_range" && s.key !== "GOLD") continue;   // tested on gold only (Dec 22)
       if (st.key === "rsi_div" && tf !== "1h") continue;   // Dec 23 (Ádám): in the lab only on 1h, the one timeframe where gold was positive in both periods (73 trades in 11 years, not proven)
-      if (mine.some((o) => o.account === "lab" && o.strategy === st.key && !closes.some((c) => c.id === o.id))) continue;
+      const more = mine.some((o) => o.account === "lab" && o.strategy === st.key && !closes.some((c) => c.id === o.id));
       const sig = signal(st.key, p, i); if (!sig) continue;
+      if (more && signal(st.key, p, i - 1)?.side === sig.side) continue;   // the same signal still standing from the candle before is not a new one
       const entry = bars[i].close, risk = Math.abs(entry - sig.stop);
       if (!(risk > 0.0003 * entry)) continue;   // stop inside the spread/noise (e.g. quiet weekend PAXG): not a tradable setup
       // the lab measures every signal, so it is only capped per trade; the 500 € accounts below respect total free margin
       const cvL = convActive() ? quoteUsd(s.key, entry, rates, nowS) : 1; if (cvL === null) { no("lab:no_fx_rate"); continue; }
       const qty = Math.min((bal * RISK * (isCandle(st.key) ? CANDLE_RISK : 1)) / (risk * cvL), (bal * MAX_LEV) / (entry * cvL), freeQty(s.key, bal, entry * cvL, 0));
       opens.push({ id: `${st.key}-${s.key}-${tf}-${bars[i].time}`, strategy: st.key, symbol: s.key, timeframe: tf, side: sig.side > 0 ? "buy" : "sell",
-        qty: +qty.toFixed(6), entry, stop: +sig.stop.toFixed(s.d), target: +sig.target.toFixed(s.d), max_bars: sig.maxBars, entry_bar: bars[i].time, account: "lab", regime });
-      if (isCandle(st.key)) continue;   // candle patterns are measured in the lab only (all lost in the backtest)
+        qty: +qty.toFixed(6), entry, stop: +sig.stop.toFixed(s.d), target: +sig.target.toFixed(s.d), max_bars: sig.maxBars, entry_bar: bars[i].time, account: more ? "labx" : "lab", regime });
+      if (more || isCandle(st.key)) continue;   // candle patterns are measured in the lab only (all lost in the backtest)
       if (blackout(s.key)) continue;   // the "as if live" accounts sit out high-impact macro events (the lab above keeps measuring)
       // mirror on the 500 € account (sized from its own balance)
       const qE = take("eur500", s.key, balE, entry, RISK_E, risk);
@@ -591,15 +594,15 @@ export async function GET(req: Request) {
   } catch (e) { no(`lab:front_run ${String(e).slice(0, 80)}`); }
   // rules found in the data, lab only (lib/mined.ts): hourly ones right after the hour, the afternoon move at 9:30 New York
   if (!goldClosed() && !offHours("GOLD")) try {
-    const g = SYMS.find((x) => x.key === "GOLD")!, H = Math.floor(nowS / 3600) * 3600, Q = Math.floor(nowS / 900) * 900, F = Math.floor(nowS / 14400) * 14400, found: (Mined & { tf: "15m" | "1h" | "4h"; at: number })[] = [];
-    if (nowS - F < 90) found.push(...prevDayBreak((await barsOf(g, "4h", 120)).filter((x) => x.time + 14400 <= F)).map((x) => ({ ...x, tf: "4h" as const, at: F - 14400 })));
-    if (nowS - H < 90 && marketOpen("GOLD", H - 60)) { const h = (await barsOf(g, "1h", 1500)).filter((x) => x.time + 3600 <= H); if (h.at(-1)?.time === H - 3600) found.push(...[...minedHourly(h), ...ownHourly(h)].map((x) => ({ ...x, tf: "1h" as const, at: H - 3600 }))); }
+    const g = SYMS.find((x) => x.key === "GOLD")!, H = Math.floor(nowS / 3600) * 3600, Q = Math.floor(nowS / 900) * 900, F = Math.floor(nowS / 14400) * 14400, found: (Mined & { tf: "15m" | "1h" | "4h"; at: number; old?: boolean })[] = [], fresh = (now: Mined[], before: () => Mined[]) => { const q = now.length ? before() : []; return now.map((x) => ({ ...x, old: q.some((y) => y.key === x.key && y.side === x.side) })); };   // old: the signal already stood on the candle before
+    if (nowS - F < 90) { const h = (await barsOf(g, "4h", 120)).filter((x) => x.time + 14400 <= F); found.push(...fresh(prevDayBreak(h), () => prevDayBreak(h.slice(0, -1))).map((x) => ({ ...x, tf: "4h" as const, at: F - 14400 }))); }
+    if (nowS - H < 90 && marketOpen("GOLD", H - 60)) { const h = (await barsOf(g, "1h", 1500)).filter((x) => x.time + 3600 <= H); if (h.at(-1)?.time === H - 3600) found.push(...fresh([...minedHourly(h), ...ownHourly(h)], () => [...minedHourly(h.slice(0, -1)), ...ownHourly(h.slice(0, -1))]).map((x) => ({ ...x, tf: "1h" as const, at: H - 3600 }))); }
     if (nowS - Q < 90 && isNyOpen(Q)) found.push(...bigMove((await barsOf(g, "15m", 3300)).filter((x) => x.time + 900 <= Q), Q).map((x) => ({ ...x, tf: "15m" as const, at: Q - 900 })));
     const have = ((open ?? []) as Open[]).filter((o) => o.account === "lab" && !closes.some((x) => x.id === o.id)), ids = found.map((x) => `MN-${x.key}-${x.at}`), { data: was } = ids.length ? await sb.from("scalp_trades").select("id").in("id", ids) : { data: [] };
     for (const x of found) {
-      const id = `MN-${x.key}-${x.at}`, k = Math.abs(x.entry - x.stop); if (have.some((o) => (o.strategy as string) === x.key) || was?.some((w) => w.id === id) || opens.some((o) => o.id === id)) continue;
+      const id = `MN-${x.key}-${x.at}`, k = Math.abs(x.entry - x.stop); const more = have.some((o) => (o.strategy as string) === x.key); if ((more && x.old) || was?.some((w) => w.id === id) || opens.some((o) => o.id === id)) continue;
       const T = x.targets.map((v) => +v.toFixed(g.d));
-      opens.push({ id, strategy: x.key, symbol: "GOLD", timeframe: x.tf, side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK) / k, (bal * MAX_LEV) / x.entry, freeQty("GOLD", bal, x.entry, 0)).toFixed(6), entry: x.entry, stop: +x.stop.toFixed(g.d), target: T[T.length - 1], ...(T.length > 1 ? { targets: T } : {}), max_bars: x.maxBars, entry_bar: x.at, account: "lab", regime: x.note });
+      opens.push({ id, strategy: x.key, symbol: "GOLD", timeframe: x.tf, side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK) / k, (bal * MAX_LEV) / x.entry, freeQty("GOLD", bal, x.entry, 0)).toFixed(6), entry: x.entry, stop: +x.stop.toFixed(g.d), target: T[T.length - 1], ...(T.length > 1 ? { targets: T } : {}), max_bars: x.maxBars, entry_bar: x.at, account: more ? "labx" : "lab", regime: x.note });
     }
   } catch (e) { no(`lab:mined ${String(e).slice(0, 80)}`); }
   // NR7 (lib/nr7.ts), lab only, a tenth of the risk: one trade a day at most, at the level itself
@@ -615,14 +618,12 @@ export async function GET(req: Request) {
   } catch (e) { no(`lab:nr7 ${String(e).slice(0, 80)}`); }
   // the toll (lib/toll.ts), lab only, a tenth of the risk: gold on 1m candles, 9–11 New York, one trade a day, filled at the level itself
   { const slot = Math.floor(nowS / 60) * 60 - 60; if (tollTime(slot) && marketOpen("GOLD", slot)) try {
-    const g = SYMS.find((x) => x.key === "GOLD")!, id = `TOLL-GOLD-${tollDay(slot)}`, { data: was, error: e } = await sb.from("scalp_trades").select("id").eq("id", id); if (e) throw e;
-    if (!was!.length) {
-      const b = (await barsOf(g, "1m", TOLL.need)).filter((x) => x.time <= slot), x = b.at(-1)?.time === slot ? tollSignal(b) : null;
-      if (b.at(-1)?.time !== slot) no("lab:toll_no_data");
-      else if (x && slot - x.at <= 60) { const k = Math.abs(x.entry - x.stop), T = x.targets.map((v) => +v.toFixed(g.d));   // a missed minute is made up once, never later
-        opens.push({ id, strategy: TOLL.key, symbol: "GOLD", timeframe: "1m", side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK * TOLL.risk) / k, (bal * MAX_LEV) / x.entry, freeQty("GOLD", bal, x.entry, 0)).toFixed(6), entry: +x.entry.toFixed(g.d), stop: +x.stop.toFixed(g.d), target: T[1], targets: T,
-          max_bars: x.maxBars, entry_bar: x.at, account: "lab", regime: `a vám kanócának vége (${x.toll.toFixed(1)}) áttörve${x.doubtful ? "; a belépő perc a stop árát is érte" : ""}${slot > x.at ? "; egy perccel később rögzítve" : ""}` }); }
-    }
+    const g = SYMS.find((x) => x.key === "GOLD")!, day = tollDay(slot), b = (await barsOf(g, "1m", TOLL.need)).filter((x) => x.time <= slot);
+    if (b.at(-1)?.time !== slot) no("lab:toll_no_data");
+    else { const found = tollSignals(b).map((x, q) => ({ ...x, q, id: `TOLL-GOLD-${day}${q ? `-${x.at}-${x.side > 0 ? "b" : "s"}` : ""}` })).filter((x) => slot - x.at <= 60), { data: was, error: e } = found.length ? await sb.from("scalp_trades").select("id").in("id", found.map((x) => x.id)) : { data: [], error: null }; if (e) throw e;   // a missed minute is made up once, never later
+      for (const x of found) { if (was!.some((w) => w.id === x.id)) continue; const k = Math.abs(x.entry - x.stop), T = x.targets.map((v) => +v.toFixed(g.d));
+        opens.push({ id: x.id, strategy: TOLL.key, symbol: "GOLD", timeframe: "1m", side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK * TOLL.risk) / k, (bal * MAX_LEV) / x.entry, freeQty("GOLD", bal, x.entry, 0)).toFixed(6), entry: +x.entry.toFixed(g.d), stop: +x.stop.toFixed(g.d), target: T[1], targets: T,
+          max_bars: x.maxBars, entry_bar: x.at, account: x.q ? "labx" : "lab", regime: `${x.q ? `a nap ${x.q + 1}. jele; ` : ""}a vám kanócának vége (${x.toll.toFixed(1)}) áttörve${x.doubtful ? "; a belépő perc a stop árát is érte" : ""}${slot > x.at ? "; egy perccel később rögzítve" : ""}` }); } }
   } catch (e) { no(`lab:toll ${String(e).slice(0, 80)}`); } }
   // Supertrend, long only (lib/supertrend.ts), right after the hour; the exit runs at any hour, also at the last close of the week
   try {

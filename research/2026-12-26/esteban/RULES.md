@@ -304,3 +304,37 @@ Nullszaldós teljes költség mai árnál: kb. 0,30–0,51 $/uncia (díj + sprea
 `lib/toll.ts`, kulcs `toll_break`: a P szabály változatlanul, F kilépéssel (fele 2,5x, stop a belépőre, a többi 4x), arany, tizedkockázat, csak mérés. 266 napon ugyanaz a jel, mint a `toll.py.txt`-ben.
 A labor a spreaden és a jutalékon felül csúszást is levon (kb. 0,37 $/uncia összesen, a stop kb. 19 %-a), ezért a várható átlag a 15 év alapján kb. −0,08R és +0,03R között van. A cél a valódi szórás és a belépőpercek mérése, nem a bizonyítás.
 Ismert eltérés: a belépő perc maradékát a kezelő nem nézi; ha abban a percben a stop ára is előfordult, a kötés megjegyzése jelzi. Áttekintés 60 lezárt kötés után.
+
+# 9. kör — minden jel, nem csak a napi első — futtatás ELŐTT rögzítve, 2026-12-26 (Ádám: „a laborba köthessen többet is, hogyha van jel")
+A P szabály változatlan (1.2 ATR stop, F: fele 2,5x, stop a belépőre, a többi 4x), 15 év aranyon. Egyszerre több kötés is lehet, a két irány független.
+A) 9–11 New York, zárás délben: a nap első jele / a további jelek külön. B) ugyanaz a jel 2–9 és 11–16 óra között New Yorkban, zárás 3 óra múlva, legkésőbb 16:50.
+A 9 óra előtti és 11 utáni kötés új ablak, nem az eredeti szabály. Laborba az kerül, ami mér: a napi első marad külön kulcson; a további jelek külön kulcson. Más napszak csak akkor, ha díj nélkül legalább +0,10R (t >= 3).
+
+```
+napok 3745 jel naponta 0.77 max egy nap 5
+P 9-11 elso    T n 2002 FTMO    -4 t-0.1 | IC  +148 t+2.8 (ROSSZ   +39) | dij nelkul +260 t+4.9 nyero 23% | felek FTMO +22/-28 IC +184/+115 | stop 0.052%
+P 9-11 elso    F n 2002 FTMO   -45 t-1.1 | IC  +107 t+2.7 (ROSSZ    +4) | dij nelkul +218 t+5.5 nyero 34% | felek FTMO -27/-63 IC +135/+80 | stop 0.052%
+P 9-11 tovabbi T n  897 FTMO  -123 t-1.6 | IC   +28 t+0.4 (ROSSZ   -87) | dij nelkul +139 t+1.8 nyero 21% | felek FTMO +19/-229 IC +179/-85 | stop 0.052%
+P 9-11 tovabbi F n  897 FTMO  -111 t-1.9 | IC   +40 t+0.7 (ROSSZ   -62) | dij nelkul +150 t+2.6 nyero 33% | felek FTMO +2/-196 IC +162/-52 | stop 0.052%
+P 9-11 mind    T n 2899 FTMO   -41 t-0.9 | IC  +111 t+2.5 (ROSSZ    -0) | dij nelkul +222 t+5.1 nyero 22% | felek FTMO +21/-95 IC +182/+49 | stop 0.052%
+P 9-11 mind    F n 2899 FTMO   -66 t-2.0 | IC   +86 t+2.6 (ROSSZ   -17) | dij nelkul +197 t+6.0 nyero 33% | felek FTMO -19/-107 IC +143/+36 | stop 0.052%
+P 1. jel       T n 2002 FTMO    -4 t-0.1 | IC  +148 t+2.8 (ROSSZ   +39) | dij nelkul +260 t+4.9 nyero 23% | felek FTMO +22/-28 IC +184/+115 | stop 0.052%
+P 1. jel       F n 2002 FTMO   -45 t-1.1 | IC  +107 t+2.7 (ROSSZ    +4) | dij nelkul +218 t+5.5 nyero 34% | felek FTMO -27/-63 IC +135/+80 | stop 0.052%
+P 2. jel       T n  705 FTMO   -52 t-0.6 | IC  +100 t+1.1 (ROSSZ   -22) | dij nelkul +211 t+2.4 nyero 22% | felek FTMO +76/-159 IC +237/-14 | stop 0.052%
+P 2. jel       F n  705 FTMO   -88 t-1.3 | IC   +64 t+1.0 (ROSSZ   -50) | dij nelkul +175 t+2.7 nyero 33% | felek FTMO -10/-153 IC +151/-8 | stop 0.052%
+P 3. jel       T n  160 FTMO  -471 t-3.1 | IC  -322 t-2.1 (ROSSZ  -397) | dij nelkul -213 t-1.4 nyero 16% | felek FTMO -221/-613 IC -62/-470 | stop 0.053%
+P 3. jel       F n  160 FTMO  -228 t-1.7 | IC   -79 t-0.6 (ROSSZ  -134) | dij nelkul  +30 t+0.2 nyero 30% | felek FTMO +167/-453 IC +326/-310 | stop 0.053%
+P 4. jel       T n   28 FTMO  +255 t+0.5 | IC  +397 t+0.8 (ROSSZ  +182) | dij nelkul +500 t+1.0 nyero 25% | felek FTMO -516/+564 IC -363/+700 | stop 0.056%
+P 4. jel       F n   28 FTMO   -21 t-0.1 | IC  +120 t+0.3 (ROSSZ   +39) | dij nelkul +223 t+0.6 nyero 32% | felek FTMO -735/+264 IC -581/+400 | stop 0.056%
+nyitott kotes mellett nyilt 8%
+naponta 2.65
+P 2-9 NY       T n 9932 FTMO  -245 t-10.4 | IC   -27 t-1.1 (ROSSZ  -141) | dij nelkul +133 t+5.6 nyero 19% | felek FTMO -202/-280 IC +23/-68 | stop 0.030%
+P 2-9 NY       F n 9932 FTMO  -240 t-13.7 | IC   -22 t-1.3 (ROSSZ  -132) | dij nelkul +137 t+7.9 nyero 33% | felek FTMO -195/-277 IC +30/-65 | stop 0.030%
+naponta 1.87
+P 11-16 NY     T n 6995 FTMO  -316 t-12.0 | IC  -103 t-3.9 (ROSSZ  -188) | dij nelkul  +53 t+2.0 nyero 20% | felek FTMO -275/-352 IC -62/-138 | stop 0.030%
+P 11-16 NY     F n 6995 FTMO  -314 t-15.6 | IC  -101 t-5.0 (ROSSZ  -184) | dij nelkul  +55 t+2.7 nyero 31% | felek FTMO -270/-352 IC -58/-138 | stop 0.030%
+```
+A további jelek a laborba kerülnek (toll_break, account labx). Más napszak nem: 2–9 óra díj nélkül +137 (t 7,9), de IC díjjal −22…−132, itt a stop is kisebb (0,030 %); 11–16 óra díj nélkül is +0,10R alatt.
+
+## Labor: minden jel (Ádám: „minden egyes stratégia a laborban nyithasson több kötést is")
+Az account labx azokat a jeleket veszi fel, amelyek a szabály előző kötése alatt jöttek; ami az előző gyertyán már állt, nem új jel. Kimarad: a fordulásig tartó trendkötők (átlagkereszt, Supertrend, 20 és 100 napos), a napi egyszeri szabályok, az órákon át fennálló tömegadat-jelek (toptrader, oi, crowd). Az egymás alatt futó kötések összefüggnek, ezért a darabszámuk kevesebbet bizonyít, mint ugyanennyi külön kötés.

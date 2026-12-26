@@ -42,12 +42,14 @@ const SECS: Record<string, number> = { "1m": 60, "5m": 300, "15m": 900, "1h": 36
 const until = (r: { symbol: string; strategy: string; opened_at: string; entry_bar?: number; max_bars?: number; timeframe: string }) => r.entry_bar && r.max_bars ? new Date(tradeLimit({ ...r, entry_bar: Number(r.entry_bar), max_bars: Number(r.max_bars) }, SECS[r.timeframe] ?? 60) * 1000).toLocaleString("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 
 export default function ScalpLab({ px = {} }: { px?: Record<string, number> }) {
-  const [rows, setRows] = useState<ST[]>([]);
+  const [every, setRows] = useState<ST[]>([]), [all, setAll] = useState(true);
+  // lab: one trade at a time per rule, market and timeframe, as in the backtest; labx: the signals that came while that trade was open
+  const rows = useMemo(() => every.filter((r) => (r as unknown as { account: string }).account !== "labx"), [every]);
   const [acc, setAcc] = useState<{ balance: number; start_balance: number } | null>(null);
   const [tf, setTf] = useState<string>("all");
   const load = useCallback(async () => {
     const [t, a] = await Promise.all([
-      fetchAll<ST>((f, to) => supabase.from("scalp_trades").select("*").eq("account", "lab").order("opened_at", { ascending: false }).order("id").range(f, to)),
+      fetchAll<ST>((f, to) => supabase.from("scalp_trades").select("*").in("account", ["lab", "labx"]).order("opened_at", { ascending: false }).order("id").range(f, to)),
       supabase.from("paper_account").select("balance,start_balance").eq("id", "scalp").maybeSingle(),
     ]);
     setRows(t);
@@ -63,13 +65,14 @@ export default function ScalpLab({ px = {} }: { px?: Record<string, number> }) {
   }, [load]);
 
   const shown = rows.filter((r) => tf === "all" || r.timeframe === tf);
-  const closed = shown.filter((r) => r.status === "lezárt"), openT = shown.filter((r) => r.status === "nyitott");
+  const closed = shown.filter((r) => r.status === "lezárt");
+  const pool = useMemo(() => (all ? every.filter((r) => tf === "all" || r.timeframe === tf) : shown), [all, every, shown, tf]), sClosed = pool.filter((r) => r.status === "lezárt"), sOpen = pool.filter((r) => r.status === "nyitott"), extra = every.length - rows.length;
   const stats = useMemo(() => [...OWN_LIST, ...SCALPS, CONF, EARLY, { key: "funding", name: "Finanszírozási ráta", idea: "nagyon alacsony/magas futures-finanszírozásnál ellenirányban, 3×ATR stop, 2× cél, max. 72 óra" }, { key: "toptrader", name: "Nagy traderek túl longban", idea: "ha a legnagyobb számlák long/short aránya a 30 napos csúcs 10%-ában van: short, 3×ATR stop, 2× cél" }, { key: "oi_follow", name: "OI-emelkedés eséskor", idea: "a nyitott pozíciók 24 óra alatt a 30 napos felső 10%-ba nőnek, miközben az ár >1%-ot esett: short vele (teszt: ETH +0,28R, záró 3 hó +0,70R)" }, { key: "oi_capit", name: "OI-kapituláció", idea: "a nyitott pozíciók zuhannak (alsó 10%) és az ár >1%-ot esett: long (teszt: BTC +0,13R)" }, { key: "crowd_long", name: "Tömeg túl longban", idea: "a számlák long/short aránya a 30 napos felső 10%-ban: short (teszt: BTC +0,08R, ETH +0,13R; záró 3 hó +0,5R)" }, { key: "orb_ny", name: "NY nyitási sáv (QQQ)", idea: "a 9:30–9:45-ös New York-i sáv első 15 perces zárásos kitörése 12:00 előtt, csak a napi trend irányába (előző záró vs. 20 napos átlag), stop a sáv túloldalán, 2R, zárás 16:00-kor (teszt 2022–2026: +0,115R, 601 kötés, PF 1,28)" }, { key: "orb_ny5", name: "NY nyitási sáv, 5p belépés (QQQ)", idea: "ugyanaz a 9:30–9:45-ös sáv és trendszűrő, de az első 5 perces zárásos kitörésre lép be (teszt 2025–2026: +0,09R vs. a 15 perces +0,03R, 222 kötés, még nem bizonyított)" }, { key: "liq_cascade", name: "Likvidációs hullám", idea: "rendkívüli kényszerzárás-hullám (a 7 napos 95%-os szint fölött, legalább a medián 3-szorosa) után ellenirányban: a longok kiütése után long, stop a gyertya végén túl, 2R" }].map((s) => {
-    const c = closed.filter((r) => r.strategy === s.key);
+    const c = sClosed.filter((r) => r.strategy === s.key);
     const sum = (f: (r: ST) => number) => c.reduce((a, r) => a + f(r), 0);
     return { ...s, n: c.length, win: c.length ? c.filter((r) => Number(r.pnl) > 0).length / c.length : 0, net: sum((r) => Number(r.pnl)), gross: sum((r) => Number(r.gross)), fee: sum((r) => Number(r.fee)),
-      avgR: c.length ? sum((r) => Number(r.r)) / c.length : 0, fit: fit(c), wins: c.filter((r) => Number(r.pnl) > 0).length, open: openT.filter((r) => r.strategy === s.key).length };
-  }).sort((a, b) => b.net - a.net), [closed, openT]);
+      avgR: c.length ? sum((r) => Number(r.r)) / c.length : 0, fit: fit(closed.filter((r) => r.strategy === s.key)), wins: c.filter((r) => Number(r.pnl) > 0).length, open: sOpen.filter((r) => r.strategy === s.key).length };
+  }).sort((a, b) => b.net - a.net), [sClosed, sOpen, closed]);
   const tot = { n: closed.length, net: closed.reduce((a, r) => a + Number(r.pnl), 0), gross: closed.reduce((a, r) => a + Number(r.gross), 0), fee: closed.reduce((a, r) => a + Number(r.fee), 0) };
   // equity incl. open trades (server marks), the same figure the overview card shows
   const unrealAll = rows.filter((r) => r.status === "nyitott").reduce((a, r) => a + Number((r as unknown as { upnl?: number }).upnl ?? 0), 0);
@@ -108,6 +111,10 @@ export default function ScalpLab({ px = {} }: { px?: Record<string, number> }) {
             {([["all", "Mind"], ["15m", "15 perc"], ["1h", "1 óra"], ["4h", "4 óra"], ["1d", "Napi"]] as const).map(([k, l]) => <button key={k} className={tf === k ? "on" : ""} aria-pressed={tf === k} onClick={() => setTf(k)}>{l}</button>)}
           </div>
         </div>
+        <div className="seg sm" role="group" aria-label="Melyik kötések számítanak">
+          <button className={all ? "on" : ""} aria-pressed={all} onClick={() => setAll(true)}>Minden jel</button><button className={all ? "" : "on"} aria-pressed={!all} onClick={() => setAll(false)}>Egyszerre egy</button>
+        </div>
+        <p className="sl-n"><b>Minden jel</b>: az új jel akkor is kötést nyit, ha a szabály előző kötése még tart. December 26. óta mér, eddig {extra} ilyen kötés van. <b>Egyszerre egy</b>: ahogy a visszateszt és a számlák kötnek; a labor-számla és a díjszűrő ezt mutatja.</p>
         <p className="sl-n"><b>Visszateszt</b>: mit hozott ugyanez a szabály ugyanezeken a piacokon 2022–2026 adatain, a bróker díjaival (131 ezer kötés). A 663 stratégia–piac–idősík párosból 4 ment át a szűrőn, ennyi véletlenül is kijön. Ahol az élő eredmény jobb a visszatesztnél, ott egyelőre a szerencse a valószínűbb magyarázat.</p>
         <p className="sl-n"><em>jelölt</em>: a visszateszten átment, de csak egy piacon: napi sáv, nyitási sáv (arany, 15p), zászló (arany, 1ó), dupla csúcs (BTC, 15p), QQQ nyitási sáv (15p). Az agresszív 500 €-s számla csak ezeket köti, az Alpaca a QQQ-t, és próbára öt nem bizonyított 1 órás részvényszabályt.</p>
         <div className="sl" role="list">
