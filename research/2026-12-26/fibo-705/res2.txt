@@ -1,0 +1,73 @@
+1o  MIND     0.500 szuk n 41706 cel  5.9x nyer 13.9% kell 14.5% | dij nelkul   -44 t-3.6 | dij utan  -269 t-22.2 felek  -266/ -271
+1o  MIND     0.500 alja n 36679 cel  1.0x nyer 48.9% kell 49.8% | dij nelkul   -20 t-3.9 | dij utan   -57 t-11.0 felek   -58/  -56
+1o  MIND     0.618 szuk n 32990 cel  7.3x nyer 12.0% kell 12.1% | dij nelkul   -17 t-1.1 | dij utan  -245 t-16.2 felek  -230/ -260
+1o  MIND     0.618 alja n 30023 cel  1.6x nyer 37.4% kell 38.1% | dij nelkul   -25 t-3.4 | dij utan   -74 t-10.3 felek   -70/  -79
+1o  MIND     0.680 szuk n 28965 cel  8.0x nyer 11.0% kell 11.1% | dij nelkul   -15 t-0.9 | dij utan  -247 t-14.2 felek  -252/ -243
+1o  MIND     0.680 alja n 26960 cel  2.1x nyer 31.3% kell 31.9% | dij nelkul   -27 t-3.0 | dij utan   -87 t -9.8 felek   -80/  -95
+1o  MIND     0.705 szuk n 27415 cel  8.3x nyer 10.6% kell 10.7% | dij nelkul   -19 t-1.1 | dij utan  -253 t-14.2 felek  -259/ -247
+1o  MIND     0.705 alja n 25737 cel  2.4x nyer 28.9% kell 29.4% | dij nelkul   -27 t-2.7 | dij utan   -93 t -9.6 felek   -84/ -102
+1o  MIND     0.790 szuk n 22753 cel  9.3x nyer  9.5% kell  9.7% | dij nelkul   -28 t-1.4 | dij utan  -266 t-12.6 felek  -245/ -287
+1o  MIND     0.790 alja n 22020 cel  3.8x nyer 20.5% kell 21.0% | dij nelkul   -32 t-2.4 | dij utan  -128 t -9.4 felek  -101/ -155
+1o  MIND     0.880 szuk n 18765 cel 10.4x nyer  9.1% kell  8.8% | dij nelkul   +25 t+1.1 | dij utan  -217 t -9.0 felek  -153/ -280
+1o  MIND     0.880 alja n 18629 cel  7.3x nyer 11.8% kell 12.0% | dij nelkul   -28 t-1.4 | dij utan  -199 t-10.0 felek  -155/ -243
+1o  HIRTELEN 0.500 szuk n 11090 cel  5.9x nyer 14.2% kell 14.5% | dij nelkul   -29 t-1.2 | dij utan  -201 t -8.6 felek  -205/ -196
+1o  HIRTELEN 0.500 alja n 10695 cel  1.0x nyer 49.4% kell 49.9% | dij nelkul   -11 t-1.1 | dij utan   -40 t -3.9 felek   -39/  -42
+1o  HIRTELEN 0.618 szuk n  8010 cel  7.3x nyer 12.1% kell 12.1% | dij nelkul    -2 t-0.1 | dij utan  -178 t -5.5 felek  -161/ -195
+1o  HIRTELEN 0.618 alja n  7817 cel  1.6x nyer 38.0% kell 38.1% | dij nelkul   -11 t-0.7 | dij utan   -50 t -3.3 felek   -51/  -49
+1o  HIRTELEN 0.680 szuk n  6700 cel  8.0x nyer 11.1% kell 11.1% | dij nelkul    -1 t-0.0 | dij utan  -180 t -4.7 felek  -186/ -174
+1o  HIRTELEN 0.680 alja n  6589 cel  2.1x nyer 31.5% kell 31.9% | dij nelkul   -22 t-1.2 | dij utan   -69 t -3.7 felek   -71/  -67
+1o  HIRTELEN 0.705 szuk n  6267 cel  8.3x nyer 10.7% kell 10.7% | dij nelkul   -18 t-0.5 | dij utan  -197 t -5.0 felek  -223/ -172
+1o  HIRTELEN 0.705 alja n  6169 cel  2.4x nyer 29.2% kell 29.4% | dij nelkul   -18 t-0.9 | dij utan   -69 t -3.4 felek   -78/  -61
+1o  HIRTELEN 0.790 szuk n  4991 cel  9.3x nyer  9.2% kell  9.7% | dij nelkul   -66 t-1.5 | dij utan  -249 t -5.8 felek  -257/ -240
+1o  HIRTELEN 0.790 alja n  4957 cel  3.8x nyer 20.7% kell 20.9% | dij nelkul   -23 t-0.8 | dij utan   -97 t -3.4 felek   -88/ -106
+1o  HIRTELEN 0.880 szuk n  3931 cel 10.4x nyer  9.8% kell  8.8% | dij nelkul   +95 t+1.8 | dij utan   -92 t -1.7 felek   -15/ -168
+1o  HIRTELEN 0.880 alja n  3923 cel  7.3x nyer 12.4% kell 12.0% | dij nelkul   +21 t+0.5 | dij utan  -112 t -2.6 felek   -79/ -145
+4o  MIND     0.500 szuk n 10742 cel  5.9x nyer 13.3% kell 14.5% | dij nelkul   -84 t-3.6 | dij utan  -186 t -7.9 felek  -194/ -177
+4o  MIND     0.500 alja n  9406 cel  1.0x nyer 49.4% kell 49.8% | dij nelkul   -10 t-0.9 | dij utan   -27 t -2.4 felek   -36/  -18
+4o  MIND     0.618 szuk n  8420 cel  7.3x nyer 12.4% kell 12.1% | dij nelkul   +20 t+0.7 | dij utan   -83 t -2.7 felek   -37/ -130
+4o  MIND     0.618 alja n  7668 cel  1.6x nyer 38.1% kell 38.1% | dij nelkul    -7 t-0.4 | dij utan   -30 t -1.8 felek   -27/  -32
+4o  MIND     0.680 szuk n  7327 cel  8.0x nyer 11.0% kell 11.1% | dij nelkul   -22 t-0.6 | dij utan  -126 t -3.6 felek  -111/ -142
+4o  MIND     0.680 alja n  6823 cel  2.1x nyer 31.8% kell 31.9% | dij nelkul   -15 t-0.8 | dij utan   -43 t -2.2 felek   -41/  -44
+4o  MIND     0.705 szuk n  6934 cel  8.3x nyer 10.5% kell 10.7% | dij nelkul   -38 t-1.1 | dij utan  -143 t -4.0 felek  -173/ -113
+4o  MIND     0.705 alja n  6529 cel  2.4x nyer 29.3% kell 29.4% | dij nelkul   -14 t-0.7 | dij utan   -44 t -2.1 felek   -50/  -39
+4o  MIND     0.790 szuk n  5794 cel  9.3x nyer  9.9% kell  9.7% | dij nelkul   +16 t+0.4 | dij utan   -92 t -2.2 felek   -83/ -100
+4o  MIND     0.790 alja n  5602 cel  3.8x nyer 21.2% kell 20.9% | dij nelkul    -2 t-0.1 | dij utan   -46 t -1.6 felek   -34/  -58
+4o  MIND     0.880 szuk n  4722 cel 10.4x nyer  9.0% kell  8.8% | dij nelkul    +9 t+0.2 | dij utan  -100 t -2.1 felek  -116/  -85
+4o  MIND     0.880 alja n  4676 cel  7.3x nyer 11.8% kell 12.0% | dij nelkul   -32 t-0.8 | dij utan  -109 t -2.7 felek  -131/  -87
+4o  HIRTELEN 0.500 szuk n  2536 cel  5.9x nyer 13.0% kell 14.5% | dij nelkul  -105 t-2.3 | dij utan  -181 t -3.9 felek  -219/ -144
+4o  HIRTELEN 0.500 alja n  2452 cel  1.0x nyer 50.0% kell 49.9% | dij nelkul    +2 t+0.1 | dij utan   -10 t -0.5 felek   -51/  +31
+4o  HIRTELEN 0.618 szuk n  1794 cel  7.3x nyer 13.6% kell 12.1% | dij nelkul  +112 t+1.6 | dij utan   +35 t +0.5 felek   -46/ +115
+4o  HIRTELEN 0.618 alja n  1758 cel  1.6x nyer 39.2% kell 38.1% | dij nelkul   +12 t+0.4 | dij utan    -5 t -0.1 felek   -46/  +36
+4o  HIRTELEN 0.680 szuk n  1466 cel  8.0x nyer 10.4% kell 11.1% | dij nelkul   -76 t-1.1 | dij utan  -156 t -2.2 felek  -246/  -65
+4o  HIRTELEN 0.680 alja n  1444 cel  2.1x nyer 31.9% kell 31.9% | dij nelkul   -25 t-0.6 | dij utan   -46 t -1.1 felek   -70/  -21
+4o  HIRTELEN 0.705 szuk n  1372 cel  8.3x nyer 10.6% kell 10.7% | dij nelkul   -41 t-0.5 | dij utan  -121 t -1.6 felek  -166/  -75
+4o  HIRTELEN 0.705 alja n  1358 cel  2.4x nyer 29.6% kell 29.4% | dij nelkul   -21 t-0.5 | dij utan   -44 t -1.0 felek   -36/  -51
+4o  HIRTELEN 0.790 szuk n  1074 cel  9.3x nyer 10.3% kell  9.7% | dij nelkul   +54 t+0.6 | dij utan   -28 t -0.3 felek   +75/ -132
+4o  HIRTELEN 0.790 alja n  1074 cel  3.8x nyer 21.4% kell 20.9% | dij nelkul    -2 t-0.0 | dij utan   -36 t -0.6 felek   -16/  -55
+4o  HIRTELEN 0.880 szuk n   845 cel 10.4x nyer  9.2% kell  8.8% | dij nelkul   +17 t+0.2 | dij utan   -66 t -0.6 felek  -223/  +90
+4o  HIRTELEN 0.880 alja n   843 cel  7.3x nyer 11.9% kell 12.0% | dij nelkul   -40 t-0.4 | dij utan   -99 t -1.0 felek  -188/  -10
+nap MIND     0.500 szuk n  2001 cel  5.9x nyer 13.3% kell 14.5% | dij nelkul   -84 t-1.6 | dij utan  -125 t -2.3 felek  -184/  -65
+nap MIND     0.500 alja n  1741 cel  1.0x nyer 48.2% kell 49.8% | dij nelkul   -34 t-1.2 | dij utan   -40 t -1.4 felek   -32/  -49
+nap MIND     0.618 szuk n  1570 cel  7.3x nyer 12.5% kell 12.1% | dij nelkul   +16 t+0.2 | dij utan   -25 t -0.3 felek   -46/   -4
+nap MIND     0.618 alja n  1429 cel  1.6x nyer 37.1% kell 38.1% | dij nelkul   -36 t-1.0 | dij utan   -45 t -1.2 felek   -11/  -80
+nap MIND     0.680 szuk n  1370 cel  8.0x nyer 11.8% kell 11.1% | dij nelkul   +53 t+0.6 | dij utan   +11 t +0.1 felek  +105/  -84
+nap MIND     0.680 alja n  1279 cel  2.1x nyer 31.1% kell 31.9% | dij nelkul   -35 t-0.7 | dij utan   -46 t -1.0 felek   +27/ -118
+nap MIND     0.705 szuk n  1291 cel  8.3x nyer 10.5% kell 10.7% | dij nelkul   -28 t-0.3 | dij utan   -70 t -0.8 felek   +23/ -163
+nap MIND     0.705 alja n  1220 cel  2.4x nyer 28.3% kell 29.5% | dij nelkul   -49 t-1.0 | dij utan   -61 t -1.2 felek   +11/ -133
+nap MIND     0.790 szuk n  1081 cel  9.3x nyer  9.3% kell  9.7% | dij nelkul   -60 t-0.6 | dij utan  -103 t -1.1 felek   -44/ -162
+nap MIND     0.790 alja n  1051 cel  3.8x nyer 20.1% kell 21.0% | dij nelkul   -62 t-1.0 | dij utan   -79 t -1.2 felek   -46/ -112
+nap MIND     0.880 szuk n   879 cel 10.4x nyer  8.1% kell  8.8% | dij nelkul   -93 t-0.9 | dij utan  -137 t -1.3 felek  -124/ -151
+nap MIND     0.880 alja n   872 cel  7.3x nyer 11.5% kell 12.0% | dij nelkul   -60 t-0.7 | dij utan   -91 t -1.0 felek    -8/ -173
+nap HIRTELEN 0.500 szuk n   501 cel  5.9x nyer 12.0% kell 14.5% | dij nelkul  -185 t-1.8 | dij utan  -215 t -2.1 felek  -245/ -185
+nap HIRTELEN 0.500 alja n   480 cel  1.0x nyer 49.8% kell 49.8% | dij nelkul    -2 t-0.0 | dij utan    -7 t -0.1 felek   -41/  +27
+nap HIRTELEN 0.618 szuk n   359 cel  7.3x nyer 13.1% kell 12.0% | dij nelkul   +63 t+0.4 | dij utan   +31 t +0.2 felek  -142/ +202
+nap HIRTELEN 0.618 alja n   352 cel  1.6x nyer 40.3% kell 38.1% | dij nelkul   +53 t+0.7 | dij utan   +46 t +0.6 felek   -42/ +132
+nap HIRTELEN 0.680 szuk n   298 cel  8.0x nyer 10.7% kell 11.0% | dij nelkul   -39 t-0.2 | dij utan   -71 t -0.4 felek   +43/ -186
+nap HIRTELEN 0.680 alja n   291 cel  2.1x nyer 34.4% kell 31.9% | dij nelkul   +58 t+0.6 | dij utan   +50 t +0.5 felek   -21/ +120
+nap HIRTELEN 0.705 szuk n   274 cel  8.3x nyer 10.6% kell 10.7% | dij nelkul   -18 t-0.1 | dij utan   -50 t -0.3 felek  +117/ -217
+nap HIRTELEN 0.705 alja n   269 cel  2.4x nyer 31.6% kell 29.5% | dij nelkul   +50 t+0.5 | dij utan   +41 t +0.4 felek    -5/  +86
+nap HIRTELEN 0.790 szuk n   217 cel  9.3x nyer 12.0% kell  9.7% | dij nelkul  +194 t+0.9 | dij utan  +161 t +0.7 felek  +197/ +126
+nap HIRTELEN 0.790 alja n   213 cel  3.8x nyer 21.6% kell 21.0% | dij nelkul   -17 t-0.1 | dij utan   -30 t -0.2 felek  -272/ +209
+nap HIRTELEN 0.880 szuk n   166 cel 10.4x nyer  7.8% kell  8.8% | dij nelkul  -136 t-0.6 | dij utan  -170 t -0.8 felek  -624/ +285
+nap HIRTELEN 0.880 alja n   166 cel  7.3x nyer 10.8% kell 12.0% | dij nelkul  -147 t-0.8 | dij utan  -171 t -0.9 felek  -723/ +382
+atment 0

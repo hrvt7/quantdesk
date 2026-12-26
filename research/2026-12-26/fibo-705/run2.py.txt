@@ -1,0 +1,63 @@
+src=open('../visszazaras/run.py.txt').read();exec(src[:src.index('@nb.njit')])
+def wt(t,r):
+    n=len(r)
+    if n<3:return 0
+    m=r.mean();_,k=np.unique((t//604800).astype(np.int64),return_inverse=True);v=np.bincount(k,r-m);s=np.sqrt((v*v).sum())/n;return m/s if s else 0
+@nb.njit
+def fib(o,h,l,c,a,ma,s,stopl,filt,cost,E,mn,sp):
+    # s=-1: mirror prices beforehand
+    n=len(c);R=[];G=[];T=[];Rk=[];free=-1;L=-1;H=-1;used=-1
+    for i in range(30,n):
+        p=i-10   # pivot low confirmed now
+        ok=True
+        for k in range(p-10,p+11):
+            if k!=p and l[k]<=l[p]:ok=False;break
+        if ok:
+            # new leg from p unless the running one is still intact with a higher start-to-high range
+            L=p;H=p
+            for k in range(p,i):
+                if h[k]>h[H]:H=k
+        if L<0:continue
+        if l[i]<l[L]:
+            # the level is still filled on the way down if untouched
+            pass
+        rng=h[H]-l[L];lv=h[H]-E*rng
+        if used!=L and i>H and H-L>=10 and H-L<=100 and i-H<=100 and rng>=mn*a[H] and rng>=sp*a[H]*(H-L) and l[i]<=lv and i>free:
+            used=L;e=min(lv,o[i]);st=h[H]-stopl*rng;tg=h[H];d=lv-st
+            if e-st>.2*d and (not filt or (s*0+e>ma[i-1])):
+                x=np.nan;j=i
+                while j<n and j<=i+200:
+                    if l[j]<=st:x=(min(st,o[j]) if j>i else st)-e;break
+                    if j>i and h[j]>=tg:x=tg-e;break
+                    j+=1
+                if np.isnan(x):j=min(j,n-1);x=c[j]-e
+                R.append(x/(e-st));G.append(cost*abs(e)/(e-st));T.append(i);Rk.append((tg-e)/(e-st));free=j
+        if l[i]<l[L]:L=-1;continue
+        if h[i]>h[H]:H=i
+    return np.array(R),np.array(G),np.array(T),np.array(Rk)
+def r30(B):
+    k=(B[:,0]//1800).astype(np.int64);u,ix=np.unique(k,return_index=True);e=np.r_[ix[1:],len(B)]
+    return np.c_[u*1800.,B[ix,1],np.maximum.reduceat(B[:,2],ix),np.minimum.reduceat(B[:,3],ix),B[e-1,4]]
+
+def rs(B,q):
+    k=(B[:,0]//q).astype(np.int64);u,ix=np.unique(k,return_index=True);e=np.r_[ix[1:],len(B)]
+    return np.c_[u*float(q),B[ix,1],np.maximum.reduceat(B[:,2],ix),np.minimum.reduceat(B[:,3],ix),B[e-1,4]]
+D={}
+for m in MK:
+    b=load(m,'1h');D[m,'1o']=b;D[m,'4o']=rs(b,14400);D[m,'nap']=rs(b,86400)
+A=0
+for tf in('1o','4o','nap'):
+    for nm,mn,sp in(('MIND',4,0.),('HIRTELEN',6,.3)):
+        for E in(.5,.618,.68,.705,.79,.88):
+            for sn in('szuk','alja'):
+                stopl=E+.085 if sn=='szuk' else 1.
+                P=[[],[],[],[]]
+                for m in MK:
+                    B=D[m,tf];a=atr(B)
+                    for s in(1,-1):
+                        o,h,l,c=(B[:,1],B[:,2],B[:,3],B[:,4]) if s>0 else (-B[:,1],-B[:,3],-B[:,2],-B[:,4])
+                        r,g,ix,k=fib(o,h,l,c,a,a,s,stopl,0,C[m]/100,E,mn,sp)
+                        for q,v in zip(P,(r,g,B[ix.astype(int),0],k)):q.append(v)
+                r,g,t,k=map(np.concatenate,P);y=r-g;md=np.median(t);h1,h2=1000*y[t<md].mean(),1000*y[t>=md].mean();w=wt(t,y);ok=len(y)>=100 and y.mean()>.05 and h1>0 and h2>0 and w>=3.5;A+=ok
+                print(f"{tf:3s} {nm:8s} {E:.3f} {sn} n{len(y):6d} cel {np.median(k):4.1f}x nyer {100*(r>0).mean():4.1f}% kell {100*(1/(1+k)).mean():4.1f}% | dij nelkul {1000*r.mean():+5.0f} t{wt(t,r):+4.1f} | dij utan {1000*y.mean():+5.0f} t{w:+5.1f} felek {h1:+5.0f}/{h2:+5.0f}{' *' if ok else ''}")
+print('atment',A)
