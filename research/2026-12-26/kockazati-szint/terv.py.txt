@@ -1,0 +1,15 @@
+src=open('run.py.txt').read();exec(src[:src.index("rng=")])
+rng=np.random.default_rng(2);R=10000;n=78;idx=(rng.integers(0,len(x)-10,(R,8))[:,:,None]+np.arange(10)).reshape(R,-1)[:,:n]
+print('500 euro, 6 honap; cel 900 ill. 1000 euro (havi 114 euro = 12,6%/ho)')
+for nm,sh in (('MERT',0),('FELE',.5)):
+    y=x-sh*x.mean()
+    for f in (1,2,3,5,8):
+        E=500*np.cumprod(np.maximum(1+f/100*y,1e-6)[idx],1);z=E[:,-1]
+        print(nm,f'{f}% kozep {np.median(z):.0f} euro | 600+ {100*(z>=600).mean():.0f}% 800+ {100*(z>=800).mean():.0f}% 1000+ {100*(z>=1000).mean():.0f}% | 500 alatt {100*(z<500).mean():.0f}% | valaha 250 ala {100*(E.min(1)<250).mean():.0f}%')
+print('\nvizsga: +10% elobb mint -10%, napi hatar nelkul')
+m=157*8;idx=(rng.integers(0,len(x)-10,(4000,m//10+1))[:,:,None]+np.arange(10)).reshape(4000,-1)[:,:m]
+for nm,sh in (('MERT',0),('FELE',.5)):
+    y=x-sh*x.mean()
+    for f in (.25,.5,1):
+        S=np.cumsum(f/100*y[idx],1);u=S>=.1;d=S<=-.1;iu=np.where(u.any(1),u.argmax(1),10**9);id_=np.where(d.any(1),d.argmax(1),10**9);w=iu<id_
+        print(nm,f'{f}% atmegy {100*w.mean():.0f}% bukik {100*(id_<iu).mean():.0f}% kozepso ido {np.median(iu[w])/157*12:.0f} honap')
