@@ -8,7 +8,18 @@ export const MX = { key: "ma_cross", risk: 0.1, maxBars: 5000, exit: "az átlago
 /** The same crossing on 4h candles, EVERY one, whichever way the slow average points (Dec 25, Ádám's H4 chart). Test: BTC +1.77R, 158 trades, t 2.3; six coins +0.83R, 892 trades, t 3.3,
  *  6 of 6 positive, +0.46R since mid-2022, +0.09R without the twenty best. Lab only, a tenth of the risk. Review after 30 closed trades. */
 export const MX4 = { key: "ma_cross_4h", risk: 0.1, maxBars: 1500, exit: MX.exit };
-export const MX_RULES = [{ ...MX, tf: "15m", sec: 900, slow: true, id: "MX" }, { ...MX4, tf: "4h", sec: 14400, slow: false, id: "MX4" }];
+/** The 4h rule again, but no trade while the coin's market is nervous (Dec 26, Ádám: "nézzük meg a szűrőt a laborba"). Runs NEXT TO the unfiltered one, so the two can be compared.
+ *  Test of eight filters on seven coins (research/2026-12-26/hamis-kereszt): kept +1.13R (782), thrown out -0.01R (204), t of the difference 3.0, 6 of 7 coins; found on the same data, so not proven. */
+export const MX4C = { ...MX4, key: "ma_cross_4h_calm" };
+export const MX_RULES = [{ ...MX, tf: "15m", sec: 900, slow: true, calm: false, id: "MX" }, { ...MX4, tf: "4h", sec: 14400, slow: false, calm: false, id: "MX4" }, { ...MX4C, tf: "4h", sec: 14400, slow: false, calm: true, id: "MX4C" }];
+/** Is the market nervous? The daily ATR14 in per cent of price, at the last finished UTC day, sits in the top third of its last 365 days. null: too little history. */
+export function mxNervous(day: Bar[], now: number): { nervous: boolean; pct: number; rank: number } | null {
+  const d = day.filter((x) => x.time + 86400 <= now), v: number[] = [];
+  for (let i = 14; i < d.length; i++) { let a = 0; for (let k = i - 13; k <= i; k++) a += Math.max(d[k].high, d[k - 1].close) - Math.min(d[k].low, d[k - 1].close); v.push(a / 14 / d[i].close); }
+  const w = v.slice(-365); if (w.length < 250) return null;
+  const x = w[w.length - 1], rank = w.filter((y) => y <= x).length / w.length;
+  return { nervous: rank > 2 / 3, pct: 100 * x, rank };
+}
 /** The five coins that no other lab rule trades (the scalp route's own market list holds BTC and ETH). */
 export const MX_COINS = [{ key: "BNB", bin: "BNBUSDT", d: 2 }, { key: "XRP", bin: "XRPUSDT", d: 4 }, { key: "LTC", bin: "LTCUSDT", d: 2 }, { key: "ADA", bin: "ADAUSDT", d: 5 }, { key: "SOL", bin: "SOLUSDT", d: 2 }];
 export const MX_ALL = [{ key: "BTC", bin: "BTCUSDT", d: 1 }, { key: "ETH", bin: "ETHUSDT", d: 2 }, ...MX_COINS];

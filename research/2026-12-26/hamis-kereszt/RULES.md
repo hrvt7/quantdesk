@@ -40,3 +40,5 @@ BTC esetek [('2018-04-15', 36, 493, ''), ('2018-07-09', 57, -1044, ''), ('2018-1
 utolso keresztek [('2026-08-06', 1), ('2026-08-12', -1), ('2026-08-19', 1), ('2026-10-16', -1)] ar 48937.11
 napi 20: 47035 200: 68439 60 napos mely 40832.87
 ```
+
+Bekerült a laborba 2026-12-26 (Ádám: „nézzük meg a szűrőt a laborba"): ma_cross_4h_calm a szűretlen ma_cross_4h mellett. A robotban nincs. Átnézés 20 olyan kereszt után, amelyet a szűrő kihagyott.

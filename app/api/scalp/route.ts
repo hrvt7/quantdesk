@@ -19,7 +19,7 @@ import { FAR, FRONT, filled, frontOrders } from "@/lib/frontrun";
 import { goldDay, NR7, nr7Signal } from "@/lib/nr7";
 import { ST, above200, goldBars, stNow } from "@/lib/supertrend";
 import { B20, B20LOW, b20Entry, b20Exit } from "@/lib/btcbreak";
-import { MX_ALL, MX_COINS, MX_RULES, mxEntry, mxExit } from "@/lib/macross";
+import { MX_ALL, MX_COINS, MX_RULES, mxEntry, mxExit, mxNervous } from "@/lib/macross";
 import { goldTrend, TT, GP, pauseEntry, pauseState, pauseStop } from "@/lib/goldpause";
 import { runRebound } from "@/lib/rebound";
 import { robotMsg, type RobotEvent } from "@/lib/robotmsg";
@@ -659,9 +659,12 @@ export async function GET(req: Request) {
         const qty = Number(mineX.qty), e0 = Number(mineX.entry), k = Math.abs(e0 - Number(mineX.init_stop ?? mineX.stop)), px = b[b.length - 1].close, gross = side * (px - e0) * qty, fee = tradeCost(g.key, e0, qty, openT(mineX), nowS, side, "ic").total + slip(mineX, 2), pnl = gross - fee;
         closes.push({ id: mineX.id, exit: +px.toFixed(g.d), gross: +gross.toFixed(2), fee: +fee.toFixed(2), pnl: +pnl.toFixed(2), r: +(pnl / (k * qty)).toFixed(3), exit_reason: M.exit });
       }
-      const x = mxEntry(b, M.slow); if (!x) return; const k = Math.abs(x.entry - x.stop);
+      const x = mxEntry(b, M.slow); if (!x) return;
+      const nv = M.tf === "4h" ? mxNervous(await barsOf(g, "1d", 400), nowS) : null;   // every 4h trade carries the state of the market, also in the unfiltered rule
+      if (M.calm && (!nv || nv.nervous)) { no(`lab:${M.key}_${nv ? "nervous" : "no_daily"}:${g.key}`); return; }
+      const k = Math.abs(x.entry - x.stop);
       opens.push({ id: `${M.id}-${g.key}-${at}`, strategy: M.key, symbol: g.key, timeframe: M.tf, side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK * M.risk) / k, (bal * MAX_LEV) / x.entry, freeQty(g.key, bal, x.entry, 0)).toFixed(6), entry: x.entry, stop: +x.stop.toFixed(g.d), target: +Math.max(10 ** -g.d, x.entry + x.side * 200 * k).toFixed(g.d),
-        max_bars: M.maxBars, entry_bar: at, account: "lab", regime: `a 20-as átlag ${x.side > 0 ? "felfelé" : "lefelé"} keresztezte a 200-ast${M.slow ? `, és a lassú is ${x.side > 0 ? "emelkedik" : "esik"}` : ""}` });
+        max_bars: M.maxBars, entry_bar: at, account: "lab", regime: `a 20-as átlag ${x.side > 0 ? "felfelé" : "lefelé"} keresztezte a 200-ast${M.slow ? `, és a lassú is ${x.side > 0 ? "emelkedik" : "esik"}` : ""}${nv ? `; ${nv.nervous ? "ideges" : "nem ideges"} piac (napi ATR ${nv.pct.toFixed(1)} %, az év napjainak ${Math.round(nv.rank * 100)} %-ánál nagyobb)` : ""}` });
     } catch (e) { no(`lab:${M.key} ${g.key} ${String(e).slice(0, 80)}`); } })); }
   // Ádám's gold trend follower that waits out the bounce (lib/goldpause.ts), right after a 4h close; the stop is moved here and watched every minute above
   try {

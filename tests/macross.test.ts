@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mxEntry, mxExit } from "../lib/macross";
+import { MX_RULES, mxEntry, mxExit, mxNervous } from "../lib/macross";
 import { slipCost, tradeCost } from "../lib/costs";
 import { kindOf } from "../lib/hours";
 import { quoteUsd } from "../lib/fx";
@@ -21,4 +21,11 @@ test("average cross: leaves on the crossing back, also when a run was missed", (
 });
 test("the five extra coins are crypto in dollars and cost 0.1 % a round trip", () => {
   for (const k of ["BNB", "XRP", "LTC", "ADA", "SOL"]) { assert.equal(kindOf(k), "crypto"); assert.equal(quoteUsd(k, 10, {}, 0), 1); const c = tradeCost(k, 100, 1, 0, 60, 1).total + slipCost(k, 100, 1, 2); assert.ok(Math.abs(c - 0.1) < 0.001, `${k} ${c}`); }
+});
+
+test("nervous market: the last finished day against its own year, never the running day", () => {
+  const day = (n: number, r: (i: number) => number): Bar[] => Array.from({ length: n }, (_, i) => ({ time: 86400 * i, open: 100, close: 100, high: 100 + r(i), low: 100 - r(i), volume: 1 }));
+  const n = 400, now = 86400 * n; assert.equal(mxNervous(day(n, (i) => (i > 380 ? 5 : 1)), now)?.nervous, true); assert.equal(mxNervous(day(n, (i) => (i > 380 ? 0.5 : 1 + (i % 7) / 10)), now)?.nervous, false);
+  assert.equal(mxNervous(day(200, () => 1), now), null); const run = [...day(n, (i) => 2 - i / 400), { time: now, open: 100, close: 100, high: 200, low: 50, volume: 1 }]; assert.equal(mxNervous(run, now + 3600)?.nervous, false, "today's candle does not count");
+  assert.deepEqual(MX_RULES.map((m) => [m.key, m.calm]), [["ma_cross", false], ["ma_cross_4h", false], ["ma_cross_4h_calm", true]]);
 });
