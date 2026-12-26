@@ -1,0 +1,48 @@
+import pandas as pd,numpy as np,gzip,json
+def one(O,H,L,C,A,cost,ent,s):
+    # always written as a sale after a rally; s=-1 means the mirrored market (a buy)
+    n=len(C);out=[];busy=-1;used=-1
+    for i in range(60,n-100):
+        if i<=busy:continue
+        # top: highest high of the last 25 bars, 6..24 bars before the signal bar
+        w=H[i-24:i+1];h=i-24+int(np.argmax(w));k=i-h
+        if k<7 or h<=used:continue
+        a=max(0,h-24);l=a+int(np.argmin(L[a:h+1]));leg=H[h]-L[l]
+        if not A[l]>0 or leg<6*A[l]:continue
+        lim=H[h]-.4*leg
+        if C[h+1:i].min()<lim:continue
+        box=np.minimum(O[h+1:i],C[h+1:i]).min()
+        if C[i]>=box:continue
+        used=h;st=H[h]+.05*A[i];tg=L[l]+.05*leg
+        if ent=='A':f=i+1;px=O[f]
+        else:
+            f=None
+            for q in range(i+1,i+13):
+                if L[q]<=tg:break
+                if H[q]>=box:f=q;px=max(box,O[q]);break
+            if f is None:continue
+        co=cost(abs(px));R=st-px
+        if R<3*co or px<=tg:continue
+        ex=None
+        for q in range(f,f+96):
+            if q>=n:q=n-1;break
+            if H[q]>=st:ex=max(st,O[q]) if q>f else st;break
+            if L[q]<=tg and (q>f or ent=='A'):ex=min(tg,O[q]) if q>f else tg;break
+        if ex is None:ex=C[q]
+        busy=q;out.append((f,s,((px-ex)-co)/R,co/R,(px-tg)/R))
+    return out
+def run(d,cost,name):
+    O,H,L,C=[d[k].values.astype(float) for k in('open','high','low','close')];T=d.index;ny=T.tz_convert('America/New_York');mi=np.asarray(ny.hour*60+ny.minute)
+    pc=np.r_[C[0],C[:-1]];A=pd.Series(np.maximum(H,pc)-np.minimum(L,pc)).rolling(14).mean().values;mid=T[0]+(T[-1]-T[0])/2
+    for ent in 'AB':
+        z=pd.DataFrame(one(O,H,L,C,A,cost,ent,1)+one(-O,-L,-H,-C,A,cost,ent,-1),columns=['f','s','r','c','rr']);z['t']=T[z.f];m=mi[z.f];N=(m>=510)&(m<720)
+        for lab,q in(('M mind',z),('NY mind',z[N]),('M eladas',z[z.s==1]),('NY eladas',z[N&(z.s==1)])):
+            a,b=q[q.t<mid].r,q[q.t>=mid].r
+            print(f"{name:6s} {ent} {lab:9s} n{len(q):5d} {1000*q.r.mean():+5.0f} EUR t{q.r.mean()/q.r.std()*len(q)**.5:+.1f} nyero {100*(q.r>0).mean():.0f}% cel/stop {q.rr.median():.1f} | felek {1000*a.mean():+.0f}/{1000*b.mean():+.0f} | ktg nelkul {1000*(q.r+q.c).mean():+.0f}")
+rows=[(j['t'],j['o'],j['h'],j['l'],j['c']) for j in map(json.loads,gzip.open('/mnt/user-data/uploads/projects/mt5-quant-engine/research/pmh_retest/data/QQQ_5min.jsonl.gz','rt'))]
+q=pd.DataFrame(rows,columns=['t','open','high','low','close']);q.index=pd.to_datetime(q.t,utc=True);q=q.drop(columns='t').sort_index();q=q[~q.index.duplicated()]
+a=pd.read_csv('/home/claude/old15/XAUUSDm15.csv',parse_dates=['Date']);o=a[['open','high','low','close']]/100;o.index=pd.DatetimeIndex(a.Date).tz_localize('Europe/Helsinki',ambiguous='NaT',nonexistent='NaT').tz_convert('UTC');o=o[o.index.notna()]
+n=pd.read_csv('/home/claude/audit/M15_fixed.csv',parse_dates=['time']).set_index('time')[['open','high','low','close']];g=pd.concat([o,n[n.index>o.index[-1]]]).sort_index();g=g[~g.index.duplicated()]
+exec(open('/home/claude/btc15/k3.py').read().split("def k3")[0]);b=load('BTC')[[1,2,3,4]].set_axis(['open','high','low','close'],axis=1)
+q=q.resample('15min').agg({'open':'first','high':'max','low':'min','close':'last'}).dropna()
+run(g,lambda p:max(.49,.00013*p),'arany');run(q,lambda p:.0001*p,'QQQ');run(b,lambda p:.00095*p,'BTC')
