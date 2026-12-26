@@ -27,5 +27,19 @@ test("nervous market: the last finished day against its own year, never the runn
   const day = (n: number, r: (i: number) => number): Bar[] => Array.from({ length: n }, (_, i) => ({ time: 86400 * i, open: 100, close: 100, high: 100 + r(i), low: 100 - r(i), volume: 1 }));
   const n = 400, now = 86400 * n; assert.equal(mxNervous(day(n, (i) => (i > 380 ? 5 : 1)), now)?.nervous, true); assert.equal(mxNervous(day(n, (i) => (i > 380 ? 0.5 : 1 + (i % 7) / 10)), now)?.nervous, false);
   assert.equal(mxNervous(day(200, () => 1), now), null); const run = [...day(n, (i) => 2 - i / 400), { time: now, open: 100, close: 100, high: 200, low: 50, volume: 1 }]; assert.equal(mxNervous(run, now + 3600)?.nervous, false, "today's candle does not count");
-  assert.deepEqual(MX_RULES.map((m) => [m.key, m.calm]), [["ma_cross", false], ["ma_cross_4h", false], ["ma_cross_4h_calm", true]]);
+  assert.deepEqual(MX_RULES.map((m) => [m.key, m.calm]), [["ma_cross", false], ["ma_cross_wait", false], ["ma_cross_4h", false], ["ma_cross_4h_calm", true]]);
+});
+
+test("the waiting cross: same as the old rule at the crossing, else the first turn within three candles", () => {
+  let x = 7; const rnd = () => ((x = (x * 16807) % 2147483647) / 2147483647 - 0.5), c = [1000]; for (let i = 0; i < 9000; i++) c.push(c[i] + 6 * rnd());
+  const b = mk(c), L = 3, A = (i: number, n: number) => c.slice(i - n + 1, i + 1).reduce((p, q) => p + q, 0) / n, z = (i: number) => Math.sign(A(i, 20) - A(i, 200)), w = (i: number, s: number) => (A(i, 200) - A(i - 20, 200)) * s > 0;
+  let cross = -1, pend = false, late = 0, now = 0;   // straight from the research code, bar by bar
+  for (let i = 225; i < c.length; i++) {
+    if (z(i) !== z(i - 1)) { cross = i; pend = true; }
+    const got = mxEntry(b.slice(i - 400 < 0 ? 0 : i - 400, i + 1), true, L), s = z(i); let want = false;
+    if (pend && cross >= 0 && i - cross <= L && w(i, s)) { pend = false; const t = b.slice(i - 13, i + 1).reduce((p, q, k) => p + Math.max(q.high, c[i - 14 + k]) - Math.min(q.low, c[i - 14 + k]), 0) / 14; want = i === cross || (c[i] - c[cross]) * s <= t; }
+    assert.equal(!!got, want, `bar ${i}`); if (got) { assert.equal(got.waited, i - cross); got.waited ? late++ : now++; }
+    if (got && !got.waited) assert.ok(mxEntry(b.slice(Math.max(0, i - 400), i + 1)));
+  }
+  assert.ok(late > 0 && now > 5, `${late} ${now}`);
 });
