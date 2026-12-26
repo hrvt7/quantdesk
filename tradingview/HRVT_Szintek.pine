@@ -41,6 +41,19 @@ string tf2      = input.timeframe("15", "", group = G6, inline = "t")
 string tf3      = input.timeframe("60", "", group = G6, inline = "t")
 string tf4      = input.timeframe("240", "", group = G6, inline = "t")
 
+string G7 = "Lotkalkulátor"
+bool   showLot  = input.bool(true, "Lotkalkulátor mutatása", group = G7)
+float  acc      = input.float(500, "Számla", minval = 1, group = G7, inline = "s")
+string accCur   = input.string("EUR", "", options = ["EUR", "USD"], group = G7, inline = "s")
+float  riskPct  = input.float(1.0, "Kockázat (%)", minval = 0.01, step = 0.05, group = G7)
+float  stopIn   = input.price(0, "Stop ára (0 = 2 ATR)", group = G7)
+float  entryIn  = input.price(0, "Belépő ára (0 = mostani ár)", group = G7)
+string dirIn    = input.string("Vétel", "Irány, ha nincs stop megadva", options = ["Vétel", "Eladás"], group = G7)
+float  feeIn    = input.float(-1, "Díj oda-vissza (%), -1 = becslés", step = 0.005, group = G7, tooltip = "Becslés: bitcoin 0,065; arany 0,013; deviza 0,015; egyéb 0,02")
+float  sizeIn   = input.float(0, "1 lot mérete, 0 = szokásos", minval = 0, group = G7, tooltip = "Szokásos: coin 1 darab, arany 100 uncia, ezüst 5000 uncia, deviza 100 000. Nézd meg a brókerednél is.")
+float  levIn    = input.float(0, "Tőkeáttét, 0 = nem számolja", minval = 0, group = G7, tooltip = "Bitcoinon az FTMO-próbán 1")
+string lotPos   = input.string("jobb lent", "Hely", options = ["jobb fent", "jobb lent", "bal fent", "bal lent"], group = G7)
+
 color cAsia = color.new(#E5484D, 0)
 color cLon  = color.new(#F5A524, 0)
 color cAm   = color.new(#12A594, 0)
@@ -78,7 +91,7 @@ var Sess pm   = Sess.new()
 addLevel(string name, float p, int from, bool hi, color col) =>
     int x1 = math.max(from, bar_index - 4500)
     line  ln = line.new(x1, p, bar_index, p, color = col, width = 1)
-    label lb = label.new(bar_index, p, name, style = label.style_label_left, color = color.new(col, 100), textcolor = col, size = size.small)
+    label lb = label.new(bar_index, p, name, style = label.style_label_lower_right, color = color.new(col, 100), textcolor = col, size = size.small)
     levels.push(Level.new(ln, lb, p, hi, true))
     if levels.size() > keepLv
         Level old = levels.shift()
@@ -197,7 +210,7 @@ openLine(line ln, label lb, bool now, string name) =>
         line.delete(ln)
         label.delete(lb)
         a := line.new(bar_index, open, bar_index + 1, open, color = color.new(color.gray, 20), style = line.style_dotted)
-        b := label.new(bar_index + 1, open, name, style = label.style_label_left, color = color.new(color.gray, 100), textcolor = color.gray, size = size.small)
+        b := label.new(bar_index + 1, open, name, style = label.style_label_lower_right, color = color.new(color.gray, 100), textcolor = color.gray, size = size.small)
     else if not na(a)
         line.set_x2(a, bar_index)
         label.set_x(b, bar_index)
@@ -224,10 +237,10 @@ if barstate.islast
             if g.live
                 g.bx.set_right(time)
 
-plotshape(showEv and sweepUp, "Csúcs kiszúrva", shape.triangledown, location.abovebar, color.new(#E5484D, 0), size = size.tiny)
-plotshape(showEv and sweepDn, "Alj kiszúrva", shape.triangleup, location.belowbar, color.new(#12A594, 0), size = size.tiny)
-plotshape(showEv and turnDn, "Rés átfordult lefelé", shape.xcross, location.abovebar, color.new(#E5484D, 30), size = size.tiny)
-plotshape(showEv and turnUp, "Rés átfordult fölfelé", shape.xcross, location.belowbar, color.new(#12A594, 30), size = size.tiny)
+plotshape(showEv and sweepUp, "Csúcs kiszúrva", shape.triangledown, location.abovebar, color.new(#E5484D, 0), size = size.tiny, display = display.pane)
+plotshape(showEv and sweepDn, "Alj kiszúrva", shape.triangleup, location.belowbar, color.new(#12A594, 0), size = size.tiny, display = display.pane)
+plotshape(showEv and turnDn, "Rés átfordult lefelé", shape.xcross, location.abovebar, color.new(#E5484D, 30), size = size.tiny, display = display.pane)
+plotshape(showEv and turnUp, "Rés átfordult fölfelé", shape.xcross, location.belowbar, color.new(#12A594, 30), size = size.tiny, display = display.pane)
 
 alertcondition(sweepUp, "Csúcs kiszúrva", "{{ticker}}: csúcs kiszúrva, a gyertya visszazárt alá ({{close}})")
 alertcondition(sweepDn, "Alj kiszúrva", "{{ticker}}: alj kiszúrva, a gyertya visszazárt fölé ({{close}})")
@@ -417,10 +430,10 @@ tfName(string tf) =>
     int m = int(timeframe.in_seconds(tf) / 60)
     m >= 1440 ? str.tostring(m / 1440) + " nap" : m >= 60 ? str.tostring(m / 60) + " óra" : str.tostring(m) + " perc"
 
-var table tb = table.new(tbPos == "jobb fent" ? position.top_right : tbPos == "jobb lent" ? position.bottom_right : tbPos == "bal fent" ? position.top_left : position.bottom_left, 4, 6, bgcolor = color.new(#10141C, 8), border_color = color.new(color.gray, 75), border_width = 1)
+var table tb = table.new(tbPos == "jobb fent" ? position.top_right : tbPos == "jobb lent" ? position.bottom_right : tbPos == "bal fent" ? position.top_left : position.bottom_left, 4, 7)
 
 cell(int col, int r, string txt, color c) =>
-    table.cell(tb, col, r, txt, text_color = c, text_size = size.small, text_halign = col == 0 ? text.align_left : text.align_center)
+    table.cell(tb, col, r + 1, txt, bgcolor = color.new(#10141C, 8), text_color = c, text_size = size.small, text_halign = col == 0 ? text.align_left : text.align_center)
 
 row(int r, string tf, int d, int c, int b) =>
     color up = #2BC4A8
@@ -431,6 +444,7 @@ row(int r, string tf, int d, int c, int b) =>
     cell(3, r, na(b) ? "–" : str.tostring(b), color.silver)
 
 if showTb and barstate.islast
+    table.cell(tb, 0, 0, " ", height = tbPos == "jobb fent" or tbPos == "bal fent" ? 4 : 0.1)
     cell(0, 0, "Idősík", color.gray)
     cell(1, 0, "Irány", color.gray)
     cell(2, 0, "Ár a gyors vonalhoz", color.gray)
@@ -441,5 +455,53 @@ if showTb and barstate.islast
     row(4, tf4, d4, c4, b4)
     int up = (d1 > 0 ? 1 : 0) + (d2 > 0 ? 1 : 0) + (d3 > 0 ? 1 : 0) + (d4 > 0 ? 1 : 0)
     int dn = (d1 < 0 ? 1 : 0) + (d2 < 0 ? 1 : 0) + (d3 < 0 ? 1 : 0) + (d4 < 0 ? 1 : 0)
-    table.merge_cells(tb, 0, 5, 3, 5)
+    table.merge_cells(tb, 0, 6, 3, 6)
     cell(0, 5, up == 4 ? "Mind a négy fölfelé" : dn == 4 ? "Mind a négy lefelé" : "Vegyes: " + str.tostring(up) + " föl, " + str.tostring(dn) + " le", up == 4 ? #2BC4A8 : dn == 4 ? #F0616A : #F5A524)
+
+// ---------------------------------------------------------------- how many lots fit the risk, costs included
+bool   isCoin  = syminfo.type == "crypto"
+bool   isXau   = isGold
+bool   isXag   = syminfo.type != "stock" and (str.contains(syminfo.ticker, "XAG") or str.contains(syminfo.ticker, "SILVER"))
+bool   isFx    = syminfo.type == "forex" and not isXau and not isXag
+float  lotSize = sizeIn > 0 ? sizeIn : isXau ? 100 : isXag ? 5000 : isFx ? 100000 : 1
+float  feePct  = feeIn >= 0 ? feeIn : isCoin ? 0.065 : isXau ? 0.013 : isFx ? 0.015 : 0.02
+string quote   = str.startswith(syminfo.currency, "USD") ? "USD" : syminfo.currency
+float  rate    = request.currency_rate(quote, accCur, ignore_invalid_currency = true)
+float  atrNow  = ta.atr(14)
+string sPos    = lotPos == "jobb fent" ? position.top_right : lotPos == "jobb lent" ? position.bottom_right : lotPos == "bal fent" ? position.top_left : position.bottom_left
+var table lt = table.new(sPos, 2, 8)
+var line  lStop = na
+var line  lZero = na
+
+lotRow(int r, string a, string b, color c) =>
+    table.cell(lt, 0, r, a, bgcolor = color.new(#10141C, 8), text_color = color.silver, text_size = size.small, text_halign = text.align_left)
+    table.cell(lt, 1, r, b, bgcolor = color.new(#10141C, 8), text_color = c, text_size = size.small, text_halign = text.align_right)
+
+if showLot and barstate.islast
+    float en   = entryIn > 0 ? entryIn : close
+    float sp   = stopIn > 0 ? stopIn : dirIn == "Vétel" ? en - 2 * atrNow : en + 2 * atrNow
+    int   side = sp < en ? 1 : -1
+    float dist = math.abs(en - sp)
+    float fee  = en * feePct / 100
+    float one  = (dist + fee) * lotSize * rate            // what one lot loses at the stop, in the account's currency
+    float room = acc * riskPct / 100
+    float lots = math.floor(room / one * 100 + 0.0000001) / 100
+    bool  tiny = lots < 0.01
+    float use  = tiny ? 0.01 : lots
+    float real = use * one
+    float zero = en + side * fee
+    float need = levIn > 0 ? use * lotSize * en * rate / levIn : na
+    string m = " " + accCur
+    lotRow(0, "Lotkalkulátor", side > 0 ? "VÉTEL" : "ELADÁS", side > 0 ? #2BC4A8 : #F0616A)
+    lotRow(1, "Belépő", str.tostring(en, format.mintick), color.white)
+    lotRow(2, stopIn > 0 ? "Stop" : "Stop (2 ATR)", str.tostring(sp, format.mintick), #F0616A)
+    lotRow(3, "LOT", na(rate) ? "nincs árfolyam" : str.tostring(use, "0.00"), tiny ? #F5A524 : color.white)
+    lotRow(4, "Veszteség a stopnál", str.tostring(real, "0.00") + m + " (" + str.tostring(real / acc * 100, "0.0") + "%)", tiny ? #F5A524 : color.white)
+    lotRow(5, "Ebből díj", str.tostring(use * fee * lotSize * rate, "0.00") + m, color.silver)
+    lotRow(6, "Nullán vagy itt", str.tostring(zero, format.mintick), color.white)
+    lotRow(7, tiny ? "A legkisebb lot is több a keretnél" : levIn > 0 ? "Fedezet" : "Keret", tiny ? str.tostring(room, "0.00") + m : levIn > 0 ? str.tostring(need, "0") + m : str.tostring(room, "0.00") + m, tiny or (levIn > 0 and need > acc) ? #F5A524 : color.silver)
+    line.delete(lStop)
+    line.delete(lZero)
+    if stopIn > 0
+        lStop := line.new(bar_index - 20, sp, bar_index, sp, color = #F0616A, width = 2)
+        lZero := line.new(bar_index - 20, zero, bar_index, zero, color = color.silver, style = line.style_dashed)
