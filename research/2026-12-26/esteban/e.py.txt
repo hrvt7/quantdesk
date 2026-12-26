@@ -1,0 +1,28 @@
+import pandas as pd,zipfile,numpy as np
+T='''01 16:32:40 s 3640.28 3630.51
+02 16:47:40 s 3658.35 3652.095
+03 16:33:54 b 3747.88 3756.26
+04 17:00:30 b 3719.00 3725.915
+07 16:57:18 b 3773.05 3783.435
+08 16:52:33 s 3785.65 3779.03
+09 17:19:57 b 3809.48 3806.43
+11 16:43:21 s 3728.60 3715.59
+14 16:35:43 s 3698.65 3691.375
+15 17:44:54 s 3690.51 3692.77
+16 17:11:16 s 3640.31 3631.45
+17 17:11:00 s 3670.44 3667.59
+18 18:02:38 s 3638.12 3642.26'''
+for r in T.split('\n'):
+    d,t,s,e,x=r.split();e=float(e);x=float(x);g=1 if s=='b' else -1
+    try:z=zipfile.ZipFile(f'z/XAUUSDT-1m-2026-12-{d}.zip')
+    except Exception as q:print(d,'nincs');continue
+    k=pd.read_csv(z.open(z.namelist()[0]),header=None);k=k[pd.to_numeric(k[0],errors='coerce').notna()].astype(float)
+    k.index=pd.to_datetime(k[0].astype('int64'),unit='ms')+pd.Timedelta('2h') # szerverido UTC+2
+    c=pd.Timestamp(f'2026-12-{d} {t}').floor('min')
+    w=k.loc[c-pd.Timedelta('3min'):c+pd.Timedelta('1min')];at=k.loc[c]
+    off=x-(at[2]+at[3])/2
+    p=k.loc[:c];hit=[i for i in p.index[-240:] if p.loc[i,3]+off<=e<=p.loc[i,2]+off]
+    o=k.loc[pd.Timestamp(f'2026-12-{d} 16:30')] 
+    a=[i for i in hit if i>=pd.Timestamp(f'2026-12-{d} 16:30')]
+    pre=k.loc[pd.Timestamp(f'2026-12-{d} 15:30'):pd.Timestamp(f'2026-12-{d} 16:29')]
+    print(d,t,s,f"zaro-arany eltérés {off:+.2f} | zaro perc {at[3]:.1f}-{at[2]:.1f} | nyito 16:30 {o[1]+off:.1f} | belepo elsö {a[0].strftime('%H:%M') if a else None} utolso {hit[-1].strftime('%H:%M') if hit else None} | 1 ora elötte {pre[3].min()+off:.1f}-{pre[2].max()+off:.1f}")

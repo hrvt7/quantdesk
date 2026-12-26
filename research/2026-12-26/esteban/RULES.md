@@ -1,0 +1,1 @@
+# estebangoldfx, 13 arany kötés képernyőképről (2026-12-01…18): az árak és a záróidők nagyjából egyeznek a Binance XAUUSDT perces adataival (eltérés −3,5…−11,8 $, a perp más áron jár). Minden zárás 9:30–11:03 New York. Belépő szabály nem ismert, 13 kötés kevés: nincs teszt.
