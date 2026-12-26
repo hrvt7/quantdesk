@@ -1,0 +1,44 @@
+import pandas as pd,numpy as np
+exec(open('/home/claude/btc15/k3.py').read().split("def k3")[0])
+def sim(d,cost,mode,s0,ctl=False):
+    # s0=1: upper wick -> buy. Everything is mirrored for the lower wick. ctl flips the trade.
+    k=d.resample('4h',offset='2h').agg({'open':'first','high':'max','low':'min','close':'last'}).dropna()
+    O,H,L,C=[k[c].values for c in k];o,h,l,c=[d[x].values for x in('open','high','low','close')];m=np.searchsorted(d.index.values,k.index.values);m=np.r_[m,len(d)]
+    pc=np.r_[C[0],C[:-1]];A=pd.Series(np.maximum(H,pc)-np.minimum(L,pc)).rolling(14).mean().values;b=abs(C-O);u=H-np.maximum(O,C);w=np.minimum(O,C)-L
+    U=(u>b)&(u>=.3*A);W=(w>b)&(w>=.3*A);out=[]
+    for i in np.where((U&~W) if s0>0 else (W&~U))[0]:
+        if i<20 or i+31>=len(k):continue
+        a=A[i];s=-s0 if ctl else s0;e=o[m[i+1]];dist=(H[i]-e) if s0>0 else (e-L[i])
+        if dist<.3*a:continue
+        tg=e+s*dist;lo=lambda j:(L[j]-.05*a) if s>0 else (H[j]+.05*a)
+        if mode=='A':R=max(s*(e-lo(i)),.25*a)
+        elif mode in 'BE':R=.5*a
+        else:R=2*a
+        st=e-s*R;ex=None
+        for j in range(i+1,i+31):
+            for q in range(m[j],m[j+1]):
+                if (l[q]<=st if s>0 else h[q]>=st):ex=(st if q==m[i+1] else (min(st,o[q]) if s>0 else max(st,o[q])));break
+                if (h[q]>=tg if s>0 else l[q]<=tg):ex=tg;break
+            if ex is not None:break
+            if mode in 'CD' and j==i+1:
+                n=min(lo(i),lo(j)) if s>0 else max(lo(i),lo(j));st=max(st,n) if s>0 else min(st,n)
+            elif mode in 'DE' :st=max(st,lo(j)) if s>0 else min(st,lo(j))
+        if ex is None:ex=c[m[j+1]-1]
+        out.append((k.index[i],j,i,(s*(ex-e)-cost(e))/R,cost(e)/R,dist/R))
+    # one open trade at a time
+    r=[];busy=-1
+    for x in out:
+        if x[2]>=busy:r.append(x);busy=x[1]
+    return pd.DataFrame(r,columns=['t','j','i','r','c','rr'])
+def show(nm,q,z):
+    mid=q.t.min()+(q.t.max()-q.t.min())/2;a,b=q[q.t<mid].r,q[q.t>=mid].r
+    print(f"{nm} n{len(q):5d} {1000*q.r.mean():+5.0f} EUR t{q.r.mean()/q.r.std()*len(q)**.5:+.1f} nyero {100*(q.r>0).mean():.0f}% cel/stop {q.rr.median():.1f} | felek {1000*a.mean():+.0f}/{1000*b.mean():+.0f} | dij nelkul {1000*(q.r+q.c).mean():+.0f} | ellenkezo irany {1000*z.r.mean():+.0f} (dij nelkul {1000*(z.r+z.c).mean():+.0f})")
+def coin(s):return load(s)[[1,2,3,4]].set_axis(['open','high','low','close'],axis=1)
+a=pd.read_csv('/home/claude/old15/XAUUSDm15.csv',parse_dates=['Date']);g=a[['open','high','low','close']]/100;g.index=pd.DatetimeIndex(a.Date).tz_localize('Europe/Helsinki',ambiguous='NaT',nonexistent='NaT').tz_convert('UTC');g=g[g.index.notna()]
+n=pd.read_csv('/home/claude/audit/M15_fixed.csv',parse_dates=['time']).set_index('time')[['open','high','low','close']];g=pd.concat([g,n[n.index>g.index[-1]]]).sort_index();g=g[~g.index.duplicated()]
+G=[('BTC',[coin('BTC')],lambda p:.0008*p),('6 erme',[coin(x) for x in 'ETH BNB XRP LTC ADA SOL'.split()],lambda p:.001*p),('arany',[g],lambda p:max(.49,.00013*p))]
+for nm,D,co in G:
+    for md in 'ABCDE':
+        X={(s,f):pd.concat([sim(d,co,md,s,f) for d in D]) for s in(1,-1) for f in(False,True)}
+        show(f"{nm:6s} {md} mind  ",pd.concat([X[1,False],X[-1,False]]),pd.concat([X[1,True],X[-1,True]]))
+        show(f"{nm:6s} {md} vetel ",X[1,False],X[1,True])
