@@ -17,7 +17,7 @@ const SPOT = new Set(["2026-12-25", "2027-01-01"]), METAL = new Set([...SPOT, "2
 const METAL_EARLY: Record<string, number> = { "2026-12-24": 825, "2027-01-18": 870, "2027-02-15": 870, "2027-05-31": 870, "2027-06-18": 780, "2027-07-05": 870, "2027-09-06": 870, "2027-11-25": 870, "2027-11-26": 885 };
 
 /** New York UTC offset in hours: daylight time from the 2nd Sunday of March to the 1st Sunday of November. */
-function nyOffset(t: number) {
+export function nyOffset(t: number) {
   const y = new Date(t * 1000).getUTCFullYear();
   const sun = (m: number, n: number, h: number) => { const d = new Date(Date.UTC(y, m, 1)).getUTCDay(); return Date.UTC(y, m, 1 + ((7 - d) % 7) + 7 * (n - 1), h) / 1000; };
   return t >= sun(2, 2, 7) && t < sun(10, 1, 6) ? -4 : -5;

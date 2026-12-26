@@ -299,3 +299,8 @@ S 4h gyertya   F n  674 FTMO   -19 t-0.3 | IC    +6 t+0.1 (ROSSZ    +6) | dij ne
 ```
 A változatlan „vám" szabály (P, szűrő nélkül) díj nélkül 2002 kötésen +260 EUR kedvező, kb. +151 EUR kedvezőtlen belépőperccel; IC-szerű díjjal +148 / +39, 15 évből 14 pluszos (kedvező); FTMO-díjjal −4. Az átmenet feltétele (FTMO-díjjal > +50) NEM teljesül. A nagyobb idősíkos irányszűrő (15p, 1ó, 4ó) nem javít. Az S olvasat elbukik. 1 órás gyertyán P +101 EUR, t 1,1, a második fél −16; 4 órán mínusz.
 Nullszaldós teljes költség mai árnál: kb. 0,30–0,51 $/uncia (díj + spread + csúszás). A valódi csúszást nem mértük.
+
+## Labor, 2026-12-26 (Ádám: „Ja, hát akkor ja.")
+`lib/toll.ts`, kulcs `toll_break`: a P szabály változatlanul, F kilépéssel (fele 2,5x, stop a belépőre, a többi 4x), arany, tizedkockázat, csak mérés. 266 napon ugyanaz a jel, mint a `toll.py.txt`-ben.
+A labor a spreaden és a jutalékon felül csúszást is levon (kb. 0,37 $/uncia összesen, a stop kb. 19 %-a), ezért a várható átlag a 15 év alapján kb. −0,08R és +0,03R között van. A cél a valódi szórás és a belépőpercek mérése, nem a bizonyítás.
+Ismert eltérés: a belépő perc maradékát a kezelő nem nézi; ha abban a percben a stop ára is előfordult, a kötés megjegyzése jelzi. Áttekintés 60 lezárt kötés után.

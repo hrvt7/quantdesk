@@ -20,6 +20,7 @@ import { goldDay, NR7, nr7Signal } from "@/lib/nr7";
 import { ST, above200, goldBars, stNow } from "@/lib/supertrend";
 import { B20, B20LOW, b20Entry, b20Exit } from "@/lib/btcbreak";
 import { MX_ALL, MX_COINS, MX_RULES, mxEntry, mxExit, mxNervous } from "@/lib/macross";
+import { TOLL, tollDay, tollSignal, tollTime } from "@/lib/toll";
 import { goldTrend, TT, GP, pauseEntry, pauseState, pauseStop } from "@/lib/goldpause";
 import { runRebound } from "@/lib/rebound";
 import { robotMsg, type RobotEvent } from "@/lib/robotmsg";
@@ -612,6 +613,17 @@ export async function GET(req: Request) {
           max_bars: x.maxBars, entry_bar: c - 900, account: "lab", regime: `tegnap volt a legszűkebb nap a hétből: ${x.lo.toFixed(1)}–${x.hi.toFixed(1)}` }); }
     }
   } catch (e) { no(`lab:nr7 ${String(e).slice(0, 80)}`); }
+  // the toll (lib/toll.ts), lab only, a tenth of the risk: gold on 1m candles, 9–11 New York, one trade a day, filled at the level itself
+  { const slot = Math.floor(nowS / 60) * 60 - 60; if (tollTime(slot) && marketOpen("GOLD", slot)) try {
+    const g = SYMS.find((x) => x.key === "GOLD")!, id = `TOLL-GOLD-${tollDay(slot)}`, { data: was, error: e } = await sb.from("scalp_trades").select("id").eq("id", id); if (e) throw e;
+    if (!was!.length) {
+      const b = (await barsOf(g, "1m", TOLL.need)).filter((x) => x.time <= slot), x = b.at(-1)?.time === slot ? tollSignal(b) : null;
+      if (b.at(-1)?.time !== slot) no("lab:toll_no_data");
+      else if (x && slot - x.at <= 60) { const k = Math.abs(x.entry - x.stop), T = x.targets.map((v) => +v.toFixed(g.d));   // a missed minute is made up once, never later
+        opens.push({ id, strategy: TOLL.key, symbol: "GOLD", timeframe: "1m", side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK * TOLL.risk) / k, (bal * MAX_LEV) / x.entry, freeQty("GOLD", bal, x.entry, 0)).toFixed(6), entry: +x.entry.toFixed(g.d), stop: +x.stop.toFixed(g.d), target: T[1], targets: T,
+          max_bars: x.maxBars, entry_bar: x.at, account: "lab", regime: `a vám kanócának vége (${x.toll.toFixed(1)}) áttörve${x.doubtful ? "; a belépő perc a stop árát is érte" : ""}${slot > x.at ? "; egy perccel később rögzítve" : ""}` }); }
+    }
+  } catch (e) { no(`lab:toll ${String(e).slice(0, 80)}`); } }
   // Supertrend, long only (lib/supertrend.ts), right after the hour; the exit runs at any hour, also at the last close of the week
   try {
     const g = SYMS.find((x) => x.key === "GOLD")!, H = Math.floor(nowS / 3600) * 3600, held = ((open ?? []) as Open[]).find((o) => (o.strategy as string) === ST.key && !closes.some((x) => x.id === o.id));
