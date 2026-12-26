@@ -1,0 +1,80 @@
+import pandas as pd,numpy as np
+from numba import njit
+src=open('/home/claude/quantdesk/research/2026-12-26/sajat-minta/feat2.py.txt').read();exec(src[:src.index('@njit')])
+T=lambda x:x.mean()/x.std()*len(x)**.5
+def coin(s):
+    d=pd.read_csv(f'/home/claude/m1/{s}USDT.csv',header=None).iloc[:,:5].astype(float);d.columns=list('tohlc');d.t=d.t.where(d.t<1e14,d.t/1000);d.index=pd.to_datetime(d.t.astype('int64'),unit='ms',utc=True);d=d[list('ohlc')];return d[~d.index.duplicated()].sort_index()
+@njit
+def sig(o,h,l,c,A,gap,hi60,lo60,hi240,lo240,fa,sl,slb):
+    n=len(c);S=np.zeros((6,n),np.int8);bh=bl=0.;bs=0;b0=0;lv=0.;ls=0;l0=0;touched=False;ext=0.
+    for i in range(300,n):
+        if not A[i]>0:continue
+        a=A[i]
+        # impulse and band
+        if bs==0:
+            j=i-10   # the band may be the last ten closed minutes
+            m=c[j]-c[j-15]
+            if abs(m)>=1.5*a and gap[i]==0:
+                H=h[j+1:i+1].max();L=l[j+1:i+1].min()
+                if H-L<=.4*abs(m):bs=1 if m>0 else -1;bh=H;bl=L;b0=i
+        else:
+            if i-b0>60 or gap[i]>0:bs=0
+            elif c[i]>bh or c[i]<bl:
+                s=1 if c[i]>bh else -1;S[0 if s==bs else 1,i]=s;bs=0
+            else:bh=max(bh,h[i]);bl=min(bl,l[i])
+        if gap[i]>0:ls=0;continue
+        s6=1 if c[i]>hi60[i] and c[i-1]<=hi60[i-1] else -1 if c[i]<lo60[i] and c[i-1]>=lo60[i-1] else 0
+        S[2,i]=s6
+        S[3,i]=1 if c[i]>hi240[i] and c[i-1]<=hi240[i-1] else -1 if c[i]<lo240[i] and c[i-1]>=lo240[i-1] else 0
+        x=fa[i]-sl[i];y=fa[i-1]-sl[i-1];k=sl[i]-slb[i]
+        if x>0 and y<=0 and k>0:S[4,i]=1
+        elif x<0 and y>=0 and k<0:S[4,i]=-1
+        if ls!=0:
+            if i-l0>60:ls=0
+            elif not touched:
+                if (l[i]<=lv if ls>0 else h[i]>=lv):touched=True
+            elif ls*(c[i]-lv)>.1*a:S[5,i]=ls;ls=0
+        if s6!=0 and ls==0:ls=s6;l0=i;lv=hi60[i] if s6>0 else lo60[i];touched=False
+    return S
+@njit
+def run(o,h,l,c,ix,sd,A,sm,tm,mx):
+    n=len(ix);R=np.full(n,np.nan);U=np.zeros(n);free=-1;N=len(c)
+    for q in range(n):
+        i=ix[q]+1
+        if i<=free or i+mx>=N:continue
+        s=sd[q];e=o[i];r=max(sm*A[ix[q]],.0003*e);st=e-s*r;tg=e+s*tm*r;v=s*(c[i+mx-1]-e)/r;j=i
+        while j<i+mx:
+            if (l[j]<=st if s>0 else h[j]>=st):
+                p=st if j==i else (min(st,o[j]) if s>0 else max(st,o[j]));v=s*(p-e)/r;break
+            if tm>0 and (h[j]>=tg if s>0 else l[j]<=tg):v=tm;break
+            j+=1
+        R[q]=v;U[q]=e/r;free=j
+    return R,U
+NM=['1 sav, kiloves iranyaba','2 sav, kiloves ellen','3 60 perces kitores','4 240 perces kitores','5 1p atlagkereszt','6 kitores + visszateszt'];out=[]
+gold=pd.concat([old(),new()]);gold=gold[~gold.index.duplicated()].sort_index()
+for sy,d,fee in(('BTC',coin('BTC'),.00095),('ETH',coin('ETH'),.00095),('ARANY',gold,.00013)):
+    O,H,L,C=[d[x].values.astype(float) for x in 'ohlc'];b=d.resample('15min').agg({'h':'max','l':'min','c':'last'}).dropna();pc=b.c.shift();a=(np.maximum(b.h,pc)-np.minimum(b.l,pc)).rolling(14).mean();t=d.index.values.astype('datetime64[s]').astype('int64')
+    bt=b.index.values.astype('datetime64[s]').astype('int64')+900;k=np.searchsorted(bt,t+60,side='right')-1;A=np.where(k>=0,a.values[np.maximum(k,0)],np.nan)
+    dt=np.r_[0,np.diff(t)];gap=pd.Series((dt>300).astype(float)).rolling(30,min_periods=1).max().values
+    r=lambda x,n,f:getattr(pd.Series(x).shift().rolling(n),f)().values;ma=pd.Series(C).rolling(200).mean()
+    S=sig(O,H,L,C,A,gap,r(H,60,'max'),r(L,60,'min'),r(H,240,'max'),r(L,240,'min'),pd.Series(C).rolling(20).mean().values,ma.values,ma.shift(20).values)
+    al=np.zeros(len(t));w=np.zeros(len(t))
+    for f,sec in(('4h',14400),('1D',86400)):
+        z=d.resample(f).agg({'c':'last'}).dropna()
+        if f=='1D' and sy=='ARANY':z=z[z.index.dayofweek<5]
+        m=np.sign(z.c-z.c.shift(16)).fillna(0).values;tt=z.index.values.astype('datetime64[s]').astype('int64')+sec;k=np.searchsorted(tt,t+60,side='right')-1;al+=np.where(k>=0,m[np.maximum(k,0)],0)
+    al=np.where(np.abs(al)==2,np.sign(al),0);vi=d.index.tz_convert('Europe/Vienna').hour.values;okh=(vi>=8)&(vi<22) if sy=='ARANY' else np.ones(len(t),bool);half=(t[0]+t[-1])/2
+    for g in range(6):
+        for fl in(0,1):
+            ix=np.nonzero((S[g]!=0)&okh&((S[g]==al) if fl else True))[0]
+            for sm in(.5,1,2):
+                for tm in(2,3,0):
+                    R,U=run(O,H,L,C,ix,S[g][ix].astype(np.int64),A,sm,float(tm),480);m=~np.isnan(R);x=R[m];y=x-fee*U[m];tt=t[ix][m]
+                    if len(x)<100:continue
+                    out.append((sy,NM[g],'irannyal' if fl else 'mind',sm,tm,len(x),1000*y.mean(),T(y),1000*y[tt<half].mean(),1000*y[tt>=half].mean(),1000*x.mean(),T(x),100*(x>0).mean(),1000*(fee*U[m]).mean()))
+o=pd.DataFrame(out,columns='piac belepo szuro stop cel n dijutan t elso masod dijnelkul t0 talalat dij'.split());o.to_csv('/tmp/one.csv',index=False);pd.set_option('display.width',230);pd.set_option('display.max_rows',200)
+print('cella',len(o),'dij utan plusz',(o.dijutan>0).sum(),'mindket felido plusz',((o.elso>0)&(o.masod>0)).sum(),'dij nelkul plusz',(o.dijnelkul>0).sum(),'| t>=3.7:',((o.t>=3.7)&(o.elso>0)&(o.masod>0)&(o.dijutan>50)).sum(),'t>=2.5:',((o.t>=2.5)&(o.elso>0)&(o.masod>0)).sum())
+for s,q in o.groupby('piac'):print('\n',s);print(q.sort_values('dijutan',ascending=False).head(8).round(1).to_string(index=False))
+print('\nDIJ es atlag stop szerint (2x cel, mind)');print(o[(o.cel==2)&(o.szuro=='mind')].groupby(['piac','stop'])[['dij','dijnelkul','dijutan','talalat']].mean().round(1).to_string())
+print('\nlegjobb talalat 2x celnal');print(o[o.cel==2].sort_values('talalat',ascending=False).head(6).round(1).to_string(index=False))
+print('\nA SAV (amit neztunk) BTC');print(o[(o.piac=='BTC')&o.belepo.str.startswith(('1','2'))&(o.cel==2)].round(1).to_string(index=False))
