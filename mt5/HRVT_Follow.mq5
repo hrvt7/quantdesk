@@ -8,7 +8,7 @@
 //| Needs a chart of its own: one chart holds one Expert Advisor.    |
 //+------------------------------------------------------------------+
 #property copyright "HRVT Trading"
-#property version   "1.00"
+#property version   "1.10"
 #property description "Moves the stop of trades opened by hand: first to the entry plus costs, then behind the price. Never opens or closes a trade. Put it on a chart of its own."
 #include <Trade\Trade.mqh>
 #include "HRVT_Follow.mqh"
@@ -18,6 +18,12 @@ input double InpDist=2.0;         // Follow this far behind the best price, in r
 input double InpAtr=3.0;          // Risk of a trade without a stop: this many 15-minute ATR(14)
 input bool   InpFirst=false;      // Give a trade without a stop one at that distance
 input bool   InpPush=true;        // Messages to the MetaTrader app on the phone
+input bool   InpJournal=true;     // Send trades opened by hand to the private journal (allow WebRequest for the data address)
+input datetime InpFrom=D'2026.12.27 01:00'; // Journal: only trades opened from here on (server time)
+
+#define SYNC_URL "https://oqozdfzwddkagwmfheww.supabase.co/rest/v1/rpc/hand_sync"
+#define SYNC_KEY "sb_publishable_M05WpOrOgGyn971AzaMJWw_TXRbMKWt"
+#define SYNC_ROWS 30
 
 CTrade   trade;
 string   gNote="starting";
@@ -87,6 +93,58 @@ void Look()
      }
    gNote=hand==0 ? "no trade opened by hand" : IntegerToString(hand)+" trade(s) opened by hand"+text;
   }
+//--- the journal: one row per position opened by hand, built from its deals; sent when something in it changed
+struct Row { long id; string sym; int side; double lots,out,vol,in,pnl,fee,swap,sl,tp; datetime open,close; bool hand; };
+long   gSentId[]; string gSent[]; ulong gSyncTry=0,gBeat=0; string gSync="journal: waiting";
+string Num(double v,int d) { return DoubleToString(v,d); }
+long   Utc(datetime t) { return (long)t-(long)(MathRound((double)(TimeTradeServer()-TimeGMT())/1800)*1800); }
+int    Known(long id) { for(int i=ArraySize(gSentId)-1;i>=0;i--) if(gSentId[i]==id) return i; return -1; }
+void Journal()
+  {
+   if(!InpJournal || MQLInfoInteger(MQL_TESTER)) { gSync="journal: off"; return; }
+   if(!TerminalInfoInteger(TERMINAL_CONNECTED) || GetTickCount64()-gSyncTry<10000) return;
+   gSyncTry=GetTickCount64(); if(!HistorySelect(InpFrom,TimeTradeServer()+86400)) return;
+   Row a[]; int n=0;
+   for(int i=0;i<HistoryDealsTotal();i++)
+     {
+      ulong d=HistoryDealGetTicket(i); if(d==0) continue; long ty=HistoryDealGetInteger(d,DEAL_TYPE); if(ty!=DEAL_TYPE_BUY && ty!=DEAL_TYPE_SELL) continue;
+      long id=HistoryDealGetInteger(d,DEAL_POSITION_ID),en=HistoryDealGetInteger(d,DEAL_ENTRY); int k=-1; for(int j=n-1;j>=0;j--) if(a[j].id==id) { k=j; break; }
+      if(k<0)
+        {
+         if(en!=DEAL_ENTRY_IN) continue;                                        // opened before the start
+         ArrayResize(a,n+1,64); k=n++; a[k].id=id; a[k].sym=HistoryDealGetString(d,DEAL_SYMBOL); a[k].side=ty==DEAL_TYPE_BUY ? 1 : -1; a[k].open=(datetime)HistoryDealGetInteger(d,DEAL_TIME); a[k].close=0;
+         a[k].hand=HistoryDealGetInteger(d,DEAL_MAGIC)==0; a[k].lots=0; a[k].out=0; a[k].vol=0; a[k].in=0; a[k].pnl=0; a[k].fee=0; a[k].swap=0; a[k].sl=0; a[k].tp=0;
+        }
+      double v=HistoryDealGetDouble(d,DEAL_VOLUME),p=HistoryDealGetDouble(d,DEAL_PRICE); if(v<=0) continue;
+      a[k].pnl+=HistoryDealGetDouble(d,DEAL_PROFIT); a[k].fee+=HistoryDealGetDouble(d,DEAL_COMMISSION)+HistoryDealGetDouble(d,DEAL_FEE); a[k].swap+=HistoryDealGetDouble(d,DEAL_SWAP);
+      if(en==DEAL_ENTRY_IN) { a[k].in=(a[k].in*a[k].lots+p*v)/(a[k].lots+v); a[k].lots+=v; }
+      else { a[k].out=(a[k].out*a[k].vol+p*v)/(a[k].vol+v); a[k].vol+=v; a[k].close=(datetime)HistoryDealGetInteger(d,DEAL_TIME); }
+      double s=HistoryDealGetDouble(d,DEAL_SL),t=HistoryDealGetDouble(d,DEAL_TP); if(s>0) a[k].sl=s; if(t>0) a[k].tp=t;   // the last stop and target it had
+     }
+   string rows=""; long ids[]; string now[]; int c=0;
+   for(int i=0;i<n && c<SYNC_ROWS;i++)
+     {
+      if(!a[i].hand) continue; bool done=a[i].vol>=a[i].lots-0.0000001;
+      if(!done && PositionSelectByTicket((ulong)a[i].id)) { a[i].sl=PositionGetDouble(POSITION_SL); a[i].tp=PositionGetDouble(POSITION_TP); }
+      string r="{\"id\":"+IntegerToString(a[i].id)+",\"sym\":\""+a[i].sym+"\",\"side\":\""+(a[i].side>0 ? "buy" : "sell")+"\",\"open\":"+IntegerToString(Utc(a[i].open))+",\"close\":"+IntegerToString(done ? Utc(a[i].close) : 0)+
+               ",\"lots\":"+Num(a[i].lots,2)+",\"in\":"+Num(a[i].in,5)+(a[i].vol>0 ? ",\"out\":"+Num(a[i].out,5) : "")+(a[i].sl>0 ? ",\"sl\":"+Num(a[i].sl,5) : "")+(a[i].tp>0 ? ",\"tp\":"+Num(a[i].tp,5) : "")+
+               ",\"pnl\":"+Num(a[i].pnl,2)+",\"fee\":"+Num(a[i].fee,2)+",\"swap\":"+Num(a[i].swap,2)+",\"magic\":0}";
+      int k=Known(a[i].id); if(k>=0 && gSent[k]==r) continue;
+      ArrayResize(ids,c+1); ArrayResize(now,c+1); ids[c]=a[i].id; now[c]=r; rows+=(c>0 ? "," : "")+r; c++;
+     }
+   if(c==0 && gBeat>0 && GetTickCount64()-gBeat<300000) return;                 // nothing new: one sign of life every five minutes
+   string j="{\"p\":{\"login\":"+IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN))+",\"cur\":\""+AccountInfoString(ACCOUNT_CURRENCY)+"\",\"balance\":"+Num(AccountInfoDouble(ACCOUNT_BALANCE),2)+",\"equity\":"+Num(AccountInfoDouble(ACCOUNT_EQUITY),2)+",\"rows\":["+rows+"]}}";
+   char post[],res[]; string head; int len=StringToCharArray(j,post,0,WHOLE_ARRAY,CP_UTF8); if(len>0) ArrayResize(post,len-1);
+   ResetLastError(); int code=WebRequest("POST",SYNC_URL,"apikey: "+SYNC_KEY+"\r\nContent-Type: application/json\r\n",3000,post,res,head); int e=GetLastError(); string back=CharArrayToString(res);
+   if(code==200 && StringFind(back,"\"ok\"")>=0)
+     {
+      for(int i=0;i<c;i++) { int k=Known(ids[i]); if(k<0) { k=ArraySize(gSentId); ArrayResize(gSentId,k+1); ArrayResize(gSent,k+1); gSentId[k]=ids[i]; } gSent[k]=now[i]; }
+      if(gBeat==0) Print("journal: connected"); gBeat=GetTickCount64(); gSync="journal: connected"; return;
+     }
+   gSyncTry+=20000; string was=gSync;
+   gSync=code==-1 && (e==4014 || e==4060) ? "journal: allow WebRequest for the data address in Tools, Options, Expert Advisors" : code==200 ? "journal: refused, "+back : StringFormat("journal: no connection right now (%d/%d)",code,e);
+   if(was!=gSync) Print(gSync);
+  }
 //--- forget closed trades
 void Sweep()
   {
@@ -97,8 +155,8 @@ int OnInit()
   {
    if(!Demo()) { Alert("HRVT Follow starts on simulated accounts only."); return INIT_FAILED; }
    if(InpStart<=0 || InpDist<0 || InpAtr<=0) { Alert("HRVT Follow: the settings are out of range."); return INIT_PARAMETERS_INCORRECT; }
-   EventSetTimer(1); Sweep(); Print("HRVT Follow started: costs covered at ",DoubleToString(InpStart,1)," risk, then ",DoubleToString(InpDist,1)," behind the best price"); return INIT_SUCCEEDED;
+   EventSetTimer(1); Sweep(); Print("HRVT Follow 1.10 started: costs covered at ",DoubleToString(InpStart,1)," risk, then ",DoubleToString(InpDist,1)," behind the best price"); return INIT_SUCCEEDED;
   }
 void OnDeinit(const int reason) { EventKillTimer(); Comment(""); }
 void OnTick() { Look(); }
-void OnTimer() { Look(); Comment("HRVT Follow: ",gNote); }
+void OnTimer() { Look(); Journal(); Comment("HRVT Follow 1.10: ",gNote,"\n",gSync); }

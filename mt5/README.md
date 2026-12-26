@@ -35,6 +35,7 @@
 # HRVT Follow: looks after the stops of trades opened by hand (Dec 26, 2026, Ádám: "azt lenne jó, hogy ezt egy robot csinálná nekem")
 
 - `HRVT_Follow.mq5` + `HRVT_Follow.mqh`. Only trades with magic number 0 (opened by hand), never those of a robot. At a gain of one risk the stop goes to the entry plus costs; from there it stays two risks behind the best price. Only ever closer. Opens nothing, closes nothing, targets stay. Demo accounts only.
+- 1.10 also sends the trades opened by hand (magic 0, opened from Dec 27, 2026) to the private journal at `/naplo` through `hand_sync`: open and close, prices, stop, target, result, costs. It needs the data address among the allowed WebRequest addresses. The rows are readable only with the journal password (`naplo_open`, `naplo_data`); nothing from the older trades is used (Ádám, Dec 26).
 - Risk = the stop he set when the program first sees the trade; without one, or with one already in profit, 3 × ATR(14) of 15-minute candles. A trade without a stop gets none unless `InpFirst` is switched on.
 - Needs its own chart: one chart holds one Expert Advisor.
 - Settings from research/2026-12-26/stop-kiseres: on entries without an edge no variant earns; following two risks behind keeps more of the big winners than one or half.

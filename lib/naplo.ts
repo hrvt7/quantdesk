@@ -1,0 +1,134 @@
+/** Private journal of trades made by hand (/naplo). Pure arithmetic: every number on the page comes from here and is explained there. */
+export type Trade = { id: string; sym: string; side: "buy" | "sell"; lots: number; open: string; close?: string; in: number; out?: number; sl?: number; tp?: number; pnl?: number; fee?: number; swap?: number; magic?: number; src?: string };
+export type Feeling = "nyugodt" | "feszült" | "ideges" | "unott" | "eufórikus";
+export type Note = { setup?: number; exec?: number; plan?: "igen" | "részben" | "nem"; feel?: Feeling; text?: string; tags?: string };
+export type Settings = { limit: number; cool: number };
+export const DEFAULTS: Settings = { limit: 200, cool: 30 };   // € per trade; minutes to wait after a loss
+export const FEELINGS: Feeling[] = ["nyugodt", "feszült", "ideges", "unott", "eufórikus"];
+/** Ádám, Dec 26: the trades made before were without any system, nothing may be concluded from them. */
+export const START = "2026-12-26T23:00:00Z";
+export const NEED = { some: 5, enough: 20 };
+
+export const net = (t: Trade) => (t.pnl ?? 0) + (t.fee ?? 0) + (t.swap ?? 0);
+export const closed = (ts: Trade[]) => ts.filter((t) => t.close).sort((a, b) => a.close!.localeCompare(b.close!));
+export const byHand = (ts: Trade[]) => ts.filter((t) => !t.magic && t.open >= START);
+const ms = (s: string) => Date.parse(s), sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
+const part = (iso: string, o: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString("en-GB", { timeZone: "Europe/Budapest", ...o });
+export const dayOf = (iso: string) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Europe/Budapest" });
+export const hourOf = (iso: string) => +part(iso, { hour: "2-digit", hour12: false }) % 24;
+export const weekdayOf = (iso: string) => (new Date(`${dayOf(iso)}T12:00:00Z`).getUTCDay() + 6) % 7;   // 0 = Monday
+
+export function stats(ts: Trade[]) {
+  const c = closed(ts), n = c.map(net), w = n.filter((x) => x > 0), l = n.filter((x) => x < 0);
+  let eq = 0, peak = 0, dd = 0; const curve = c.map((t, i) => { eq += n[i]; peak = Math.max(peak, eq); dd = Math.max(dd, peak - eq); return { t: t.close!, v: eq }; });
+  return { n: c.length, wins: w.length, losses: l.length, net: sum(n), fees: sum(c.map((t) => (t.fee ?? 0) + (t.swap ?? 0))), pf: l.length ? sum(w) / -sum(l) : null, avgWin: w.length ? sum(w) / w.length : null, avgLoss: l.length ? sum(l) / l.length : null, exp: c.length ? sum(n) / c.length : null, dd, curve };
+}
+
+export type Flag = "bosszu" | "tul_nagy" | "lot_no" | "nincs_stop" | "terv_ellen" | "ratoltes";
+export const HABITS: Record<Flag, { name: string; how: string; fix: string }> = {
+  bosszu: { name: "Bosszúkötés", how: "Egy bukó zárása után a türelmi időn belül nyitott új kötés.", fix: "Bukó után állj fel a géptől, amíg a türelmi idő le nem telik." },
+  tul_nagy: { name: "Túl sokáig tartott bukó", how: "A bukó nagyobb lett a kötésenkénti határodnál. Csak a határ fölötti rész számít.", fix: "A stop nyitáskor kerüljön be, a határodhoz számolt lottal." },
+  lot_no: { name: "Nagyobb lot bukó után", how: "Bukó után ugyanazon a piacon legalább másfélszeres lot.", fix: "Bukó után a lot maradjon ugyanakkora vagy kisebb." },
+  nincs_stop: { name: "Stop nélkül", how: "A kötésen nem volt stop.", fix: "Stop nélkül ne nyíljon kötés." },
+  terv_ellen: { name: "Terv ellen", how: "Te jelölted be, hogy nem a tervedet követted.", fix: "Írd le a tervet, mielőtt megnyomod a gombot." },
+  ratoltes: { name: "Rátöltés mínuszban", how: "Új kötés ugyanabba az irányba, miközben a nyitott már mínuszban volt.", fix: "Mínuszos kötéshez ne adj hozzá újat." },
+};
+
+/** Which habits apply to each trade. Only facts known from the record; no guess about the reason. */
+export function flags(ts: Trade[], notes: Record<string, Note>, s: Settings): Map<string, Set<Flag>> {
+  const o = [...ts].sort((a, b) => a.open.localeCompare(b.open)), out = new Map<string, Set<Flag>>();
+  for (const t of o) {
+    const f = new Set<Flag>(), at = ms(t.open), before = o.filter((x) => x !== t && ms(x.open) <= at);
+    const last = before.filter((x) => x.close && ms(x.close) <= at).sort((a, b) => ms(b.close!) - ms(a.close!))[0];
+    if (last && net(last) < 0) {
+      if (at - ms(last.close!) < s.cool * 60e3) f.add("bosszu");
+      if (last.sym === t.sym && t.lots >= 1.5 * last.lots - 1e-9) f.add("lot_no");
+    }
+    if (t.close && net(t) < -s.limit) f.add("tul_nagy");
+    if (!t.sl) f.add("nincs_stop");
+    if (notes[t.id]?.plan === "nem") f.add("terv_ellen");
+    const d = t.side === "buy" ? 1 : -1;
+    if (before.some((x) => x.sym === t.sym && x.side === t.side && ms(x.open) < at && (!x.close || ms(x.close) > at) && d * (t.in - x.in) < 0)) f.add("ratoltes");
+    out.set(t.id, f);
+  }
+  return out;
+}
+
+export type Habit = { k: Flag; n: number; cost: number; ids: string[] };
+/** cost: what the flagged closed trades lost together (never below zero); overlaps are counted once in the total. */
+export function habits(ts: Trade[], notes: Record<string, Note>, s: Settings) {
+  const f = flags(ts, notes, s), c = closed(ts);
+  const list = (Object.keys(HABITS) as Flag[]).map((k): Habit => {
+    const x = c.filter((t) => f.get(t.id)?.has(k));
+    return { k, n: x.length, ids: x.map((t) => t.id), cost: k === "tul_nagy" ? sum(x.map((t) => -net(t) - s.limit)) : Math.max(0, -sum(x.map(net))) };
+  }).filter((h) => h.n > 0).sort((a, b) => b.cost - a.cost);
+  // the total: whole result of trades flagged for anything but size of loss, plus the excess of the remaining big losers
+  const whole = c.filter((t) => [...(f.get(t.id) ?? [])].some((k) => k !== "tul_nagy")), ids = new Set(whole.map((t) => t.id));
+  const rest = sum(c.filter((t) => !ids.has(t.id) && net(t) < -s.limit).map((t) => -net(t) - s.limit));
+  return { list, total: Math.max(0, -sum(whole.map(net))) + rest };
+}
+
+const WEIGHT: Record<Flag, number> = { bosszu: 25, lot_no: 20, nincs_stop: 25, tul_nagy: 20, terv_ellen: 25, ratoltes: 20 };
+/** 0–100 for one trade: 100 minus the weight of every habit in it. Never looks at whether it won. */
+export const tradeScore = (f?: Set<Flag>) => Math.max(0, 100 - sum([...(f ?? [])].map((k) => WEIGHT[k])));
+export const gradeOf = (x: number) => (x >= 95 ? "A" : x >= 75 ? "B" : x >= 55 ? "C" : x >= 35 ? "D" : "E");
+export function discipline(ts: Trade[], notes: Record<string, Note>, s: Settings) {
+  const f = flags(ts, notes, s), c = closed(ts); if (!c.length) return null;
+  const x = c.map((t) => tradeScore(f.get(t.id))), r = x.slice(-20), wt = r.map((_, i) => i + 1);   // recent trades weigh more
+  const calm = sum(r.map((v, i) => v * wt[i])) / sum(wt);
+  return { score: sum(x) / x.length, n: c.length, calm, state: calm >= 90 ? "nyugodt" : calm >= 75 ? "stabil" : calm >= 60 ? "feszült" : calm >= 40 ? "törékeny" : "elszállt" };
+}
+
+export type Cell = { k: string; n: number; net: number };
+export const DAYS = ["H", "K", "Sze", "Cs", "P", "Szo", "V"];
+export const byWeekday = (ts: Trade[]): Cell[] => DAYS.map((k, i) => { const x = closed(ts).filter((t) => weekdayOf(t.open) === i); return { k, n: x.length, net: sum(x.map(net)) }; });
+export const byHour = (ts: Trade[]): Cell[] => Array.from({ length: 8 }, (_, i) => { const x = closed(ts).filter((t) => Math.floor(hourOf(t.open) / 3) === i); return { k: `${i * 3}–${i * 3 + 3}`, n: x.length, net: sum(x.map(net)) }; });
+export const byDay = (ts: Trade[]) => { const m = new Map<string, Cell>(); for (const t of closed(ts)) { const k = dayOf(t.close!), c = m.get(k) ?? { k, n: 0, net: 0 }; c.n++; c.net += net(t); m.set(k, c); } return m; };
+export const streak = (ts: Trade[]) => { const c = closed(ts); if (!c.length) return 0; const w = net(c[c.length - 1]) > 0; let n = 0; for (let i = c.length - 1; i >= 0 && net(c[i]) > 0 === w; i--) n++; return w ? n : -n; };
+
+/** The coach: sentences built from the record alone, nothing invented. */
+export function coach(t: Trade, ts: Trade[], notes: Record<string, Note>, s: Settings) {
+  const f = flags(ts, notes, s).get(t.id) ?? new Set<Flag>(), sc = tradeScore(f), good: string[] = [], bad = [...f].map((k) => HABITS[k].name + ": " + HABITS[k].fix), x = net(t);
+  if (t.sl) good.push("Volt rajta stop.");
+  if (t.close && x < 0 && x >= -s.limit) good.push("A bukó a határodon belül maradt.");
+  if (!f.has("bosszu") && !f.has("lot_no")) good.push("Nem bukó utáni kapkodás volt.");
+  if (notes[t.id]?.plan === "igen") good.push("A tervedet követted.");
+  const head = !t.close ? "Még nyitva van, a jegy változhat." : x > 0 && sc < 75 ? "Nyert, de a döntés gyenge volt." : x > 0 ? "Nyert, és rendben is volt." : x < 0 && sc >= 75 ? "Bukott, de a döntés rendben volt." : x < 0 ? "Bukott, és a döntésen is volt mit javítani." : "Nullán zárt.";
+  return { grade: gradeOf(sc), score: sc, head, good, bad };
+}
+
+/** One row per week, newest first. */
+export function weeks(ts: Trade[], notes: Record<string, Note>, s: Settings) {
+  const m = new Map<string, Trade[]>();
+  for (const t of closed(ts)) { const d = new Date(`${dayOf(t.close!)}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - weekdayOf(t.close!)); const k = d.toISOString().slice(0, 10); m.set(k, [...(m.get(k) ?? []), t]); }
+  return [...m].sort((a, b) => b[0].localeCompare(a[0])).map(([week, x]) => ({ week, st: stats(x), top: habits(x, notes, s).list.find((h) => h.cost > 0) ?? null, disc: discipline(x, notes, s)?.score ?? null }));
+}
+
+type B = { time: number; close: number };
+const sma = (b: B[], n: number, i: number) => { if (i + 1 < n) return null; let a = 0; for (let j = i - n + 1; j <= i; j++) a += b[j].close; return a / n; };
+/** 1 when the 20 average is above the 200 average on the last closed candle, -1 below, 0 without enough data */
+export function trend(b: B[], i = b.length - 1) { const f = sma(b, 20, i), s = sma(b, 200, i); return f == null || s == null ? 0 : f > s ? 1 : -1; }
+/** How often the 4h trend pointed the right way 24 hours later; samples do not overlap. */
+export function trendRecord(b: B[], ahead = 6) { let n = 0, ok = 0; for (let i = 199; i + ahead < b.length; i += ahead) { const d = trend(b, i), m = b[i + ahead].close - b[i].close; if (!d || !m) continue; n++; if (d * m > 0) ok++; } return { n, ok }; }
+export const lean = (ts: number[]) => { const v = sum(ts); return v >= 3 ? "Fölfelé" : v > 0 ? "Inkább föl" : v <= -3 ? "Lefelé" : v < 0 ? "Inkább le" : "Vegyes"; };
+
+/** Session clock in New York time, the same hours as the TradingView indicator. */
+export const SESS = [["Ázsia", 20 * 60, 24 * 60], ["London", 2 * 60, 5 * 60], ["New York de.", 9 * 60 + 30, 12 * 60], ["New York du.", 13 * 60 + 30, 16 * 60]] as const;
+export function sessions(now: number) {
+  const [h, m, sec] = new Date(now).toLocaleTimeString("en-GB", { timeZone: "America/New_York" }).split(":").map(Number), q = h * 60 + m;
+  return SESS.map(([name, a, b]) => { const on = q >= a && q < b, left = (((on ? b : a) - q + 1440) % 1440 || 1440) * 60 - sec; return { name, on, left }; });
+}
+
+/** Made-up trades for the preview only; the page marks them as a sample everywhere. */
+export function sample(now = Date.now()): { trades: Trade[]; notes: Record<string, Note> } {
+  let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647, trades: Trade[] = [], notes: Record<string, Note> = {};
+  let t = now - 40 * 864e5, prev = 0;
+  for (let i = 0; i < 46; i++) {
+    t += (prev < 0 && rnd() < 0.35 ? 0.2 : 5 + rnd() * 28) * 36e5; if (t > now - 36e5) break;
+    const buy = rnd() < 0.55, gold = rnd() < 0.5, px = gold ? 4300 + rnd() * 80 : 49000 + rnd() * 2500, d = gold ? 9 : 350, win = rnd() < 0.46, k = win ? 0.6 + rnd() * 1.6 : -(rnd() < 0.15 ? 1.9 : 0.5 + rnd() * 0.5), lots = gold ? 0.2 : prev < 0 && rnd() < 0.3 ? 0.9 : 0.5, pnl = Math.round(k * 170 * (lots / (gold ? 0.2 : 0.5))), s = buy ? 1 : -1, id = String(i + 1);
+    trades.push({ id, sym: gold ? "XAUUSD" : "BTCUSD", side: buy ? "buy" : "sell", lots, open: new Date(t).toISOString(), close: new Date(t + (0.3 + rnd() * 5) * 36e5).toISOString(), in: px, out: px + s * k * d, sl: rnd() < 0.85 ? px - s * d : undefined, pnl, fee: gold ? -2 : -15 * (lots / 0.5), src: "minta" });
+    if (rnd() < 0.7) notes[id] = { setup: 2 + Math.floor(rnd() * 4), exec: 2 + Math.floor(rnd() * 4), plan: rnd() < 0.75 ? "igen" : rnd() < 0.5 ? "részben" : "nem", feel: FEELINGS[Math.floor(rnd() * 5)] };
+    prev = pnl;
+  }
+  return { trades, notes };
+}
