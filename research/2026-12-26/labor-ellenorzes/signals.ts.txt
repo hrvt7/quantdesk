@@ -1,0 +1,14 @@
+import { SCALPS, prepare, signal } from "/home/claude/quantdesk/lib/scalp"; import fs from "fs";
+const lab=JSON.parse(fs.readFileSync("/tmp/lab.json","utf8")) as any[]; const SEC:any={"15m":900,"1h":3600,"4h":14400,"1d":86400};
+const get=async(s:string,tf:string)=>{const o:any[]=[];let end="";for(let k=0;k<2;k++){const j=await (await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${s}USDT&interval=${tf}&limit=1000${end}`)).json() as any[];o.unshift(...j);end=`&endTime=${j[0][0]-1}`}return o.map(x=>({time:x[0]/1000,open:+x[1],high:+x[2],low:+x[3],close:+x[4],volume:+x[5],buy:+x[9]}))};
+(async()=>{ const keys=new Set(SCALPS.map(s=>s.key as string)); let n=0,ok=0,side=0,stopd=0;const bad:any={},miss:any={};let sigs=0,found=0;
+ for(const s of ["BTC","ETH"]) for(const tf of ["15m","1h","4h","1d"]){ const b=await get(s,tf) as any[]; const at=new Map(b.map((x,i)=>[x.time,i]));
+  const T=lab.filter(r=>r.symbol===s&&r.timeframe===tf&&keys.has(r.strategy)&&r.id.startsWith(r.strategy)); const cache=new Map<number,any>(); const P=(i:number)=>{if(!cache.has(i))cache.set(i,prepare(b.slice(i-299,i+1)));return cache.get(i)};
+  for(const r of T){const i=at.get(+r.entry_bar) as number;if(i==null||i<300)continue;n++;const g=signal(r.strategy,P(i),299);const w=r.side==="buy"?1:-1;
+   if(!g){bad[r.strategy]=(bad[r.strategy]??0)+1;continue} if(g.side!==w){side++;continue} if(Math.abs(g.stop-+(r.init_stop??r.stop))/b[i].close>2e-4)stopd++;else ok++;}
+  // the other way: signals since Dec 24 12:00 Vienna that should have opened (no trade of the rule running)
+  const from=Date.parse("2026-12-24T11:00:00Z")/1000; for(let i=300;i<b.length-1;i++){ if(b[i].time<from)continue; for(const st of SCALPS){ const k=st.key as string; if(["vwap_revert","asian_sweep","day_range"].includes(k)||(k==="rsi_div"&&tf!=="1h")||(["donchian","turtle55"].includes(k)&&tf==="15m"))continue;
+    const g=signal(st.key,P(i),299); if(!g||!(Math.abs(b[i].close-g.stop)>.0003*b[i].close))continue; const t=b[i].time+SEC[tf]; const R=T.filter(r=>r.strategy===k);
+    if(R.some(r=>r.account==="lab"&&+r.entry_bar<b[i].time&&(!r.closed_at||Date.parse(r.closed_at)/1000>t-90)))continue; sigs++; if(R.some(r=>+r.entry_bar===b[i].time))found++; else (miss[k]??=[]).push(`${s} ${tf} ${new Date((t+3600)*1000).toISOString().slice(5,16)}`)}}
+ }
+ console.log({n,ok,rossz_irany:side,mas_stop:stopd,nincs_jel:bad}); console.log({sigs,found}); console.log(JSON.stringify(miss).slice(0,1800)); process.exit(0)})();

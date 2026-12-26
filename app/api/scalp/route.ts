@@ -741,7 +741,7 @@ export async function GET(req: Request) {
       }
     }
   } catch (e) { no(`lab:turtle55_trend ${String(e).slice(0, 80)}`); }
-  opens.splice(0, opens.length, ...opens.filter((o) => MX_RULES.some((m) => m.key === o.strategy) || !offHours(String(o.symbol))));   // no new positions 22:00–8:00 Vienna on any account, except BTC (open ones are still managed)
+  opens.splice(0, opens.length, ...opens.filter((o) => MX_RULES.some((m) => m.key === o.strategy) || !offHours(String(o.symbol))).filter((o) => marketOpen(String(o.symbol), nowS)));   // nothing opens on a closed market (Dec 26: 46 lab trades had opened on Christmas Day and after the early closes); no new positions 22:00–8:00 Vienna on any account, except BTC (open ones are still managed)
   // a signal that the AI trader has not picked up for five minutes means that it is down
   { const { data: late } = await sb.from("elo_notes").select("id,symbol").eq("kind", "jel").eq("done", false).lt("ts", new Date(Date.now() - 5 * 60e3).toISOString()).gt("ts", new Date(Date.now() - 6.5 * 60e3).toISOString()); if (late?.length) await telegram(`⚠️ Élő AI-kereskedő: ${late.map((x) => x.symbol).join(", ")} jelre 5 perce nem döntött, lehet, hogy leállt.`).then(() => null, () => null); }
   // the public account (lib/elo/show.ts): signals of its rules, proven and test, are handed to its AI trader (/api/elo/brain), which decides within a minute

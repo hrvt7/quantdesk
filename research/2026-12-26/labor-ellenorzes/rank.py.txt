@@ -1,0 +1,9 @@
+import pandas as pd,numpy as np,json
+d=pd.read_pickle('/tmp/lab2.pkl');bad=set(json.load(open('/tmp/bad.json')));b=d[d.id.isin(bad)]
+print('zart piacon nyilt',len(b),'lezart',(b.status=='lezárt').sum(),'pnl',b.pnl.sum(),'idok',b.opened_at.dt.tz_convert('Europe/Vienna').dt.strftime('%d %H').value_counts().sort_index().to_dict());print(b[b.status=='lezárt'].groupby('strategy').pnl.agg(['size','sum']).round(0).to_string())
+c=d[(d.status=='lezárt')];print('ossz',len(c),c.pnl.sum().round(),c.gross.sum().round(),c.fee.sum().round())
+g=c.groupby('strategy').agg(n=('pnl','size'),net=('pnl','sum'),win=('pnl',lambda x:(x>0).mean()*100),r=('r','mean'),sd=('r','std'),mx=('pnl','max'),piac=('symbol','nunique'));g['t']=g.r/g.sd*g.n**.5
+c['nap']=c.opened_at.dt.strftime('%d');g['napok']=c.groupby('strategy').nap.nunique();c['ora']=c.opened_at.dt.strftime('%d%H')+c.side;g['kulon_mozgas']=c.groupby('strategy').ora.nunique()
+print(g.sort_values('net',ascending=False).round(2).head(16).to_string());print('szabaly',len(g),'t>2:',(g.t[g.n>=5]>2).sum(),'t<-2:',(g.t[g.n>=5]<-2).sum(),'plusz',(g.net>0).sum())
+for k in('rsi_div','pd_sweep'):print(c[c.strategy==k][['symbol','timeframe','side','entry','exit','pnl','r','exit_reason','opened_at']].to_string())
+q=c[c.strategy=='bb_fade'];print(q.groupby(['symbol','timeframe']).pnl.agg(['size','sum']).round(0).sort_values('sum').to_string())
