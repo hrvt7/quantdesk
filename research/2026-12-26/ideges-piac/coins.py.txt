@@ -1,0 +1,13 @@
+import json
+k=open('/home/claude/btc15/k3.py').read();exec(k.split("P=[]")[0]);B0="def k3"+k.split("def k3")[1].split("P=[]")[0]
+B0=B0.replace("break\n        o.append((d.index[i],(s*(ex-e)-CO*e)/R0,s))","break\n        else:j=end\n        n=(d.index[j].normalize()-d.index[i].normalize()).days;o.append((d.index[i],(s*(ex-e)-CO*e-(.2/360*n*e if s>0 else 0))/R0,s))").replace("if (g[i]-g[i-20])*s<=0 or not A[i]>0:continue","if not A[i]>0:continue");N={**globals()};exec(B0,N);P=[]
+def cl(p):
+    m=p.r.mean();g=p.groupby(p.t.dt.date).r;S=g.sum()-g.count()*m;return m,(S**2).sum()/len(p)**2
+for s in 'ETH BNB XRP LTC ADA SOL'.split():
+    q=load(s);ag=lambda f:q.resample(f).agg({1:'first',2:'max',3:'min',4:'last'}).dropna();x=N['k3'](ag('4h'),.00115);y=ag('1D');pc=y[4].shift(1);tr=pd.concat([y[2]-y[3],(y[2]-pc).abs(),(y[3]-pc).abs()],axis=1).max(axis=1)
+    pr=(tr.rolling(14).mean()/y[4]).rolling(365,min_periods=250).rank(pct=True).shift(1);x['p']=pr.reindex(x.t.dt.normalize()).values;x=x.dropna();a,e=x[x.p<=2/3],x[x.p>2/3];P.append(x);print(s,'nem ideges',round(1000*a.r.mean()),len(a),'| ideges',round(1000*e.r.mean()),len(e))
+p=pd.concat(P);a,e=p[p.p<=2/3],p[p.p>2/3];(m1,v1),(m2,v2)=cl(a),cl(e);print('egyutt nem ideges',round(1000*m1),len(a),'t',round(m1/v1**.5,1),'| ideges',round(1000*m2),len(e),'t',round(m2/v2**.5,1),'| kulonbseg t',round((m1-m2)/(v1+v2)**.5,1))
+for lab,c in(('2022.06 elott',p.t<'2022-06'),('utan',p.t>='2022-06')):print(lab,'nem ideges',round(1000*p[c&(p.p<=2/3)].r.mean()),'ideges',round(1000*p[c&(p.p>2/3)].r.mean()))
+import os;os.chdir('/home/claude/quantdesk/research/2026-12-25/rebound-ftmo');ns={'__name__':'x'};exec(open('rf.py.txt').read(),ns);R=ns['ev'](.4,1.);w=R.groupby(ns['wave'](R)).agg(t=('t','first'),x=('x','mean'))
+q=load('BTC');y=q.resample('1D').agg({1:'first',2:'max',3:'min',4:'last'}).dropna();pc=y[4].shift(1);tr=pd.concat([y[2]-y[3],(y[2]-pc).abs(),(y[3]-pc).abs()],axis=1).max(axis=1);pr=(tr.rolling(14).mean()/y[4]).rolling(365,min_periods=250).rank(pct=True).shift(1);w['p']=pr.reindex(w.t.dt.normalize()).values;w=w.dropna()
+for l,c in(('nyugodt',w.p<=1/3),('kozepes',(w.p>1/3)&(w.p<=2/3)),('ideges',w.p>2/3)):z=w[c].x;print('visszapattanas hullam',l,len(z),round(z.mean(),2),'% t',round(z.mean()/z.std()*len(z)**.5,1))

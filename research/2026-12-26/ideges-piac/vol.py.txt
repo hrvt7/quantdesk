@@ -1,0 +1,22 @@
+import sys,os,pickle;sys.path.insert(0,'/home/claude/btc');os.chdir('/home/claude/btc')
+exec(open('/home/claude/btc/rob.py').read().split("S='BTCUSDT';g=")[0])
+b.cost=lambda en,ex_t,en_t,s,fills:en*.00095+(en*.2/360*(ex_t.normalize()-en_t.normalize()).days if s>0 else 0)
+Z={}
+c=b.cells('BTCUSDT')[3]
+Z['20 napos kitores (robot)']=run5('BTCUSDT')[['t','s','r']];Z['zaszlo']=c['1 zászló'][['t','s','r']];Z['zaszlo + 200 nap']=c['2 zászló+200'][['t','s','r']];Z['supertrend vetel']=c['3 supertrend'][['t','s','r']];Z['tegnapi sav + 200 nap']=c['6 tegnapi sáv+200'][['t','s','r']]
+k=open('/home/claude/btc15/k3.py').read();exec(k.split("P=[]")[0]);B0="def k3"+k.split("def k3")[1].split("P=[]")[0]
+B0=B0.replace("break\n        o.append((d.index[i],(s*(ex-e)-CO*e)/R0,s))","break\n        else:j=end\n        n=(d.index[j].normalize()-d.index[i].normalize()).days;o.append((d.index[i],(s*(ex-e)-CO*e-(.2/360*n*e if s>0 else 0))/R0,s))");assert 'else:j=end' in B0
+N1={**globals()};exec(B0,N1);N2={**globals()};exec(B0.replace("if (g[i]-g[i-20])*s<=0 or not A[i]>0:continue","if not A[i]>0:continue"),N2)
+q=load('BTC');ag=lambda f:q.resample(f).agg({1:'first',2:'max',3:'min',4:'last'}).dropna()
+Z['negyoras atlagkereszt (robot)']=N2['k3'](ag('4h'),.00095);Z['oras atlagkereszt']=N2['k3'](ag('1h'),.00095);Z['negyedoras kereszt (labor)']=N1['k3'](q,.00095)
+os.chdir('/home/claude/quantdesk/research/2026-12-25/rebound-ftmo');ns={'__name__':'x'};exec(open('rf.py.txt').read(),ns);R=ns['ev'](.4,1.);Z['tiz erme visszapattanas (robot)']=pd.DataFrame({'t':R.t,'s':1,'r':R.x/40})
+day=ag('1D');pc=day[4].shift(1);tr=pd.concat([day[2]-day[3],(day[2]-pc).abs(),(day[3]-pc).abs()],axis=1).max(axis=1);v=(tr.rolling(14).mean()/day[4]);pr=v.rolling(365,min_periods=250).rank(pct=True);ma=day[4].rolling(200).mean();r30=day[4].pct_change(30)
+st=pd.DataFrame({'p':pr,'now':(pr>2/3)&(day[4]<ma)&(r30<=-.15)}).shift(1)
+print('mai allapot (11.30-ig tarolt adat utan elo):');import json,urllib.request
+x=[[float(a) for a in y[:5]] for y in json.load(urllib.request.urlopen('https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000'))];w=pd.DataFrame(x);p_=w[4].shift(1);t_=pd.concat([w[2]-w[3],(w[2]-p_).abs(),(w[3]-p_).abs()],axis=1).max(axis=1);v_=(t_.rolling(14).mean()/w[4]);print(' ATR %',round(100*v_.iloc[-2],2),'percentilis 365 nap',round(v_.iloc[-366:-1].rank(pct=True).iloc[-1],2),'200 napos',round(w[4].iloc[-201:-1].mean()),'30 nap %',round(100*(w[4].iloc[-2]/w[4].iloc[-32]-1),1))
+T=lambda r:r.mean()/r.std()*len(r)**.5 if len(r)>2 else float('nan')
+for nm,z in Z.items():
+    z=z.copy();j=st.reindex(z.t.dt.normalize());z['p']=j.p.values;z['now']=j.now.fillna(False).astype(bool).values;z=z.dropna(subset=['p']);mid=pd.Timestamp('2022-06-01',tz='UTC');print('\n'+nm,len(z))
+    for lab,m in(('nyugodt',z.p<=1/3),('kozepes',(z.p>1/3)&(z.p<=2/3)),('IDEGES',z.p>2/3),('MINT MOST',z.now)):
+        y=z[m];a,e=y[y.t<mid].r,y[y.t>=mid].r
+        if len(y):print(f"  {lab:10s} n{len(y):4d} {1000*y.r.mean():+6.0f} EUR t{T(y.r):+.1f} nyero {100*(y.r>0).mean():.0f}% | 2022.06 elott {1000*a.mean():+.0f} ({len(a)}) utan {1000*e.mean():+.0f} ({len(e)}) | vetel {1000*y[y.s>0].r.mean():+.0f} ({(y.s>0).sum()}) eladas {1000*y[y.s<0].r.mean():+.0f} ({(y.s<0).sum()})")
