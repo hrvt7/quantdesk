@@ -221,3 +221,32 @@ perces  HOSSZU ellen n  144 FTMO   -37 EUR t-0.1 | IC   +68 | dij nelkul +125 t+
    a reggeli irany (3:00-8:30) egyezik vele 13 / 22
 ```
 Nem ment át: 14 év 15 perces adaton −302 / −319 EUR. Rá sem hasonlít: a reggeli irány 22 napból 13-szor az övé, a jel 7 közös napból 2-szer. ELUTASÍTVA.
+
+# Hitelesség-ellenőrzés (nem szabály): 22 dátumozott kötés kötésenkénti adattal
+```
+szamtan: elteres a kiirt nyeresegtol
+ legnagyobb 9.276845958083868e-11 $
+11-09 16:32:27 V zarokori ar 4127.8 | belepo 4122.4 atlag kilepo 4125.6 | celon/kezzel zart | belepoar jart elotte: igen | felkilepo 4128.8 elerheto: igen | grafikonos bazis 1.2..2.9 | nyers elteres 4.2
+11-10 16:38:35 E zarokori ar 4041.4 | belepo 4057.4 atlag kilepo 4045.1 | celon/kezzel zart | belepoar jart elotte: igen | felkilepo 4032.8 elerheto: NEM | grafikonos bazis 7.1..14.2 | nyers elteres 7.0
+11-11 16:35:42 E zarokori ar 4020.5 | belepo 4030.4 atlag kilepo 4021.9 | celon/kezzel zart | belepoar jart elotte: igen | felkilepo 4013.5 elerheto: NEM | grafikonos bazis 6.2..7.8 | nyers elteres 5.5
+11-12 17:47:25 E zarokori ar 3871.3 | belepo 3873.9 atlag kilepo 3866.0 | celon/kezzel zart | belepoar jart elotte: igen | felkilepo 3858.0 elerheto: igen | grafikonos bazis 7.4..11.7 | nyers elteres 14.8
+11-13 17:03:29 V zarokori ar 3888.9 | belepo 3890.3 atlag kilepo 3893.7 | celon/kezzel zart | belepoar jart elotte: igen | felkilepo 3897.1 elerheto: igen | grafikonos bazis 5.6..8.9 | nyers elteres 2.4
+11-23 16:35:15 V zarokori ar 3674.2 | belepo 3672.6 atlag kilepo 3680.7 | celon/kezzel zart | belepoar jart elotte: igen | felkilepo 3688.8 elerheto: igen | grafikonos bazis None | nyers elteres -0.9
+11-24 17:17:58 E zarokori ar 3584.5 | belepo 3603.5 atlag kilepo 3587.1 | celon/kezzel zart | belepoar jart elotte: igen | felkilepo 3570.6 elerheto: NEM | grafikonos bazis None | nyers elteres 2.9
+11-25 16:59:40 E zarokori ar 3473.5 | belepo 3472.3 atlag kilepo 3465.8 | celon/kezzel zart | belepoar jart elotte: igen | felkilepo 3459.4 elerheto: igen | grafikonos bazis None | nyers elteres 13.2
+11-27 17:12:09 E zarokori ar 3628.4 | belepo 3639.4 atlag kilepo 3628.9 | celon/kezzel zart | belepoar jart elotte: igen | felkilepo 3618.3 elerheto: NEM | grafikonos bazis None | nyers elteres 5.1
+12-01 16:32:40 E zarokori ar 3631.2 | belepo 3640.3 atlag kilepo 3630.5 | celon/kezzel zart | belepoar jart elotte: igen | felkilepo 3620.7 elerheto: NEM | grafikonos bazis None | nyers elteres 6.2
+12-02 16:47:40 E zarokori ar 3658.5 | belepo 3658.3 atlag kilepo 3652.1 | belepon zart maradek | belepoar jart elotte: igen | felkilepo 3645.8 elerheto: igen | grafikonos bazis None | nyers elteres 11.9
+12-03 16:33:54 V zarokori ar 3760.5 | belepo 3747.9 atlag kilepo 3756.3 | celon/kezzel zart | belepoar jart elotte: igen | felkilepo 3764.6 elerheto: igen | grafikonos bazis None | nyers elteres 9.8
+12-04 17:00:30 V zarokori ar 3723.0 | belepo 3719.0 atlag kilepo 3725.9 | celon/kezzel zart | belepoar jart elotte: igen | felkilepo 3732.8 elerheto: igen | grafikonos bazis None | nyers elteres 2.5
+12-07 16:57:18 V zarokori ar 3782.9 | belepo 3773.1 atlag kilepo 3783.4 | celon/kezzel zart | belepoar jart elotte: igen | felkilepo 3793.8 elerheto: NEM | grafikonos bazis None | nyers elteres 4.9
+12-08 16:52:33 E zarokori ar 3783.7 | belepo 3785.7 atlag kilepo 3779.0 | celon/kezzel zart | belepoar jart elotte: igen | felkilepo 3772.4 elerheto: igen | grafikonos bazis None | nyers elteres 10.2
+12-09 17:19:57 V zarokori ar 3805.2 | belepo 3809.5 atlag kilepo 3806.4 | stop | belepoar jart elotte: igen | felkilepo 3803.4 elerheto: igen | grafikonos bazis None | nyers elteres 4.3
+12-11 16:43:21 E zarokori ar 3712.9 | belepo 3728.6 atlag kilepo 3715.6 | celon/kezzel zart | belepoar jart elotte: igen | felkilepo 3702.6 elerheto: NEM | grafikonos bazis None | nyers elteres 2.8
+12-14 16:35:43 E zarokori ar 3689.1 | belepo 3698.7 atlag kilepo 3691.4 | celon/kezzel zart | belepoar jart elotte: igen | felkilepo 3684.1 elerheto: NEM | grafikonos bazis None | nyers elteres 3.3
+12-15 17:44:54 E zarokori ar 3692.4 | belepo 3690.5 atlag kilepo 3692.8 | stop | belepoar jart elotte: igen | felkilepo 3695.0 elerheto: igen | grafikonos bazis None | nyers elteres 5.2
+12-16 17:11:16 E zarokori ar 3631.2 | belepo 3640.3 atlag kilepo 3631.4 | celon/kezzel zart | belepoar jart elotte: igen | felkilepo 3622.6 elerheto: NEM | grafikonos bazis None | nyers elteres 5.3
+12-17 17:11:00 E zarokori ar 3670.8 | belepo 3670.4 atlag kilepo 3667.6 | belepon zart maradek | belepoar jart elotte: igen | felkilepo 3664.7 elerheto: igen | grafikonos bazis None | nyers elteres 8.8
+12-18 18:02:38 E zarokori ar 3643.0 | belepo 3638.1 atlag kilepo 3642.3 | stop | belepoar jart elotte: igen | felkilepo 3646.4 elerheto: igen | grafikonos bazis None | nyers elteres 6.3
+```
+Mind a 22 belépőár előfordult a zárás előtti órákban, a három stop és a teljes célos zárások ára is illik (bázis kb. 3–6 $). A számtan pontos, a számla minden napból ~177–183 ezer $. Nem bizonyítja, hogy valódi pénz, és hogy teljes a lista: nov. 16–20. hiányzik.

@@ -1,0 +1,53 @@
+import pandas as pd,numpy as np,zipfile,os,urllib.request
+# date, close time (server UTC+2), side, entry, average exit, shown profit
+T='''11-09 16:32:27 b 4122.45 4125.645 479.25
+11-10 16:38:35 s 4057.37 4045.085 1842.75
+11-11 16:35:42 s 4030.40 4021.945 1268.25
+11-12 17:47:25 s 3873.92 3865.965 1193.25
+11-13 17:03:29 b 3890.33 3893.715 507.75
+11-23 16:35:15 b 3672.60 3680.69 1213.50
+11-24 17:17:58 s 3603.51 3587.055 2468.25
+11-25 16:59:40 s 3472.27 3465.83 966.00
+11-27 17:12:09 s 3639.44 3628.87 1585.50
+12-01 16:32:40 s 3640.28 3630.51 1465.50
+12-02 16:47:40 s 3658.35 3652.095 938.25
+12-03 16:33:54 b 3747.88 3756.26 1257.00
+12-04 17:00:30 b 3719.00 3725.915 1037.25
+12-07 16:57:18 b 3773.05 3783.435 1557.75
+12-08 16:52:33 s 3785.65 3779.03 993.00
+12-09 17:19:57 b 3809.48 3806.43 -457.50
+12-11 16:43:21 s 3728.60 3715.59 1951.50
+12-14 16:35:43 s 3698.65 3691.375 1091.25
+12-15 17:44:54 s 3690.51 3692.77 -339.00
+12-16 17:11:16 s 3640.31 3631.45 1329.00
+12-17 17:11:00 s 3670.44 3667.59 427.50
+12-18 18:02:38 s 3638.12 3642.26 -621.00'''
+CH={'11-09':('09:47',4124.20),'11-10':('09:43',4036.00),'11-11':('09:55',4015.19),'11-12':('10:52',3864.82),'11-13':('10:15',3887.43)}
+def ticks(a):
+    f=f'/home/claude/esteban/a/{a}.npy'
+    if not os.path.exists(f):
+        z=f[:-3]+'zip';urllib.request.urlretrieve(f'https://data.binance.vision/data/futures/um/daily/aggTrades/XAUUSDT/XAUUSDT-aggTrades-2026-{a}.zip',z);q=zipfile.ZipFile(z)
+        t=pd.read_csv(q.open(q.namelist()[0]),header=None,usecols=[1,5],dtype=str);t=t[pd.to_numeric(t[1],errors='coerce').notna()].astype(float);np.save(f,t[[5,1]].values);os.remove(z)
+    return np.load(f)
+bas=[]
+print('szamtan: elteres a kiirt nyeresegtol');rows=[]
+for l in T.split('\n'):
+    a,t,s,e,x,p=l.split();e,x,p=map(float,(e,x,p));g=1 if s=='b' else -1;rows.append((a,t,g,e,x,p))
+print(' legnagyobb',max(abs(g*(x-e)*150-p) for a,t,g,e,x,p in rows),'$')
+for a,t,g,e,x,p in rows:
+    k=ticks(a);ct=pd.Timestamp(f'2026-{a} {t}').tz_localize('Etc/GMT-2').timestamp()*1000
+    def at(ms,w=1500):
+        q=k[(k[:,0]>=ms-w)&(k[:,0]<=ms+w)];return q[:,1].mean() if len(q) else np.nan
+    pc=at(ct);b=None
+    if a in CH:
+        # chart header time is a minute: compare with the whole minute
+        m=pd.Timestamp(f'2026-{a} {CH[a][0]}').tz_localize('Etc/GMT+5').timestamp()*1000;q=k[(k[:,0]>=m)&(k[:,0]<m+60000)][:,1];b=(q.min()-CH[a][1],q.max()-CH[a][1])
+    raw=pc-x
+    rows2=k[(k[:,0]>=ct-3*3600e3)&(k[:,0]<=ct)]
+    B=np.mean(b) if b else 5.5
+    pr=rows2[:,1]-B;w=np.where(np.abs(pr-e)<=.3)[0]
+    be=abs(pc-B-e)<1.2;half=2*x-e
+    reach=(pr[-int(len(pr)):].max()>=half-1 if g>0 else pr.min()<=half+1)
+    first=[i for i in w if rows2[i,0]>=ct-2.2*3600e3]
+    lt=pd.to_datetime(rows2[w[-1],0],unit='ms')+pd.Timedelta('2h') if len(w) else None
+    print(a,t,'V' if g>0 else 'E',f"zarokori ar {pc-B:.1f} | belepo {e:.1f} atlag kilepo {x:.1f} | {'belepon zart maradek' if be and p>0 else 'celon/kezzel zart' if p>0 else 'stop'} | belepoar jart elotte: {'igen' if len(w) else 'NEM'} | felkilepo {half:.1f} elerheto: {'igen' if reach else 'NEM'} | grafikonos bazis {None if not b else f'{b[0]:.1f}..{b[1]:.1f}'} | nyers elteres {raw:.1f}")
