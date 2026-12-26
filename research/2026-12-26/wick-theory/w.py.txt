@@ -1,0 +1,39 @@
+import pandas as pd,numpy as np,gzip,json
+def run(d,cost,name):
+    O,H,L,C=[d[k].values for k in('open','high','low','close')];n=len(C);T=d.index;ny=T.tz_convert('America/New_York');mi=np.asarray(ny.hour*60+ny.minute);pc=np.r_[C[0],C[:-1]];A=pd.Series(np.maximum(H,pc)-np.minimum(L,pc)).rolling(14).mean().values
+    h=d.close.resample('1h').last().dropna();ma=h.rolling(200).mean();tr=np.sign(h-ma).shift(1).reindex(T,method='ffill').values
+    w=7;hh=pd.Series(H).rolling(w,center=True).max().values;ll=pd.Series(L).rolling(w,center=True).min().values;ph=H==hh;pl=L==ll
+    for lv in(.705,.791):
+        out=[];lastH=lastL=None;prevH=prevL=None;busy=-1
+        for i in range(20,n-60):
+            j=i-3   # pivot at j is known at the close of i
+            sig=None
+            if ph[j]:
+                if lastL is not None and lastH is not None and H[j]>lastH[1] and lastL[0]>lastH[0] and H[j]-lastL[1]>=2*A[j]:sig=(1,H[j],lastL[1])
+                lastH=(j,H[j])
+            if pl[j]:
+                if lastH is not None and lastL is not None and L[j]<lastL[1] and lastH[0]>lastL[0] and lastH[1]-L[j]>=2*A[j]:sig=(-1,L[j],lastH[1])
+                lastL=(j,L[j])
+            if sig is None or i<=busy:continue
+            s,end,st0=sig;leg=abs(end-st0);en=end-s*lv*leg;st=st0-s*.05*A[j];tg=end+s*.25*leg;R=abs(en-st);co=cost(en)
+            if R<3*co or s*(min(L[j+1:i+1]) if s>0 else max(H[j+1:i+1]))<=s*en:continue
+            f=None
+            for k in range(i+1,i+25):
+                if (H[k]>end if s>0 else L[k]<end):break
+                if (L[k]<=en if s>0 else H[k]>=en):f=k;break
+            if f is None:continue
+            px=min(en,O[f]) if s>0 else max(en,O[f]);ex=None
+            for k in range(f,min(f+48,n)):
+                if (L[k]<=st if s>0 else H[k]>=st):ex=st if k==f else(min(st,O[k]) if s>0 else max(st,O[k]));break
+                if k>f and (H[k]>=tg if s>0 else L[k]<=tg):ex=tg;break
+            if ex is None:ex=C[k]
+            busy=k;out.append((T[f],s,(s*(ex-px)-co)/R,mi[f],tr[f]*s>0,co/R))
+        z=pd.DataFrame(out,columns=['t','s','r','m','tr','c']);mid=T[0]+(T[-1]-T[0])/2;N=(z.m>=510)&(z.m<720)
+        for lab,q in(('M',z),('NY',z[N]),('NYT',z[N&z.tr])):
+            a,b=q[q.t<mid].r,q[q.t>=mid].r;print(f"{name:6s} {lv} {lab:3s} n{len(q):5d} {1000*q.r.mean():+5.0f} EUR t{q.r.mean()/q.r.std()*len(q)**.5:+.1f} nyero {100*(q.r>0).mean():.0f}% | felek {1000*a.mean():+.0f}/{1000*b.mean():+.0f} | ktg nelkul {1000*(q.r+q.c).mean():+.0f}")
+rows=[(j['t'],j['o'],j['h'],j['l'],j['c']) for j in map(json.loads,gzip.open('/mnt/user-data/uploads/projects/mt5-quant-engine/research/pmh_retest/data/QQQ_5min.jsonl.gz','rt'))]
+q=pd.DataFrame(rows,columns=['t','open','high','low','close']);q.index=pd.to_datetime(q.t,utc=True);q=q.drop(columns='t').sort_index();q=q[~q.index.duplicated()]
+a=pd.read_csv('/home/claude/old15/XAUUSDm15.csv',parse_dates=['Date']);o=a[['open','high','low','close']]/100;o.index=pd.DatetimeIndex(a.Date).tz_localize('Europe/Helsinki',ambiguous='NaT',nonexistent='NaT').tz_convert('UTC');o=o[o.index.notna()]
+n=pd.read_csv('/home/claude/audit/M15_fixed.csv',parse_dates=['time']).set_index('time')[['open','high','low','close']];g=pd.concat([o,n[n.index>o.index[-1]]]).sort_index();g=g[~g.index.duplicated()]
+exec(open('/home/claude/btc15/k3.py').read().split("def k3")[0]);b=load('BTC')[[1,2,3,4]].set_axis(['open','high','low','close'],axis=1)
+run(g,lambda p:max(.49,.00013*p),'arany');run(q,lambda p:.0001*p,'QQQ');run(b,lambda p:.00095*p,'BTC')
