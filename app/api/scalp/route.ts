@@ -7,7 +7,7 @@ import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
 import { loadBars, type Bar, type TF } from "@/lib/market";
 import { stockBars, stockRange } from "@/lib/stocks";
 import { DOVY, directions, nyOf, replay, waiting } from "@/lib/dovy";
-import { VARIANTS, wickReplay } from "@/lib/wicktheory";
+import { VARIANTS, tightTable, wickReplay } from "@/lib/wicktheory";
 import { LIQ, latestLiq } from "@/lib/liq";
 import { fundingRate, okxPositioning, topTrader } from "@/lib/deriv";
 import { bybitOI, bybitRatio } from "@/lib/bybit";
@@ -128,6 +128,10 @@ export async function GET(req: Request) {
   { const day = new URL(req.url).searchParams.get("dovy"); if (day) { const from = Date.parse(day) / 1000, to = Math.floor(t0 / 300000) * 300 - 1200;
     const b = await stockRange("QQQ", "5m", from - 200 * 86400, to, "sip").catch((e) => String(e)); if (typeof b === "string") return Response.json({ error: b });
     return Response.json({ bars: b.length, first: b[0]?.time, trades: replay(b, directions(b)).filter((x) => x.time >= from).map((x) => [new Date(x.time * 1000).toISOString().slice(0, 16), x.side, +x.r.toFixed(2), x.poc ? 1 : 0]) }); } }
+  // the same signal with a stop that is a fraction of the average range (research/2026-12-26/szoros-stop): ?tight=2016-01 -> sums per cell for half a year
+  { const w = new URL(req.url).searchParams.get("tight"); if (w) { const from = Date.parse(`${w}-01`) / 1000, d = new Date(from * 1000); d.setUTCMonth(d.getUTCMonth() + 6); const to = Math.min(d.getTime() / 1000, Math.floor(t0 / 60000) * 60 - 1200);
+    const b = await stockRange("QQQ", "1m", from - 40 * 86400, to, "sip").catch((e) => String(e)); if (typeof b === "string") return Response.json({ error: b });
+    return Response.json({ tight: w, bars: b.length, v: Object.fromEntries(Object.entries(tightTable(b, 0.0001, from)).map(([k, v]) => [k, v.map((x) => +x.toFixed(3))])) }); } }
   // the wick theory as its author says it (lib/wicktheory.ts), half a year of QQQ 1m candles at a time: ?wick=2016-01 -> per variant [name, n, wins, sum R, sum R², sum R before costs]
   { const w = new URL(req.url).searchParams.get("wick"); if (w) { const from = Date.parse(`${w}-01`) / 1000, d = new Date(from * 1000); d.setUTCMonth(d.getUTCMonth() + 6); const to = Math.min(d.getTime() / 1000, Math.floor(t0 / 60000) * 60 - 1200);
     const b = await stockRange("QQQ", "1m", from - 6 * 86400, to, "sip").catch((e) => String(e)); if (typeof b === "string") return Response.json({ error: b });
