@@ -1,0 +1,41 @@
+['o', 'h', 'l', 'c']
+
+## ARANY 5min
+POC stop A 3R                              n  3862 nyero  28% dij nelkul   +41 netto   -91 EUR t -3.3 | <2018   -85 >=2018   -95
+ doboz kozepe stop A 3R                    n  4185 nyero  28% dij nelkul   +21 netto   -92 EUR t -3.5 | <2018   -86 >=2018   -96
+  veletlen ar a dobozban, 20x: atlag -178, legjobb -154 EUR
+ kitores iranyaba stop A 3R                n  3781 nyero  26% dij nelkul   -78 netto  -210 EUR t -8.0 | <2018  -232 >=2018  -194
+ New York 8:30-12 stop A 3R                n  1720 nyero  31% dij nelkul  +115 netto    -2 EUR t -0.0 | <2018    -9 >=2018    +3
+ London 2-5 stop A 3R                      n  1065 nyero  25% dij nelkul    -5 netto  -169 EUR t -3.2 | <2018  -123 >=2018  -205
+ doboz 24 gyertya stop A 3R                n  7240 nyero  26% dij nelkul   -36 netto  -182 EUR t -9.2 | <2018  -194 >=2018  -173
+ doboz 60, 7 ATR stop A 3R                 n  3074 nyero  30% dij nelkul   +36 netto   -68 EUR t -2.3 | <2018   -63 >=2018   -73
+POC stop B 6R                              n  3413 nyero  17% dij nelkul   +64 netto  -130 EUR t -3.1 | <2018  -163 >=2018  -107
+ doboz kozepe stop B 6R                    n  3511 nyero  17% dij nelkul   +53 netto  -140 EUR t -3.4 | <2018  -167 >=2018  -122
+  veletlen ar a dobozban, 20x: atlag -209, legjobb -159 EUR
+ kitores iranyaba stop B 6R                n  3341 nyero  14% dij nelkul  -180 netto  -374 EUR t -9.9 | <2018  -344 >=2018  -396
+ New York 8:30-12 stop B 6R                n  1627 nyero  19% dij nelkul  +137 netto   -41 EUR t -0.7 | <2018    +4 >=2018   -71
+ London 2-5 stop B 6R                      n   756 nyero  16% dij nelkul   +89 netto  -142 EUR t -1.5 | <2018  -251 >=2018   -75
+ doboz 24 gyertya stop B 6R                n  6493 nyero  15% dij nelkul   -45 netto  -245 EUR t -8.4 | <2018  -340 >=2018  -178
+ doboz 60, 7 ATR stop B 6R                 n  2774 nyero  17% dij nelkul   +16 netto  -176 EUR t -3.9 | <2018  -241 >=2018  -124
+ vetel                                     n  1939 nyero  27% dij nelkul    +9 netto  -119 EUR t -3.1 | <2018  -172 >=2018   -81
+ eladas                                    n  1923 nyero  29% dij nelkul   +74 netto   -63 EUR t -1.6 | <2018    -0 >=2018  -110
+
+## ARANY 15min
+POC stop A 3R                              n  1694 nyero  26% dij nelkul   -17 netto  -106 EUR t -2.6 | <2018  -165 >=2018   -57
+ doboz kozepe stop A 3R                    n  1699 nyero  25% dij nelkul   -57 netto  -127 EUR t -3.1 | <2018  -136 >=2018  -119
+  veletlen ar a dobozban, 20x: atlag -189, legjobb -131 EUR
+ kitores iranyaba stop A 3R                n  1668 nyero  22% dij nelkul  -161 netto  -251 EUR t -6.4 | <2018  -258 >=2018  -245
+ New York 8:30-12 stop A 3R                n   875 nyero  27% dij nelkul   +13 netto   -72 EUR t -1.2 | <2018  -187 >=2018   +31
+ London 2-5 stop A 3R                      n   228 nyero  29% dij nelkul  +142 netto   +37 EUR t +0.3 | <2018  +132 >=2018    -3
+ doboz 24 gyertya stop A 3R                n  3252 nyero  25% dij nelkul   -17 netto  -120 EUR t -3.9 | <2018   -96 >=2018  -141
+ doboz 60, 7 ATR stop A 3R                 n  1059 nyero  28% dij nelkul    -0 netto   -69 EUR t -1.4 | <2018  -111 >=2018   -35
+POC stop B 6R                              n  1724 nyero  16% dij nelkul   +93 netto   -49 EUR t -0.8 | <2018   -23 >=2018   -71
+ doboz kozepe stop B 6R                    n  1725 nyero  13% dij nelkul   -85 netto  -229 EUR t -4.0 | <2018  -236 >=2018  -224
+  veletlen ar a dobozban, 20x: atlag -208, legjobb -168 EUR
+ kitores iranyaba stop B 6R                n  1692 nyero  11% dij nelkul  -274 netto  -417 EUR t -8.1 | <2018  -478 >=2018  -366
+ New York 8:30-12 stop B 6R                n   883 nyero  17% dij nelkul  +129 netto   -10 EUR t -0.1 | <2018   -25 >=2018    +4
+ London 2-5 stop B 6R                      n   226 nyero  18% dij nelkul  +239 netto   +72 EUR t +0.4 | <2018  +370 >=2018   -56
+ doboz 24 gyertya stop B 6R                n  3280 nyero  15% dij nelkul   +18 netto  -133 EUR t -3.1 | <2018  -107 >=2018  -156
+ doboz 60, 7 ATR stop B 6R                 n  1078 nyero  14% dij nelkul   -66 netto  -200 EUR t -2.8 | <2018  -204 >=2018  -196
+ vetel                                     n   889 nyero  26% dij nelkul    -7 netto   -95 EUR t -1.7 | <2018  -183 >=2018   -20
+ eladas                                    n   805 nyero  26% dij nelkul   -27 netto  -118 EUR t -2.0 | <2018  -144 >=2018   -97

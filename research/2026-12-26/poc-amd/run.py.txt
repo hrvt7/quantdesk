@@ -1,0 +1,91 @@
+import os,numpy as np,pandas as pd
+from numba import njit
+os.chdir('/home/claude/quantdesk/research/2026-12-26/sajat-minta');src=open('feat2.py.txt').read().split('@njit')[0];exec(src)
+a=old();b=new();m=pd.concat([a,b[b.index>a.index[-1]]]).sort_index();m=m[~m.index.duplicated()];print(list(m.columns))
+m=m[['o','h','l','c']]
+@njit
+def run(O,H,L,C,A,mi,s,i0,i1,mh,ml,W,t0,t1,stopB,mode,rnd,NN,hm,cost):
+    # s=1: eladas felfele hamis kitores utan (minden ar mar tukrozve van s=-1 eseten)
+    out=[];n=len(C);i=NN+20;nx=0
+    while i<n-3:
+        e0=i;i+=1
+        if e0<nx:continue
+        a=A[e0-1]
+        if not a>0:continue
+        if not H[e0]>H[e0-NN:e0].max():continue
+        hi=H[e0-NN:e0].max();lo=L[e0-NN:e0].min();h=hi-lo
+        if h>hm*a or h<=0:continue
+        q=0
+        for x in range(e0-NN,e0):
+            if lo+.15*h<=C[x]<=hi-.15*h:q+=1
+        if q<.6*NN:continue
+        k=-1;mx=0.;cl=False
+        for x in range(e0,min(e0+18,n)):
+            if C[x]<lo:break
+            mx=max(mx,H[x]-hi)
+            if C[x]>hi:cl=True
+            if cl and mx>=a:k=x;break
+        if k<0:continue
+        # POC
+        bins=np.zeros(40)
+        for j in range(i0[e0-NN],i1[e0-1]):
+            p=int((ml[j]-lo)/h*40);r=int((mh[j]-lo)/h*40)
+            p=min(max(p,0),39);r=min(max(r,0),39);w=1./(r-p+1)
+            for y in range(p,r+1):bins[y]+=w
+        P=lo+(bins.argmax()+.5)*h/40
+        if mode==1:P=lo+.5*h
+        if mode==2:P=lo+(.1+.8*rnd[e0])*h
+        b=-1
+        for x in range(k+1,min(k+37,n)):
+            if C[x]<P:b=x;break
+        if b<0:continue
+        e=-1
+        for x in range(b+1,min(b+25,n)):
+            if H[x]>=P:
+                e=x;break
+        if e<0:continue
+        nx=e
+        if mi[e]<t0 or mi[e]>=t1:continue
+        px=max(O[e],P);st=(P+a) if stopB else hi+.05*a;tg=6. if stopB else 3.
+        R=st-px;co=cost*abs(px)
+        if R<=0 or R<3*co:continue
+        T=px-tg*R;v=np.nan
+        if mode==3:
+            S2=px-R;T2=px+tg*R
+            for x in range(e,min(e+97,n)):
+                if L[x]<=S2:v=(min(S2,O[x]) if x>e else S2)-px;break
+                if x>e and H[x]>=T2:v=T2-px;break
+            if v!=v:x=min(e+96,n-1);v=C[x]-px
+        else:
+            for x in range(e,min(e+97,n)):
+                if H[x]>=st:v=px-(max(st,O[x]) if x>e else st);break
+                if x>e and L[x]<=T:v=px-T;break
+            if v!=v:x=min(e+96,n-1);v=px-C[x]
+        out.append((e,v/R,co/R,h/a));nx=x+1
+    return out
+def prep(tf):
+    g=m.resample(tf).agg({'o':'first','h':'max','l':'min','c':'last'}).dropna();O,H,L,C=[g[x].values for x in'ohlc'];pc=np.r_[C[0],C[:-1]]
+    A=pd.Series(np.maximum(H,pc)-np.minimum(L,pc)).rolling(14).mean().values
+    ny=g.index.tz_convert('America/New_York');mi=(ny.hour*60+ny.minute).values
+    i0=np.searchsorted(m.index.values,g.index.values);i1=np.r_[i0[1:],len(m)]
+    return g.index,O,H,L,C,A,mi,i0,i1
+rng=np.random.default_rng(5)
+def go(P,t0=120,t1=900,B=False,mode=0,NN=36,hm=5.):
+    ix,O,H,L,C,A,mi,i0,i1=P;z=[];rnd=rng.random(len(C))
+    for s,(o,h,l,c,mh,ml) in((-1,(O,H,L,C,m.h.values,m.l.values)),(1,(-O,-L,-H,-C,-m.l.values,-m.h.values))):
+        r=run(o,h,l,c,A,mi,s,i0,i1,mh,ml,None,t0,t1,B,mode,rnd,NN,hm,.00013)
+        u=pd.DataFrame(r,columns=['e','g','co','h']);u['s']=s;z.append(u)
+    z=pd.concat(z).sort_values('e');z['R']=z.g-z.co;z['t']=ix[z.e.astype(int)];return z
+def show(n,z):
+    x=z.R;h=z.t.dt.year<2018
+    print(f"{n:42s} n {len(x):5d} nyero {100*(x>0).mean():3.0f}% dij nelkul {1000*z.g.mean():+5.0f} netto {1000*x.mean():+5.0f} EUR t {x.mean()/x.std()*len(x)**.5:+.1f} | <2018 {1000*x[h].mean():+5.0f} >=2018 {1000*x[~h].mean():+5.0f}",flush=True)
+for tf in('5min','15min'):
+    P=prep(tf);print('\n## ARANY',tf)
+    for B in(False,True):
+        t=' stop B 6R' if B else ' stop A 3R'
+        show('POC'+t,go(P,B=B));show(' doboz kozepe'+t,go(P,B=B,mode=1))
+        r=[go(P,B=B,mode=2).R.mean()*1000 for _ in range(20)];print(f"  veletlen ar a dobozban, 20x: atlag {np.mean(r):+.0f}, legjobb {max(r):+.0f} EUR")
+        show(' kitores iranyaba'+t,go(P,B=B,mode=3))
+        show(' New York 8:30-12'+t,go(P,510,720,B));show(' London 2-5'+t,go(P,120,300,B))
+        show(' doboz 24 gyertya'+t,go(P,B=B,NN=24));show(' doboz 60, 7 ATR'+t,go(P,B=B,NN=60,hm=7.))
+    show(' vetel',(lambda z:z[z.s==1])(go(P)));show(' eladas',(lambda z:z[z.s==-1])(go(P)))
