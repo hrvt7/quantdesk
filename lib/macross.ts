@@ -15,7 +15,9 @@ export const MX4C = { ...MX4, key: "ma_cross_4h_calm" };
  *  no more than 1 ATR14 further by then. Runs NEXT TO the 15m rule. Test (research/2026-12-26/kereszt-idozites, D): BTC +0.30R against +0.22R, 1050 trades, t 2.6; the
  *  difference is 111 late trades and the six coins do not show it (+0.10R against +0.11R). Not proven. Review after 40 closed trades. */
 export const MXL = { ...MX, key: "ma_cross_wait" };
-export const MX_RULES = [{ ...MX, tf: "15m", sec: 900, slow: true, calm: false, late: 0, id: "MX" }, { ...MXL, tf: "15m", sec: 900, slow: true, calm: false, late: 3, id: "MXL" }, { ...MX4, tf: "4h", sec: 14400, slow: false, calm: false, late: 0, id: "MX4" }, { ...MX4C, tf: "4h", sec: 14400, slow: false, calm: true, late: 0, id: "MX4C" }];
+/** The 15m rule without the nervous market (Dec 26), next to the unfiltered one. Test: BTC calm and middling days about +0.32R (597 trades), nervous -0.10R (271); not proven. Review after 40 closed trades. */
+export const MXC = { ...MX, key: "ma_cross_calm" };
+export const MX_RULES = [{ ...MX, tf: "15m", sec: 900, slow: true, calm: false, late: 0, id: "MX" }, { ...MXL, tf: "15m", sec: 900, slow: true, calm: false, late: 3, id: "MXL" }, { ...MXC, tf: "15m", sec: 900, slow: true, calm: true, late: 0, id: "MXC" }, { ...MX4, tf: "4h", sec: 14400, slow: false, calm: false, late: 0, id: "MX4" }, { ...MX4C, tf: "4h", sec: 14400, slow: false, calm: true, late: 0, id: "MX4C" }];
 /** Is the market nervous? The daily ATR14 in per cent of price, at the last finished UTC day, sits in the top third of its last 365 days. null: too little history. */
 export function mxNervous(day: Bar[], now: number): { nervous: boolean; pct: number; rank: number } | null {
   const d = day.filter((x) => x.time + 86400 <= now), v: number[] = [];

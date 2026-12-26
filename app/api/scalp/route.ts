@@ -672,7 +672,7 @@ export async function GET(req: Request) {
         closes.push({ id: mineX.id, exit: +px.toFixed(g.d), gross: +gross.toFixed(2), fee: +fee.toFixed(2), pnl: +pnl.toFixed(2), r: +(pnl / (k * qty)).toFixed(3), exit_reason: M.exit });
       }
       const x = mxEntry(b, M.slow, M.late); if (!x) return;
-      const nv = M.tf === "4h" ? mxNervous(await barsOf(g, "1d", 400), nowS) : null;   // every 4h trade carries the state of the market, also in the unfiltered rule
+      const nv = M.tf === "4h" || M.calm ? mxNervous(await barsOf(g, "1d", 400), nowS) : null;   // every 4h trade carries the state of the market, also in the unfiltered rule; on 15m the filtered one does
       if (M.calm && (!nv || nv.nervous)) { no(`lab:${M.key}_${nv ? "nervous" : "no_daily"}:${g.key}`); return; }
       const k = Math.abs(x.entry - x.stop);
       opens.push({ id: `${M.id}-${g.key}-${at}`, strategy: M.key, symbol: g.key, timeframe: M.tf, side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK * M.risk) / k, (bal * MAX_LEV) / x.entry, freeQty(g.key, bal, x.entry, 0)).toFixed(6), entry: x.entry, stop: +x.stop.toFixed(g.d), target: +Math.max(10 ** -g.d, x.entry + x.side * 200 * k).toFixed(g.d),

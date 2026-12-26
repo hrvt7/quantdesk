@@ -1,0 +1,15 @@
+s=open('win.py.txt').read();exec(s[:s.index("for tf,mm,nm")])
+def wk(q,tf,m):
+    x=feat(q,tf,m);d=q if tf=='15min' else ag(q,tf);O,H,L,C=[d[k].values for k in(1,2,3,4)];pc=np.r_[C[0],C[:-1]];A=pd.Series(np.maximum(H,pc)-np.minimum(L,pc)).rolling(14).mean().values;R=H-L
+    up=(R>=A)&(H-np.maximum(O,C)>=.5*R);dn=(R>=A)&(np.minimum(O,C)-L>=.5*R);w=np.where(up,1,np.where(dn,-1,0));l=pd.Series(np.where(w==0,np.nan,w)).ffill(limit=9).fillna(0).values
+    i=x.i.values.astype(int);x['a']=-w[i]*x.s;x['b']=-l[i]*x.s;return x
+J=lambda y:f"{1000*y.r.mean():+5.0f} (n{len(y)}, nagy {100*(y.r>=5).mean():.0f}%, ota {1000*y[y.t>='2022-06'].r.mean():+.0f})" if len(y) else '-'
+for tf,mm,nm in(('15min',(1,0),'B labor'),('15min',(0,0),'A minden'),('4h',(0,0),'A minden')):
+    X=wk(load('BTC'),tf,mm);Y={s:wk(load(s),tf,mm) for s in 'ETH BNB XRP LTC ADA SOL'.split()};P=pd.concat(Y.values());rk='9 napi ATR rang'
+    print(f'\n===== {tf} {nm}')
+    for lab,F in(('mind',lambda x:x),('nyugodt',lambda x:x[x[rk]<=2/3])):
+        print(f"[{lab}] BTC {J(F(X))} | ermek {J(F(P))} | ideges BTC {J(X[X[rk]>2/3])} ermek {J(P[P[rk]>2/3])}" if lab!='mind' else f"[mind] BTC {J(X)} | ermek {J(P)}")
+        for c,h in(('a','a kereszt gyertyajan'),('b','utolso 10 gyertya')):
+            for v,t in((1,'MELLETTE'),(-1,'ELLENE'),(0,'nincs')):
+                x,p=F(X),F(P);y,n=x[x[c]==v],x[x[c]!=v];z,o=p[p[c]==v],p[p[c]!=v];k=sum((lambda q:q[q[c]==v].r.mean()>q[q[c]!=v].r.mean())(F(q)) for q in Y.values())
+                print(f"  {h:22s} {t:9s} BTC {J(y)} t{W(y.r,n.r):+.1f} | ermek {J(z)} t{W(z.r,o.r):+.1f} jobb {k}/6")

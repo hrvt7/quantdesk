@@ -1,0 +1,48 @@
+
+===== 15min B labor
+[mind] BTC  +224 (n939, nagy 5%, ota +73) | ermek  +107 (n5568, nagy 5%, ota +41)
+  a kereszt gyertyajan   MELLETTE  BTC   +84 (n27, nagy 4%, ota -954) t-0.4 | ermek  -120 (n227, nagy 5%, ota -92) t-1.8 jobb 2/6
+  a kereszt gyertyajan   ELLENE    BTC  -281 (n67, nagy 3%, ota -471) t-2.1 | ermek  +122 (n415, nagy 6%, ota +21) t+0.1 jobb 3/6
+  a kereszt gyertyajan   nincs     BTC  +268 (n845, nagy 5%, ota +145) t+1.9 | ermek  +116 (n4926, nagy 5%, ota +49) t+0.8 jobb 5/6
+  utolso 10 gyertya      MELLETTE  BTC  +266 (n221, nagy 4%, ota +134) t+0.2 | ermek  +175 (n1442, nagy 6%, ota +96) t+0.8 jobb 4/6
+  utolso 10 gyertya      ELLENE    BTC   +11 (n374, nagy 5%, ota -202) t-1.6 | ermek   +95 (n2232, nagy 5%, ota +32) t-0.2 jobb 3/6
+  utolso 10 gyertya      nincs     BTC  +427 (n344, nagy 6%, ota +343) t+1.2 | ermek   +68 (n1894, nagy 5%, ota +14) t-0.7 jobb 1/6
+[nyugodt] BTC  +324 (n597, nagy 5%, ota +195) | ermek  +158 (n3614, nagy 5%, ota +119) | ideges BTC  -105 (n272, nagy 3%, ota -234) ermek   -37 (n1498, nagy 4%, ota -158)
+  a kereszt gyertyajan   MELLETTE  BTC  -302 (n16, nagy 6%, ota -960) t-1.3 | ermek   -80 (n144, nagy 6%, ota -173) t-1.4 jobb 1/6
+  a kereszt gyertyajan   ELLENE    BTC  -325 (n40, nagy 2%, ota -470) t-2.0 | ermek   +72 (n272, nagy 6%, ota +49) t-0.6 jobb 4/6
+  a kereszt gyertyajan   nincs     BTC  +391 (n541, nagy 6%, ota +281) t+2.3 | ermek  +176 (n3198, nagy 5%, ota +137) t+1.2 jobb 4/6
+  utolso 10 gyertya      MELLETTE  BTC   +85 (n136, nagy 3%, ota +43) t-0.9 | ermek  +248 (n920, nagy 6%, ota +206) t+0.8 jobb 4/6
+  utolso 10 gyertya      ELLENE    BTC    -8 (n239, nagy 4%, ota -109) t-1.8 | ermek  +166 (n1449, nagy 5%, ota +103) t+0.1 jobb 4/6
+  utolso 10 gyertya      nincs     BTC  +829 (n222, nagy 9%, ota +586) t+2.1 | ermek   +82 (n1245, nagy 5%, ota +81) t-1.1 jobb 2/6
+
+===== 15min A minden
+[mind] BTC   +45 (n2747, nagy 4%, ota -35) | ermek   +55 (n15846, nagy 4%, ota +0)
+  a kereszt gyertyajan   MELLETTE  BTC  -344 (n102, nagy 2%, ota -622) t-2.5 | ermek  +135 (n625, nagy 5%, ota +228) t+0.5 jobb 4/6
+  a kereszt gyertyajan   ELLENE    BTC   +82 (n196, nagy 5%, ota -245) t+0.2 | ermek   +66 (n1113, nagy 5%, ota +57) t+0.1 jobb 2/6
+  a kereszt gyertyajan   nincs     BTC   +58 (n2449, nagy 5%, ota +3) t+0.7 | ermek   +51 (n14108, nagy 4%, ota -14) t-0.5 jobb 3/6
+  utolso 10 gyertya      MELLETTE  BTC   +22 (n616, nagy 4%, ota -175) t-0.2 | ermek  +173 (n3916, nagy 5%, ota +72) t+2.2 jobb 5/6
+  utolso 10 gyertya      ELLENE    BTC   +77 (n1120, nagy 5%, ota -29) t+0.5 | ermek   +51 (n6237, nagy 4%, ota +5) t-0.1 jobb 3/6
+  utolso 10 gyertya      nincs     BTC   +22 (n1011, nagy 4%, ota +39) t-0.3 | ermek   -22 (n5693, nagy 4%, ota -48) t-2.5 jobb 0/6
+[nyugodt] BTC  +108 (n1738, nagy 5%, ota +53) | ermek  +105 (n10385, nagy 5%, ota +68) | ideges BTC  -125 (n807, nagy 3%, ota -249) ermek   -85 (n4165, nagy 3%, ota -179)
+  a kereszt gyertyajan   MELLETTE  BTC  -562 (n59, nagy 2%, ota -683) t-3.7 | ermek  +165 (n395, nagy 5%, ota +254) t+0.2 jobb 3/6
+  a kereszt gyertyajan   ELLENE    BTC  +294 (n126, nagy 6%, ota -152) t+0.6 | ermek  +115 (n758, nagy 6%, ota +88) t+0.1 jobb 2/6
+  a kereszt gyertyajan   nincs     BTC  +118 (n1553, nagy 5%, ota +96) t+0.4 | ermek  +102 (n9232, nagy 5%, ota +59) t-0.2 jobb 5/6
+  utolso 10 gyertya      MELLETTE  BTC   -39 (n386, nagy 4%, ota -206) t-0.9 | ermek  +245 (n2517, nagy 5%, ota +177) t+1.8 jobb 3/6
+  utolso 10 gyertya      ELLENE    BTC  +144 (n734, nagy 5%, ota +101) t+0.4 | ermek  +109 (n4192, nagy 5%, ota +57) t+0.1 jobb 4/6
+  utolso 10 gyertya      nincs     BTC  +157 (n618, nagy 6%, ota +158) t+0.4 | ermek    +5 (n3676, nagy 4%, ota +15) t-2.4 jobb 1/6
+
+===== 4h A minden
+[mind] BTC +1574 (n157, nagy 8%, ota +862) | ermek  +725 (n886, nagy 6%, ota +322)
+  a kereszt gyertyajan   MELLETTE  BTC   -44 (n7, nagy 0%, ota +1149) t-1.5 | ermek +1574 (n30, nagy 17%, ota +821) t+0.8 jobb 3/6
+  a kereszt gyertyajan   ELLENE    BTC +1303 (n6, nagy 0%, ota +2466) t-0.2 | ermek  +553 (n48, nagy 8%, ota +650) t-0.4 jobb 3/6
+  a kereszt gyertyajan   nincs     BTC +1663 (n144, nagy 9%, ota +766) t+1.1 | ermek  +704 (n808, nagy 5%, ota +286) t-0.4 jobb 3/6
+  utolso 10 gyertya      MELLETTE  BTC +3189 (n39, nagy 8%, ota -287) t+0.8 | ermek +1650 (n198, nagy 10%, ota +652) t+1.4 jobb 2/6
+  utolso 10 gyertya      ELLENE    BTC  +736 (n64, nagy 8%, ota +889) t-1.1 | ermek  +554 (n392, nagy 6%, ota +257) t-0.7 jobb 3/6
+  utolso 10 gyertya      nincs     BTC +1399 (n54, nagy 9%, ota +1564) t-0.2 | ermek  +333 (n296, nagy 4%, ota +220) t-1.3 jobb 2/6
+[nyugodt] BTC +2107 (n115, nagy 10%, ota +1108) | ermek  +922 (n661, nagy 7%, ota +492) | ideges BTC  +154 (n32, nagy 3%, ota -95) ermek   -54 (n171, nagy 1%, ota -414)
+  a kereszt gyertyajan   MELLETTE  BTC   -44 (n7, nagy 0%, ota +1149) t-1.7 | ermek +1753 (n23, nagy 17%, ota +998) t+0.6 jobb 3/6
+  a kereszt gyertyajan   ELLENE    BTC +1035 (n4, nagy 0%, ota +1723) t-0.8 | ermek  +668 (n39, nagy 10%, ota +703) t-0.5 jobb 3/6
+  a kereszt gyertyajan   nincs     BTC +2293 (n104, nagy 12%, ota +1075) t+1.5 | ermek  +906 (n599, nagy 7%, ota +461) t-0.2 jobb 3/6
+  utolso 10 gyertya      MELLETTE  BTC +3715 (n33, nagy 9%, ota -287) t+0.7 | ermek +2197 (n144, nagy 12%, ota +868) t+1.4 jobb 2/6
+  utolso 10 gyertya      ELLENE    BTC  +891 (n43, nagy 9%, ota +1223) t-1.1 | ermek  +687 (n293, nagy 7%, ota +418) t-0.7 jobb 3/6
+  utolso 10 gyertya      nincs     BTC +2088 (n39, nagy 13%, ota +2156) t-0.0 | ermek  +408 (n224, nagy 5%, ota +377) t-1.4 jobb 2/6

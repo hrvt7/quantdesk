@@ -27,7 +27,7 @@ test("nervous market: the last finished day against its own year, never the runn
   const day = (n: number, r: (i: number) => number): Bar[] => Array.from({ length: n }, (_, i) => ({ time: 86400 * i, open: 100, close: 100, high: 100 + r(i), low: 100 - r(i), volume: 1 }));
   const n = 400, now = 86400 * n; assert.equal(mxNervous(day(n, (i) => (i > 380 ? 5 : 1)), now)?.nervous, true); assert.equal(mxNervous(day(n, (i) => (i > 380 ? 0.5 : 1 + (i % 7) / 10)), now)?.nervous, false);
   assert.equal(mxNervous(day(200, () => 1), now), null); const run = [...day(n, (i) => 2 - i / 400), { time: now, open: 100, close: 100, high: 200, low: 50, volume: 1 }]; assert.equal(mxNervous(run, now + 3600)?.nervous, false, "today's candle does not count");
-  assert.deepEqual(MX_RULES.map((m) => [m.key, m.calm]), [["ma_cross", false], ["ma_cross_wait", false], ["ma_cross_4h", false], ["ma_cross_4h_calm", true]]);
+  assert.deepEqual(MX_RULES.map((m) => [m.key, m.calm]), [["ma_cross", false], ["ma_cross_wait", false], ["ma_cross_calm", true], ["ma_cross_4h", false], ["ma_cross_4h_calm", true]]);
 });
 
 test("the waiting cross: same as the old rule at the crossing, else the first turn within three candles", () => {
