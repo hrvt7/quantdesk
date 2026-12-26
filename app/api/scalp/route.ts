@@ -20,6 +20,7 @@ import { goldDay, NR7, nr7Signal } from "@/lib/nr7";
 import { ST, above200, goldBars, stNow } from "@/lib/supertrend";
 import { B20, B20LOW, b20Entry, b20Exit } from "@/lib/btcbreak";
 import { MX_ALL, MX_COINS, MX_RULES, mxEntry, mxExit, mxNervous } from "@/lib/macross";
+import { PUSH, push16 } from "@/lib/push16";
 import { TOLL, tollDay, tollSignals, tollTime } from "@/lib/toll";
 import { goldTrend, TT, GP, pauseEntry, pauseState, pauseStop } from "@/lib/goldpause";
 import { runRebound } from "@/lib/rebound";
@@ -642,6 +643,17 @@ export async function GET(req: Request) {
       }
     }
   } catch (e) { no(`lab:supertrend ${String(e).slice(0, 80)}`); }
+  // the 16-hour push (lib/push16.ts), lab only, a tenth of the risk: right after the hour, 8:00 to 20:00 Vienna; a new push while a trade is open goes to labx
+  try {
+    const H = Math.floor(nowS / 3600) * 3600, vh = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", hourCycle: "h23" }).format(new Date(H * 1000)));
+    if (nowS - H < 90 && vh >= 8 && vh <= 20 && marketOpen("GOLD", H - 60) && marketOpen("GOLD", H) && !goldClosed()) {
+      const g = SYMS.find((x) => x.key === "GOLD")!, h1 = (await barsOf(g, "1h", 1500)).filter((x) => x.time + 3600 <= H), at = H - 3600, x = h1.at(-1)?.time === at ? push16(h1) : null, more = ((open ?? []) as Open[]).some((o) => o.account === "lab" && (o.strategy as string) === PUSH.key && !closes.some((c) => c.id === o.id));
+      if (h1.at(-1)?.time !== at) no("lab:push16_no_data");
+      else if (x && !(more && push16(goldBars(h1).slice(0, -1))?.side === x.side)) { const k = Math.abs(x.entry - x.stop);
+        opens.push({ id: `P16-GOLD-${at}`, strategy: PUSH.key, symbol: "GOLD", timeframe: "1h", side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK * PUSH.risk) / k, (bal * MAX_LEV) / x.entry, freeQty("GOLD", bal, x.entry, 0)).toFixed(6), entry: x.entry, stop: +x.stop.toFixed(g.d), target: +x.target.toFixed(g.d),
+          max_bars: PUSH.maxBars, entry_bar: at, account: more ? "labx" : "lab", regime: `16 óra alatt ${(x.size * 4).toFixed(1)} ATR ${x.side > 0 ? "fel" : "le"}` }); }
+    }
+  } catch (e) { no(`lab:push16 ${String(e).slice(0, 80)}`); }
   // Bitcoin 20-day breakout (lib/btcbreak.ts), right after a 4h close, at any hour; the stop is watched every minute above
   for (const R of [B20, B20LOW]) try {
     const g = SYMS.find((x) => x.key === "BTC")!, F = Math.floor(nowS / 14400) * 14400;
