@@ -1,0 +1,52 @@
+src=open('../sajat-minta/feat2.py.txt').read();exec(src[:src.index('@njit')])
+d=pd.concat([old(),new()]);d=d[~d.index.duplicated()].sort_index();O,H,L,C=[d[x].values.astype(float) for x in 'ohlc'];t=d.index.values.astype('datetime64[s]').astype('int64')
+b=d.resample('15min').agg({'h':'max','l':'min','c':'last'}).dropna();pc=b.c.shift();a=(np.maximum(b.h,pc)-np.minimum(b.l,pc)).rolling(14).mean();bt=b.index.values.astype('datetime64[s]').astype('int64')+900;k=np.searchsorted(bt,t+60,side='right')-1;A=np.where(k>=0,a.values[np.maximum(k,0)],np.nan)
+r=lambda x,n,f:getattr(pd.Series(x).shift().rolling(n),f)().values;gap=pd.Series((np.r_[0,np.diff(t)]>300).astype(float)).rolling(60,min_periods=1).max().values
+R=H-L;m14=r(R,14,'mean');lo60=r(L,60,'min');hi60=r(H,60,'max');base=(R>=1.5*m14)&(gap==0)&(R>0)
+S=np.where(base&(L<lo60)&(r(H,35,'max')-L>=1.5*A)&(np.minimum(O,C)-L>=.5*R),1,np.where(base&(H>hi60)&(H-r(L,35,'min')>=1.5*A)&(H-np.maximum(O,C)>=.5*R),-1,0))
+al=np.zeros(len(t))
+for f,sec in(('4h',14400),('1D',86400)):
+    z=d.resample(f).agg({'c':'last'}).dropna()
+    if f=='1D':z=z[z.index.dayofweek<5]
+    q=np.sign(z.c-z.c.shift(16)).fillna(0).values;tt=z.index.values.astype('datetime64[s]').astype('int64')+sec;k=np.searchsorted(tt,t+60,side='right')-1;al+=np.where(k>=0,q[np.maximum(k,0)],0)
+al=np.where(np.abs(al)==2,np.sign(al),0);vi=d.index.tz_convert('Europe/Vienna').hour.values;ok=(vi>=8)&(vi<22)
+@njit
+def run(t,o,h,l,c,ix,sd,lim,tm,mx,lo60,hi60):
+    n=len(ix);R=np.full(n,np.nan);U=np.zeros(n);B=np.zeros(n);free=-1;N=len(c)
+    for q in range(n):
+        g=ix[q];s=sd[q]
+        if g<=free or g+20+mx>=N:continue
+        w=h[g]-l[g];x=l[g] if s>0 else h[g];st=x-s*.08*w;e=0.;i=-1
+        if lim:
+            p=x+s*.45*abs(c[g]-x)
+            for j in range(g+1,g+16):
+                if (l[j]<=p if s>0 else h[j]>=p):i=j;e=min(p,o[j]) if s>0 else max(p,o[j]);break
+            if i<0:continue
+        else:i=g+1;e=o[i]
+        if s*(e-st)<=0:continue
+        r=max(s*(e-st),.0002*e);st=e-s*r;tg=e+s*tm*r;v=np.nan;j=i;be=False;best=0.
+        while j<i+mx and t[j]-t[i]<=86400:
+            if (l[j]<=st if s>0 else h[j]>=st):
+                p=st if j==i else (min(st,o[j]) if s>0 else max(st,o[j]));v=s*(p-e)/r;break
+            best=max(best,s*((h[j] if s>0 else l[j])-e)/r)
+            if tm>0:
+                if (h[j]>=tg if s>0 else l[j]<=tg) and not(lim and j==i):v=tm;break
+            elif best>=3 and not(lim and j==i):
+                y=lo60[j] if s>0 else hi60[j];st=max(st,e,y) if s>0 else min(st,e,y)
+                if s*(c[j]-st)<=0:v=s*(c[j]-e)/r;break
+            v=s*(c[j]-e)/r;j+=1
+        R[q]=v;U[q]=e/r;B[q]=best;free=j
+    return R,U,B
+T=lambda x:x.mean()/x.std()*len(x)**.5
+half=(t[0]+t[-1])/2;print('jelek',((S!=0)&ok).sum())
+for lim in(0,1):
+    for fl in(0,1):
+        ix=np.nonzero((S!=0)&ok&((S==al) if fl else True))[0]
+        for tm in(3,10,20,0):
+            x,U,B=run(t,O,H,L,C,ix,S[ix].astype(np.int64),lim,float(tm),1440,lo60,hi60);m=~np.isnan(x);g=x[m];y=g-.00013*U[m];tt=t[ix][m]
+            yr=pd.Series(y).groupby(pd.to_datetime(tt,unit='s').year).mean()
+            print(f"{'kanocban' if lim else 'zaron   '} {'irannyal' if fl else 'mind    '} cel {tm or 'FUT':>3} n{len(g):5d} dij utan {1000*y.mean():+6.0f} t{T(y):+5.1f} felek {1000*y[tt<half].mean():+5.0f}/{1000*y[tt>=half].mean():+5.0f} | dij nelkul {1000*g.mean():+5.0f} t{T(g):+4.1f} | nyero {100*(y>0).mean():3.0f}% dij {130*U[m].mean():4.0f} | elerte a 20x-ot {100*(B[m]>=20).mean():.1f}% legnagyobb {g.max():.0f}x | 2023+ {1000*y[tt>=1672531200].mean():+5.0f} (n{(tt>=1672531200).sum()}) atl stop ${np.median((C[ix][m]/U[m])[tt>=1735689600]):.1f}")
+            if tm==0:
+                w=0;mxl=0
+                for z in y:w=0 if z>0 else w+1;mxl=max(mxl,w)
+                print('      leghosszabb vesztes sor',mxl,'| legjobb 1% nelkul',round(1000*np.sort(y)[:int(.99*len(y))].mean()),'EUR')

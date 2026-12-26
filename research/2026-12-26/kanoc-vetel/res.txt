@@ -1,0 +1,21 @@
+jelek 14999
+zaron    mind     cel   3 n13497 dij utan   -211 t-13.8 felek  -155/ -266 | dij nelkul   +69 t+4.5 | nyero  27% dij 279327 | elerte a 20x-ot 0.0% legnagyobb 3x | 2023+  -242 (n2738) atl stop $2.8
+zaron    mind     cel  10 n11570 dij utan   -192 t -6.5 felek  -125/ -256 | dij nelkul   +87 t+2.9 | nyero  12% dij 279211 | elerte a 20x-ot 0.1% legnagyobb 10x | 2023+  -298 (n2430) atl stop $2.8
+zaron    mind     cel  20 n10694 dij utan   -254 t -6.4 felek  -192/ -311 | dij nelkul   +25 t+0.6 | nyero   8% dij 278619 | elerte a 20x-ot 3.3% legnagyobb 20x | 2023+  -358 (n2307) atl stop $2.8
+zaron    mind     cel FUT n12517 dij utan   -216 t -7.7 felek  -153/ -278 | dij nelkul   +66 t+2.4 | nyero  18% dij 282096 | elerte a 20x-ot 0.9% legnagyobb 85x | 2023+  -290 (n2597) atl stop $2.8
+      leghosszabb vesztes sor 41 | legjobb 1% nelkul -431 EUR
+zaron    irannyal cel   3 n 4203 dij utan   -176 t -6.4 felek  -113/ -233 | dij nelkul   +96 t+3.5 | nyero  28% dij 271228 | elerte a 20x-ot 0.0% legnagyobb 3x | 2023+  -210 (n921) atl stop $2.9
+zaron    irannyal cel  10 n 3960 dij utan   -177 t -3.4 felek  -139/ -211 | dij nelkul   +95 t+1.9 | nyero  12% dij 271588 | elerte a 20x-ot 0.0% legnagyobb 10x | 2023+  -175 (n869) atl stop $2.8
+zaron    irannyal cel  20 n 3819 dij utan   -195 t -2.9 felek  -204/ -187 | dij nelkul   +76 t+1.1 | nyero   9% dij 271395 | elerte a 20x-ot 3.4% legnagyobb 20x | 2023+  -174 (n848) atl stop $2.8
+zaron    irannyal cel FUT n 4172 dij utan   -161 t -3.2 felek   -48/ -265 | dij nelkul  +110 t+2.2 | nyero  19% dij 271288 | elerte a 20x-ot 0.8% legnagyobb 85x | 2023+  -234 (n917) atl stop $2.9
+      leghosszabb vesztes sor 39 | legjobb 1% nelkul -382 EUR
+kanocban mind     cel   3 n10396 dij utan   -456 t-26.4 felek  -443/ -468 | dij nelkul   +18 t+1.0 | nyero  26% dij 473196 | elerte a 20x-ot 0.0% legnagyobb 3x | 2023+  -413 (n2136) atl stop $1.4
+kanocban mind     cel  10 n10034 dij utan   -452 t-14.2 felek  -401/ -499 | dij nelkul   +21 t+0.6 | nyero  10% dij 472030 | elerte a 20x-ot 0.1% legnagyobb 10x | 2023+  -478 (n2084) atl stop $1.4
+kanocban mind     cel  20 n 9599 dij utan   -421 t -9.2 felek  -347/ -492 | dij nelkul   +50 t+1.1 | nyero   6% dij 470710 | elerte a 20x-ot 4.6% legnagyobb 20x | 2023+  -564 (n2016) atl stop $1.4
+kanocban mind     cel FUT n10024 dij utan   -438 t-11.2 felek  -334/ -539 | dij nelkul   +35 t+0.9 | nyero  10% dij 473580 | elerte a 20x-ot 2.1% legnagyobb 87x | 2023+  -518 (n2080) atl stop $1.4
+      leghosszabb vesztes sor 78 | legjobb 1% nelkul -739 EUR
+kanocban irannyal cel   3 n 3122 dij utan   -467 t-14.9 felek  -411/ -518 | dij nelkul    -1 t-0.0 | nyero  25% dij 465797 | elerte a 20x-ot 0.0% legnagyobb 3x | 2023+  -455 (n697) atl stop $1.4
+kanocban irannyal cel  10 n 3077 dij utan   -387 t -6.6 felek  -338/ -431 | dij nelkul   +78 t+1.3 | nyero  10% dij 464852 | elerte a 20x-ot 0.0% legnagyobb 10x | 2023+  -313 (n691) atl stop $1.4
+kanocban irannyal cel  20 n 3034 dij utan   -319 t -3.7 felek  -216/ -413 | dij nelkul  +146 t+1.7 | nyero   6% dij 464937 | elerte a 20x-ot 5.1% legnagyobb 20x | 2023+  -290 (n682) atl stop $1.4
+kanocban irannyal cel FUT n 3114 dij utan   -377 t -4.9 felek  -146/ -588 | dij nelkul   +89 t+1.2 | nyero  11% dij 465590 | elerte a 20x-ot 2.4% legnagyobb 87x | 2023+  -541 (n697) atl stop $1.4
+      leghosszabb vesztes sor 45 | legjobb 1% nelkul -698 EUR
