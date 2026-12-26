@@ -1,0 +1,25 @@
+src=open('../sajat-minta/feat2.py.txt').read();exec(src[:src.index('@njit')])
+d=pd.concat([old(),new()]);d=d[~d.index.duplicated()].sort_index();O,H,L,C=[d[x].values.astype(float) for x in 'ohlc'];t=d.index.values.astype('datetime64[s]').astype('int64')
+ny=d.index.tz_convert('America/New_York');a60=pd.Series(H-L).shift().rolling(60).mean().values
+T=lambda x:x.mean()/x.std()*len(x)**.5
+base=np.nonzero((ny.hour==8)&(ny.minute==30)&(ny.dayofweek<5)&((H-L)>=5*a60))[0];ff=(ny.dayofweek==4)&(ny.day<=7)
+mid=(t[0]+t[-1])/2;print('hirek',len(base),'elso pentek',ff[base].sum())
+for nm,ix in(('minden nagy hir',base),('elso pentek',base[ff[base]])):
+    for N in(1,5,15):
+        for back in(0,1):
+            for tm in(1,2,3):
+                r=[];g=[];tt=[]
+                for i in ix:
+                    if i+N+240>=len(t) or t[i+N+239]-t[i]>5*3600:continue
+                    hi,lo=H[i:i+N].max(),L[i:i+N].min();m=np.sign(C[i+N-1]-O[i])
+                    if not m:continue
+                    w=hi-lo;s=-m if back else m;e=O[i+N]
+                    st=(hi+.5*w if m>0 else lo-.5*w) if back else (lo if m>0 else hi)
+                    R=s*(e-st)
+                    if R<.2*w:continue
+                    tg=e+s*tm*R;p=C[i+N+239]
+                    for j in range(i+N,i+N+240):
+                        if (L[j]<=st if s>0 else H[j]>=st):p=st if j==i+N else (min(st,O[j]) if s>0 else max(st,O[j]));break
+                        if (H[j]>=tg if s>0 else L[j]<=tg):p=tg;break
+                    x=s*(p-e)/R;g.append(x);r.append(x-(.00013*e+.05*w)/R);tt.append(t[i])
+                r,g,tt=map(np.array,(r,g,tt));print(f"{nm:16s} N{N:2d} {'VISSZA ' if back else 'FOLYTAT'} cel{tm} n{len(r):4d} {1000*r.mean():+5.0f} t{T(r):+4.1f} felek {1000*r[tt<mid].mean():+5.0f}/{1000*r[tt>=mid].mean():+5.0f} dij nelkul {1000*g.mean():+5.0f} nyero {100*(r>0).mean():.0f}%")

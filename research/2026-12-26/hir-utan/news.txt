@@ -1,0 +1,37 @@
+hirek 636 elso pentek 124
+minden nagy hir  N 1 FOLYTAT cel1 n 595  -176 t-4.3 felek  -115/ -220 dij nelkul   -25 nyero 49%
+minden nagy hir  N 1 FOLYTAT cel2 n 595  -152 t-2.8 felek   -70/ -212 dij nelkul    -1 nyero 37%
+minden nagy hir  N 1 FOLYTAT cel3 n 595  -185 t-3.0 felek  -101/ -247 dij nelkul   -34 nyero 31%
+minden nagy hir  N 1 VISSZA  cel1 n 612  -115 t-2.9 felek  -184/  -65 dij nelkul   +29 nyero 51%
+minden nagy hir  N 1 VISSZA  cel2 n 612  -121 t-2.2 felek  -101/ -135 dij nelkul   +23 nyero 36%
+minden nagy hir  N 1 VISSZA  cel3 n 612  -122 t-2.0 felek  -135/ -113 dij nelkul   +21 nyero 32%
+minden nagy hir  N 5 FOLYTAT cel1 n 599  -142 t-3.6 felek   -94/ -178 dij nelkul    +1 nyero 50%
+minden nagy hir  N 5 FOLYTAT cel2 n 599  -177 t-3.5 felek  -135/ -207 dij nelkul   -33 nyero 38%
+minden nagy hir  N 5 FOLYTAT cel3 n 599  -133 t-2.3 felek  -110/ -150 dij nelkul   +10 nyero 36%
+minden nagy hir  N 5 VISSZA  cel1 n 611   -88 t-2.3 felek  -165/  -32 dij nelkul   +34 nyero 51%
+minden nagy hir  N 5 VISSZA  cel2 n 611  -147 t-2.9 felek  -131/ -159 dij nelkul   -26 nyero 36%
+minden nagy hir  N 5 VISSZA  cel3 n 611  -203 t-3.8 felek  -166/ -230 dij nelkul   -82 nyero 33%
+minden nagy hir  N15 FOLYTAT cel1 n 596  -145 t-3.9 felek  -104/ -175 dij nelkul   -14 nyero 49%
+minden nagy hir  N15 FOLYTAT cel2 n 596  -176 t-3.7 felek  -127/ -211 dij nelkul   -44 nyero 39%
+minden nagy hir  N15 FOLYTAT cel3 n 596  -164 t-3.1 felek   -85/ -220 dij nelkul   -32 nyero 37%
+minden nagy hir  N15 VISSZA  cel1 n 610  -132 t-3.6 felek  -151/ -118 dij nelkul   -23 nyero 48%
+minden nagy hir  N15 VISSZA  cel2 n 610  -133 t-2.9 felek  -149/ -122 dij nelkul   -24 nyero 39%
+minden nagy hir  N15 VISSZA  cel3 n 610  -146 t-3.0 felek  -137/ -152 dij nelkul   -37 nyero 37%
+elso pentek      N 1 FOLYTAT cel1 n 120  -111 t-1.2 felek    -1/ -189 dij nelkul    +8 nyero 51%
+elso pentek      N 1 FOLYTAT cel2 n 120   +13 t+0.1 felek  +117/  -62 dij nelkul  +131 nyero 46%
+elso pentek      N 1 FOLYTAT cel3 n 120   +10 t+0.1 felek  +293/ -192 dij nelkul  +128 nyero 42%
+elso pentek      N 1 VISSZA  cel1 n 123  -100 t-1.1 felek  -134/  -76 dij nelkul   +21 nyero 50%
+elso pentek      N 1 VISSZA  cel2 n 123   -98 t-0.8 felek  -103/  -95 dij nelkul   +22 nyero 36%
+elso pentek      N 1 VISSZA  cel3 n 123  -160 t-1.2 felek  -325/  -43 dij nelkul   -39 nyero 31%
+elso pentek      N 5 FOLYTAT cel1 n 120  -216 t-2.6 felek  -141/ -270 dij nelkul   -96 nyero 44%
+elso pentek      N 5 FOLYTAT cel2 n 120  -127 t-1.2 felek   +12/ -226 dij nelkul    -7 nyero 41%
+elso pentek      N 5 FOLYTAT cel3 n 120   -57 t-0.5 felek   +61/ -142 dij nelkul   +63 nyero 40%
+elso pentek      N 5 VISSZA  cel1 n 123  -118 t-1.4 felek  -164/  -86 dij nelkul   -17 nyero 48%
+elso pentek      N 5 VISSZA  cel2 n 123    -7 t-0.1 felek   +30/  -33 dij nelkul   +94 nyero 40%
+elso pentek      N 5 VISSZA  cel3 n 123   -56 t-0.5 felek   +42/ -126 dij nelkul   +45 nyero 37%
+elso pentek      N15 FOLYTAT cel1 n 121  -112 t-1.5 felek   -55/ -152 dij nelkul    -0 nyero 50%
+elso pentek      N15 FOLYTAT cel2 n 121   -92 t-1.0 felek    +3/ -158 dij nelkul   +20 nyero 45%
+elso pentek      N15 FOLYTAT cel3 n 121  -114 t-1.1 felek   +14/ -205 dij nelkul    -3 nyero 43%
+elso pentek      N15 VISSZA  cel1 n 123  -177 t-2.3 felek  -243/ -130 dij nelkul   -84 nyero 42%
+elso pentek      N15 VISSZA  cel2 n 123  -135 t-1.5 felek  -187/  -98 dij nelkul   -41 nyero 38%
+elso pentek      N15 VISSZA  cel3 n 123  -121 t-1.2 felek  -161/  -93 dij nelkul   -28 nyero 38%
