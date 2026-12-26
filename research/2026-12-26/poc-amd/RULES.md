@@ -14,3 +14,7 @@ KONTROLLOK: a POC helyett a doboz közepe; a POC helyett véletlen ár a dobozba
 EREDMÉNY: ELUTASÍTVA. Arany 5p, stop A: 3862 kötés, díj nélkül +0,041R, díjjal -0,091R (t -3,3). 15p -0,106R. Egy cella sem ment át.
 Az irány viszont valódi: ellentétes irányba -0,091, a kitörés irányába -0,210, véletlen ár a dobozban átlag -0,178 (20-ból a legjobb -0,154). A POC nem jobb a doboz közepénél 5 percen (-0,091 / -0,092). New York 8:30-12: díj nélkül +0,115, díjjal -0,002.
 Korlát: valódi forgalom nincs az adatban (időtömeg helyettesíti), a videó hangja nincs meg, a doboz kijelölése nála szemre megy.
+
+MÁSODIK KÖR (a videó HANGJA alapján, futtatás előtt rögzítve): „stops below the low, target the nearest highs". Belépő változatlan (POC-visszateszt a hamis kitörés ellen). Stop C: doboz széle; stop D: a hamis kitörés szélső pontja. Cél: a kitágulás szélső pontja a visszateszt előtt, legalább 1R. Piac: arany 5p (időtömeg-profil) és QQQ 5p 2016-2025-06 (VALÓDI forgalom, ha van az adatban; díj 0,01 %). QQQ belépő 9:30-15:00, külön 9:30-12. Mellé a korábbi stop A / 3R is QQQ-n. Kontroll: doboz közepe, véletlen ár, kitörés iránya. Fő próba: QQQ 9:30-12, stop C, cél a szélső pont. Átment: > +0,05R, >= 100 kötés, mindkét fél +, t >= 2,5.
+
+EREDMÉNY 2. KÖR: a kimondott szabály (stop az alj alatt, cél a legközelebbi csúcs) sem ment át. QQQ NY fő próba -0,159R (206 kötés). Egyetlen pluszos: stop a hamis kitörés szélén, QQQ NY +0,272R, de csak 48 kötés, t 1,2.

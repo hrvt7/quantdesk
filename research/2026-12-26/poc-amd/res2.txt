@@ -1,0 +1,30 @@
+['o', 'h', 'l', 'c']
+QQQ mezok ['c', 'h', 'l', 'n', 'o', 't', 'v', 'vw']
+
+## ARANY 5p
+egesz, stop doboz, cel csucs             n  1160 nyero  36% dij nelkul    +6 netto  -149 EUR t -3.6 | felek  -169/ -134
+egesz, stop kiszuras, cel csucs          n   292 nyero  38% dij nelkul  -110 netto  -183 EUR t -2.8 | felek  -275/ -107
+egesz, stop doboz, 3R                    n  3862 nyero  28% dij nelkul   +41 netto   -91 EUR t -3.3 | felek   -87/  -94
+   doboz kozepe                          n   956 nyero  37% dij nelkul   +26 netto  -101 EUR t -2.2 | felek  -127/  -80
+   veletlen ar 30x: atlag -224, 95% -184
+   kitores iranyaba (3R)                 n  3781 nyero  26% dij nelkul   -78 netto  -210 EUR t -8.0 | felek  -233/ -193
+NY 9:30-12, stop doboz, cel csucs        n   402 nyero  38% dij nelkul   +84 netto   -52 EUR t -0.7 | felek   -99/  -16
+NY 9:30-12, stop kiszuras, cel csucs     n   109 nyero  45% dij nelkul   +12 netto   -42 EUR t -0.4 | felek  -212/ +132
+NY 9:30-12, stop doboz, 3R               n  1100 nyero  32% dij nelkul   +96 netto   -13 EUR t -0.3 | felek   -21/   -8
+   doboz kozepe                          n   311 nyero  39% dij nelkul   +98 netto    -9 EUR t -0.1 | felek    -6/  -13
+   veletlen ar 30x: atlag -194, 95% -84
+   kitores iranyaba (3R)                 n  1096 nyero  27% dij nelkul  -151 netto  -260 EUR t -5.8 | felek  -239/ -275
+
+## NASDAQ QQQ 5p
+egesz, stop doboz, cel csucs             n   252 nyero  29% dij nelkul   -96 netto  -204 EUR t -2.0 | felek   -32/ -383
+egesz, stop kiszuras, cel csucs          n    62 nyero  42% dij nelkul  +195 netto  +156 EUR t +0.9 | felek   +14/ +307
+egesz, stop doboz, 3R                    n   782 nyero  28% dij nelkul   -13 netto   -88 EUR t -1.5 | felek   -39/ -140
+   doboz kozepe                          n   197 nyero  30% dij nelkul  -135 netto  -215 EUR t -2.1 | felek  -110/ -326
+   veletlen ar 30x: atlag -248, 95% -139
+   kitores iranyaba (3R)                 n   773 nyero  21% dij nelkul  -234 netto  -309 EUR t -5.6 | felek  -323/ -294
+NY 9:30-12, stop doboz, cel csucs        n   206 nyero  31% dij nelkul   -46 netto  -159 EUR t -1.4 | felek   -27/ -284
+NY 9:30-12, stop kiszuras, cel csucs     n    48 nyero  46% dij nelkul  +314 netto  +272 EUR t +1.2 | felek   +84/ +445
+NY 9:30-12, stop doboz, 3R               n   528 nyero  27% dij nelkul   +17 netto   -68 EUR t -0.9 | felek   -63/  -72
+   doboz kozepe                          n   165 nyero  34% dij nelkul   -39 netto  -124 EUR t -1.0 | felek    -1/ -248
+   veletlen ar 30x: atlag -220, 95% -47
+   kitores iranyaba (3R)                 n   526 nyero  20% dij nelkul  -289 netto  -373 EUR t -5.7 | felek  -405/ -342

@@ -1,0 +1,129 @@
+import os,json,gzip,numpy as np,pandas as pd
+from numba import njit
+D='/home/claude/quantdesk/research/2026-12-26/sajat-minta';os.chdir(D);src=open('feat2.py.txt').read().split('@njit')[0];exec(src)
+a=old();b=new();m=pd.concat([a,b[b.index>a.index[-1]]]).sort_index();m=m[~m.index.duplicated()][['o','h','l','c']]
+rows=[(j['t'],j['o'],j['h'],j['l'],j['c'],j['v']) for j in map(json.loads,gzip.open('/mnt/user-data/uploads/projects/mt5-quant-engine/research/pmh_retest/data/QQQ_5min.jsonl.gz','rt'))]
+q=pd.DataFrame(rows,columns=['t','o','h','l','c','v'])
+q.index=pd.to_datetime(q.t,unit='ms' if (not isinstance(q.t[0],str) and q.t[0]>1e11) else ('s' if not isinstance(q.t[0],str) else None),utc=True);q=q.drop(columns='t').sort_index();q=q[~q.index.duplicated()]
+qv=q.v.values.astype(float);q=q[['o','h','l','c']].astype(float)
+ag={'o':'first','h':'max','l':'min','c':'last'}
+def prep(b):
+    ny=b.index.tz_convert('America/New_York');mi=(ny.hour*60+ny.minute).values
+    sh=(ny+pd.Timedelta('6h')).tz_localize(None).normalize();day=pd.factorize(sh)[0]
+    O,H,L,C=[b[x].values.astype(float) for x in'ohlc'];pc=np.r_[C[0],C[:-1]]
+    A=pd.Series(np.maximum(H,pc)-np.minimum(L,pc)).rolling(14).mean().values
+    d=b.groupby(sh).agg(ag);d=d[(d.h>d.l)];dh,dl,dc=d.h.values,d.l.values,d.c.values
+    st=np.zeros(len(d));sH=np.nan;sL=np.nan;s=0
+    for i in range(len(d)):
+        k=i-2
+        if k>=2:
+            if dh[k]==dh[k-2:k+3].max():sH=dh[k]
+            if dl[k]==dl[k-2:k+3].min():sL=dl[k]
+        if dc[i]>sH:s=1
+        elif dc[i]<sL:s=-1
+        st[i]=s
+    ds=pd.Series(st,index=d.index).shift(1)
+    wk=d.index.to_period('W-FRI');w=d.groupby(wk).agg(ag);bd=(w.c-w.o)/(w.h-w.l);ws=pd.Series(np.where(bd.abs()>=.5,np.sign(bd),0),index=w.index).shift(1)
+    dd=pd.DataFrame({'d':ds.values,'w':ws.reindex(wk).values},index=d.index).fillna(0);bias=np.where(dd.w!=0,dd.w,dd.d)
+    B=pd.Series(bias,index=d.index).reindex(sh).fillna(0).values
+    asia=(mi>=1200);lon=(mi>=180)&(mi<480);t=pd.DataFrame({'h':H,'l':L,'d':day})
+    x=t[asia].groupby('d').agg({'h':'max','l':'min'});y=t[lon].groupby('d').agg({'h':'max','l':'min'}).reindex(x.index)
+    hug=((y.h<=x.h)&(y.l>=x.l)).reindex(range(day.max()+1),fill_value=False).values[day]&(mi>=480)&(mi<1080)
+    return O,H,L,C,A,mi,day,B,hug
+@njit
+def run(O,H,L,C,A,mi,day,B,hug,s,t0,t1,bm,gap,tg,be,nohug,cost,i0,i1,bh,bl,bv,pm):
+    out=[];n=len(C);nx=60;cd=-1;cn=0
+    for k in range(60,n-2):
+        if k<nx or mi[k]<t0 or mi[k]>=t1:continue
+        if day[k]!=cd:cd=day[k];cn=0
+        if cn>=2:continue
+        if bm==1 and B[k]*s<=0:continue
+        if bm==-1 and B[k]*s>=0:continue
+        if nohug and hug[k]:continue
+        a=A[k-1]
+        lo=L[k-24:k].min();hi=H[k-24:k].max()
+        if not(L[k]<lo) or hi-lo>6*a or not a>0:continue
+        tl=th=0;pl=ph=-9
+        for x in range(k-24,k):
+            if L[x]<=lo+.25*a and x-pl>=3:tl+=1;pl=x
+            if H[x]>=hi-.25*a and x-ph>=3:th+=1;ph=x
+        if tl<2 or th<2:continue
+        r=-1;g=L[k]
+        for x in range(k,min(k+4,n)):
+            g=min(g,L[x])
+            if C[x]>lo and C[x]<=hi:r=x;break
+        if r<0:continue
+        e=-1;px=0.;st=g-.05*a
+        bins=np.zeros(40);hh=hi-lo
+        for j in range(i0[k-24],i1[k-1]):
+            p=min(max(int((bl[j]-lo)/hh*40),0),39);w2=min(max(int((bh[j]-lo)/hh*40),0),39)
+            for y in range(p,w2+1):bins[y]+=bv[j]/(w2-p+1)
+        P=lo+(bins.argmax()+.5)*hh/40
+        if pm==4:
+            z=-1
+            for x in range(r,min(r+25,n)):
+                if L[x]<g:break
+                if C[x]>P:z=x;break
+            if z<0:continue
+            for x in range(z+1,min(z+25,n)):
+                if mi[x]>=t1 or day[x]!=day[k]:break
+                if L[x]<=P:e=x;px=min(O[x],P);break
+        if pm==4:pass
+        elif not gap:e=r+1;px=O[e]
+        else:
+            z=0.;f=-1;bg=0.
+            for x in range(k+1,k-8,-1):
+                if H[x]<L[x-2] and x<=r:bg=L[x-2];break
+            for x in range(r,min(r+13,n)):
+                if L[x]<g:break
+                if x>=k+2 and L[x]>H[x-2]:z=L[x];f=x;break
+                if bg>0 and C[x]>bg:z=bg;f=x;break
+            if f<0:continue
+            for x in range(f+1,min(f+25,n)):
+                if mi[x]>=t1 or day[x]!=day[k]:break
+                if L[x]<=z:e=x;px=min(O[x],z);break
+        if e<0 or e>=n or day[e]!=day[k]:continue
+        if pm in(1,2,3):
+            ok=False
+            for x in range(r,e):
+                if C[x]>P:ok=True
+            if pm==3 and ok:continue
+            if pm!=3 and not ok:continue
+            if pm==2 and abs(px-P)>.5*a:continue
+        R=px-st;co=cost*abs(px)
+        if R<=0 or R<3*co:continue
+        T=px+tg*R;S=st;v=np.nan;x=e
+        while x<n and day[x]==day[k] and mi[x]<960:
+            if L[x]<=S:v=(min(S,O[x]) if x>e else S)-px;break
+            if H[x]>=T and (x>e or not gap):v=T-px;break
+            if be and H[x]>=px+2*R and x>e:S=px
+            x+=1
+        if v!=v:
+            if x<=e:continue
+            v=C[x-1]-px
+        out.append((e,v/R,co/R,x));nx=x+1;cn+=1
+    return out
+def go(P,idx,cost,X,pm=0,**kw):
+    d=dict(t0=180,t1=900,bm=1,gap=True,tg=4.,be=False,nohug=False);d.update(kw);z=[]
+    O,H,L,C,A,mi,day,B,hug=P
+    for s,(o,h,l,c) in((1,(O,H,L,C)),(-1,(-O,-L,-H,-C))):
+        r=run(o,h,l,c,A,mi,day,B,hug,s,d['t0'],d['t1'],d['bm'],d['gap'],d['tg'],d['be'],d['nohug'],cost,X[0],X[1],*((X[2],X[3]) if s==1 else (-X[3],-X[2])),X[4],pm)
+        if r:
+            u=pd.DataFrame(r,columns=['e','g','co','x']);u['s']=s;z.append(u)
+    z=pd.concat(z).sort_values('e');z['R']=z.g-z.co;z['t']=idx[z.e.astype(int)];return z
+def show(n,z):
+    x=z.R;mid=z.t.iloc[0]+(z.t.iloc[-1]-z.t.iloc[0])/2;h=z.t<mid
+    print(f"{n:44s} n {len(x):5d} nyero {100*(x>0).mean():3.0f}% dij nelkul {1000*z.g.mean():+5.0f} netto {1000*x.mean():+5.0f} EUR t {x.mean()/x.std()*len(x)**.5:+.1f} | felek {1000*x[h].mean():+5.0f}/{1000*x[~h].mean():+5.0f}",flush=True)
+
+def ext(g,base,vol):
+    i0=np.searchsorted(base.index.values,g.index.values);return i0,np.r_[i0[1:],len(base)],base.h.values,base.l.values,vol
+g5=m.resample('5min').agg(ag).dropna()
+for nm,b,c,X,ws in(('NASDAQ QQQ 5p',q,.0001,ext(q,q,qv),((570,720),(570,900))),('ARANY 5p',g5,.00013,ext(g5,m,np.ones(len(m))),((570,720),(180,900)))):
+    P=prep(b)
+    for t0,t1 in ws:
+        print('\n##',nm,f'{t0//60}:{t0%60:02d}-{t1//60}:{t1%60:02d}')
+        for n,k in(('S0 Dovy magaban',{}),('S1 + POC atviteve',dict(pm=1)),('S1x POC NINCS atviteve',dict(pm=3)),('S2 MIND EGYUTT (res a POC-nal)',dict(pm=2)),('S3 belepo a POC visszateszten',dict(pm=4)),('S4 ugyanez irany nelkul',dict(pm=4,bm=0)),('S5 ugyanez irany ellen',dict(pm=4,bm=-1))):
+            try:
+                z=go(P,b.index,c,X,t0=t0,t1=t1,**k);show(n,z)
+                if nm[0]=='N' and t1==720 and n[:2] in('S1','S2'):print('      ev:',z.groupby(z.t.dt.year).R.agg(['size','mean']).round(1).T.values.tolist())
+            except Exception as ex:print(n,'nincs eleg',repr(ex)[:70])

@@ -1,0 +1,39 @@
+
+## NASDAQ QQQ 5p 9:30-12:00
+S0 Dovy magaban                              n   104 nyero  42% dij nelkul  +517 netto  +468 EUR t +2.4 | felek  +272/ +696
+S1 + POC atviteve                            n    47 nyero  40% dij nelkul  +557 netto  +511 EUR t +1.8 | felek  +381/ +703
+      ev: [[5.0, 5.0, 9.0, 6.0, 3.0, 5.0, 4.0, 5.0, 3.0, 2.0], [1.7, 0.1, 0.1, 0.4, -0.6, 0.2, 1.2, 2.2, -1.0, -0.2]]
+S1x POC NINCS atviteve                       n    57 nyero  44% dij nelkul  +484 netto  +432 EUR t +1.7 | felek  +122/ +753
+      ev: [[9.0, 3.0, 5.0, 7.0, 10.0, 7.0, 3.0, 3.0, 8.0, 2.0], [-0.2, 0.6, 1.4, -0.3, 0.4, 0.4, 1.2, -1.0, 1.1, 1.4]]
+S2 MIND EGYUTT (res a POC-nal)               n    33 nyero  48% dij nelkul  +754 netto  +707 EUR t +2.1 | felek  +685/ +739
+      ev: [[5.0, 4.0, 4.0, 4.0, 3.0, 4.0, 2.0, 3.0, 2.0, 2.0], [1.7, 0.3, 0.4, 1.0, -0.6, 0.5, 1.0, 2.7, -1.0, -0.2]]
+S3 belepo a POC visszateszten                n   100 nyero  38% dij nelkul  +245 netto  +202 EUR t +1.2 | felek  +322/  +61
+S4 ugyanez irany nelkul                      n   199 nyero  31% dij nelkul   -26 netto   -72 EUR t -0.7 | felek   +42/ -195
+S5 ugyanez irany ellen                       n    98 nyero  23% dij nelkul  -292 netto  -343 EUR t -2.7 | felek  -308/ -376
+
+## NASDAQ QQQ 5p 9:30-15:00
+S0 Dovy magaban                              n   246 nyero  39% dij nelkul  +289 netto  +229 EUR t +2.0 | felek   +64/ +389
+S1 + POC atviteve                            n    99 nyero  36% dij nelkul  +223 netto  +171 EUR t +1.0 | felek  +124/ +220
+S1x POC NINCS atviteve                       n   148 nyero  40% dij nelkul  +325 netto  +259 EUR t +1.8 | felek    +4/ +495
+S2 MIND EGYUTT (res a POC-nal)               n    61 nyero  39% dij nelkul  +217 netto  +166 EUR t +0.8 | felek  +176/ +152
+S3 belepo a POC visszateszten                n   204 nyero  39% dij nelkul   +55 netto    +9 EUR t +0.1 | felek   +80/  -74
+S4 ugyanez irany nelkul                      n   396 nyero  33% dij nelkul   -66 netto  -114 EUR t -1.6 | felek   -74/ -156
+S5 ugyanez irany ellen                       n   190 nyero  28% dij nelkul  -186 netto  -237 EUR t -2.4 | felek  -224/ -249
+
+## ARANY 5p 9:30-12:00
+S0 Dovy magaban                              n   139 nyero  40% dij nelkul   +63 netto   -22 EUR t -0.2 | felek   +86/  -79
+S1 + POC atviteve                            n    39 nyero  28% dij nelkul  -456 netto  -534 EUR t -3.9 | felek  -671/ -438
+S1x POC NINCS atviteve                       n   101 nyero  44% dij nelkul  +253 netto  +165 EUR t +1.0 | felek  +464/  +27
+S2 MIND EGYUTT (res a POC-nal)               n    27 nyero  30% dij nelkul  -407 netto  -493 EUR t -2.8 | felek  -783/ -260
+S3 belepo a POC visszateszten                n   104 nyero  36% dij nelkul  -112 netto  -186 EUR t -1.7 | felek  -110/ -227
+S4 ugyanez irany nelkul                      n   221 nyero  41% dij nelkul   +87 netto   +11 EUR t +0.1 | felek  -122/  +82
+S5 ugyanez irany ellen                       n   116 nyero  46% dij nelkul  +275 netto  +196 EUR t +1.3 | felek   -90/ +347
+
+## ARANY 5p 3:00-15:00
+S0 Dovy magaban                              n   973 nyero  29% dij nelkul   +42 netto   -79 EUR t -1.3 | felek   +81/ -187
+S1 + POC atviteve                            n   400 nyero  27% dij nelkul   +14 netto  -104 EUR t -1.2 | felek   +53/ -223
+S1x POC NINCS atviteve                       n   591 nyero  31% dij nelkul   +67 netto   -58 EUR t -0.7 | felek  +148/ -185
+S2 MIND EGYUTT (res a POC-nal)               n   206 nyero  31% dij nelkul   +64 netto   -56 EUR t -0.5 | felek   +60/ -145
+S3 belepo a POC visszateszten                n   769 nyero  29% dij nelkul   +20 netto   -81 EUR t -1.3 | felek   -50/ -101
+S4 ugyanez irany nelkul                      n  1545 nyero  29% dij nelkul    +0 netto  -103 EUR t -2.4 | felek  -110/  -99
+S5 ugyanez irany ellen                       n   771 nyero  29% dij nelkul   -13 netto  -119 EUR t -2.0 | felek  -159/  -95
