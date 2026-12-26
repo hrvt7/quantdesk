@@ -1,0 +1,61 @@
+import pandas as pd,numpy as np,glob,zipfile
+R=[]
+for f in sorted(glob.glob('/home/claude/esteban/m/*.zip'))+sorted(glob.glob('/home/claude/esteban/z/*.zip')):
+    z=zipfile.ZipFile(f);x=pd.read_csv(z.open(z.namelist()[0]),header=None,usecols=range(5));R.append(x[pd.to_numeric(x[0],errors='coerce').notna()].astype(float))
+d=pd.concat(R).drop_duplicates(0).sort_values(0);d.index=pd.DatetimeIndex(pd.to_datetime(d[0].astype('int64'),unit='ms',utc=True)).tz_convert('America/New_York').tz_localize(None);d=d[d.index.dayofweek<5]
+O,H,L,C=[d[k].values for k in(1,2,3,4)];pc=np.r_[C[0],C[:-1]];A=pd.Series(np.maximum(H,pc)-np.minimum(L,pc)).rolling(14).mean().values;mi=d.index.hour.values*60+d.index.minute.values;day=d.index.normalize().values
+
+T=lambda r:r.mean()/r.std()*len(r)**.5
+def day_sig(ix,s):
+    # mirrored so that the setup is always a sale
+    h,l,c,o=(H,L,C,O) if s<0 else (-L,-H,-C,-O)
+    w=ix[(mi[ix]>=540)&(mi[ix]<630)]
+    for i in w:
+        a=i-120;p1=a+int(np.argmin(l[a:i]))
+        if p1<=a+5 or i-p1<8:continue
+        p0=a+int(np.argmax(h[a:p1+1]));leg=h[p0]-l[p1]
+        if leg<6*A[p1]:continue
+        top=h[p1+1:i].max();ret=(top-l[p1])/leg
+        if not .3<=ret<=.85:continue
+        M=None
+        for j in range(i-4,p1+2,-1):
+            if l[j]==l[j-3:j+4].min() and l[j]>l[p1]:M=j;break
+        if M is None or l[M+1:i].min()<=l[M]:continue
+        if l[i]<l[M]:return i,s,(min(l[M],o[i]))*(1 if s<0 else -1),M
+    return None
+def out(i,s,e,R0,last,part,bad):
+    st=e-s*R0;got=0;half=False;t=5 if not part else 4
+    if s*(C[i]-st)<=0 or (bad and (L[i]<=st if s>0 else H[i]>=st)):return -1.
+    if s*(C[i]-e)>=t*R0:return got+t if not part else 1.25+.5*t
+    if part and s*(C[i]-e)>=2.5*R0:half=True;got=1.25;st=e
+    for j in range(i+1,last+1):
+        if (L[j]<=st if s>0 else H[j]>=st):
+            x=min(st,O[j]) if s>0 else max(st,O[j]);return got+(.5 if half else 1)*s*(x-e)/R0
+        if part and not half and (H[j]>=e+2.5*R0 if s>0 else L[j]<=e-2.5*R0):half=True;got=1.25;st=e
+        if (H[j]>=e+t*R0 if s>0 else L[j]<=e-t*R0):return got+(.5 if half else 1)*t
+        if mi[j]>=719:break
+    return got+(.5 if half else 1)*s*(C[j]-e)/R0
+S={}
+for dd in np.unique(day):
+    ix=np.where(day==dd)[0]
+    if len(ix)<700 or ix[0]<130 and ix[0]!=0:continue
+    if ((mi[ix]>=540)&(mi[ix]<630)).sum()<80 or np.where(day==dd)[0][0]+130>ix[mi[ix]>=540][0]:continue
+    z=[x for x in(day_sig(ix,-1),day_sig(ix,1)) if x]
+    if z:S[str(dd)[:10]]=(min(z,key=lambda x:x[0]),ix[-1])
+for part in(0,1):
+    for bad in(0,1):
+        q=[]
+        for k,((i,s,e,M),last) in S.items():
+            R0=max(1.2*A[i-1],1.);q.append((k,out(i,s,e,R0,last,part,bad),out(i,-s,e,R0,last,part,0),1/R0))
+        q=pd.DataFrame(q,columns=['t','r','k','u']);h=len(q)//2
+        for cn,co in(('FTMO',.49),('IC',.2)):
+            r=q.r-co*q.u;print(f"{'F' if part else 'T'} {'ROSSZ' if bad else 'JO   '} {cn:4s} n{len(q)} {1000*r.mean():+5.0f} EUR t{T(r):+.1f} nyero {100*(r>0).mean():.0f}% | felek {1000*r[:h].mean():+.0f}/{1000*r[h:].mean():+.0f} | dij nelkul {1000*q.r.mean():+.0f} | ellenkezo {1000*(q.k-co*q.u).mean():+.0f} | median stop {1/q.u.median():.1f}$")
+K='10-30 s,11-09 b,11-10 s,11-11 s,11-12 s,11-13 b,11-23 b,11-24 s,11-25 s,11-27 s,12-01 s,12-02 s,12-03 b,12-04 b,12-07 b,12-08 s,12-09 b,12-11 s,12-14 s,12-15 s,12-16 s,12-17 s,12-18 s'
+o=[];n=g=0
+for x in K.split(','):
+    a,b=x.split();v=S.get('2026-'+a)
+    if v:
+        n+=1;ok=(v[0][1]>0)==(b=='b');g+=ok;o.append(f"{a} {'egyezik' if ok else 'mas'} {str(d.index[v[0][0]])[11:16]} {v[0][2]:.1f}")
+    else:o.append(a+' nincs')
+print('egyezes',g,'/',n,' | '.join(o))
+x=d.loc['2026-10-30 09:00':'2026-10-30 11:00'];print('okt 30: 3936.98 kornyeke',x[(x[3]<3950)&(x[2]>3930)].index[:3].tolist(),x[2].max(),x[3].min())
