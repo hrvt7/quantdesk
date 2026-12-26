@@ -6,14 +6,15 @@
 //| the risk, never both at once. Ten coins are                      |
 //| bought small after a fall of 15 % in a day, for 24 hours.        |
 //| A small morning gold rule runs beside them at a tenth of a per   |
-//| cent, half out at 3 risks, the rest at 5.                        |
+//| cent, half out at 3 risks, the rest at 5. So does an hourly      |
+//| momentum rule (push16), out at 2 risks.                          |
 //| Same signals, stops and targets as HRVT Proven, plus the exam's  |
 //| loss limits, a spread guard and a holiday guard (HRVT_Guard.mqh).|
 //| One position per market. No grid, no averaging, no martingale.    |
 //| It starts on simulated FTMO accounts only.                       |
 //+------------------------------------------------------------------+
 #property copyright "HRVT Trading"
-#property version   "1.70"
+#property version   "1.80"
 #property description "Three measured gold rules, two Bitcoin rules and a small rebound rule on ten coins, with fixed stops and the loss limits of a prop exam. No grid, no averaging."
 #include <Trade\Trade.mqh>
 #include "HRVT_Rules.mqh"
@@ -23,6 +24,7 @@
 #include "HRVT_Rebound.mqh"
 #include "HRVT_Cross.mqh"
 #include "HRVT_Morning.mqh"
+#include "HRVT_Push.mqh"
 
 input string InpGold="XAUUSD";        // Gold symbol
 input double InpStart=0;              // Starting balance of the account (0 = read it from the account)
@@ -44,6 +46,8 @@ input bool   InpDayRange=false;       // Gold 15m: night-range breakout (off: ea
 input bool   InpOrb=false;            // Gold 15m: New York opening range (off: lost money 2012-2022)
 input bool   InpMorning=true;         // Gold 1h: morning entry at the edge of the night range, with the daily trend (small, candidate)
 input double InpMorningRiskPct=0.10;  // Risk of a morning trade, % of the starting balance
+input bool   InpPush16=true;          // Gold 1h: hourly momentum, with a move of the last 16 hours (small, candidate)
+input double InpPush16RiskPct=0.10;   // Risk of an hourly momentum trade, % of the starting balance
 input bool   InpBtc=true;             // Bitcoin 4h: 20-day breakout, both ways (candidate, not proven)
 input string InpBtcSym="BTCUSD";      // Bitcoin symbol
 input double InpBtcRiskPct=0.25;      // Risk of a Bitcoin trade, % of the starting balance
@@ -60,17 +64,18 @@ input double InpDayStopR=3.0;         // Stop for the day after this many R lost
 input int    InpDayLossRow=3;         // Stop for the day after this many losses in a row
 input bool   InpNews=true;            // No new gold trades 2h before to 1h after key news
 input int    InpServerMinusNY=7;      // Server time minus New York time, hours
-input long   InpMagic=772500;         // Magic number (nine numbers from here)
+input long   InpMagic=772500;         // Magic number (ten numbers from here)
 
 #define NOTE_URL "https://oqozdfzwddkagwmfheww.supabase.co/rest/v1/rpc/robot_event"
 #define NOTE_KEY "sb_publishable_M05WpOrOgGyn971AzaMJWw_TXRbMKWt"
-#define RULES 9
+#define RULES 10
 #define R_BTC 5
 #define R_REB 6
 #define R_CROSS 7
 #define R_MORNING 8
+#define R_PUSH 9
 #define COINS 10
-string RULE_NAME[RULES]={"flag","turtle55","early_range","day_range","orb","btc_break20","rebound","ma_cross_4h","m_morning"};
+string RULE_NAME[RULES]={"flag","turtle55","early_range","day_range","orb","btc_break20","rebound","ma_cross_4h","m_morning","push16"};
 //--- brokers shorten some names; the first one the server knows is used
 string COIN[COINS]={"ETHUSD","SOLUSD","XRPUSD","DOGEUSD,DOGUSD","ADAUSD","DOTUSD","XLMUSD","LINKUSD,LNKUSD","LTCUSD","AVAXUSD,AVAUSD"};
 string NEWS_ALL[]={"2026.12.23 13:30","2027.01.08 13:30","2027.01.13 13:30","2027.01.27 19:00","2027.01.28 13:30","2027.02.25 13:30","2027.03.17 18:00","2027.03.31 12:30","2027.04.28 18:00","2027.04.29 12:30","2027.05.27 12:30","2027.06.09 18:00","2027.06.25 12:30","2027.07.28 18:00","2027.09.15 18:00","2027.11.17 19:00"};
@@ -108,6 +113,8 @@ long ToUtc(datetime server)
   }
 datetime ToServer(long utc) { return (datetime)(utc+(long)NyOffset(utc)*3600+(long)InpServerMinusNY*3600); }
 string Key(ulong ticket,string what) { return "HRVT."+IntegerToString((long)ticket)+"."+what; }
+//--- the two small gold rules and the big ones do not take each other's place: each group holds one position per market
+int  Group(long magic) { return magic==InpMagic+R_MORNING ? 1 : magic==InpMagic+R_PUSH ? 2 : 0; }
 bool Ours(long magic) { return magic>=InpMagic && magic<InpMagic+RULES; }
 
 bool CanTrade(string sym) { return SymbolInfoInteger(sym,SYMBOL_TRADE_MODE)==SYMBOL_TRADE_MODE_FULL; }
@@ -241,7 +248,8 @@ bool Guard()
          trade.SetExpertMagicNumber((ulong)PositionGetInteger(POSITION_MAGIC)); trade.SetTypeFillingBySymbol(PositionGetString(POSITION_SYMBOL));
          if(!trade.PositionClose(tk)) Print("guard could not close, trying again: ",trade.ResultRetcodeDescription());
         }
-      if(byHand>0 && s!=G_TARGET) Tell("a position opened by hand is still open. The robot does not touch it, close it yourself.");
+      static ulong said=0;
+      if(byHand>0 && s!=G_TARGET && (said==0 || GetTickCount64()-said>=900000)) { said=GetTickCount64(); Tell("a position opened by hand is still open. The robot does not touch it, close it yourself."); }
      }
    return false;
   }
@@ -276,6 +284,7 @@ int OnInit()
    FindCoins();
    if(InpReb && (InpRebRiskPct<=0 || InpRebRiskPct>0.5 || InpRebMax<1 || InpRebRiskPct*InpRebMax>1.5)) { Alert("HRVT FTMO: the risk of the ten coins together must stay at or below 1.5 %."); return INIT_PARAMETERS_INCORRECT; }
    if(InpMorning && (InpMorningRiskPct<=0 || InpMorningRiskPct>0.25)) { Alert("HRVT FTMO: risk of a morning trade must be above 0 and at most 0.25 %."); return INIT_PARAMETERS_INCORRECT; }
+   if(InpPush16 && (InpPush16RiskPct<=0 || InpPush16RiskPct>0.25)) { Alert("HRVT FTMO: risk of an hourly momentum trade must be above 0 and at most 0.25 %."); return INIT_PARAMETERS_INCORRECT; }
    if(InpBtc && (InpBtcRiskPct<=0 || InpBtcRiskPct>1.0)) { Alert("HRVT FTMO: risk of a Bitcoin trade must be above 0 and at most 1 %."); return INIT_PARAMETERS_INCORRECT; }
    if(InpCutPct<0 || InpCutPct>=InpMaxPct) { Alert("HRVT FTMO: the fall that halves the risk must be between 0 and the total loss limit."); return INIT_PARAMETERS_INCORRECT; }
    if(InpRiskPct<=0 || InpRiskPct>1.0) { Alert("HRVT FTMO: risk per trade must be above 0 and at most 1 %."); return INIT_PARAMETERS_INCORRECT; }
@@ -286,7 +295,7 @@ int OnInit()
       if(StringFind(n,"HRVT.")==0 && TimeCurrent()-GlobalVariableTime(n)>10*86400) GlobalVariableDel(n);
      }
    EventSetTimer(2);
-   if(Book()) Tell(StringFormat("started. Start %s, risk per trade %s, daily limit %s, total limit %s, target %s",Money(gStart),Money(gStart*InpRiskPct/100),Money(gStart*InpDayPct/100),Money(gStart*InpMaxPct/100),Money(gStart*InpTargetPct/100)));
+   if(Book()) Tell(StringFormat("version 1.80 started. Start %s, risk per trade %s, daily limit %s, total limit %s, target %s",Money(gStart),Money(gStart*InpRiskPct/100),Money(gStart*InpDayPct/100),Money(gStart*InpMaxPct/100),Money(gStart*InpTargetPct/100)));
    else Print("HRVT FTMO started, the account history is still loading.");
    Queue("start","s"+IntegerToString((long)TimeCurrent()/3600),"");
    return INIT_SUCCEEDED;
@@ -338,6 +347,7 @@ void Run()
             if(nh<MORNING_BARS) Print("m_morning: loading history, ",nh," of ",MORNING_BARS," hours");
             else if(SigMorning(h,nh,p)!=0) TryOpen(R_MORNING,InpGold,p,t,3600);
            }
+         if(InpPush16 && SigPush(r,n,p)!=0) TryOpen(R_PUSH,InpGold,p,t,3600);
         }
      }
    t=iTime(InpGold,PERIOD_M15,1);
@@ -475,7 +485,7 @@ bool DayStopped()
    for(int i=0;i<HistoryDealsTotal();i++)
      {
       ulong d=HistoryDealGetTicket(i);
-      if(d==0 || !Ours(HistoryDealGetInteger(d,DEAL_MAGIC)) || HistoryDealGetInteger(d,DEAL_MAGIC)==InpMagic+R_REB || HistoryDealGetInteger(d,DEAL_MAGIC)==InpMagic+R_MORNING) continue;   // the small coin and morning trades do not stop the big gold rules
+      if(d==0 || !Ours(HistoryDealGetInteger(d,DEAL_MAGIC)) || HistoryDealGetInteger(d,DEAL_MAGIC)==InpMagic+R_REB || Group(HistoryDealGetInteger(d,DEAL_MAGIC))!=0) continue;   // the small coin, morning and momentum trades do not stop the big gold rules
       long e=HistoryDealGetInteger(d,DEAL_ENTRY);
       if(e!=DEAL_ENTRY_OUT && e!=DEAL_ENTRY_OUT_BY && e!=DEAL_ENTRY_INOUT) continue;
       ulong id=(ulong)HistoryDealGetInteger(d,DEAL_POSITION_ID);
@@ -503,7 +513,7 @@ void TryOpen(int rule,string sym,Plan &p,datetime bar,int sec)
 void OpenNow(int rule,string sym,Plan &p,datetime bar,int sec)
   {
    string who=RULE_NAME[rule]+" "+sym+(p.side>0 ? " long" : " short");
-   bool reb=rule==R_REB,cross=rule==R_CROSS,small=rule==R_MORNING,btc=rule==R_BTC || reb || cross; double pct=(reb ? InpRebRiskPct : small ? InpMorningRiskPct : cross ? InpCrossRiskPct : btc ? InpBtcRiskPct : InpRiskPct)*(gCut.on ? 0.5 : 1.0);
+   bool reb=rule==R_REB,cross=rule==R_CROSS,small=rule==R_MORNING,push=rule==R_PUSH,btc=rule==R_BTC || reb || cross; double pct=(reb ? InpRebRiskPct : small ? InpMorningRiskPct : push ? InpPush16RiskPct : cross ? InpCrossRiskPct : btc ? InpBtcRiskPct : InpRiskPct)*(gCut.on ? 0.5 : 1.0);
    long u=ToUtc(TimeCurrent()); int vh=(int)(((u+(long)BerlinOffset(u)*3600)%86400)/3600);
    if(!btc && (vh<InpFromHour || vh>=InpToHour)) { gNote=who+" skipped: outside trading hours"; Print(gNote); return; }
    if(!btc && InpNews && Blackout(sym==InpGold,u)) { gNote=who+" skipped: key news is close"; Print(gNote); return; }
@@ -511,7 +521,7 @@ void OpenNow(int rule,string sym,Plan &p,datetime bar,int sec)
      {
       ulong tk=PositionGetTicket(i); if(tk==0) continue;
       long mg=PositionGetInteger(POSITION_MAGIC); if(!Ours(mg)) continue;
-      if((mg==InpMagic+R_MORNING)!=small) continue;              // the small morning trade and the big gold rules do not take each other's place
+      if(Group(mg)!=Group(InpMagic+rule)) continue;
       if(PositionGetString(POSITION_SYMBOL)==sym) { gNote=who+" skipped: a position is already open"; Print(gNote); return; }
      }
    if(!btc && GoldClosingSoon(u)) { gNote=who+" skipped: the market is closed or closes within the hour"; Print(gNote); return; }
