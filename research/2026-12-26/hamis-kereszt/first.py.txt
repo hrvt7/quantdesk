@@ -1,0 +1,13 @@
+exec(open('/home/claude/quantdesk/research/2026-12-26/hamis-kereszt/f.py.txt').read().split("if __name__")[0])
+p=pd.read_pickle('/tmp/fk.pkl').reset_index(drop=True);p['gap']=p.groupby('c').t.diff().dt.total_seconds()/86400;u=p[(p.s>0)&p.gap.notna()];mid=pd.Timestamp('2022-06-01',tz='UTC')
+def line(n,q):
+    if len(q)<3:print(n,len(q),[round(1000*x) for x in q.r]);return
+    m,v=cl(q);a,b=q[q.t<mid].r,q[q.t>=mid].r;print(f"{n:34s} n{len(q):4d} {1000*m:+5.0f} EUR t{m/v**.5:+.1f} nyero {100*(q.r>0).mean():.0f}% median {1000*q.r.median():+.0f} | felek {1000*a.mean():+.0f} ({len(a)}) / {1000*b.mean():+.0f} ({len(b)}) | BTC {1000*q[q.c=='BTC'].r.mean():+.0f} ({(q.c=='BTC').sum()})")
+line('minden vetel',u);line('< 10 nap alatta',u[u.gap<10]);line('10-30 nap',u[(u.gap>=10)&(u.gap<30)]);L=u[u.gap>=30];line('>= 30 nap (mint most)',L);line('  ebbol ideges',L[L.F1==False]);line('  ebbol nem ideges',L[L.F1==True])
+(m1,v1),(m2,v2)=cl(L),cl(u[u.gap<30]);print('kulonbseg t',round((m1-m2)/(v1+v2)**.5,1))
+b=L[L.c=='BTC'];print('BTC esetek',[(str(t)[:10],round(g),round(1000*r),'ideges' if f==False else '') for t,g,r,f in zip(b.t,b.gap,b.r,b.F1)])
+x=[];e=None
+for _ in range(2):
+    y=json.load(urllib.request.urlopen('https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=4h&limit=1000'+(f'&endTime={e}' if e else '')));x=y+x;e=y[0][0]-1
+C=pd.Series([float(a[4]) for a in x]);z=np.sign(C.rolling(20).mean()-C.rolling(200).mean());k=[i for i in range(201,len(C)) if z[i]!=z[i-1]];print('utolso keresztek',[(str(pd.to_datetime(x[i][0],unit='ms'))[:10],int(z[i])) for i in k[-4:]],'ar',C.iloc[-1])
+d=[[float(q) for q in y[:5]] for y in json.load(urllib.request.urlopen('https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=260'))];c=[y[4] for y in d];print('napi 20:',round(sum(c[-20:])/20),'200:',round(sum(c[-200:])/200),'60 napos mely',min(y[3] for y in d[-60:]))

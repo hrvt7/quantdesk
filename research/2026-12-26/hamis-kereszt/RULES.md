@@ -25,3 +25,18 @@ F8 agressziv vevok aranya       atengedi +481 (746, 71%, nyero 27%) | kidobja +1
 most 48960.12 20: 48459 200: 51050 200 20 gyertyaja 52220 taker 0.028
 ```
 Csak az F1 (nem ideges piac) ment át. Nem független próba: a mintát ugyanezen az adaton találtuk ma, a hat érmén ellenőrizve. Beépítés Ádám döntésére vár.
+
+## 2. kör — Ádám feltevése, futtatás ELŐTT rögzítve
+„Eddig egyszer sem érte el, ha most igen, akkor jó eséllyel valódi." Csak vételi keresztek; mennyi ideje volt a gyors a lassú alatt: < 10 nap, 10–30 nap, >= 30 nap. Igaz, ha a >= 30 napos csoport jobb a rövidebbeknél, különbség t >= 2, mindkét félidőben. Külön: ezek közül az ideges piaciak.
+```
+minden vetel                       n 518 +1576 EUR t+3.4 nyero 26% median -1019 | felek +2694 (206) / +838 (312) | BTC +2800 (78)
+< 10 nap alatta                    n 223 +2368 EUR t+2.5 nyero 23% median -714 | felek +4552 (86) / +996 (137) | BTC +5129 (32)
+10-30 nap                          n 160 +1166 EUR t+2.4 nyero 30% median -1027 | felek +1309 (59) / +1083 (101) | BTC +2088 (27)
+>= 30 nap (mint most)              n 135  +755 EUR t+1.3 nyero 25% median -1029 | felek +1413 (61) / +213 (74) | BTC -113 (19)
+  ebbol ideges                     n  12  -383 EUR t-0.9 nyero 17% median -1022 | felek +1165 (3) / -899 (9) | BTC +47 (5)
+  ebbol nem ideges                 n 112 +1001 EUR t+1.4 nyero 26% median -1032 | felek +1877 (47) / +367 (65) | BTC -152 (12)
+kulonbseg t -1.3
+BTC esetek [('2018-04-15', 36, 493, ''), ('2018-07-09', 57, -1044, ''), ('2018-12-22', 58, -626, ''), ('2019-10-27', 38, -562, ''), ('2019-12-23', 38, -294, ''), ('2020-04-05', 39, 3768, 'ideges'), ('2021-06-16', 34, -1025, 'ideges'), ('2021-07-25', 36, 6636, ''), ('2022-02-06', 81, -1139, ''), ('2022-06-08', 59, -494, ''), ('2022-07-16', 36, -232, ''), ('2022-12-09', 30, -1211, ''), ('2023-09-16', 58, -465, ''), ('2024-05-16', 32, -300, 'ideges'), ('2024-07-16', 33, -1184, 'ideges'), ('2025-03-26', 50, -1055, ''), ('2026-01-04', 84, -1347, ''), ('2026-03-05', 42, -1022, 'ideges'), ('2026-07-06', 49, -1035, '')]
+utolso keresztek [('2026-08-06', 1), ('2026-08-12', -1), ('2026-08-19', 1), ('2026-10-16', -1)] ar 48937.11
+napi 20: 47035 200: 68439 60 napos mely 40832.87
+```
