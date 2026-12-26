@@ -1,0 +1,15 @@
+2009-03-15 21:00:00+00:00 2026-12-18 21:55:00+00:00 1111584
+1. csak kiszuras, egesz nap                          n= 4687 nyero  28% dij nelkul   +62 EUR netto  -200 EUR t=-6.3 | <2018  -162 (2057) >=2018  -229 (2630) | cel atlag 4.3R
+2. + New York delelott                               n=  856 nyero  29% dij nelkul   +35 EUR netto  -119 EUR t=-1.8 | <2018  -140 (365) >=2018  -103 (491) | cel atlag 3.8R
+3. + elmozdulas (res)                                n=   39 nyero  31% dij nelkul  -241 EUR netto  -307 EUR t=-1.8 | <2018  -187 (23) >=2018  -480 (16) | cel atlag 1.5R
+4. MIND AZ OT (visszateres a resbe) = FO PROBA       n=   56 nyero  39% dij nelkul   -49 EUR netto  -128 EUR t=-0.8 | <2018  -139 (31) >=2018  -115 (25) | cel atlag 1.8R
+5. mind + 4 oras irany                               n=   28 nyero  29% dij nelkul  -225 EUR netto  -304 EUR t=-1.4 | <2018  -365 (13) >=2018  -251 (15) | cel atlag 1.9R
+6. mind, de 2R cel                                   n=  163 nyero  47% dij nelkul  +125 EUR netto   +64 EUR t= 0.7 | <2018   -41 (78) >=2018  +160 (85) | cel atlag 2.0R
+7. mind, de Londonban (2-5 utan 5-9:30)              n=  453 nyero  38% dij nelkul   +91 EUR netto   -37 EUR t=-0.5 | <2018  +144 (205) >=2018  -187 (248) | cel atlag 2.2R
+8. mind, delutan (13:30-15:30)                       n=   12 nyero  58% dij nelkul  +323 EUR netto  +238 EUR t= 0.6 | <2018  +740 (6) >=2018  -264 (6) | cel atlag 3.4R
+9. kiszuras + NY + 4 oras irany                      n=  429 nyero  29% dij nelkul   +20 EUR netto  -127 EUR t=-1.4 | <2018   +12 (171) >=2018  -220 (258) | cel atlag 3.9R
+y     2009  2010  2012  2014  2015  2016  2017  2018  2019  2020  2021  2023  2024  2025  2026
+size  5.00  4.00  7.00  3.00  6.00  2.00  4.00  1.00  4.00  3.00  3.00  5.00  4.00  3.00  2.00
+mean  0.88 -0.41 -0.23 -1.08  0.49 -1.12 -0.72 -1.22 -0.15 -0.53  1.69 -1.07  0.58  0.21 -1.05
+vetel/eladas {'size': {-1: 31, 1: 25}, 'mean': {-1: 0.065, 1: -0.368}}
+kontroll atlag -338 EUR, 95% -150 EUR, fo proba -128

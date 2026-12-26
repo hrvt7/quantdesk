@@ -1,0 +1,98 @@
+import os,sys,numpy as np,pandas as pd
+from numba import njit
+os.chdir('/home/claude/quantdesk/research/2026-12-26/sajat-minta');src=open('feat2.py.txt').read().split('@njit')[0];exec(src)
+a=old();b=new();m=pd.concat([a,b[b.index>a.index[-1]]]).sort_index();m=m[~m.index.duplicated()]
+b=m.resample('5min').agg({'o':'first','h':'max','l':'min','c':'last'}).dropna();print(b.index[0],b.index[-1],len(b))
+O,H,L,C=[b[x].values for x in'ohlc'];ny=b.index.tz_convert('America/New_York');mi=(ny.hour*60+ny.minute).values
+pc=np.r_[C[0],C[:-1]];A=pd.Series(np.maximum(H,pc)-np.minimum(L,pc)).rolling(14).mean().values
+sh=(ny+pd.Timedelta('4h')).tz_localize(None).normalize();day=pd.factorize(sh)[0]   # trading day from 20:00
+h4=m.c.resample('4h',offset='2h').last().dropna();tr=np.sign(h4.rolling(20).mean()-h4.rolling(200).mean());ix=np.searchsorted((h4.index+pd.Timedelta('4h')).values,b.index.values,'right')-1;T4=np.where(ix>=0,tr.values[np.maximum(ix,0)],0);T4=np.nan_to_num(T4)
+@njit
+def run(O,H,L,C,A,mi,day,T4,s,t0,t1,disp,ret,trend,tgR,COST):
+    out=[];n=len(C);i=0
+    while i<n:
+        j=i
+        while j<n and day[j]==day[i]:j+=1
+        if i==0:
+            i=j;continue
+        p=i-1;pl=1e18
+        while p>=0 and day[p]==day[i-1]:
+            pl=min(pl,L[p]);p-=1
+        al=ll=1e18;hi=-1e18;lo=1e18;live=np.array([False,False,True]);lev=np.array([1e18,1e18,pl]);since=np.zeros(3,np.int64)-1;slo=np.zeros(3);done=False;k=i
+        while k<j and not done:
+            hi=max(hi,H[k]);lo=min(lo,L[k]);t=mi[k]
+            if t>=1200:al=min(al,L[k])
+            elif 120<=t<300:ll=min(ll,L[k])
+            if t<1200 and lev[0]>1e17 and al<1e17:lev[0]=al;live[0]=True
+            if t>=300 and t<1200 and lev[1]>1e17 and ll<1e17:lev[1]=ll;live[1]=True
+            if t<1200:
+                for q in range(3):
+                    if not live[q]:continue
+                    if since[q]<0:
+                        if L[k]<lev[q]:
+                            since[q]=k;slo[q]=L[k]
+                            if t<t0 or t>=t1:live[q]=False;continue
+                        else:continue
+                    slo[q]=min(slo[q],L[k])
+                    if k-since[q]>6:live[q]=False;continue
+                    if C[k]>lev[q]:
+                        live[q]=False
+                        if trend and T4[k]*s<=0:continue
+                        e=-1;st=slo[q]-.1*A[k];px=0.
+                        if not disp:e=k+1;px=O[k+1] if k+1<j else 0
+                        else:
+                            low=slo[q];g=-1
+                            for x in range(max(since[q]+2,k-1),min(k+7,j)):
+                                low=min(low,L[x])
+                                if L[x]>H[x-2] and C[x-1]-O[x-1]>=A[x-2]:g=x;break
+                            if g<0:continue
+                            st=low-.1*A[g]
+                            if not ret:e=g+1;px=O[g+1] if g+1<j else 0
+                            else:
+                                lim=L[g]
+                                for x in range(g+1,j):
+                                    if mi[x]>=t1:break
+                                    if L[x]<=st and O[x]<=st:break
+                                    if L[x]<=lim:e=x;px=min(O[x],lim);break
+                        if e<0 or e>=j or mi[e]>=t1 or px<=st:continue
+                        hh=-1e18;l2=1e18
+                        for x in range(i,e):hh=max(hh,H[x]);l2=min(l2,L[x])
+                        r=px-st;tg=(hh+l2)/2 if tgR==0 else px+tgR*r
+                        if tg-px<r:continue
+                        v=np.nan;x=e
+                        while x<j and mi[x]<960:
+                            if L[x]<=st:v=(min(st,O[x]) if x>e else st)-px;break
+                            if H[x]>=tg and (x>e or not ret):v=tg-px;break
+                            x+=1
+                        if v!=v:
+                            x=min(x,j-1);v=C[x-1]-px if x>e else 0.
+                        out.append((e,v/r,COST*abs(px)/r,(tg-px)/r,r,x));done=True;break
+            k+=1
+        i=j
+    return out
+neg=lambda:(-O,-L,-H,-C)
+def go(t0,t1,disp,ret,trend=False,tgR=0.):
+    z=[]
+    for s,(o,h,l,c) in((1,(O,H,L,C)),(-1,neg())):
+        q=pd.DataFrame(run(o,h,l,c,A,mi,day,T4,s,t0,t1,disp,ret,trend,tgR,.00013),columns=['e','g','co','rr','r','x']);q['s']=s;z.append(q)
+    z=pd.concat(z);z['R']=z.g-z.co;z['y']=b.index[z.e].year;return z.sort_values('e')
+def show(n,z):
+    x=z.R;h=z.y<2018;t=x.mean()/x.std()*len(x)**.5 if len(x)>2 else 0
+    print(f"{n:52s} n={len(x):5d} nyero {100*(x>0).mean():3.0f}% dij nelkul {1000*z.g.mean():+5.0f} EUR netto {1000*x.mean():+5.0f} EUR t={t:4.1f} | <2018 {1000*x[h].mean():+5.0f} ({h.sum()}) >=2018 {1000*x[~h].mean():+5.0f} ({(~h).sum()}) | cel atlag {z.rr.mean():.1f}R")
+V=[('1. csak kiszuras, egesz nap',(120,900,0,0)),('2. + New York delelott',(570,720,0,0)),('3. + elmozdulas (res)',(570,720,1,0)),('4. MIND AZ OT (visszateres a resbe) = FO PROBA',(570,720,1,1)),('5. mind + 4 oras irany',(570,720,1,1,True)),('6. mind, de 2R cel',(570,720,1,1,False,2.)),('7. mind, de Londonban (2-5 utan 5-9:30)',(300,570,1,1)),('8. mind, delutan (13:30-15:30)',(810,930,1,1)),('9. kiszuras + NY + 4 oras irany',(570,720,0,0,True))]
+Z={}
+for n,p in V:Z[n]=z=go(*p);show(n,z)
+z=Z[V[3][0]];print(z.groupby('y').R.agg(['size','mean']).round(2).T.to_string());print('vetel/eladas',z.groupby('s').R.agg(['size','mean']).round(3).to_dict())
+rg=np.random.default_rng(1);am=np.where((mi>=570)&(mi<720))[0];byd={d:g for d,g in pd.Series(am).groupby(day[am])}
+def ctl(z):
+    o=[]
+    for e,s,r,rr,co in zip(z.e,z.s,z.r,z.rr,z.co):
+        g=byd[day[e]].values;k=g[rg.integers(len(g))];px=O[k];st=px-s*r;tg=px+s*rr*r;v=None;x=k
+        while x<len(C) and day[x]==day[k] and mi[x]<960:
+            if s*(( L if s>0 else H)[x]-st)<=0:v=-1;break
+            if s*((H if s>0 else L)[x]-tg)>=0:v=rr;break
+            x+=1
+        if v is None:v=s*(C[x-1]-px)/r
+        o.append(v-co)
+    return np.mean(o)
+c=[ctl(z) for _ in range(200)];print(f'kontroll atlag {1000*np.mean(c):+.0f} EUR, 95% {1000*np.quantile(c,.95):+.0f} EUR, fo proba {1000*z.R.mean():+.0f}')
