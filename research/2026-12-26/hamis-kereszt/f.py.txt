@@ -1,0 +1,30 @@
+import pandas as pd,numpy as np,glob,zipfile,json,urllib.request
+def load(s):
+    R=[]
+    for f in sorted(glob.glob(f'/home/claude/btc15/z{"" if s=="BTC" else 2}/{s}USDT-*.zip')):
+        z=zipfile.ZipFile(f);x=pd.read_csv(z.open(z.namelist()[0]),header=None,usecols=[0,1,2,3,4,5,9]);x=x[pd.to_numeric(x[0],errors='coerce').notna()].astype(float);x[0]=x[0].where(x[0]<1e14,x[0]/1000);R.append(x)
+    d=pd.concat(R).drop_duplicates(0).sort_values(0);d.index=pd.to_datetime(d[0].astype('int64'),unit='ms',utc=True);return d
+def feats(q,CO):
+    a=q.resample('4h').agg({1:'first',2:'max',3:'min',4:'last',5:'sum',9:'sum'}).dropna();O,H,L,C,V,B=[a[k].values for k in(1,2,3,4,5,9)];T=a.index
+    pc=np.r_[C[0],C[:-1]];A=pd.Series(np.maximum(H,pc)-np.minimum(L,pc)).rolling(14).mean().values;S=pd.Series(C);f=S.rolling(20).mean().values;g=S.rolling(200).mean().values;va=pd.Series(V).rolling(20).mean().shift().values;tk=(2*pd.Series(B).rolling(20).sum()/pd.Series(V).rolling(20).sum()-1).values
+    y=q.resample('1D').agg({1:'first',2:'max',3:'min',4:'last'}).dropna();p=y[4].shift(1);tr=pd.concat([y[2]-y[3],(y[2]-p).abs(),(y[3]-p).abs()],axis=1).max(axis=1);pr=(tr.rolling(14).mean()/y[4]).rolling(365,min_periods=250).rank(pct=True).shift(1).reindex(T.normalize()).values;m2=y[4].rolling(200).mean().shift(1).reindex(T.normalize()).values
+    z=np.sign(f-g);ix=[i for i in range(260,len(C)-1) if z[i]!=z[i-1] and z[i]!=0];o=[]
+    for n,i in enumerate(ix):
+        s=z[i];e=O[i+1];R0=3*A[i];st=e-s*R0;end=min(ix[n+1]+1 if n+1<len(ix) else len(C)-1,len(C)-1);ex=O[end];j=end
+        for k in range(i+1,end):
+            if (L[k]<=st if s>0 else H[k]>=st):ex=st if k==i+1 else (min(st,O[k]) if s>0 else max(st,O[k]));j=k;break
+        days=(T[j].normalize()-T[i].normalize()).days;r=(s*(ex-e)-CO*e-(.2/360*days*e if s>0 else 0))/R0
+        o.append((T[i],s,r,pr[i]<=2/3 if pr[i]==pr[i] else np.nan,(g[i]-g[i-20])*s>0,V[i]>=1.5*va[i],s*(C[i]-g[i])>=A[i],s*(C[i]-g[i])<=3*A[i],(C[i]-m2[i])*s>0 if m2[i]==m2[i] else np.nan,(i-ix[n-1]>=60) if n else np.nan,tk[i]*s>0))
+    return pd.DataFrame(o,columns=['t','s','r']+[f'F{k}' for k in range(1,9)])
+def cl(p):
+    m=p.r.mean();g=p.groupby(p.t.dt.date).r;S=g.sum()-g.count()*m;return m,(S**2).sum()/len(p)**2
+if __name__=='__main__':
+    P=[]
+    for s in 'BTC ETH BNB XRP LTC ADA SOL'.split():x=feats(load(s),.00095 if s=='BTC' else .00115);x['c']=s;P.append(x)
+    p=pd.concat(P);p.to_pickle('/tmp/fk.pkl');mid=pd.Timestamp('2022-06-01',tz='UTC');print('alap',len(p),round(1000*p.r.mean()),'nyero',round(100*(p.r>0).mean()),'%')
+    N={'F1':'nem ideges piac','F2':'lassu vonal is arra megy','F3':'nagy forgalom','F4':'legalabb 1 ATR-rel tul','F5':'nem szaladt el (<3 ATR)','F6':'200 napos atlag jo oldala','F7':'10 napja nem volt kereszt','F8':'agressziv vevok aranya'}
+    for k,n in N.items():
+        q=p.dropna(subset=[k]);c=q[k].astype(bool);a,b=q[c],q[~c];(m1,v1),(m2,v2)=cl(a),cl(b);w=sum(q[c&(q.c==s)].r.mean()>q[~c&(q.c==s)].r.mean() for s in q.c.unique());h=[round(1000*(a[(a.t<mid)==u].r.mean()-b[(b.t<mid)==u].r.mean())) for u in(True,False)]
+        bt=q[q.c=='BTC'];bc=bt[k].astype(bool);print(f"{k} {n:28s} atengedi {1000*m1:+.0f} ({len(a)}, {100*len(a)/len(q):.0f}%, nyero {100*(a.r>0).mean():.0f}%) | kidobja {1000*m2:+.0f} ({len(b)}, nyero {100*(b.r>0).mean():.0f}%) | kulonbseg t{(m1-m2)/(v1+v2)**.5:+.1f} | erme {w}/7 | felidok {h} | BTC {1000*bt[bc].r.mean():+.0f}/{1000*bt[~bc].r.mean():+.0f}")
+    x=[[float(q) for q in y[:11]] for y in json.load(urllib.request.urlopen('https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=4h&limit=240'))];C=[y[4] for y in x];f=lambda n,e=0:sum(C[len(C)-e-n:len(C)-e])/n;V=[y[5] for y in x[-21:-1]];B=[y[9] for y in x[-21:-1]]
+    print('most',C[-1],'20:',round(f(20)),'200:',round(f(200)),'200 20 gyertyaja',round(f(200,20)),'taker',round(2*sum(B)/sum(V)-1,3))

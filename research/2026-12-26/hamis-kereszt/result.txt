@@ -1,0 +1,10 @@
+alap 1050 883 nyero 27 %
+F1 nem ideges piac              atengedi +1133 (782, 79%, nyero 27%) | kidobja -5 (204, nyero 23%) | kulonbseg t+3.0 | erme 6/7 | felidok [1594, 973] | BTC +2152/+154
+F2 lassu vonal is arra megy     atengedi +1148 (378, 36%, nyero 24%) | kidobja +734 (672, nyero 28%) | kulonbseg t+0.8 | erme 4/7 | felidok [1489, -218] | BTC +1076/+1911
+F3 nagy forgalom                atengedi +823 (221, 21%, nyero 28%) | kidobja +899 (829, nyero 27%) | kulonbseg t-0.2 | erme 4/7 | felidok [-324, 144] | BTC +2001/+1525
+F4 legalabb 1 ATR-rel tul       atengedi +983 (704, 67%, nyero 27%) | kidobja +679 (346, nyero 26%) | kulonbseg t+0.6 | erme 6/7 | felidok [392, 242] | BTC +2072/+639
+F5 nem szaladt el (<3 ATR)      atengedi +936 (914, 87%, nyero 27%) | kidobja +527 (136, nyero 26%) | kulonbseg t+0.9 | erme 5/7 | felidok [1423, -274] | BTC +1661/+1289
+F6 200 napos atlag jo oldala    atengedi +1250 (487, 48%, nyero 26%) | kidobja +562 (520, nyero 28%) | kulonbseg t+1.4 | erme 5/7 | felidok [2570, -414] | BTC +2250/+1165
+F7 10 napja nem volt kereszt    atengedi +650 (574, 55%, nyero 30%) | kidobja +1188 (469, nyero 24%) | kulonbseg t-1.1 | erme 2/7 | felidok [-1462, 22] | BTC +918/+2530
+F8 agressziv vevok aranya       atengedi +481 (746, 71%, nyero 27%) | kidobja +1869 (304, nyero 27%) | kulonbseg t-1.9 | erme 1/7 | felidok [-2142, -926] | BTC +675/+3629
+most 48960.12 20: 48459 200: 51050 200 20 gyertyaja 52220 taker 0.028
