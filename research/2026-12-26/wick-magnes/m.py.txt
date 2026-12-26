@@ -1,0 +1,81 @@
+import pandas as pd,numpy as np,gzip,json
+def atr(H,L,C,n=14):
+    pc=np.r_[C[0],C[:-1]];return pd.Series(np.maximum(H,pc)-np.minimum(L,pc)).rolling(n).mean().values
+def h4(d):
+    x=d.copy();x.index=x.index.tz_convert('America/New_York').tz_localize(None);k=x.resample('4h',offset='2h').agg({'open':'first','high':'max','low':'min','close':'last'}).dropna()
+    return k
+def wicks(k):
+    O,H,L,C=[k[c].values for c in('open','high','low','close')];b=abs(C-O);u=H-np.maximum(O,C);l=np.minimum(O,C)-L;A=atr(H,L,C)
+    return (u>b)&(u>=.3*A),(l>b)&(l>=.3*A),A
+def magnet(k,name):
+    O,H,L,C=[k[c].values for c in('open','high','low','close')];U,W,A=wicks(k);n=len(C)
+    for lab,s,m in(('also kanoc',-1,W&~U),('felso kanoc',1,U&~W)):
+        r=[];hit=[];con=[];yr=[]
+        for i in np.where(m)[0]:
+            if i<20 or i+30>=n:continue
+            t=L[i] if s<0 else H[i];o=2*C[i]-t;lo,hi=min(t,o),max(t,o)
+            a=np.where(L[i+1:i+31]<=lo)[0];b=np.where(H[i+1:i+31]>=hi)[0];a=a[0] if len(a) else 99;b=b[0] if len(b) else 99
+            x,y=(a,b) if s<0 else(b,a);hit.append(x<99);con.append(y<99)
+            if x!=y:r.append(x<y)
+        r=np.array(r);p=r.mean();print(f"{name:6s} {lab:12s} n{len(hit):5d} eleri 5 napon belul {100*np.mean(hit):.0f}% | tukorszint {100*np.mean(con):.0f}% | elobb a kanoc {100*p:.1f}% t{(p-.5)/(.25/len(r))**.5:+.1f}")
+def trade(d,k,cost,name):
+    O,H,L,C=[d[c].values.astype(float) for c in('open','high','low','close')];ny=d.index.tz_convert('America/New_York').tz_localize(None);mi=np.asarray(ny.hour*60+ny.minute);day=np.asarray(ny.normalize());A=atr(H,L,C);step=int(pd.Series(ny).diff().median().total_seconds()//60);n=len(C);nv=ny.values
+    U,W,_=wicks(k);kt=k.index.values;kH,kL=k.high.values,k.low.values;end=kt+np.timedelta64(4,'h')
+    start=np.r_[0,np.where(day[1:]!=day[:-1])[0]+1];stop=np.r_[start[1:],n];res={}
+    prev=None
+    for a,b in zip(start,stop):
+        rth=np.where((mi[a:b]>=570)&(mi[a:b]<960))[0]+a
+        if len(rth)<12:continue
+        pm=prev;prev=((H[rth].max()+L[rth].min())/2,rth[-1])
+        if pm is None:continue
+        for mode in('irany','ellen'):
+            for i in rth:
+                if mi[i]+step>660:break
+                if i-a<0 or i<40:continue
+                s=0
+                for sd in(-1,1):
+                    # sd=-1: bullish gap broken downward -> sale
+                    if sd<0:
+                        ok=any(L[j+2]>H[j] and C[i]<H[j] and C[j+2:i].min(initial=9e18)>=H[j] for j in range(i-12,i-2))
+                    else:
+                        ok=any(H[j+2]<L[j] and C[i]>L[j] and C[j+2:i].max(initial=-9e18)<=L[j] for j in range(i-12,i-2))
+                    if ok:s=sd
+                if s==0:continue
+                now=nv[i]+np.timedelta64(step,'m');e=np.searchsorted(end,now,'right');q=range(max(20,e-30),e);p=C[i];dn=[];up=[]
+                lo=np.minimum.accumulate(kL[max(20,e-30):e][::-1])[::-1] if e>20 else [];hi=np.maximum.accumulate(kH[max(20,e-30):e][::-1])[::-1] if e>20 else []
+                cur=np.searchsorted(nv,end[e-1]);cl=L[cur:i+1].min() if cur<=i else 9e18;ch=H[cur:i+1].max() if cur<=i else -9e18
+                for z,m in enumerate(q):
+                    al=min(lo[z+1] if z+1<len(lo) else 9e18,cl);ah=max(hi[z+1] if z+1<len(hi) else -9e18,ch)
+                    if W[m] and al>kL[m] and kL[m]<p:dn.append(kL[m])
+                    if U[m] and ah<kH[m] and kH[m]>p:up.append(kH[m])
+                g=pm[0];sl=slice(pm[1]+1,i+1)
+                if g<p and L[sl].min()>g:dn.append(g)
+                if g>p and H[sl].max()<g:up.append(g)
+                if len(dn)==len(up):continue
+                bias=-1 if len(dn)>len(up) else 1
+                if (s==bias)!=(mode=='irany'):continue
+                f=i+1
+                if f>=b:break
+                px=O[f];st=(H[i-11:i+1].max()+.05*A[i]) if s<0 else (L[i-11:i+1].min()-.05*A[i]);R=s*(px-st);co=cost(px)
+                if R<3*co:continue
+                lv=[x for x in(dn if s<0 else up) if s*(x-px)>=1.5*R]
+                for tn,tg in(('S',(max(lv) if s<0 else min(lv)) if lv else None),('2R',px+2*s*R)):
+                    if tg is None:continue
+                    ex=None
+                    for y in range(f,b):
+                        if (L[y]<=st if s>0 else H[y]>=st):ex=st if y==f else(min(st,O[y]) if s>0 else max(st,O[y]));break
+                        if (H[y]>=tg if s>0 else L[y]<=tg):ex=tg;break
+                        if mi[y]+step>=960:ex=C[y];break
+                    if ex is None:ex=C[b-1]
+                    res.setdefault((mode,tn),[]).append((nv[f],(s*(ex-px)-co)/R,co/R))
+                break
+    mid=nv[0]+(nv[-1]-nv[0])/2
+    for (mode,tn),v in sorted(res.items(),reverse=True):
+        q=pd.DataFrame(v,columns=['t','r','c']);a,b=q[q.t<mid].r,q[q.t>=mid].r;print(f"{name:6s} {mode} cel {tn:2s} n{len(q):5d} {1000*q.r.mean():+5.0f} EUR t{q.r.mean()/q.r.std()*len(q)**.5:+.1f} nyero {100*(q.r>0).mean():.0f}% | felek {1000*a.mean():+.0f}/{1000*b.mean():+.0f} | ktg nelkul {1000*(q.r+q.c).mean():+.0f}")
+rows=[(j['t'],j['o'],j['h'],j['l'],j['c']) for j in map(json.loads,gzip.open('/mnt/user-data/uploads/projects/mt5-quant-engine/research/pmh_retest/data/QQQ_5min.jsonl.gz','rt'))]
+q=pd.DataFrame(rows,columns=['t','open','high','low','close']);q.index=pd.to_datetime(q.t,utc=True);q=q.drop(columns='t').sort_index();q=q[~q.index.duplicated()]
+a=pd.read_csv('/home/claude/old15/XAUUSDm15.csv',parse_dates=['Date']);o=a[['open','high','low','close']]/100;o.index=pd.DatetimeIndex(a.Date).tz_localize('Europe/Helsinki',ambiguous='NaT',nonexistent='NaT').tz_convert('UTC');o=o[o.index.notna()]
+n=pd.read_csv('/home/claude/audit/M15_fixed.csv',parse_dates=['time']).set_index('time')[['open','high','low','close']];g=pd.concat([o,n[n.index>o.index[-1]]]).sort_index();g=g[~g.index.duplicated()]
+b=pd.read_csv('/home/claude/m1/BTCUSDT.csv',header=None,names=['t','open','high','low','close'],usecols=range(5));b.index=pd.to_datetime(b.t,unit='ms',utc=True);b=b.drop(columns='t').resample('5min').agg({'open':'first','high':'max','low':'min','close':'last'}).dropna()
+for d,co,nm in((q,lambda p:.0001*p,'QQQ'),(g,lambda p:max(.49,.00013*p),'arany'),(b,lambda p:.00095*p,'BTC')):
+    k=h4(d);magnet(k,nm);trade(d,k,co,nm)
