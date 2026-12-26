@@ -1,0 +1,26 @@
+import pandas as pd,numpy as np,glob,zipfile,os
+os.makedirs('/tmp/mk',exist_ok=True);G='/home/claude/silver/fg/';U='/mnt/user-data/uploads/projects/mt5-quant-engine/research/'
+def fg(p):
+    d=pd.read_csv(G+p,sep='\t',header=None,skiprows=1,usecols=range(5));d.index=pd.to_datetime(d[0],utc=True);d=d[[1,2,3,4]];d.columns=list('ohlc');return d.astype(float)
+def up(p):
+    d=pd.read_csv(U+p,usecols=range(5));d.columns=['t','o','h','l','c'];d.index=pd.to_datetime(d.t,utc=True);return d[list('ohlc')].astype(float)
+def z(fs):
+    R=[]
+    for f in sorted(fs):
+        q=zipfile.ZipFile(f);x=pd.read_csv(q.open(q.namelist()[0]),header=None,usecols=range(5));x=x[pd.to_numeric(x[0],errors='coerce').notna()].astype(float);x[0]=x[0].where(x[0]<1e14,x[0]/1000);R.append(x)
+    d=pd.concat(R).drop_duplicates(0).sort_values(0);d.index=pd.to_datetime(d[0].astype('int64'),unit='ms',utc=True);d=d[[1,2,3,4]];d.columns=list('ohlc');return d
+def join(*a):
+    r=a[0]
+    for b in a[1:]:r=pd.concat([r,b[b.index>r.index[-1]]])
+    return r[~r.index.duplicated()].sort_index()
+def ag(d,tf):return d.resample(tf).agg({'o':'first','h':'max','l':'min','c':'last'}).dropna()
+def save(s,M,H):
+    for n,d in(('15m',M),('1h',H)):
+        d=d[(d.h>=d.l)&(d.c>0)&((d.h>d.l)|(d.o!=d.c)|(n=='1h'))];x=d.copy();x.insert(0,'t',d.index.astype('datetime64[s, UTC]').astype('int64'));x.to_csv(f'/tmp/mk/{s}_{n}.csv',header=False,index=False)
+        j=d.c.pct_change().abs();print(s,n,len(d),d.index[0].date(),d.index[-1].date(),'legnagyobb ugras %',round(100*j.max(),1),'hezag nap',round(d.index.to_series().diff().max()/pd.Timedelta('1D'),1))
+gu=up('gold_entries/data/XAUUSD_M15.csv');gd=up('ideas_dec22/XAUUSD_M15.csv');su=up('ideas_dec22/XAGUSD_M15.csv')
+M=join(fg('commodities/gold/XAUUSD_M15.csv'),gu,gd);save('GOLD',M,join(fg('commodities/gold/XAUUSD_H1.csv'),up('gold_entries/data/XAUUSD_H1.csv'),ag(gd,'1h')))
+save('SILVER',join(fg('commodities/silver/XAGUSD_M15.csv'),su),join(fg('commodities/silver/XAGUSD_H1.csv'),up('patterns2/data/XAGUSD_H1.csv'),ag(su,'1h')))
+for s,p in dict(BRENT='commodities/brent/BRENTCMDUSD',NAS='indices/nasdaq100/USATECHIDXUSD',DAX='indices/dax30/DEUIDXEUR',DOW='indices/dow30/USA30IDXUSD',**{x:f'forex/{x.lower()}/{x}' for x in 'EURUSD GBPUSD USDJPY AUDUSD USDCAD USDCHF EURJPY GBPJPY'.split()}).items():save(s,fg(p+'_M15.csv'),fg(p+'_H1.csv'))
+for s in 'BTC ETH BNB XRP LTC ADA SOL'.split():
+    d=z(glob.glob(f'/home/claude/btc15/z{"" if s=="BTC" else 2}/{s}USDT-*.zip'));save(s,d,ag(d,'1h'))

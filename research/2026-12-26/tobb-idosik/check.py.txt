@@ -1,0 +1,12 @@
+import pandas as pd,numpy as np
+T=lambda x:x.mean()/x.std(ddof=1)*len(x)**.5 if len(x)>2 else 0
+a=pd.read_pickle('/tmp/mk/all.pkl');a['yr']=pd.to_datetime(a.t,unit='s').dt.year;g=a[a.sym=='GOLD']
+print('ARANY, dij es ejszakai dij utan, euro 1000 euro kockazaton. A talalt szabalyokat 2015-2025-on kerestuk: 2007-2014 es 2026 nekik uj.')
+for k in 'm_morning m_dip m_night m_drift push16'.split():
+    q=g[g.k==k];print(f'\n{k}',' | '.join(f'{n}: {1000*z.y.mean():+.0f} n{len(z)} t{T(z.y.values):.1f} nyero {100*(z.y>0).mean():.0f}%' for n,z in(('2007-2014',q[q.yr<2015]),('2015-2025',q[(q.yr>=2015)&(q.yr<2026)]),('2026',q[q.yr==2026]))))
+    print('  evek',' '.join(f'{y}:{1000*z.y.mean():+.0f}({len(z)})' for y,z in q.groupby('yr')))
+    n=q[q.yr<2015];print('  2007-2014 vetel',round(1000*n.y[n.s>0].mean()),(n.s>0).sum(),'eladas',round(1000*n.y[n.s<0].mean()),(n.s<0).sum(),'| dupla dijjal',round(1000*(n.y-.00013*n.e/n.r).mean()),'| 10 legjobb nelkul',round(1000*np.sort(n.y)[:-10].mean()))
+    for nm,z in(('2007-2014',q[q.yr<2015]),('2015-2026',q[q.yr>=2015])):
+        al=(z.m4>0)&(z.mD>0);print('  tobb idosik',nm,'mindketto vele',round(1000*z.y[al].mean()),al.sum(),'t',round(T(z.y[al].values),1),'| a tobbi',round(1000*z.y[~al].mean()),(~al).sum())
+q=g[g.k=='m_morning'].sort_values('t');e=q.y.cumsum();print('\nm_morning legnagyobb visszaeses (1000 euros kockazat)',round(1000*(e.cummax()-e).max()),'leghosszabb vesztes sorozat',max(len(list(z)) for v,z in __import__('itertools').groupby(q.y<=0) if v),'kotes/ev',round(len(q)/19.9))
+print('az arany-szabalyok ezuston:',' '.join(f"{k} {1000*z.y.mean():+.0f}" for k,z in a[(a.sym=='SILVER')&a.k.isin('m_morning m_dip m_night m_drift push16'.split())].groupby('k')))

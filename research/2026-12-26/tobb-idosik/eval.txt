@@ -1,0 +1,115 @@
+kotes 2756096 cella 2119
+cella legalabb 100 kotessel 1926
+ATMENT t>=4: 1 | figyelemre melto t>=3: 8 | t<=-3: 681
+          k  tf    sym    n    avg   t   elso  masod  dijnelkul  tdijnelkul  top10nelkul
+  m_morning  1h   GOLD 1482  211.5 4.2  208.7  214.3      269.5         5.3        185.5
+      m_dip  1h   GOLD 1259  134.7 3.6  142.7  127.3      165.0         4.4        119.5
+    m_night  1h   GOLD 1369  118.0 3.5  100.1  138.0      143.0         4.2        103.8
+    m_drift  1h   GOLD 1539  107.2 3.3   77.8  135.5      138.5         4.2         65.0
+     push16  1h   GOLD 1675  109.7 3.2  131.8   88.1      147.4         4.3         98.0
+   turtle55  4h    ETH  280  275.7 3.1  403.8  127.9      299.2         3.4        212.2
+ macd_cross  4h    ADA  326  227.0 3.1  296.1  156.1      253.5         3.5        181.8
+     stairs  1h    ETH  548  250.2 3.0  297.5  198.6      297.3         3.6        181.0
+ macd_cross  4h   GOLD  613  156.4 2.9  121.5  191.2      186.5         3.5        129.9
+    c_three  4h   GOLD  119  343.7 2.9  447.7  278.1      362.8         3.0        189.4
+        nr7 15m    SOL  217  160.2 2.8  150.7  169.7      187.4         3.3         72.5
+     push16  1h    ETH  954  125.1 2.8  251.1    6.3      171.7         3.8        105.4
+ma_cross_4h  4h    ETH  140 1359.8 2.6 1934.6  902.9     1377.0         2.7        204.9
+early_range 15m    ETH  818   97.2 2.6  118.4   74.3      154.7         4.2         73.9
+    rsi_div  1h   GOLD  128  317.2 2.6  302.5  333.4      357.5         2.9        174.2
+trend_pause  4h   GOLD  246  237.3 2.5   98.0  393.5      284.0         2.9         38.2
+trend_pause  4h    ETH  136  357.1 2.5  659.3   63.6      366.2         2.6        -12.2
+     push16  1h    BTC  944  106.6 2.4  156.8   64.9      171.9         3.9         86.6
+       flag  1h    ETH  382  189.1 2.4  278.0  113.9      248.7         3.2         83.6
+ma_cross_4h  4h    BTC  158 1763.0 2.3 2527.5 1054.5     1786.3         2.3         53.6
+   turtle55  4h    ADA  291  187.0 2.2  271.3   94.8      205.8         2.4        122.8
+   ma_cross 15m    BTC  939  255.5 2.2  407.0  108.8      371.4         3.1        -40.2
+   turtle55  1h   GOLD 2206   66.1 2.2  131.7    0.8      101.5         3.3         56.9
+    squeeze  1h    SOL  208  220.4 2.1  279.2  161.7      288.4         2.8        132.0
+trend_pause  4h    ADA  139  272.5 2.1  288.3  256.0      279.6         2.2        -52.0
+ supertrend  1h USDJPY  464  148.2 2.1  150.9  145.6      210.4         2.9         -2.5
+   ma_cross 15m    ETH  978  234.3 2.1  418.2   72.3      321.9         2.9         -8.1
+trend_pause  4h    BTC  152  311.9 2.1  632.4   38.3      324.5         2.2        -67.7
+  m_morning  1h    ETH  846  131.8 2.0  184.6   75.8      205.1         3.2         85.8
+        nr7 15m SILVER  234  127.1 2.0  163.5   71.8      166.2         2.7         45.0
+   turtle55  1h    ETH 1096   88.8 2.0  165.5   12.0      137.8         3.2         71.3
+   turtle55  4h    XRP  256  184.2 2.0  231.5  138.4      205.8         2.3        110.7
+      m_dip  1h    ADA  883   84.2 2.0   88.6   79.9      112.3         2.7         62.3
+veletlen, ha egyik szabaly sem kereso: t>=3 atlag 2.58 t>=4 atlag 0.16
+
+PIACCSOPORTOK t>=2
+          k  tf   gr    n   avg   t   elso  masod  dijnelkul  tdijnelkul  top10nelkul plusz
+ma_cross_4h  4h coin 1052 972.3 4.1 1590.4  541.7      989.3         4.2        395.6   7/7
+trend_pause  4h coin  972 191.7 3.9  346.3   57.9      200.8         4.1        104.4   6/7
+btc_break20  4h coin  505 920.3 3.9 1477.4  479.7      936.0         3.9        321.3   NaN
+   turtle55  4h coin 1921 121.5 3.7  235.8    9.2      144.6         4.4        111.7   6/7
+   ma_cross 15m coin 6501 143.2 3.6  228.5   68.9      221.8         5.6         79.6   7/7
+     push16  1h coin 5810  65.2 3.6  119.4   22.1      112.4         6.2         61.8   6/7
+        nr7 15m coin 2101  57.8 3.2  140.2  -19.3       95.4         5.3         48.5   6/7
+     push16  1h  fem 2833  82.4 3.1  114.1   57.1      128.4         4.9         75.5   2/2
+  m_morning  1h  fem 2701 103.4 2.8   94.6  109.9      176.0         4.8         88.8   1/2
+     stairs  1h coin 3309  89.9 2.8  167.2   17.7      136.7         4.3         78.1   5/7
+        nr7 15m  fem  521 110.5 2.8  111.5  109.2      138.4         3.5         73.8   2/2
+    c_three  4h  fem  200 238.5 2.7  191.4  263.3      257.2         2.9        144.5   1/1
+  m_morning  1h coin 5771  63.6 2.6  187.7  -45.0      135.7         5.6         56.8   5/7
+      m_dip  1h coin 5908  41.6 2.6   80.9    8.5       77.5         4.8         38.3   6/7
+ supertrend  1h coin 1684 124.7 2.6  318.0  -10.4      157.7         3.3         26.2   7/7
+    m_night  1h coin 4751  44.5 2.5   82.3   11.2       80.2         4.5         40.3   5/7
+    squeeze  4h coin  468 168.2 2.5  331.1  -12.3      212.1         3.1        128.5   NaN
+ macd_cross  4h coin 2305  64.9 2.4  134.6    3.6       99.0         3.7         58.0   5/7
+    m_night  1h  fem 2393  59.7 2.4   43.1   74.4       90.7         3.6         51.4   1/2
+      m_dip  1h  fem 2322  62.3 2.3   84.7   46.5       97.5         3.7         53.8   1/2
+ macd_cross  4h  fem 1157  84.2 2.2  115.5   59.5      118.4         3.1         69.6   2/2
+    c_three  4h coin  346 136.5 2.1  217.1   50.2      151.2         2.4         81.3   NaN
+
+EDDIG CSAK ARANYON/BITCOINON MERT SZABALYOK, csoportonkent atlag (t)
+gr                        coin           deviza              fem            index              olaj
+k                                                                                                  
+big_move       -109 (-4.4) 0/7   -28 (-1.4) 2/8    +4 (+0.1) 1/2  -100 (-2.6) 1/3    -25 (-0.2) 0/1
+big_move_eod   -174 (-5.7) 0/7   -32 (-1.3) 3/8   +24 (+0.6) 1/2  -105 (-2.1) 0/3   -105 (-1.0) 0/1
+btc_break20    +920 (+3.9) nan  -110 (-1.8) 2/8  +298 (+1.8) 2/2   -94 (-0.6) nan  +1205 (+1.5) nan
+early_range     +20 (+1.5) 4/7   -63 (-3.3) 2/8    +1 (+0.0) 1/2   -15 (-0.4) 2/3               NaN
+m_dip           +42 (+2.6) 6/7   -31 (-2.3) 2/8   +62 (+2.3) 1/2   -83 (-2.3) 0/3   -138 (-2.4) 0/1
+m_drift          +1 (+0.0) 5/7   -31 (-2.9) 2/8   +23 (+1.0) 1/2   +21 (+0.8) 2/3    -24 (-0.5) 0/1
+m_morning       +64 (+2.6) 5/7   -72 (-4.0) 1/8  +103 (+2.8) 1/2   -52 (-1.2) 0/3    -63 (-1.0) 0/1
+m_night         +44 (+2.5) 5/7   -64 (-5.0) 0/8   +60 (+2.4) 1/2   -43 (-1.2) 0/3    -98 (-2.0) 0/1
+ma_cross       +143 (+3.6) 7/7   -90 (-2.7) 2/8   +84 (+1.1) 2/2   +12 (+0.2) 2/3   -160 (-2.0) 0/1
+ma_cross_4h    +972 (+4.1) 7/7  -174 (-3.7) 2/8  +216 (+1.8) 2/2  -135 (-1.5) 1/3   +635 (+1.3) 1/1
+nr7             +58 (+3.2) 6/7   -13 (-0.7) 3/8  +111 (+2.8) 2/2   +32 (+1.1) 3/3    -43 (-0.8) 0/1
+push16          +65 (+3.6) 6/7   -11 (-0.7) 4/8   +82 (+3.1) 2/2   +31 (+1.3) 3/3    +12 (+0.3) 1/1
+second_chance   -16 (-0.6) 3/7   -72 (-3.7) 1/8    +3 (+0.1) 1/2   +22 (+0.5) 2/3    -56 (-0.8) 0/1
+stairs          +90 (+2.8) 5/7   -35 (-1.5) 3/8   +47 (+1.0) 1/2   -30 (-0.6) 0/3   -113 (-1.4) 0/1
+supertrend     +125 (+2.6) 7/7   -12 (-0.6) 3/8   +72 (+1.8) 2/2   +42 (+1.2) 2/3    +87 (+1.2) 1/1
+trend_pause    +192 (+3.9) 6/7   -47 (-1.8) 1/8  +126 (+1.9) 1/2   -60 (-1.2) 1/3    +88 (+0.8) 1/1
+
+TOBB IDOSIK: minden szabaly egyutt es push16, dij utan / dij nelkul
+minden szabaly fem         mind n309474 -111/-7 | 4h vele n178882 -94/+7 | 4h ellene n130363 -134/-26 | nap vele n169228 -91/+10 | nap ellene n140124 -135/-28 | mindketto vele n111185 -73/+25 | mindketto ellene n72388 -142/-33 | t kul. mindketto vele-ellene 9.3
+minden szabaly deviza      mind n1033559 -151/-10 | 4h vele n596707 -141/-5 | 4h ellene n436159 -165/-18 | nap vele n564709 -148/-10 | nap ellene n468009 -155/-10 | mindketto vele n370049 -143/-7 | mindketto ellene n241530 -170/-19 | t kul. mindketto vele-ellene 3.6
+minden szabaly index       mind n358291 -106/-8 | 4h vele n211341 -92/+5 | 4h ellene n146920 -126/-27 | nap vele n198069 -106/-6 | nap ellene n159886 -106/-11 | mindketto vele n136648 -98/+4 | mindketto ellene n85386 -129/-27 | t kul. mindketto vele-ellene 5.2
+minden szabaly olaj        mind n121569 -147/-7 | 4h vele n69971 -129/+7 | 4h ellene n51507 -171/-27 | nap vele n66914 -125/+11 | nap ellene n54500 -174/-31 | mindketto vele n44846 -113/+23 | mindketto ellene n29422 -189/-41 | t kul. mindketto vele-ellene 6.3
+minden szabaly coin        mind n933203 -153/+3 | 4h vele n532852 -132/+20 | 4h ellene n399190 -181/-20 | nap vele n501125 -137/+14 | nap ellene n427727 -173/-11 | mindketto vele n331887 -119/+26 | mindketto ellene n228666 -190/-29 | t kul. mindketto vele-ellene 15.3
+push16 fem                 mind n2833 +82/+128 | 4h vele n2233 +111/+156 | 4h ellene n598 -26/+23 | nap vele n1534 +152/+198 | nap ellene n1290 -4/+43 | mindketto vele n1331 +168/+213 | mindketto ellene n394 -65/-16 | t kul. mindketto vele-ellene 2.9
+push16 deviza              mind n9146 -11/+65 | 4h vele n7257 -8/+66 | 4h ellene n1877 -27/+53 | nap vele n4868 +7/+83 | nap ellene n4244 -33/+42 | mindketto vele n4119 +9/+83 | mindketto ellene n1129 -44/+35 | t kul. mindketto vele-ellene 1.0
+push16 index               mind n3434 +31/+88 | 4h vele n2694 +51/+108 | 4h ellene n735 -37/+16 | nap vele n1919 +51/+113 | nap ellene n1484 +13/+62 | mindketto vele n1634 +61/+124 | mindketto ellene n438 -63/-11 | t kul. mindketto vele-ellene 1.7
+push16 olaj                mind n1110 +12/+75 | 4h vele n865 +6/+69 | 4h ellene n243 +42/+107 | nap vele n633 +2/+66 | nap ellene n467 +23/+85 | mindketto vele n534 +7/+69 | mindketto ellene n143 +73/+135 | t kul. mindketto vele-ellene -0.5
+push16 coin                mind n5810 +65/+112 | 4h vele n4632 +105/+150 | 4h ellene n1174 -91/-37 | nap vele n3342 +76/+121 | nap ellene n2438 +55/+105 | mindketto vele n2883 +103/+147 | mindketto ellene n713 -86/-33 | t kul. mindketto vele-ellene 3.3
+push16 GOLD                mind n1675 +110/+147 | 4h vele n1316 +145/+183 | 4h ellene n359 -22/+17 | nap vele n929 +170/+209 | nap ellene n744 +35/+71 | mindketto vele n799 +188/+227 | mindketto ellene n228 -71/-34 | t kul. mindketto vele-ellene 2.5
+push16 SILVER              mind n1158 +43/+101 | 4h vele n917 +62/+118 | 4h ellene n239 -32/+32 | nap vele n605 +124/+180 | nap ellene n546 -56/+4 | mindketto vele n532 +138/+193 | mindketto ellene n166 -56/+8 | t kul. mindketto vele-ellene 1.5
+push16 BTC                 mind n944 +107/+172 | 4h vele n755 +150/+213 | 4h ellene n189 -68/+8 | nap vele n550 +105/+169 | nap ellene n391 +117/+185 | mindketto vele n468 +131/+192 | mindketto ellene n107 -87/-14 | t kul. mindketto vele-ellene 1.5
+push16 GOLD elso fel       mind n827 +132/+167 | 4h vele n651 +173/+207 | 4h ellene n176 -22/+17 | nap vele n459 +230/+265 | nap ellene n366 +11/+46 | mindketto vele n396 +240/+275 | mindketto ellene n112 -132/-90 | t kul. mindketto vele-ellene 2.4
+push16 GOLD masodik fel    mind n848 +88/+129 | 4h vele n665 +118/+159 | 4h ellene n183 -21/+17 | nap vele n470 +112/+155 | nap ellene n378 +58/+96 | mindketto vele n403 +137/+179 | mindketto ellene n116 -12/+20 | t kul. mindketto vele-ellene 1.1
+push16 BTC elso fel        mind n429 +157/+207 | 4h vele n359 +174/+224 | 4h ellene n70 +66/+118 | nap vele n259 +128/+177 | nap ellene n167 +223/+274 | mindketto vele n225 +161/+209 | mindketto ellene n36 +215/+264 | t kul. mindketto vele-ellene -0.2
+push16 BTC masodik fel     mind n515 +65/+143 | 4h vele n396 +128/+203 | 4h ellene n119 -147/-56 | nap vele n291 +85/+162 | nap ellene n224 +38/+119 | mindketto vele n243 +104/+176 | mindketto ellene n71 -240/-155 | t kul. mindketto vele-ellene 1.9
+
+TOBB IDOSIK cellankent: nap es 4h vele jobb-e az osszesnel, mindket felidoben
+cella 1510 mindket felidoben jobb 484 (veletlen kb. negyede: 377 )
+         k tf  sym   n  szurve   t  elso  masod  szuretlen
+    push16 1h GOLD 799   188.1 3.7 240.0  137.0      109.7
+    push16 1h  ETH 482   203.9 3.2 376.5   13.2      125.1
+ m_morning 1h GOLD 888   198.5 3.0 124.6  269.4      211.5
+   m_night 1h  ETH 279   221.7 2.9 255.4  187.8       91.7
+macd_cross 4h  ADA 162   301.2 2.9 386.5  223.9      227.0
+ m_morning 1h  BNB 552   238.0 2.8 383.1   80.9      103.5
+  turtle55 4h  ETH 202   282.2 2.7 486.1   38.5      275.7
+     m_dip 1h  ADA 449   161.1 2.6 169.9  152.8       84.2
+    stairs 1h  ETH 296   301.7 2.6 530.8   53.2      250.2

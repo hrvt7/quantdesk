@@ -1,0 +1,145 @@
+# the rules so far measured on gold or bitcoin only, on every market -> /tmp/mk/ex_SYM.csv, same columns as the lab: rule,tf,entry time,exit time,side,entry,risk,exit
+import pandas as pd,numpy as np,sys
+from numba import njit
+COIN='BTC ETH BNB XRP LTC ADA SOL'.split();SY='GOLD SILVER BRENT NAS DAX DOW EURUSD GBPUSD USDJPY AUDUSD USDCAD USDCHF EURJPY GBPJPY'.split()+COIN
+@njit
+def walk(o,h,l,c,ei,sd,ri,t1,t2,mx,xs):   # entry at close ei; targets in risks (t1 half, then stop to entry, t2); xs: exit-at-close flag for buys / sells
+    n=len(ei);X=np.zeros(n,np.int64);P=np.zeros(n);K=np.zeros(n,np.bool_);free=-1;N=len(c)
+    for q in range(n):
+        i=ei[q]
+        if i<free or i>=N-1:continue
+        s=sd[q];e=c[i];st=e-s*ri[q];half=False;got=0.;end=min(i+mx[q],N-1);p=c[end];j=i+1
+        while j<=end:
+            if (l[j]<=st if s>0 else h[j]>=st):p=min(st,o[j]) if s>0 else max(st,o[j]);break
+            if not half and t1>0 and (h[j]>=e+t1*ri[q] if s>0 else l[j]<=e-t1*ri[q]):
+                if t2<=0:p=e+s*t1*ri[q];break
+                half=True;got=t1*ri[q];st=e
+            if half and (h[j]>=e+t2*ri[q] if s>0 else l[j]<=e-t2*ri[q]):p=e+s*t2*ri[q];break
+            if xs[0 if s>0 else 1][j]:p=c[j];break
+            j+=1
+        j=min(j,end);K[q]=True;X[q]=j;free=j;P[q]=e+s*(got+s*(p-e))/2 if half else p
+    return K,X,P
+def atr(d,n=14):
+    pc=d.c.shift().fillna(d.o);return (np.maximum(d.h,pc)-np.minimum(d.l,pc)).rolling(n).mean().values
+@njit
+def supert(h,l,c,tr,n=10,k=3.):
+    N=len(c);D=np.zeros(N,np.int8);L=np.full(N,np.nan);d=1;up=np.nan;lo=np.nan
+    for i in range(n,N):
+        a=tr[i-n+1:i+1].mean();m=(h[i]+l[i])/2;bu=m+k*a;bl=m-k*a
+        if up!=up:up=bu;lo=bl
+        else:
+            up=bu if bu<up or c[i-1]>up else up;lo=bl if bl>lo or c[i-1]<lo else lo
+            if d>0 and c[i]<lo:d=-1
+            elif d<0 and c[i]>up:d=1
+        D[i]=d;L[i]=lo if d>0 else up
+    return D,L
+@njit
+def second(h,l,c,A,hi,lo):
+    S=np.zeros(len(c),np.int8);q=[(0,0.,-10**9,False)]
+    for i in range(80,len(c)):
+        w=[]
+        for (s,L,k,hit) in q:
+            if s==0 or i-k>24:continue
+            if not hit:
+                if s*((l[i] if s>0 else h[i])-L)<=.25*A[i]:hit=True
+            elif s*(c[i]-L)>=.5*A[i]:S[i]=s;continue
+            w.append((s,L,k,hit))
+        s=1 if c[i]>hi[i] else -1 if c[i]<lo[i] else 0
+        if s!=0:
+            have=False
+            for x in w:
+                if x[0]==s:have=True
+            if not have:w.append((s,hi[i] if s>0 else lo[i],i,False))
+        w.append((0,0.,-10**9,False));q=w
+    return S
+@njit
+def pause(o,h,l,c,sg,A,A2):   # trend_pause: stop trails two daily ATRs behind the best 4h close
+    out=[];i=20;N=len(c)
+    while i<N-1:
+        s=sg[i]
+        if s==0:i+=1;continue
+        e=c[i];best=e;st=e-s*2*A[i];r=2*A[i];p=np.nan;j=i+1
+        while j<N:
+            if (l[j]<=st if s>0 else h[j]>=st):p=min(st,o[j]) if s>0 else max(st,o[j]);break
+            best=max(best,c[j]) if s>0 else min(best,c[j]);st=best-s*2*A2[j];j+=1
+        if p!=p:break
+        out.append((i,j,s,e,r,p));i=j
+    return out
+def rd(s,n):
+    d=pd.read_csv(f'/tmp/mk/{s}_{n}.csv',header=None,names=['t','o','h','l','c']);d.index=pd.to_datetime(d.t,unit='s',utc=True);return d[list('ohlc')].astype(float)
+def ag(d,tf):return d.resample(tf).agg({'o':'first','h':'max','l':'min','c':'last'}).dropna()
+def run(sym):
+    M,H=rd(sym,'15m'),rd(sym,'1h');cn=sym in COIN;R=[];S=pd.Series
+    if not cn:
+        for d in(M,H):pass
+        H=H[~((H.index.tz_convert('America/New_York').dayofweek==5))]
+    F=ag(H,'4h')
+    if not cn:F=F[F.index.dayofweek!=5]
+    dk=(H.index.tz_convert('America/New_York')+pd.Timedelta('7h')).tz_localize(None).normalize() if not cn else H.index.tz_localize(None).normalize()
+    D=H.groupby(dk).agg(o=('o','first'),h=('h','max'),l=('l','min'),c=('c','last'),n=('c','size'));D=D[D.n>=(6 if sym in('DAX',) else 12)] if not cn else D
+    da=S(atr(D),D.index);side200=np.sign(D.c-D.c.rolling(200).mean());m100=D.c.rolling(100).mean();tr100=S(np.where((D.c>m100)&(m100>m100.shift(5)),1,np.where((D.c<m100)&(m100<m100.shift(5)),-1,0)),D.index)
+    def day(ix,x):   # value known before the trading day that holds the candle
+        k=(ix.tz_convert('America/New_York')+pd.Timedelta('7h')).tz_localize(None).normalize() if not cn else ix.tz_localize(None).normalize()
+        p=np.searchsorted(D.index.values,k.values)-1;v=np.where(p>=0,x.values[np.maximum(p,0)],np.nan);return v
+    def vm(d,sec):
+        v=(d.index+pd.Timedelta(seconds=sec)).tz_convert('Europe/Vienna');return (v.hour*60+v.minute).values
+    def add(k,tf,d,sec,sg,ri,t1,t2,mx,xb=None,xs=None):
+        a=[d[x].values for x in 'ohlc'];ri=np.asarray(ri,float);ok=(sg!=0)&np.isfinite(ri)&(ri>.0003*a[3]);i=np.nonzero(ok)[0];N=len(d)
+        if not len(i):return
+        z=np.zeros(N,bool);X=np.array([z if xb is None else xb,z if xs is None else xs]);K,Z,P=walk(*a,i,np.asarray(sg)[i].astype(np.int64),ri[i],float(t1),float(t2),np.broadcast_to(np.asarray(mx),(N,))[i].astype(np.int64),X)
+        T=(d.index.values.astype('datetime64[s]').astype('int64')+sec);R.append(pd.DataFrame(dict(k=k,tf=tf,t=T[i][K],t2=T[Z[K]],s=np.asarray(sg)[i][K].astype(int),e=a[3][i][K],r=ri[i][K],x=P[K])))
+    # 1h
+    A=atr(H);c=H.c.values;v=vm(H,3600);IN=(v>=480)&(v<1320);IN2=((v>=480)&(v<=1200)) if not cn else np.ones(len(H),bool)
+    x=(H.c-H.c.shift(16)).values/(A*4);add('push16','1h',H,3600,np.where((np.abs(x)>1.2)&IN2,np.sign(x),0),2*A,2,0,48)
+    pc=H.c.shift().fillna(H.o);tr=(np.maximum(H.h,pc)-np.minimum(H.l,pc)).values;sd,sl=supert(H.h.values,H.l.values,c,tr);p1=np.r_[0,sd[:-1]];up=(sd>0)&(p1<0)&IN&(day(H.index,side200)>0);add('supertrend','1h',H,3600,up.astype(int),np.where(up,c-sl,np.nan),0,0,1500,sd<0)
+    # as in the lab the supertrend has no stop inside a candle; here the line at the entry is also a hard stop
+    W=S(tr).ewm(alpha=1/14,adjust=False).mean().values;m=(H.c-H.c.shift(24)).values;ss=np.sign(m);path=H.c.diff().abs().rolling(24).sum().values
+    exh=H.c.rolling(25).max().values;exl=H.c.rolling(25).min().values;b1=H.c.shift(1).rolling(3).min().values;b2=H.c.shift(1).rolling(3).max().values;dd=np.where(ss>0,exh-b1,b2-exl)/W
+    ph,pl=H.h.shift().values,H.l.shift().values;st=np.where((np.abs(m)/path>=.4)&(dd>=.5)&(dd<=1.5)&np.where(ss>0,c>ph,c<pl)&IN,ss,0);add('stairs','1h',H,3600,np.nan_to_num(st),2*W,3,5,96)
+    hi,lo=H.h.shift().rolling(55).max().values,H.l.shift().rolling(55).min().values;q=second(H.h.values,H.l.values,c,W,np.nan_to_num(hi,nan=1e18),np.nan_to_num(lo,nan=-1e18));add('second_chance','1h',H,3600,np.where(IN,q,0),2*W,3,5,96)
+    # mined hourly rules
+    vi=H.index.tz_convert('Europe/Vienna');ld=vi.tz_localize(None).normalize();nt=vi.hour<8;g=H[nt].groupby(ld[nt]).agg(h=('h','max'),l=('l','min'),n=('c','size'));g=g[g.n>=5].reindex(ld);NH,NL=g.h.values,g.l.values;af=vi.hour.values>=7
+    h20=H.h.shift().rolling(20).max().values;l20=H.l.shift().rolling(20).min().values;e20=H.c.ewm(span=20,adjust=False).mean().values;dt=np.sign(D.c-D.c.ewm(span=20,adjust=False).mean());dt=day(H.index,dt);up5=np.sign(H.c-H.c.shift(115)).values;mv=(H.c-H.c.shift(32)).values/A;cl=((H.c-H.l)/(H.h-H.l).replace(0,1)).values
+    def two(f):
+        L,Z=f(1),f(-1);return np.where(L&~Z,1,np.where(Z&~L,-1,0))*(IN&af)
+    loc=lambda s:np.where(s>0,(c-NL)/(NH-NL),1-(c-NL)/(NH-NL));en=lambda s:cl if s>0 else 1-cl;qu=lambda s:(loc(s)>=.75)&(loc(s)<=1);mid=lambda s:(en(s)>.333)&(en(s)<=.667)
+    with np.errstate(all='ignore'):
+        add('m_night','1h',H,3600,two(lambda s:(loc(s)>1)&(c>h20 if s>0 else c<l20)&mid(s)),3*A,2,0,48);add('m_morning','1h',H,3600,two(lambda s:(v<600)&(dt==s)&qu(s)),1.5*A,3,5,48)
+        add('m_dip','1h',H,3600,two(lambda s:(up5==s)&qu(s)&(en(s)<=.333)),3*A,2,0,48);add('m_drift','1h',H,3600,two(lambda s:(s*(c-e20)/A>=.5)&(s*(c-e20)/A<1.5)&(s*mv>=-1)&(s*mv<1)&mid(s)),2*A,20,0,np.maximum(1,np.round((1320-v)/60)))
+    # 4h
+    A4=atr(F);cf=F.c.values;v4=vm(F,14400);I4=(v4>=480)&(v4<1320) if not cn else np.ones(len(F),bool);f20,f200=F.c.rolling(20).mean(),F.c.rolling(200).mean();z=np.sign((f20-f200)).fillna(0).values;z1=np.r_[0,z[:-1]];cr=(z!=0)&(z!=z1)&(z1!=0)
+    add('ma_cross_4h','4h',F,14400,np.where(cr,z,0),3*A4,0,0,1500,z<0,z>0)
+    H1,L1=F.h.shift().rolling(120).max(),F.l.shift().rolling(120).min();t2=day(F.index,side200);b=np.where((F.c>H1)&(F.c.shift()<=H1.shift())&(t2>0),1,np.where((F.c<L1)&(F.c.shift()>=L1.shift())&(t2<0),-1,0));add('btc_break20','4h',F,14400,b*I4,3*A4,0,0,1500,(F.c<F.l.shift().rolling(60).min()).values,(F.c>F.h.shift().rolling(60).max()).values)
+    T=np.nan_to_num(day(F.index,tr100));DA=day(F.index,da);DN=np.r_[DA[1:],DA[-1]];hh,ll=F.h.shift().rolling(12).max().values,F.l.shift().rolling(12).min().values;IV=(v4>=480)&(v4<1320);sg=np.where((T>0)&(cf>hh)&IV,1,np.where((T<0)&(cf<ll)&IV,-1,0))*np.isfinite(DA)
+    o=pause(*[F[x].values for x in 'ohlc'],sg.astype(np.int64),DA,DN);TT=F.index.values.astype('datetime64[s]').astype('int64')+14400
+    if o:o=np.array(o);R.append(pd.DataFrame(dict(k='trend_pause',tf='4h',t=TT[o[:,0].astype(int)],t2=TT[o[:,1].astype(int)],s=o[:,2].astype(int),e=o[:,3],r=o[:,4],x=o[:,5])))
+    # 15m
+    A1=atr(M);v1=vm(M,900);I1=(v1>=480)&(v1<1320) if not cn else np.ones(len(M),bool);a,b_=M.c.rolling(20).mean(),M.c.rolling(200).mean();z=np.sign(a-b_).fillna(0).values;z1=np.r_[0,z[:-1]];sl=np.sign(b_-b_.shift(20)).values
+    add('ma_cross','15m',M,900,np.where((z!=z1)&(z1!=0)&(z==sl)&I1,z,0),3*A1,0,0,5000,z<0,z>0)
+    # NR7: yesterday the narrowest of seven days; first 15m candle since 8:00 that reaches its high or low, entered at that level (approximated on 15m; a candle reaching both is skipped)
+    rg=D.h-D.l;nr=(rg<rg.shift().rolling(6).min());k=np.searchsorted(D.index.values,((M.index.tz_convert('America/New_York')+pd.Timedelta('7h')).tz_localize(None).normalize() if not cn else M.index.tz_localize(None).normalize()).values)-1
+    ok=(k>=0)&nr.values[np.maximum(k,0)];yh,yl=D.h.values[np.maximum(k,0)],D.l.values[np.maximum(k,0)];vs=vm(M,0);O=[M[x].values for x in 'ohlc'];TM=M.index.values.astype('datetime64[s]').astype('int64');out=[]
+    if len(k):
+        br=np.r_[0,np.nonzero(np.diff(k))[0]+1,len(k)]
+        for a0,a1 in zip(br[:-1],br[1:]):
+            if not ok[a0]:continue
+            w=[i for i in range(a0,a1) if vs[i]>=480 and vs[i]<1320]
+            if not w or not(yl[a0]<O[0][w[0]]<yh[a0]):continue
+            hi_,lo_=yh[a0],yl[a0]
+            for i in w:
+                u,dn=O[1][i]>=hi_,O[2][i]<=lo_
+                if not(u or dn):continue
+                if u and dn:break
+                s=1 if u else -1;e=max(hi_,O[0][i]) if u else min(lo_,O[0][i]);r=abs(e-(lo_ if u else hi_))
+                if r<=.0003*e:break
+                x_=O[3][a1-1];jx=a1-1
+                for j in range(i+1,a1):
+                    if (O[2][j]<=e-r if s>0 else O[1][j]>=e+r):x_=min(e-r,O[0][j]) if s>0 else max(e+r,O[0][j]);jx=j;break
+                    if (O[1][j]>=e+2*r if s>0 else O[2][j]<=e-2*r):x_=e+s*2*r;jx=j;break
+                out.append((TM[i],TM[jx]+900,s,e,r,x_));break
+    if out:o=np.array(out);R.append(pd.DataFrame(dict(k='nr7',tf='15m',t=o[:,0].astype('int64'),t2=o[:,1].astype('int64'),s=o[:,2].astype(int),e=o[:,3],r=o[:,4],x=o[:,5])))
+    # big move 8:30-9:30 New York
+    n1=M.index.tz_convert('America/New_York');mi=(n1.hour*60+n1.minute).values;sel=(mi>=510)&(mi<570)&(n1.dayofweek.values<5);g=pd.DataFrame(dict(o=O[0][sel],h=O[1][sel],l=O[2][sel],c=O[3][sel],i=np.nonzero(sel)[0])).groupby(n1.tz_localize(None).normalize()[sel]).agg(o=('o','first'),h=('h','max'),l=('l','min'),c=('c','last'),i=('i','last'),n=('i','size'));g=g[g.n==4];w=g.h-g.l;md=w.shift().rolling(20).median();y=g[w>=2*md]
+    sg=np.zeros(len(M));ri=np.full(len(M),np.nan);s=np.sign(y.c-y.o).values;sg[y.i.values]=s;ri[y.i.values]=np.where(s>0,y.c-y.l,y.h-y.c);mx=np.maximum(1,np.round((1305-v1)/15));add('big_move','15m',M,900,sg,ri,2,0,mx);add('big_move_eod','15m',M,900,sg,ri,20,0,mx)
+    r=pd.concat(R);r.to_csv(f'/tmp/mk/ex_{sym}.csv',index=False,header=False);print(sym,r.groupby('k').size().to_dict(),flush=True)
+for s in SY:run(s)

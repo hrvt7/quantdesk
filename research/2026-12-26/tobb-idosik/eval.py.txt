@@ -1,0 +1,61 @@
+import pandas as pd,numpy as np
+COIN='BTC ETH BNB XRP LTC ADA SOL'.split();FX='EURUSD GBPUSD USDJPY AUDUSD USDCAD USDCHF EURJPY GBPJPY'.split();IDX=['NAS','DAX','DOW'];MET=['GOLD','SILVER'];SY=MET+['BRENT']+IDX+FX+COIN
+FEE={**{s:.00015 for s in FX+IDX},'EURJPY':.0002,'GBPJPY':.0002,'GOLD':.00013,'SILVER':.0005,'BRENT':.0005,**{s:.00095 for s in COIN}}
+FIN={**{s:(.02,.02) for s in FX},**{s:(.05,0) for s in IDX+['BRENT']},'GOLD':(.052,-.035),'SILVER':(.01,-.006),**{s:(0,0) for s in COIN}}
+T=lambda x:x.mean()/x.std(ddof=1)*len(x)**.5 if len(x)>2 else 0
+def ag(d,tf):return d.resample(tf).agg({'o':'first','h':'max','l':'min','c':'last'}).dropna()
+R=[]
+for s in SY:
+    r=pd.concat([pd.read_csv(f'/tmp/mk/{p}_{s}.csv',header=None if p=='tr' else None,names=['k','tf','t','t2','s','e','r','x']) for p in('tr','ex')]);d=pd.read_csv(f'/tmp/mk/{s}_1h.csv',header=None,names=['t','o','h','l','c']);d.index=pd.to_datetime(d.t,unit='s',utc=True)
+    if s not in COIN:d=d[d.index.dayofweek!=5]
+    for n,f,sec in(('m4','4h',14400),('mD','1D',86400)):
+        z=ag(d,f);
+        if s not in COIN and n=='mD':z=z[z.index.dayofweek<5]
+        m=np.sign(z.c-z.c.shift(16)).fillna(0).values;tt=z.index.values.astype('datetime64[s]').astype('int64')+sec;p=np.searchsorted(tt,r.t.values,side='right')-1;r[n]=np.where(p>=0,m[np.maximum(p,0)],0)*r.s
+    days=(r.t2-r.t)/86400;L,S=FIN[s];g=r.s*(r.x-r.e);r['g']=g/r.r;r['y']=(g-FEE[s]*r.e-np.where(r.s>0,L,S)*days/365*r.e)/r.r;r['sym']=s;R.append(r)
+a=pd.concat(R).reset_index(drop=True);a.to_pickle('/tmp/mk/all.pkl');print('kotes',len(a),'cella',a.groupby(['k','tf','sym']).ngroups)
+def cells(a,by):
+    o=[]
+    for q,g in a.groupby(by):
+        g=g.sort_values('t');n=len(g);h=(g.t.iloc[0]+g.t.iloc[-1])/2;y=g.y.values;o.append((*q,n,1000*y.mean(),T(y),1000*g.y[g.t<h].mean(),1000*g.y[g.t>=h].mean(),1000*g.g.mean(),T(g.g.values),1000*np.sort(y)[:-10].mean() if n>30 else np.nan))
+    return pd.DataFrame(o,columns=list(by)+['n','avg','t','elso','masod','dijnelkul','tdijnelkul','top10nelkul'])
+pd.set_option('display.width',220);pd.set_option('display.max_rows',500);fm=lambda x:f'{x:+.0f}' if abs(x)>=20 else f'{x:+.1f}'
+c=cells(a,['k','tf','sym']);v=c[c.n>=100];print('cella legalabb 100 kotessel',len(v))
+ok=v[(v.avg>50)&(v.elso>0)&(v.masod>0)]
+print('ATMENT t>=4:',len(ok[ok.t>=4]),'| figyelemre melto t>=3:',len(ok[ok.t>=3]),'| t<=-3:',len(v[v.t<=-3]))
+print(ok[ok.t>=2].sort_values('t',ascending=False).head(45).round(1).to_string(index=False))
+# what chance alone gives: the same trades with the sign of every trade's result flipped at random around the fee-free zero
+rng=np.random.default_rng(1);idx=[];CN=[]
+lst=[(g.sort_values('t').y.values-g.y.mean()) for q,g in a.groupby(['k','tf','sym']) if len(g)>=100]
+for _ in range(100):
+    k3=k4=0
+    for y in lst:
+        x=y*rng.choice([-1,1],len(y));m=x.mean();
+        if m>.05:
+            t=T(x);h=len(x)//2
+            if t>=3 and x[:h].mean()>0 and x[h:].mean()>0:k3+=1;k4+=t>=4
+    CN.append((k3,k4))
+print('veletlen, ha egyik szabaly sem kereso: t>=3 atlag',np.mean([x[0] for x in CN]),'t>=4 atlag',np.mean([x[1] for x in CN]))
+# groups
+GR={**{s:'fem' for s in MET},**{s:'deviza' for s in FX},**{s:'index' for s in IDX},**{s:'coin' for s in COIN},'BRENT':'olaj'};a['gr']=a.sym.map(GR);w=cells(a,['k','tf','gr']);pos=v.assign(gr=v.sym.map(GR)).groupby(['k','tf','gr']).avg.agg(lambda x:f'{(x>0).sum()}/{len(x)}').rename('plusz').reset_index();w=w.merge(pos,how='left')
+print('\nPIACCSOPORTOK t>=2');print(w[(w.t>=2)&(w.n>=100)].sort_values('t',ascending=False).round(1).to_string(index=False))
+print('\nEDDIG CSAK ARANYON/BITCOINON MERT SZABALYOK, csoportonkent atlag (t)')
+only='push16 ma_cross ma_cross_4h btc_break20 trend_pause supertrend nr7 early_range stairs second_chance m_night m_morning m_dip m_drift big_move big_move_eod'.split()
+x=w[w.k.isin(only)];x=x.assign(z=[f'{q:+.0f} ({t:+.1f}) {p}' for q,t,p in zip(x.avg,x.t,x.plusz)]);print(x.pivot(index='k',columns='gr',values='z').to_string())
+print('\nTOBB IDOSIK: minden szabaly egyutt es push16, dij utan / dij nelkul')
+def mt(q,nm):
+    al=(q.m4>0)&(q.mD>0);G=[('mind',q.y==q.y),('4h vele',q.m4>0),('4h ellene',q.m4<0),('nap vele',q.mD>0),('nap ellene',q.mD<0),('mindketto vele',al),('mindketto ellene',(q.m4<0)&(q.mD<0))]
+    print(f'{nm:26s}',' | '.join(f'{n} n{m.sum()} {1000*q.y[m].mean():+.0f}/{1000*q.g[m].mean():+.0f}' for n,m in G),'| t kul. mindketto vele-ellene %.1f'%((lambda A,B:(A.mean()-B.mean())/np.sqrt(A.var()/len(A)+B.var()/len(B)))(q.g[al],q.g[(q.m4<0)&(q.mD<0)])))
+for g in('fem','deviza','index','olaj','coin'):mt(a[a.gr==g],'minden szabaly '+g)
+p=a[a.k=='push16']
+for g in('fem','deviza','index','olaj','coin'):mt(p[p.gr==g],'push16 '+g)
+for s in('GOLD','SILVER','BTC'):mt(p[p.sym==s],'push16 '+s)
+for s in('GOLD','BTC'):
+    q=p[p.sym==s];h=(q.t.min()+q.t.max())/2
+    for n,m in(('elso fel',q.t<h),('masodik fel',q.t>=h)):mt(q[m],f'push16 {s} {n}')
+print('\nTOBB IDOSIK cellankent: nap es 4h vele jobb-e az osszesnel, mindket felidoben');k=0;tot=0;o=[]
+for q,g in a.groupby(['k','tf','sym']):
+    f=g[(g.m4>0)&(g.mD>0)]
+    if len(f)<100:continue
+    tot+=1;h=(g.t.min()+g.t.max())/2;d1=f.y[f.t<h].mean()-g.y[g.t<h].mean();d2=f.y[f.t>=h].mean()-g.y[g.t>=h].mean();k+=d1>0 and d2>0;o.append((*q,len(f),1000*f.y.mean(),T(f.y.values),1000*f.y[f.t<h].mean(),1000*f.y[f.t>=h].mean(),1000*g.y.mean()))
+print('cella',tot,'mindket felidoben jobb',k,'(veletlen kb. negyede:',tot//4,')');o=pd.DataFrame(o,columns=['k','tf','sym','n','szurve','t','elso','masod','szuretlen']);print(o[(o.t>=2.5)&(o.elso>0)&(o.masod>0)].sort_values('t',ascending=False).round(1).to_string(index=False))
