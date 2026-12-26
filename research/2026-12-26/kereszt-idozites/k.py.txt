@@ -1,0 +1,67 @@
+import numba as nb;exec(open('/home/claude/btc15/k3.py').read().split("def k3")[0])
+@nb.njit
+def run(O,H,L,C,A,f,g,day,mode,K,F):
+    # mode 0 all,1 L20,2 VEG,3 late L20,4 late VEG,5 early,6 early+L20,7 early+check
+    n=len(C);o=[];z=np.sign(f-g);pos=0;e=st=R0=0.;ei=0;kind=0;crossed=False;last=-1;done=False;pend=0;stop0=False
+    ex=0;xc=0.
+    def_=0
+    for i in range(260,n-1):
+        x=z[i]!=z[i-1] and z[i]!=0
+        # manage on bar i (entered at open of ei)
+        if pos!=0 and i>=ei:
+            px=0.;hit=0
+            if (L[i]<=st if pos>0 else H[i]>=st):
+                px=st if i==ei else (min(st,O[i]) if pos>0 else max(st,O[i]));hit=1
+            elif z[i]==pos and not crossed:
+                crossed=True
+                if mode==7 and (g[i]-g[i-20])*pos<=0:px=O[i+1];hit=2
+            elif crossed and z[i]==-pos:px=O[i+1];hit=3
+            elif not crossed and i-ei>=9:px=O[i+1];hit=4
+            if hit:
+                nd=day[i+(hit>1)]-day[ei];o.append((ei-1,(pos*(px-e)-CO*e-(.2/360*nd*e if pos>0 else 0))/R0,pos,kind,hit,e,1. if crossed else 0.));pos=0
+        if x:last=i;done=False;pend=1
+        s=0;k=0
+        if A[i]>0:
+            if mode<=4:
+                if x:
+                    s=z[i];ok=mode==0 or ((g[i]-g[i-20])*s>0 if mode in(1,3) else (g[i]-g[i-1])*s>0)
+                    if ok:pend=0
+                    else:s=0
+                elif mode>=3 and pend and last>0 and i-last<=K:
+                    s=z[i];ok=((g[i]-g[i-20])*s>0 if mode==3 else (g[i]-g[i-1])*s>0)
+                    if ok:
+                        pend=0;k=1
+                        if (C[i]-C[last])*s>A[i]:s=0
+                    else:s=0
+            elif not x and not done and z[i]!=0 and last>0:
+                gap=abs(f[i]-g[i]);sp=(abs(f[i-3]-g[i-3])-gap)/3
+                if i-last>3 and sp>0 and gap<=3*sp and gap<=A[i]:
+                    s=-z[i];done=True
+                    if mode==6 and (g[i]-g[i-20])*s<=0:s=0
+        if s!=0 and pos==0:
+            pos=int(s);ei=i+1;e=O[ei];R0=3*A[i];st=e-pos*R0;kind=k;crossed=z[i]==s
+    return o
+CO=.00095
+M={'A minden kereszt':(0,0),'B kereszt+L20 (labor 15p)':(1,0),'C kereszt+VEG':(2,0),'D kesoi L20, 3':(3,3),'D10 kesoi L20, 10':(3,10),'E kesoi VEG, 3':(4,3),'E10 kesoi VEG, 10':(4,10),'F korai':(5,0),'G korai+L20':(6,0),'H korai+ellenorzes':(7,0)}
+def go(d,m):
+    O,H,L,C=[d[k].values for k in(1,2,3,4)];pc=np.r_[C[0],C[:-1]];A=pd.Series(np.maximum(H,pc)-np.minimum(L,pc)).rolling(14).mean().values
+    f=d[4].rolling(20).mean().values;g=d[4].rolling(200).mean().values;day=(d[0].values//86400000).astype(np.int64)
+    x=pd.DataFrame(run(O,H,L,C,A,f,g,day,m[0],m[1],0),columns='i r s kind hit e cr'.split());x['t']=d.index[x.i.astype(int)];x['A']=A[x.i.astype(int)];return x
+ag=lambda q,f:q.resample(f).agg({0:'first',1:'first',2:'max',3:'min',4:'last'}).dropna()
+Q={s:load(s) for s in 'BTC ETH BNB XRP LTC ADA SOL'.split()};print('adat',Q['BTC'].index[0],Q['BTC'].index[-1])
+def line(n,x,mid=None):
+    r=x.r.sort_values(ascending=False);m=x.t.min()+(x.t.max()-x.t.min())/2;q=x.r<=0;c=mx=0
+    for v in q:c=c+1 if v else 0;mx=max(mx,c)
+    e=x.r.cumsum();return f"{n:26s} n{len(x):5d} {1000*x.r.mean():+6.0f} EUR t{T(x.r):+.1f} ossz {x.r.sum():+6.0f}e nyero {100*(x.r>0).mean():.0f}% | felek {1000*x[x.t<m].r.mean():+.0f}/{1000*x[x.t>=m].r.mean():+.0f} | 2022.06 ota {1000*x[x.t>='2022-06'].r.mean():+.0f} | vetel {1000*x[x.s>0].r.mean():+.0f} eladas {1000*x[x.s<0].r.mean():+.0f} | top10 nelkul {1000*r.iloc[10:].mean():+.0f} | sor {mx} visszaeses {(e.cummax()-e).max():.0f}e"
+for tf in('15min','4h'):
+    print('\n=====',tf);X={}
+    for n,m in M.items():
+        x=go(Q['BTC'] if tf=='15min' else ag(Q['BTC'],tf),m);X[n]=x;print(line(n,x))
+        if m[0] in(3,4):y=x[x.kind==1];print(f"      ebbol a kesoiek: n{len(y)} {1000*y.r.mean():+.0f} EUR t{T(y.r):+.1f}, eladas {1000*y[y.s<0].r.mean():+.0f}")
+        if m[0]>=5:
+            y=x[x.cr==0];w=x[x.cr==1];print(f"      kereszt nelkul maradt: n{len(y)} ({100*len(y)/len(x):.0f}%) {1000*y.r.mean():+.0f} EUR | kereszt lett: n{len(w)} {1000*w.r.mean():+.0f} EUR")
+    a,b=X['A minden kereszt'],X['F korai'];b=b[b.cr==1];j=np.searchsorted(a.i.values,b.i.values);ok=j<len(a);b=b[ok];u=a.iloc[j[ok]];k=(u.i.values-b.i.values<=11)&(u.s.values==b.s.values);im=b.s.values*(u.e.values-b.e.values)/b.A.values
+    print(f'  ugyanaz a kereszt: n{k.sum()} a korai belepo ara atlag {im[k].mean():+.2f} ATR-rel jobb (median {np.median(im[k]):+.2f}); korai {1000*b.r.values[k].mean():+.0f} pontos {1000*u.r.values[k].mean():+.0f} EUR')
+    print('  hat erme egyutt')
+    for n,m in M.items():
+        p=pd.concat([go(Q[s] if tf=='15min' else ag(Q[s],tf),m).assign(sy=s) for s in list(Q)[1:]]);dd=p.groupby(p.t.dt.date).r.mean();print(f"  {n:26s} n{len(p):6d} {1000*p.r.mean():+6.0f} EUR t naponta {T(dd):+.1f} 2022.06 ota {1000*p[p.t>='2022-06'].r.mean():+.0f} pluszos erme {(p.groupby('sy').r.mean()>0).sum()}/6")
