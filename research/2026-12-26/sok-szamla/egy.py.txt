@@ -1,0 +1,51 @@
+import pickle,numpy as np,pandas as pd
+from numba import njit
+D=pickle.load(open('/home/claude/old15/s.pkl','rb'));S=D['S'];b=D['BT'];print(S['new_3'].describe().loc[['mean','min','max'],['R','r','mae']].round(4).to_string());print(b[['R','r','mae']].describe().loc[['mean','min','max']].round(4).to_string())
+T=pd.concat([S['old_3'].assign(w=1.),S['new_3'].assign(w=1.),b.assign(w=1/3)]).sort_values('e').reset_index(drop=True)
+RG=[('2012-06-01','2022-03-04'),('2022-09-15','2026-12-22')]
+B=[]
+for a,z in RG:
+    for d in pd.date_range(a,z,freq='28D',tz='UTC')[:-1]:B.append(d)
+T=T[[any(pd.Timestamp(a,tz='UTC')<=x<pd.Timestamp(z,tz='UTC') for a,z in RG) for x in T.e]]
+print('kotes',len(T),'evente',round(len(T)/14,1),'arany atlag',round(1000*T[T.w==1].r.mean()),'btc',round(1000*T[T.w<1].r.mean()))
+e=T.e.values.astype('datetime64[s]').astype('int64');Bs=np.array([int(x.timestamp()) for x in B]);lo=np.searchsorted(e,Bs);hi=np.searchsorted(e,Bs+28*86400)
+off=((e-0)//86400).astype(np.int64);R=T.r.values;M=-T.mae.values;MU=np.where(T.w==1,T[T.w==1].r.mean(),T[T.w<1].r.mean());W=T.w.values;Bd=Bs//86400
+
+@njit
+def one(R,M,W,day,lo,hi,Bd,f,brake,dl,t2,NP,seed,HB):
+    np.random.seed(seed);out=np.zeros((NP,4))
+    for p in range(NP):
+        bal=0.;ph=0;dst=0.;dd=-1;cash=-540.;paid=False;first=-1.;peak=0.;cut=False;cutat=0.;dead=0
+        for h in range(HB):
+            if dead:break
+            q=np.random.randint(len(lo))
+            for half in range(2):
+                for i in range(lo[q],hi[q]):
+                    dr=day[i]-Bd[q]
+                    if (dr>=14)!=(half==1):continue
+                    d=h*28+dr
+                    if d!=dd:dd=d;dst=bal
+                    r=f*W[i]*(.5 if (brake and cut) else 1.);x=r*R[i];w=bal+min(r*M[i],x)
+                    if w<=-10. or w-dst<=-dl:dead=1 if ph<2 else 2;break
+                    bal+=x
+                    if bal>peak:peak=bal;cut=False
+                    if not cut and peak-bal>=2.:cut=True;cutat=peak-bal
+                    elif cut:
+                        cutat=max(cutat,peak-bal)
+                        if peak-bal<=cutat/2 and peak-bal<2.:cut=False
+                    if ph==0 and bal>=10.:ph=1;bal=0.;dst=0.;peak=0.;cut=False
+                    elif ph==1 and bal>=t2:ph=2;bal=0.;dst=0.;peak=0.;cut=False;out[p,3]=1
+                if dead:break
+                if ph==2 and bal>0:
+                    cash+=.8*bal*800
+                    if not paid:cash+=540.;paid=True;first=(h*28+14*(half+1))/30.4
+                    bal=0.;dst=0.;peak=0.;cut=False
+        out[p,0]=cash;out[p,1]=dead;out[p,2]=first
+    return out
+for nm,k in(('MERT ELONY',0.),('FELE ELONY',.5)):
+    for dl,t2 in((5.,5.),(3.,6.)):
+        for br in(False,True):
+            print(f'\n## {nm}, napi hatar {dl:.0f}%, {"robot fekkel" if br else "allando kockazat"}')
+            for f in(.5,.75,1.,1.25,1.5,2.):
+                o=one(R-k*MU,M,W,off,lo,hi,Bd,f,br,dl,t2,20000,11,26);c=o[:,0];fi=o[o[:,2]>=0,2]
+                print(f"{f:5}% atment {100*o[:,3].mean():3.0f}% vizsgan bukott {100*(o[:,1]==1).mean():3.0f}% meg fut {100*((o[:,3]==0)&(o[:,1]==0)).mean():3.0f}% fizetoskent bukott {100*(o[:,1]==2).mean():3.0f}% | 2 ev penz kozep {np.median(c):+7.0f} atlag {c.mean():+7.0f} rossz negyed {np.quantile(c,.25):+6.0f} | elso kifizetes {np.median(fi):4.1f} ho")

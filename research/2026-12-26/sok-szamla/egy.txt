@@ -1,0 +1,73 @@
+             R       r    mae
+mean   19.5012  0.2264  0.701
+min     3.0300 -2.6244  0.000
+max   100.7300  3.9917  1.000
+              R        r     mae
+mean  2018.8039   1.2185  0.5479
+min    145.5736  -1.2758  0.0000
+max   4990.5329  15.1194  1.0000
+kotes 1785 evente 127.5 arany atlag 109 btc 1192
+
+## MERT ELONY, napi hatar 5%, allando kockazat
+  0.5% atment  59% vizsgan bukott  10% meg fut  30% fizetoskent bukott   5% | 2 ev penz kozep    +919 atlag   +3167 rossz negyed   -540 | elso kifizetes 14.3 ho
+ 0.75% atment  68% vizsgan bukott  26% meg fut   6% fizetoskent bukott  27% | 2 ev penz kozep   +3963 atlag   +6862 rossz negyed   -540 | elso kifizetes 10.1 ho
+  1.0% atment  63% vizsgan bukott  37% meg fut   1% fizetoskent bukott  47% | 2 ev penz kozep   +2476 atlag   +8063 rossz negyed   -540 | elso kifizetes  6.4 ho
+ 1.25% atment  57% vizsgan bukott  43% meg fut   0% fizetoskent bukott  53% | 2 ev penz kozep    +101 atlag   +7591 rossz negyed   -540 | elso kifizetes  4.6 ho
+  1.5% atment  52% vizsgan bukott  48% meg fut   0% fizetoskent bukott  51% | 2 ev penz kozep    -540 atlag   +6672 rossz negyed   -540 | elso kifizetes  3.7 ho
+  2.0% atment  43% vizsgan bukott  57% meg fut   0% fizetoskent bukott  43% | 2 ev penz kozep    -540 atlag   +4835 rossz negyed   -540 | elso kifizetes  2.3 ho
+
+## MERT ELONY, napi hatar 5%, robot fekkel
+  0.5% atment  38% vizsgan bukott   1% meg fut  61% fizetoskent bukott   0% | 2 ev penz kozep    -540 atlag   +1206 rossz negyed   -540 | elso kifizetes 15.7 ho
+ 0.75% atment  58% vizsgan bukott   6% meg fut  36% fizetoskent bukott   3% | 2 ev penz kozep    +673 atlag   +3914 rossz negyed   -540 | elso kifizetes 12.9 ho
+  1.0% atment  67% vizsgan bukott  14% meg fut  18% fizetoskent bukott  13% | 2 ev penz kozep   +3212 atlag   +6688 rossz negyed   -540 | elso kifizetes 11.1 ho
+ 1.25% atment  68% vizsgan bukott  23% meg fut   8% fizetoskent bukott  27% | 2 ev penz kozep   +4118 atlag   +8698 rossz negyed   -540 | elso kifizetes  8.8 ho
+  1.5% atment  65% vizsgan bukott  32% meg fut   3% fizetoskent bukott  41% | 2 ev penz kozep   +3171 atlag   +9520 rossz negyed   -540 | elso kifizetes  6.9 ho
+  2.0% atment  58% vizsgan bukott  42% meg fut   0% fizetoskent bukott  52% | 2 ev penz kozep    -540 atlag   +8823 rossz negyed   -540 | elso kifizetes  4.6 ho
+
+## MERT ELONY, napi hatar 3%, allando kockazat
+  0.5% atment  56% vizsgan bukott  10% meg fut  34% fizetoskent bukott   4% | 2 ev penz kozep    +296 atlag   +2809 rossz negyed   -540 | elso kifizetes 15.2 ho
+ 0.75% atment  66% vizsgan bukott  27% meg fut   7% fizetoskent bukott  26% | 2 ev penz kozep   +3424 atlag   +6488 rossz negyed   -540 | elso kifizetes 10.6 ho
+  1.0% atment  61% vizsgan bukott  38% meg fut   1% fizetoskent bukott  45% | 2 ev penz kozep   +2128 atlag   +7800 rossz negyed   -540 | elso kifizetes  6.9 ho
+ 1.25% atment  53% vizsgan bukott  47% meg fut   0% fizetoskent bukott  49% | 2 ev penz kozep    -540 atlag   +6779 rossz negyed   -540 | elso kifizetes  4.8 ho
+  1.5% atment  36% vizsgan bukott  64% meg fut   0% fizetoskent bukott  35% | 2 ev penz kozep    -540 atlag   +2973 rossz negyed   -540 | elso kifizetes  3.2 ho
+  2.0% atment  31% vizsgan bukott  69% meg fut   0% fizetoskent bukott  31% | 2 ev penz kozep    -540 atlag   +2345 rossz negyed   -540 | elso kifizetes  2.3 ho
+
+## MERT ELONY, napi hatar 3%, robot fekkel
+  0.5% atment  34% vizsgan bukott   1% meg fut  66% fizetoskent bukott   0% | 2 ev penz kozep    -540 atlag    +977 rossz negyed   -540 | elso kifizetes 16.1 ho
+ 0.75% atment  55% vizsgan bukott   6% meg fut  39% fizetoskent bukott   3% | 2 ev penz kozep    -540 atlag   +3531 rossz negyed   -540 | elso kifizetes 13.8 ho
+  1.0% atment  65% vizsgan bukott  14% meg fut  20% fizetoskent bukott  12% | 2 ev penz kozep   +2628 atlag   +6305 rossz negyed   -540 | elso kifizetes 11.5 ho
+ 1.25% atment  67% vizsgan bukott  24% meg fut   9% fizetoskent bukott  26% | 2 ev penz kozep   +3632 atlag   +8344 rossz negyed   -540 | elso kifizetes  9.2 ho
+  1.5% atment  60% vizsgan bukott  36% meg fut   4% fizetoskent bukott  41% | 2 ev penz kozep   +1457 atlag   +8081 rossz negyed   -540 | elso kifizetes  7.4 ho
+  2.0% atment  52% vizsgan bukott  47% meg fut   0% fizetoskent bukott  48% | 2 ev penz kozep    -540 atlag   +6847 rossz negyed   -540 | elso kifizetes  4.6 ho
+
+## FELE ELONY, napi hatar 5%, allando kockazat
+  0.5% atment  36% vizsgan bukott  24% meg fut  40% fizetoskent bukott   6% | 2 ev penz kozep    -540 atlag   +1161 rossz negyed   -540 | elso kifizetes 15.2 ho
+ 0.75% atment  48% vizsgan bukott  44% meg fut   8% fizetoskent bukott  26% | 2 ev penz kozep    -540 atlag   +3206 rossz negyed   -540 | elso kifizetes 10.6 ho
+  1.0% atment  47% vizsgan bukott  52% meg fut   1% fizetoskent bukott  40% | 2 ev penz kozep    -540 atlag   +3986 rossz negyed   -540 | elso kifizetes  6.9 ho
+ 1.25% atment  44% vizsgan bukott  56% meg fut   0% fizetoskent bukott  42% | 2 ev penz kozep    -540 atlag   +3869 rossz negyed   -540 | elso kifizetes  4.6 ho
+  1.5% atment  41% vizsgan bukott  59% meg fut   0% fizetoskent bukott  41% | 2 ev penz kozep    -540 atlag   +3534 rossz negyed   -540 | elso kifizetes  3.7 ho
+  2.0% atment  35% vizsgan bukott  65% meg fut   0% fizetoskent bukott  35% | 2 ev penz kozep    -540 atlag   +2855 rossz negyed   -540 | elso kifizetes  2.3 ho
+
+## FELE ELONY, napi hatar 5%, robot fekkel
+  0.5% atment  19% vizsgan bukott   3% meg fut  78% fizetoskent bukott   0% | 2 ev penz kozep    -540 atlag    +152 rossz negyed   -540 | elso kifizetes 15.7 ho
+ 0.75% atment  37% vizsgan bukott  15% meg fut  48% fizetoskent bukott   4% | 2 ev penz kozep    -540 atlag   +1528 rossz negyed   -540 | elso kifizetes 13.4 ho
+  1.0% atment  46% vizsgan bukott  29% meg fut  25% fizetoskent bukott  14% | 2 ev penz kozep    -540 atlag   +2992 rossz negyed   -540 | elso kifizetes 11.1 ho
+ 1.25% atment  49% vizsgan bukott  41% meg fut  11% fizetoskent bukott  27% | 2 ev penz kozep    -540 atlag   +3996 rossz negyed   -540 | elso kifizetes  9.2 ho
+  1.5% atment  48% vizsgan bukott  48% meg fut   4% fizetoskent bukott  37% | 2 ev penz kozep    -540 atlag   +4550 rossz negyed   -540 | elso kifizetes  6.9 ho
+  2.0% atment  44% vizsgan bukott  56% meg fut   0% fizetoskent bukott  41% | 2 ev penz kozep    -540 atlag   +4423 rossz negyed   -540 | elso kifizetes  4.6 ho
+
+## FELE ELONY, napi hatar 3%, allando kockazat
+  0.5% atment  33% vizsgan bukott  24% meg fut  43% fizetoskent bukott   5% | 2 ev penz kozep    -540 atlag    +946 rossz negyed   -540 | elso kifizetes 15.7 ho
+ 0.75% atment  46% vizsgan bukott  46% meg fut   9% fizetoskent bukott  24% | 2 ev penz kozep    -540 atlag   +2956 rossz negyed   -540 | elso kifizetes 11.1 ho
+  1.0% atment  44% vizsgan bukott  56% meg fut   1% fizetoskent bukott  37% | 2 ev penz kozep    -540 atlag   +3587 rossz negyed   -540 | elso kifizetes  6.9 ho
+ 1.25% atment  40% vizsgan bukott  60% meg fut   0% fizetoskent bukott  38% | 2 ev penz kozep    -540 atlag   +3257 rossz negyed   -540 | elso kifizetes  4.6 ho
+  1.5% atment  28% vizsgan bukott  72% meg fut   0% fizetoskent bukott  28% | 2 ev penz kozep    -540 atlag   +1585 rossz negyed   -540 | elso kifizetes  3.2 ho
+  2.0% atment  24% vizsgan bukott  76% meg fut   0% fizetoskent bukott  24% | 2 ev penz kozep    -540 atlag   +1173 rossz negyed   -540 | elso kifizetes  2.3 ho
+
+## FELE ELONY, napi hatar 3%, robot fekkel
+  0.5% atment  16% vizsgan bukott   3% meg fut  80% fizetoskent bukott   0% | 2 ev penz kozep    -540 atlag     +40 rossz negyed   -540 | elso kifizetes 16.1 ho
+ 0.75% atment  34% vizsgan bukott  15% meg fut  51% fizetoskent bukott   4% | 2 ev penz kozep    -540 atlag   +1311 rossz negyed   -540 | elso kifizetes 13.8 ho
+  1.0% atment  44% vizsgan bukott  29% meg fut  27% fizetoskent bukott  13% | 2 ev penz kozep    -540 atlag   +2745 rossz negyed   -540 | elso kifizetes 11.5 ho
+ 1.25% atment  47% vizsgan bukott  41% meg fut  12% fizetoskent bukott  25% | 2 ev penz kozep    -540 atlag   +3716 rossz negyed   -540 | elso kifizetes  9.7 ho
+  1.5% atment  44% vizsgan bukott  52% meg fut   4% fizetoskent bukott  35% | 2 ev penz kozep    -540 atlag   +3803 rossz negyed   -540 | elso kifizetes  7.4 ho
+  2.0% atment  39% vizsgan bukott  61% meg fut   0% fizetoskent bukott  37% | 2 ev penz kozep    -540 atlag   +3500 rossz negyed   -540 | elso kifizetes  4.6 ho
