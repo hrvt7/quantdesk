@@ -16,3 +16,7 @@ MÁSODIK KÖR (az első eredmény UTÁN, a futtatás előtt rögzítve): a QQQ N
 EREDMÉNY: FŐ PRÓBA (arany 5p) ELUTASÍTVA: 973 kötés, -0,079R (díj nélkül +0,042). Arany 1p -0,139R. BTC NY -0,024R.
 QQQ New York 9:30-12: 104 kötés, 42 % nyerő, +0,468R, t 2,4, félidők +0,272/+0,696, mind a 10 év pluszos, legjobb 5 nélkül +0,29R. Irány nélkül +0,221, irány ellen 0,00, rés nélkül +0,075: minden lista-pont javít. Mind a 8 szomszéd pluszos (+0,14..+0,94). Véletlen belépő ugyanaznap: átlag -0,095, 95 % +0,109, 300-ból a legjobb +0,246.
 Döntés: a t >= 2,5 küszöb alatt (2,4), 30 cellából választva, évi ~11 kötés -> NEM bizonyított, de laborba érdemes jelölt. Az utolsó adat 2025-06; friss (2025-06 utáni) Nasdaq adat lenne az igazi külön próba.
+
+JAVÍTÁS (2026-12-26 este): a kutatókód tükrözött (eladási) oldalán az „áttört rés" sosem számított (bg>0 feltétel negatív árakon). Az élő kóddal való összevetés találta meg. Javítva, minden újramérve (res.txt, res2.txt, dovy-plusz-poc/res.txt):
+QQQ NY 9:30-12: 117 kötés, 39 % nyerő, +0,411R (nem 104 / +0,468R), t 2,3, félidők +0,401/+0,421, 10 évből 9 pluszos (2019 -0,11R). Irány ellen -0,063R, véletlen belépő 95 % +0,057R, mind a 8 szomszéd pluszos. Arany 5p fő próba -0,072R: továbbra is elutasítva. POC együtt +0,660R, 34 kötés.
+LABOR (Ádám: „Tedd be a laborba"): lib/dovy.ts, dovy_list, tizedkockázat; az élő kód = kutatás, 117 / 117. Áttekintés 20 lezárt kötésnél.

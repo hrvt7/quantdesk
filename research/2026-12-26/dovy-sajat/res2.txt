@@ -1,31 +1,31 @@
-QQQ NY fo cella                              n   104 nyero  42% dij nelkul  +517 netto  +468 EUR t +2.4 | felek  +272/ +696
-t     2016  2017   2018   2019   2020   2021  2022  2023   2024  2025
-size  14.0  8.00  14.00  13.00  13.00  12.00  7.00  8.00  11.00  4.00
-mean   0.5  0.25   0.58   0.03   0.21   0.28  1.24  0.99   0.54  0.63
+QQQ NY fo cella                              n   117 nyero  39% dij nelkul  +461 netto  +411 EUR t +2.3 | felek  +401/ +421
+t      2016  2017   2018   2019   2020   2021   2022   2023  2024  2025
+size  14.00  8.00  16.00  15.00  13.00  12.00  11.00  10.00  13.0   5.0
+mean   0.51  0.25   1.18  -0.11   0.21   0.28   0.41   0.58   0.3   0.3
     size  mean
 s             
--1    30  0.67
+-1    43  0.46
  1    74  0.38
-nagyok nelkul: legjobb 5 kotes nelkul 290 EUR; kilepesek {-1.0: 30, -1.1: 21, 4.0: 9, 3.9: 9, 2.4: 2, 0.7: 2}
-QQQ NY irany nelkul                          n   206 nyero  36% dij nelkul  +270 netto  +221 EUR t +1.7 | felek   +97/ +354
-QQQ NY irany ellen                           n    99 nyero  30% dij nelkul   +49 netto    +1 EUR t +0.0 | felek   -39/  +37
+nagyok nelkul: legjobb 5 kotes nelkul 252 EUR; kilepesek {-1.0: 36, -1.1: 26, 4.0: 11, 3.9: 10, 2.4: 2, 0.7: 2}
+QQQ NY irany nelkul                          n   227 nyero  33% dij nelkul  +221 netto  +168 EUR t +1.4 | felek   +46/ +294
+QQQ NY irany ellen                           n   107 nyero  26% dij nelkul    -7 netto   -63 EUR t -0.4 | felek  -301/ +162
 QQQ NY res nelkul                            n   311 nyero  29% dij nelkul  +163 netto   +75 EUR t +0.7 | felek  +237/ -105
-QQQ NY 2R cel                                n   104 nyero  47% dij nelkul  +290 netto  +241 EUR t +1.8 | felek  +100/ +405
-QQQ NY 3R cel                                n   104 nyero  44% dij nelkul  +427 netto  +377 EUR t +2.3 | felek  +141/ +653
-QQQ NY 2R-nel belepore                       n   104 nyero  38% dij nelkul  +463 netto  +414 EUR t +2.3 | felek  +312/ +532
-QQQ NY 9:30-11                               n    62 nyero  42% dij nelkul  +577 netto  +532 EUR t +2.0 | felek  +182/+1049
-QQQ NY 9:30-15                               n   246 nyero  39% dij nelkul  +289 netto  +229 EUR t +2.0 | felek   +64/ +389
-QQQ NY 12-15                                 n   116 nyero  38% dij nelkul  +149 netto   +78 EUR t +0.5 | felek   -95/ +204
-QQQ NY sav 5 ATR                             n    88 nyero  42% dij nelkul  +563 netto  +513 EUR t +2.4 | felek  +232/ +850
-QQQ NY sav 8 ATR                             n   112 nyero  42% dij nelkul  +474 netto  +425 EUR t +2.3 | felek  +245/ +633
-QQQ NY visszazaras 2                         n    95 nyero  43% dij nelkul  +533 netto  +483 EUR t +2.4 | felek  +272/ +739
-QQQ NY visszazaras 5                         n   117 nyero  38% dij nelkul  +361 netto  +312 EUR t +1.8 | felek  +163/ +476
-QQQ NY erintes .15                           n    34 nyero  53% dij nelkul  +989 netto  +940 EUR t +2.6 | felek +1111/ +806
-QQQ NY erintes .4                            n   217 nyero  35% dij nelkul  +188 netto  +140 EUR t +1.2 | felek    -6/ +310
-QQQ NY sav 18 gy                             n   104 nyero  38% dij nelkul  +389 netto  +342 EUR t +1.8 | felek  +194/ +474
-QQQ NY sav 36 gy                             n   106 nyero  41% dij nelkul  +365 netto  +316 EUR t +1.7 | felek   +98/ +600
-veletlen belepo ugyanaznap: atlag -95 EUR, 95% +109, max +246
+QQQ NY 2R cel                                n   117 nyero  45% dij nelkul  +256 netto  +206 EUR t +1.6 | felek  +183/ +229
+QQQ NY 3R cel                                n   117 nyero  41% dij nelkul  +355 netto  +305 EUR t +1.9 | felek  +229/ +385
+QQQ NY 2R-nel belepore                       n   117 nyero  36% dij nelkul  +426 netto  +376 EUR t +2.1 | felek  +447/ +301
+QQQ NY 9:30-11                               n    75 nyero  39% dij nelkul  +504 netto  +456 EUR t +1.9 | felek  +356/ +590
+QQQ NY 9:30-15                               n   272 nyero  38% dij nelkul  +283 netto  +222 EUR t +2.0 | felek  +178/ +263
+QQQ NY 12-15                                 n   131 nyero  37% dij nelkul  +160 netto   +87 EUR t +0.6 | felek   +25/ +136
+QQQ NY sav 5 ATR                             n    99 nyero  39% dij nelkul  +523 netto  +473 EUR t +2.3 | felek  +385/ +570
+QQQ NY sav 8 ATR                             n   128 nyero  39% dij nelkul  +439 netto  +390 EUR t +2.3 | felek  +368/ +412
+QQQ NY visszazaras 2                         n   107 nyero  40% dij nelkul  +483 netto  +432 EUR t +2.3 | felek  +434/ +430
+QQQ NY visszazaras 5                         n   132 nyero  36% dij nelkul  +382 netto  +333 EUR t +2.0 | felek  +289/ +375
+QQQ NY erintes .15                           n    39 nyero  49% dij nelkul  +863 netto  +813 EUR t +2.4 | felek +1029/ +629
+QQQ NY erintes .4                            n   237 nyero  32% dij nelkul  +150 netto  +100 EUR t +0.9 | felek   +49/ +161
+QQQ NY sav 18 gy                             n   115 nyero  37% dij nelkul  +430 netto  +383 EUR t +2.1 | felek  +318/ +439
+QQQ NY sav 36 gy                             n   114 nyero  40% dij nelkul  +409 netto  +359 EUR t +2.0 | felek  +204/ +552
+veletlen belepo ugyanaznap: atlag -142 EUR, 95% +57, max +210
 BTC 2020-01-01 2026-12-22
-BTC NY 9:30-12                               n    86 nyero  37% dij nelkul  +164 netto   -24 EUR t -0.1 | felek   +18/  -63
-BTC NY irany nelkul                          n   148 nyero  33% dij nelkul   +29 netto  -163 EUR t -1.2 | felek   -63/ -239
-BTC mind                                     n   365 nyero  32% dij nelkul   +66 netto  -131 EUR t -1.5 | felek  -157/  -95
+BTC NY 9:30-12                               n    91 nyero  36% dij nelkul  +159 netto   -29 EUR t -0.2 | felek   +31/  -92
+BTC NY irany nelkul                          n   161 nyero  33% dij nelkul   +78 netto  -119 EUR t -0.9 | felek   -52/ -170
+BTC mind                                     n   375 nyero  31% dij nelkul   +82 netto  -117 EUR t -1.3 | felek  -143/  -81

@@ -10,5 +10,6 @@ Piac: QQQ 5p New York 9:30-12 (fő), QQQ 9:30-15, arany 5p 9:30-12 és egész na
 Átment: > +0,05R, >= 100 kötés, félidők +, t >= 2,5, és jobb S0-nál. A QQQ NY cella Dovy listájából már kiválasztott, tehát itt csak azt nézzük, a POC JAVÍT-e.
 
 EREDMÉNY: a POC NEM bizonyult hasznosnak. QQQ NY: mind együtt +0,707R, de csak 33 kötés 9,5 év alatt (t 2,1); a POC átvitele nélküli kötések is +0,432R (57), az átvittek +0,511R (47), a különbség nem mérhető. 9:30-15 ablakban a POC-os (+0,166) gyengébb az alapnál (+0,229). Aranyon a POC-os délelőtt -0,493R.
+JAVÍTÁS: az eladási oldal hibája miatt újramérve; mind együtt 34 kötés, +0,660R; átvitel nélkül +0,342R (70), átvive +0,514R (47); a következtetés nem változik.
 Ami valódi: az IRÁNY. Ugyanaz a POC-belépő iránnyal +0,202R, irány ellen -0,343R (QQQ NY).
 Döntés: marad Dovy négy pontja jelöltnek, a POC-távolságot legfeljebb jelölésként érdemes mellé írni a laborban.

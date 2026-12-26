@@ -5,7 +5,8 @@ import { goldGap } from "@/lib/elo/spot";
 import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
 import { loadBars, type Bar, type TF } from "@/lib/market";
-import { stockBars } from "@/lib/stocks";
+import { stockBars, stockRange } from "@/lib/stocks";
+import { DOVY, directions, nyOf, replay, waiting } from "@/lib/dovy";
 import { LIQ, latestLiq } from "@/lib/liq";
 import { fundingRate, okxPositioning, topTrader } from "@/lib/deriv";
 import { bybitOI, bybitRatio } from "@/lib/bybit";
@@ -122,6 +123,10 @@ export async function GET(req: Request) {
   if (!token || req.headers.get("x-scan-token") !== token) return new Response("unauthorized", { status: 401 });
   const t0 = Date.now();
   if (new URL(req.url).searchParams.get("funding")) return Response.json({ funding: await Promise.all(FUNDING.map((f) => fundingRate(f.bin).catch((e) => String(e)))), top: await Promise.all((["BTC", "ETH"] as const).map(async (k) => { const x = await topTrader(k).catch(() => [] as number[]); const h = [...x.slice(1, 721)].sort((a, b) => a - b); return { k, n: x.length, now: x[0], p90: h[Math.floor(0.9 * h.length)] }; })) });
+  // the Nasdaq checklist (lib/dovy.ts) on candles it has never seen: ?dovy=2025-06-18 gives every trade from that day until today; nothing is written
+  { const day = new URL(req.url).searchParams.get("dovy"); if (day) { const from = Date.parse(day) / 1000, to = Math.floor(t0 / 300000) * 300 - 1200;
+    const b = await stockRange("QQQ", "5m", from - 200 * 86400, to, "sip").catch((e) => String(e)); if (typeof b === "string") return Response.json({ error: b });
+    return Response.json({ bars: b.length, first: b[0]?.time, trades: replay(b, directions(b)).filter((x) => x.time >= from).map((x) => [new Date(x.time * 1000).toISOString().slice(0, 16), x.side, +x.r.toFixed(2), x.poc ? 1 : 0]) }); } }
   // Bybit open interest + long/short account ratio history (1h), paged back as far as Bybit gives or the time allows
   if (new URL(req.url).searchParams.get("bybitfill")) {
     const out: Record<string, unknown> = {};
@@ -575,6 +580,27 @@ export async function GET(req: Request) {
       }
     }
   }
+  // "Dovy listája" on QQQ (lib/dovy.ts), lab only, a tenth of the risk: a limit order at the edge of the gap, watched on 1m candles, 9:35 to 12:00 New York.
+  // Candles of all US exchanges up to 16 minutes ago, one exchange (IEX) for the rest; the test had all exchanges throughout.
+  try {
+    const slot = Math.floor(nowS / 60) * 60 - 60, c = Math.floor(slot / 300) * 300, n = nyOf(slot);   // the minute that has just closed, and the candle it belongs to
+    if (n.min >= DOVY.from + 5 && n.min < DOVY.to && marketOpen("QQQ", slot)) {
+      const cut = Math.floor((nowS - 960) / 300) * 300, [hours, old, fresh, m1] = await Promise.all([stockRange("QQQ", "1h", nowS - 200 * 86400, Math.floor((nowS - 960) / 3600) * 3600, "sip"), stockRange("QQQ", "5m", nowS - 6 * 86400, cut, "sip"), stockRange("QQQ", "5m", cut, c, "iex"), stockRange("QQQ", "1m", slot, slot + 60, "iex")]);
+      const b5 = [...old.filter((x) => x.time < cut), ...fresh], dir = directions(hours, n.day).get(n.day) ?? 0, m = m1.find((x) => x.time === slot);
+      const mine = ((open ?? []) as Open[]).some((o) => (o.strategy as string) === DOVY.key && !closes.some((x) => x.id === o.id));
+      if (b5.at(-1)?.time !== c - 300) no("lab:dovy_no_data");
+      else if (!mine && m) {
+        const hit = waiting(b5, n.day, dir).filter((x) => (x.side > 0 ? m.low <= x.limit : m.high >= x.limit)).at(-1);
+        if (hit) {
+          const { data: was, error: e } = await sb.from("scalp_trades").select("id").eq("strategy", DOVY.key).gte("opened_at", new Date((nowS - 8 * 3600) * 1000).toISOString()); if (e) throw e;
+          const id = `DOVY-QQQ-${hit.id}`, px = hit.side > 0 ? Math.min(m.open, hit.limit) : Math.max(m.open, hit.limit), k = hit.side * (px - hit.stop);
+          if (k > 0 && was!.length < 2 && !was!.some((w) => w.id === id))
+            opens.push({ id, strategy: DOVY.key, symbol: "QQQ", timeframe: "5m", side: hit.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK * DOVY.risk) / k, freeQty("QQQ", bal, px, 0)).toFixed(4), entry: +px.toFixed(2), stop: +hit.stop.toFixed(2), target: +(px + hit.side * DOVY.target * k).toFixed(2),
+              max_bars: Math.max(1, Math.round((stockCloseMin(n.day) - nyOf(c - 300).min) / 5) - 1), entry_bar: c - 300, account: "lab", regime: `irány ${dir > 0 ? "fel" : "le"}, kiszúrás és visszateszt a résnél; a legforgalmasabb ár (${hit.poc.toFixed(2)}) ${hit.overPoc ? "átvitte" : "nem vitte át"}${(hit.side > 0 ? m.low <= hit.stop : m.high >= hit.stop) ? "; a belépő perc a stop árát is érte" : ""}` });
+        }
+      }
+    }
+  } catch (e) { no(`lab:dovy ${String(e).slice(0, 80)}`); }
   // two lab-only measurements on gold (Dec 23, Ádám): entries just before the level, and the gold rules with far targets (lib/frontrun.ts)
   if (!goldClosed() && !offHours("GOLD")) try {
     const g = SYMS.find((x) => x.key === "GOLD")!, slot = Math.floor(nowS / 60) * 60 - 60, c = Math.floor(slot / 900) * 900;   // the minute that has just closed, and the candle it belongs to

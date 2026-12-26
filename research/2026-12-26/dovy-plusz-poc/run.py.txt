@@ -71,13 +71,13 @@ def run(O,H,L,C,A,mi,day,B,hug,s,t0,t1,bm,gap,tg,be,nohug,cost,i0,i1,bh,bl,bv,pm
         if pm==4:pass
         elif not gap:e=r+1;px=O[e]
         else:
-            z=0.;f=-1;bg=0.
+            z=0.;f=-1;bg=np.nan
             for x in range(k+1,k-8,-1):
                 if H[x]<L[x-2] and x<=r:bg=L[x-2];break
             for x in range(r,min(r+13,n)):
                 if L[x]<g:break
                 if x>=k+2 and L[x]>H[x-2]:z=L[x];f=x;break
-                if bg>0 and C[x]>bg:z=bg;f=x;break
+                if bg==bg and C[x]>bg:z=bg;f=x;break
             if f<0:continue
             for x in range(f+1,min(f+25,n)):
                 if mi[x]>=t1 or day[x]!=day[k]:break
