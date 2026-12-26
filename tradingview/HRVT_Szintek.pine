@@ -31,6 +31,16 @@ bool   showMo   = input.bool(true, "Reggeli sávszél", group = G5)
 bool   showPu   = input.bool(true, "Órás lendület", group = G5)
 int    keepTr   = input.int(6, "Ennyi kötés maradjon szabályonként", minval = 1, maxval = 30, group = G5)
 
+string G6 = "Irány-ablak"
+bool   showTb   = input.bool(true, "Irány-ablak mutatása", group = G6)
+string tbPos    = input.string("jobb fent", "Hely", options = ["jobb fent", "jobb lent", "bal fent", "bal lent"], group = G6)
+int    fastLen  = input.int(20, "Gyors vonal", minval = 2, group = G6)
+int    slowLen  = input.int(200, "Lassú vonal", minval = 5, group = G6)
+string tf1      = input.timeframe("1", "Idősíkok", group = G6, inline = "t")
+string tf2      = input.timeframe("15", "", group = G6, inline = "t")
+string tf3      = input.timeframe("60", "", group = G6, inline = "t")
+string tf4      = input.timeframe("240", "", group = G6, inline = "t")
+
 color cAsia = color.new(#E5484D, 0)
 color cLon  = color.new(#F5A524, 0)
 color cAm   = color.new(#12A594, 0)
@@ -390,3 +400,46 @@ bool uNew = draw(push, showPu and isGold and intraday, uI, uS, uW, uE, uP, uG, n
 
 alertcondition(mNew, "Reggeli sávszél", "{{ticker}}: Reggeli sávszél jel, ár {{close}}")
 alertcondition(uNew, "Órás lendület", "{{ticker}}: Órás lendület jel, ár {{close}}")
+
+// ---------------------------------------------------------------- one small window instead of four charts
+// live values: a row may still change until its own candle closes
+look() =>
+    float f = ta.sma(close, fastLen)
+    float s = ta.sma(close, slowLen)
+    [f > s ? 1 : f < s ? -1 : 0, close > f ? 1 : -1, ta.barssince(ta.cross(f, s))]
+
+[d1, c1, b1] = request.security(syminfo.tickerid, tf1, look())
+[d2, c2, b2] = request.security(syminfo.tickerid, tf2, look())
+[d3, c3, b3] = request.security(syminfo.tickerid, tf3, look())
+[d4, c4, b4] = request.security(syminfo.tickerid, tf4, look())
+
+tfName(string tf) =>
+    int m = int(timeframe.in_seconds(tf) / 60)
+    m >= 1440 ? str.tostring(m / 1440) + " nap" : m >= 60 ? str.tostring(m / 60) + " óra" : str.tostring(m) + " perc"
+
+var table tb = table.new(tbPos == "jobb fent" ? position.top_right : tbPos == "jobb lent" ? position.bottom_right : tbPos == "bal fent" ? position.top_left : position.bottom_left, 4, 6, bgcolor = color.new(#10141C, 8), border_color = color.new(color.gray, 75), border_width = 1)
+
+cell(int col, int r, string txt, color c) =>
+    table.cell(tb, col, r, txt, text_color = c, text_size = size.small, text_halign = col == 0 ? text.align_left : text.align_center)
+
+row(int r, string tf, int d, int c, int b) =>
+    color up = #2BC4A8
+    color dn = #F0616A
+    cell(0, r, tfName(tf), color.white)
+    cell(1, r, d > 0 ? "▲ föl" : d < 0 ? "▼ le" : "–", d > 0 ? up : d < 0 ? dn : color.gray)
+    cell(2, r, na(d) ? "–" : c > 0 ? "fölötte" : "alatta", c > 0 ? up : dn)
+    cell(3, r, na(b) ? "–" : str.tostring(b), color.silver)
+
+if showTb and barstate.islast
+    cell(0, 0, "Idősík", color.gray)
+    cell(1, 0, "Irány", color.gray)
+    cell(2, 0, "Ár a gyors vonalhoz", color.gray)
+    cell(3, 0, "Kereszt óta (gyertya)", color.gray)
+    row(1, tf1, d1, c1, b1)
+    row(2, tf2, d2, c2, b2)
+    row(3, tf3, d3, c3, b3)
+    row(4, tf4, d4, c4, b4)
+    int up = (d1 > 0 ? 1 : 0) + (d2 > 0 ? 1 : 0) + (d3 > 0 ? 1 : 0) + (d4 > 0 ? 1 : 0)
+    int dn = (d1 < 0 ? 1 : 0) + (d2 < 0 ? 1 : 0) + (d3 < 0 ? 1 : 0) + (d4 < 0 ? 1 : 0)
+    table.merge_cells(tb, 0, 5, 3, 5)
+    cell(0, 5, up == 4 ? "Mind a négy fölfelé" : dn == 4 ? "Mind a négy lefelé" : "Vegyes: " + str.tostring(up) + " föl, " + str.tostring(dn) + " le", up == 4 ? #2BC4A8 : dn == 4 ? #F0616A : #F5A524)
