@@ -7,6 +7,7 @@ import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
 import { loadBars, type Bar, type TF } from "@/lib/market";
 import { stockBars, stockRange } from "@/lib/stocks";
 import { DOVY, directions, nyOf, replay, waiting } from "@/lib/dovy";
+import { VARIANTS, wickReplay } from "@/lib/wicktheory";
 import { LIQ, latestLiq } from "@/lib/liq";
 import { fundingRate, okxPositioning, topTrader } from "@/lib/deriv";
 import { bybitOI, bybitRatio } from "@/lib/bybit";
@@ -127,6 +128,10 @@ export async function GET(req: Request) {
   { const day = new URL(req.url).searchParams.get("dovy"); if (day) { const from = Date.parse(day) / 1000, to = Math.floor(t0 / 300000) * 300 - 1200;
     const b = await stockRange("QQQ", "5m", from - 200 * 86400, to, "sip").catch((e) => String(e)); if (typeof b === "string") return Response.json({ error: b });
     return Response.json({ bars: b.length, first: b[0]?.time, trades: replay(b, directions(b)).filter((x) => x.time >= from).map((x) => [new Date(x.time * 1000).toISOString().slice(0, 16), x.side, +x.r.toFixed(2), x.poc ? 1 : 0]) }); } }
+  // the wick theory as its author says it (lib/wicktheory.ts), half a year of QQQ 1m candles at a time: ?wick=2016-01 -> per variant [name, n, wins, sum R, sum R², sum R before costs]
+  { const w = new URL(req.url).searchParams.get("wick"); if (w) { const from = Date.parse(`${w}-01`) / 1000, d = new Date(from * 1000); d.setUTCMonth(d.getUTCMonth() + 6); const to = Math.min(d.getTime() / 1000, Math.floor(t0 / 60000) * 60 - 1200);
+    const b = await stockRange("QQQ", "1m", from - 6 * 86400, to, "sip").catch((e) => String(e)); if (typeof b === "string") return Response.json({ error: b });
+    return Response.json({ w, bars: b.length, last: b.at(-1)?.time, v: VARIANTS.map(([n, o]) => { const r = wickReplay(b, { ...o, cost: 0.0001 }).filter((x) => x.time >= from); return [n, r.length, r.filter((x) => x.r > 0).length, +r.reduce((q, x) => q + x.r, 0).toFixed(3), +r.reduce((q, x) => q + x.r * x.r, 0).toFixed(3), +r.reduce((q, x) => q + x.g, 0).toFixed(3)]; }) }); } }
   // Bybit open interest + long/short account ratio history (1h), paged back as far as Bybit gives or the time allows
   if (new URL(req.url).searchParams.get("bybitfill")) {
     const out: Record<string, unknown> = {};

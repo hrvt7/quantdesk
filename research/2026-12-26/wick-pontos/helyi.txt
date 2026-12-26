@@ -1,0 +1,22 @@
+## QQQ 5p
+A nyiton                 n   112 nyero 35% dij nelkul 42 netto -4 EUR t -0.0 | felek -194 143
+B visszateszt            n   162 nyero 28% dij nelkul -66 netto -118 EUR t -0.9 | felek -117 -119
+A, 1R utan nullara       n   112 nyero 27% dij nelkul 46 netto 0 EUR t 0.0 | felek -176 137
+B, 1R utan nullara       n   162 nyero 22% dij nelkul -15 netto -67 EUR t -0.6 | felek -196 25
+A kanoc nelkul           n   201 nyero 33% dij nelkul 7 netto -39 EUR t -0.4 | felek -201 101
+B kanoc nelkul           n   289 nyero 29% dij nelkul -60 netto -112 EUR t -1.2 | felek -175 -63
+A fix 2R                 n   636 nyero 39% dij nelkul 46 netto 10 EUR t 0.2 | felek -8 25
+B fix 2R                 n   657 nyero 37% dij nelkul 36 netto -5 EUR t -0.1 | felek 8 -16
+KONTROLL A ellen 2R      n   667 nyero 44% dij nelkul 129 netto 98 EUR t 2.0 | felek 48 147
+KONTROLL B ellen 2R      n   329 nyero 41% dij nelkul 101 netto 60 EUR t 0.8 | felek -25 139
+## ARANY 1p
+A nyiton                 n  2122 nyero 29% dij nelkul -11 netto -157 EUR t -4.2 | felek -84 -211
+B visszateszt            n  2209 nyero 27% dij nelkul -4 netto -171 EUR t -4.3 | felek -97 -227
+A, 1R utan nullara       n  2178 nyero 21% dij nelkul -13 netto -159 EUR t -5.1 | felek -103 -201
+B, 1R utan nullara       n  2259 nyero 19% dij nelkul 3 netto -163 EUR t -4.9 | felek -127 -191
+A kanoc nelkul           n  3648 nyero 30% dij nelkul 20 netto -129 EUR t -4.7 | felek -75 -170
+B kanoc nelkul           n  3863 nyero 29% dij nelkul 47 netto -123 EUR t -4.2 | felek -68 -166
+A fix 2R                 n  5083 nyero 34% dij nelkul 10 netto -124 EUR t -6.3 | felek -84 -155
+B fix 2R                 n  4676 nyero 34% dij nelkul -4 netto -160 EUR t -7.7 | felek -78 -224
+KONTROLL A ellen 2R      n  6407 nyero 35% dij nelkul 35 netto -103 EUR t -5.8 | felek -106 -101
+KONTROLL B ellen 2R      n  4835 nyero 34% dij nelkul 11 netto -155 EUR t -7.7 | felek -172 -142

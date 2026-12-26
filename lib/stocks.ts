@@ -33,6 +33,6 @@ export async function stockRange(symbol: string, tf: "1m" | "5m" | "15m" | "1h" 
     const j = (await r.json()) as { bars: { t: string; o: number; h: number; l: number; c: number; v: number }[] | null; next_page_token: string | null };
     for (const b of j.bars ?? []) out.push({ time: Math.floor(Date.parse(b.t) / 1000), open: b.o, high: b.h, low: b.l, close: b.c, volume: b.v });
     pt = j.next_page_token;
-  } while (pt && out.length < 200000);
+  } while (pt && out.length < 400000);
   return out;
 }
