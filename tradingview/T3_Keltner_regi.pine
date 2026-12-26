@@ -1,0 +1,33 @@
+//@version=6
+// T3 - Keltner channel breakout, long-only, EMA200 regime filter, ratcheting ATR trail stop
+strategy("T3 Keltner Breakout Trail Long", overlay=true, pyramiding=1, process_orders_on_close=true, commission_type=strategy.commission.percent, commission_value=0.05, initial_capital=10000, default_qty_type=strategy.percent_of_equity, default_qty_value=100, margin_long=100, margin_short=100)
+
+kcLen = input.int(20, "Keltner length")
+kcMult = input.float(2.0, "Keltner mult")
+emaLen = input.int(200, "Regime EMA")
+atrLen = input.int(14, "ATR length")
+trailMult = input.float(3.0, "Trail ATR mult")
+
+[mid, up, lo] = ta.kc(close, kcLen, kcMult)
+ema = ta.ema(close, emaLen)
+atr = ta.atr(atrLen)
+
+longEntry = ta.crossover(close, up) and close > ema
+regimeExit = close < ema
+
+var float longTrail = na
+
+if longEntry and strategy.position_size == 0
+    strategy.entry("L", strategy.long)
+    longTrail := close - atr * trailMult
+
+if strategy.position_size > 0
+    newTrail = close - atr * trailMult
+    longTrail := na(longTrail) ? newTrail : math.max(longTrail, newTrail)
+    strategy.exit("LX", from_entry="L", stop=longTrail)
+
+if regimeExit
+    strategy.close("L")
+
+plot(longEntry ? 1 : 0, title="longEntry")
+plot(regimeExit ? 1 : 0, title="longExit")
