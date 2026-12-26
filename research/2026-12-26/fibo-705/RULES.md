@@ -1,0 +1,6 @@
+Rögzítve 2026-12-26 15:53, futtatás ELŐTT. Forrás: planfomo Instagram-videó (Fibonacci-beállítások), Ádám képei: szintek 0, 0,382, 0,5, 0,618, 0,705, 0,79, 1; belépő 0,705, stop 0,79, cél 0 (az előző csúcs).
+Láb (vétel, eladás tükrözve): L = mélypont, amelynél a 10 előző és 10 következő gyertya alja magasabb; H = az azóta elért legmagasabb pont, ha közben L alá nem ment az ár. Láb >= 4 ATR14 (H-nál), hossza 10–100 gyertya. Ha H után az ár a 0,705-ös szintre esik (H után 1–100 gyertyán belül), limit vétel ott. Lábanként egy kötés, piaconként és irányonként egyszerre egy.
+Stop: 0,79 (ahogy ő) vagy 1,0 (L). Cél: H. Szűrő: nincs, vagy az ár a 200-as átlag jó oldalán. Leghosszabb 200 gyertya. Belépő gyertyán a stop is számít, a cél nem. Idősík 15 perc, 30 perc, 1 óra. 21 piac, a szokásos díjtábla.
+12 cella összevonva + piaconként. Elfogadás összevonva: > +50 €, mindkét félidő plusz, heti csoportos t >= 3; egy piacon: >= 100 kötés és t >= 3,5.
+
+EREDMÉNY (res.txt): 0 cella ment át, összevonva és piaconként sem. A 0,79-es stopnál 142 250 kötés (a szűrő nélküli három idősík), találat 10,6–10,7 %, a nullához 10,7 % kell: pontosan a véletlen. Díj nélkül −8 … −49 €, díj után −93 … −566 €. A szint és a szűk stop nem ad előnyt.

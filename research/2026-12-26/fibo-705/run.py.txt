@@ -1,0 +1,62 @@
+src=open('../visszazaras/run.py.txt').read();exec(src[:src.index('@nb.njit')])
+def wt(t,r):
+    n=len(r)
+    if n<3:return 0
+    m=r.mean();_,k=np.unique((t//604800).astype(np.int64),return_inverse=True);v=np.bincount(k,r-m);s=np.sqrt((v*v).sum())/n;return m/s if s else 0
+@nb.njit
+def fib(o,h,l,c,a,ma,s,stopl,filt,cost,E):
+    # s=-1: mirror prices beforehand
+    n=len(c);R=[];G=[];T=[];Rk=[];free=-1;L=-1;H=-1;used=-1
+    for i in range(30,n):
+        p=i-10   # pivot low confirmed now
+        ok=True
+        for k in range(p-10,p+11):
+            if k!=p and l[k]<=l[p]:ok=False;break
+        if ok:
+            # new leg from p unless the running one is still intact with a higher start-to-high range
+            L=p;H=p
+            for k in range(p,i):
+                if h[k]>h[H]:H=k
+        if L<0:continue
+        if l[i]<l[L]:
+            # the level is still filled on the way down if untouched
+            pass
+        rng=h[H]-l[L];lv=h[H]-E*rng
+        if used!=L and i>H and H-L>=10 and H-L<=100 and i-H<=100 and rng>=4*a[H] and l[i]<=lv and i>free:
+            used=L;e=min(lv,o[i]);st=h[H]-stopl*rng;tg=h[H];d=lv-st
+            if e-st>.2*d and (not filt or (s*0+e>ma[i-1])):
+                x=np.nan;j=i
+                while j<n and j<=i+200:
+                    if l[j]<=st:x=(min(st,o[j]) if j>i else st)-e;break
+                    if j>i and h[j]>=tg:x=tg-e;break
+                    j+=1
+                if np.isnan(x):j=min(j,n-1);x=c[j]-e
+                R.append(x/(e-st));G.append(cost*abs(e)/(e-st));T.append(i);Rk.append((tg-e)/(e-st));free=j
+        if l[i]<l[L]:L=-1;continue
+        if h[i]>h[H]:H=i
+    return np.array(R),np.array(G),np.array(T),np.array(Rk)
+def r30(B):
+    k=(B[:,0]//1800).astype(np.int64);u,ix=np.unique(k,return_index=True);e=np.r_[ix[1:],len(B)]
+    return np.c_[u*1800.,B[ix,1],np.maximum.reduceat(B[:,2],ix),np.minimum.reduceat(B[:,3],ix),B[e-1,4]]
+D={}
+for m in MK:
+    b=load(m,'15m');D[m,'15p']=b;D[m,'30p']=r30(b);D[m,'1o']=load(m,'1h')
+best=[]
+for tf in('15p','30p','1o'):
+    for stopl in(.79,1.):
+        for f in(0,1):
+            AR=[];AT=[];AG=[];K=[]
+            for m in MK:
+                B=D[m,tf];a=atr(B);ma=sma(B[:,4],200);rr=[];gg=[];tt=[];kk=[]
+                for s in(1,-1):
+                    if s>0:o,h,l,c,M=B[:,1],B[:,2],B[:,3],B[:,4],ma
+                    else:o,h,l,c,M=-B[:,1],-B[:,3],-B[:,2],-B[:,4],-ma
+                    r,g,ix,k=fib(o,h,l,c,a,M,s,stopl,f,C[m]/100,.705);rr.append(r);gg.append(g);tt.append(B[ix.astype(int),0]);kk.append(k)
+                r=np.concatenate(rr);g=np.concatenate(gg);t=np.concatenate(tt);K.append(np.concatenate(kk));y=r-g;AR.append(r);AG.append(g);AT.append(t);best.append((wt(t,y),m,tf,stopl,f,len(y),1000*y.mean(),1000*r.mean()))
+            r=np.concatenate(AR);g=np.concatenate(AG);t=np.concatenate(AT);y=r-g;k=np.concatenate(K);md=np.median(t)
+            w=0;mx=0
+            for v in y[np.argsort(t)]:w=0 if v>0 else w+1;mx=max(mx,w)
+            print(f"{tf:3s} stop {stopl} {'200-as' if f else 'mind  '} n{len(y):6d} cel {np.median(k):.1f}x nyer {100*(r>0).mean():4.1f}% (nullahoz kell {100*(1/(1+k)).mean():.1f}%) | dij nelkul {1000*r.mean():+5.0f} t{wt(t,r):+4.1f} | dij utan {1000*y.mean():+5.0f} t{wt(t,y):+5.1f} felek {1000*y[t<md].mean():+5.0f}/{1000*y[t>=md].mean():+5.0f} | dij {1000*g.mean():4.0f} vesztes sor {mx}")
+best.sort(reverse=True);print('legjobb cellak');[print(' t%+.1f %s %s stop %.2f szuro %d n%d dij utan %+.0f dij nelkul %+.0f'%b) for b in best[:8]]
+print('BTC/GOLD');[print(' t%+.1f %s %s stop %.2f szuro %d n%d dij utan %+.0f dij nelkul %+.0f'%b) for b in sorted(best,key=lambda q:(q[1],q[2],q[3],q[4])) if b[1] in('BTC','GOLD')]
+print('atment egy piacon',[b for b in best if b[0]>=3.5 and b[5]>=100])

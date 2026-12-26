@@ -1,0 +1,47 @@
+15p stop 0.79 mind   n 76792 cel 8.3x nyer 10.7% (nullahoz kell 10.7%) | dij nelkul    -8 t-0.8 | dij utan  -541 t-47.3 felek  -542/ -541 | dij  533 vesztes sor 88
+15p stop 0.79 200-as n 32378 cel 8.3x nyer 10.3% (nullahoz kell 10.7%) | dij nelkul   -49 t-3.0 | dij utan  -566 t-33.1 felek  -569/ -563 | dij  517 vesztes sor 72
+15p stop 1.0 mind   n 72315 cel 2.4x nyer 29.3% (nullahoz kell 29.4%) | dij nelkul   -11 t-1.9 | dij utan  -163 t-27.4 felek  -161/ -164 | dij  152 vesztes sor 32
+15p stop 1.0 200-as n 30772 cel 2.4x nyer 28.8% (nullahoz kell 29.4%) | dij nelkul   -31 t-3.1 | dij utan  -179 t-17.4 felek  -181/ -177 | dij  148 vesztes sor 42
+30p stop 0.79 mind   n 38043 cel 8.3x nyer 10.7% (nullahoz kell 10.7%) | dij nelkul    -9 t-0.6 | dij utan  -364 t-23.2 felek  -349/ -378 | dij  355 vesztes sor 93
+30p stop 0.79 200-as n 15925 cel 8.3x nyer 10.4% (nullahoz kell 10.7%) | dij nelkul   -37 t-1.5 | dij utan  -382 t-15.2 felek  -373/ -392 | dij  345 vesztes sor 80
+30p stop 1.0 mind   n 35830 cel 2.4x nyer 29.1% (nullahoz kell 29.4%) | dij nelkul   -21 t-2.5 | dij utan  -122 t-14.7 felek  -120/ -123 | dij  101 vesztes sor 28
+30p stop 1.0 200-as n 15148 cel 2.4x nyer 28.4% (nullahoz kell 29.4%) | dij nelkul   -46 t-3.1 | dij utan  -144 t -9.6 felek  -147/ -142 | dij   98 vesztes sor 28
+1o  stop 0.79 mind   n 27415 cel 8.3x nyer 10.6% (nullahoz kell 10.7%) | dij nelkul   -19 t-1.1 | dij utan  -253 t-14.2 felek  -259/ -247 | dij  234 vesztes sor 76
+1o  stop 0.79 200-as n 11104 cel 8.3x nyer 10.5% (nullahoz kell 10.7%) | dij nelkul   -32 t-1.1 | dij utan  -259 t -8.6 felek  -236/ -283 | dij  227 vesztes sor 60
+1o  stop 1.0 mind   n 25737 cel 2.4x nyer 28.9% (nullahoz kell 29.4%) | dij nelkul   -27 t-2.7 | dij utan   -93 t -9.6 felek   -84/ -102 | dij   66 vesztes sor 27
+1o  stop 1.0 200-as n 10564 cel 2.4x nyer 28.7% (nullahoz kell 29.4%) | dij nelkul   -35 t-2.0 | dij utan  -100 t -5.6 felek   -98/ -101 | dij   65 vesztes sor 29
+legjobb cellak
+ t+0.3 GOLD 1o stop 1.00 szuro 1 n761 dij utan +19 dij nelkul +53
+ t+0.1 SOL 1o stop 0.79 szuro 1 n339 dij utan +23 dij nelkul +190
+ t-0.1 LTC 1o stop 1.00 szuro 1 n434 dij utan -10 dij nelkul +47
+ t-0.4 GBPJPY 1o stop 1.00 szuro 1 n548 dij utan -27 dij nelkul +43
+ t-0.4 BTC 1o stop 1.00 szuro 1 n455 dij utan -31 dij nelkul +67
+ t-0.7 GOLD 1o stop 0.79 szuro 1 n805 dij utan -75 dij nelkul +47
+ t-0.8 LTC 1o stop 0.79 szuro 1 n460 dij utan -110 dij nelkul +91
+ t-0.8 USDCAD 1o stop 0.79 szuro 1 n686 dij utan -93 dij nelkul +174
+BTC/GOLD
+ t-20.0 BTC 15p stop 0.79 szuro 0 n4899 dij utan -864 dij nelkul -69
+ t-13.2 BTC 15p stop 0.79 szuro 1 n2195 dij utan -844 dij nelkul -73
+ t-11.4 BTC 15p stop 1.00 szuro 0 n4573 dij utan -237 dij nelkul -14
+ t-5.7 BTC 15p stop 1.00 szuro 1 n2067 dij utan -203 dij nelkul +16
+ t-3.6 BTC 1o stop 0.79 szuro 0 n1141 dij utan -302 dij nelkul +61
+ t-2.8 BTC 1o stop 0.79 szuro 1 n480 dij utan -355 dij nelkul -8
+ t-2.5 BTC 1o stop 1.00 szuro 0 n1065 dij utan -98 dij nelkul +6
+ t-0.4 BTC 1o stop 1.00 szuro 1 n455 dij utan -31 dij nelkul +67
+ t-11.0 BTC 30p stop 0.79 szuro 0 n2414 dij utan -645 dij nelkul -95
+ t-6.8 BTC 30p stop 0.79 szuro 1 n1090 dij utan -591 dij nelkul -63
+ t-6.3 BTC 30p stop 1.00 szuro 0 n2274 dij utan -185 dij nelkul -30
+ t-2.8 BTC 30p stop 1.00 szuro 1 n1038 dij utan -134 dij nelkul +16
+ t-6.4 GOLD 15p stop 0.79 szuro 0 n4321 dij utan -281 dij nelkul +15
+ t-4.7 GOLD 15p stop 0.79 szuro 1 n1807 dij utan -320 dij nelkul -30
+ t-3.2 GOLD 15p stop 1.00 szuro 0 n4097 dij utan -70 dij nelkul +14
+ t-3.1 GOLD 15p stop 1.00 szuro 1 n1716 dij utan -118 dij nelkul -36
+ t-0.8 GOLD 1o stop 0.79 szuro 0 n1926 dij utan -53 dij nelkul +73
+ t-0.7 GOLD 1o stop 0.79 szuro 1 n805 dij utan -75 dij nelkul +47
+ t-1.2 GOLD 1o stop 1.00 szuro 0 n1805 dij utan -40 dij nelkul -4
+ t+0.3 GOLD 1o stop 1.00 szuro 1 n761 dij utan +19 dij nelkul +53
+ t-2.7 GOLD 30p stop 0.79 szuro 0 n2160 dij utan -174 dij nelkul +22
+ t-1.8 GOLD 30p stop 0.79 szuro 1 n883 dij utan -187 dij nelkul +2
+ t-0.9 GOLD 30p stop 1.00 szuro 0 n2047 dij utan -27 dij nelkul +29
+ t-1.0 GOLD 30p stop 1.00 szuro 1 n851 dij utan -51 dij nelkul +4
+atment egy piacon []
