@@ -1,0 +1,19 @@
+s=open('k.py.txt').read();exec(s[:s.index("Q={s:load")])
+def feat(q,tf,m):
+    d=q if tf=='15min' else ag(q,tf);x=go(d,m);H,L,C=[d[k].values for k in(2,3,4)];pc=np.r_[C[0],C[:-1]];tr=pd.Series(np.maximum(H,pc)-np.minimum(L,pc));A=tr.rolling(14).mean().values;A2=tr.rolling(200).mean().values
+    f=d[4].rolling(20).mean().values;g=d[4].rolling(200).mean().values;z=np.sign(f-g);cr=np.r_[0,(z[1:]!=z[:-1])&(z[1:]!=0)];cs=np.cumsum(cr);ci=np.where(cr>0)[0]
+    i=x.i.values.astype(int);S=x.s.values;hh=pd.Series(H).rolling(100).max().values;ll=pd.Series(L).rolling(100).min().values
+    D=ag(q,'1D');dp=D[4].shift(1);dt=pd.concat([D[2]-D[3],(D[2]-dp).abs(),(D[3]-dp).abs()],axis=1).max(axis=1).rolling(14).mean()
+    dd=pd.DataFrame({'rk':(dt/D[4]).rolling(365,min_periods=250).rank(pct=True),'ma':D[4]-D[4].rolling(200).mean(),'mv':(D[4]-D[4].shift(14))/dt}).shift(1).reindex(x.t.dt.normalize())
+    x['1 elozo mozgas']=np.abs(C[i]-C[i-20])/A[i];x['2 elozo 100 gyertya sav']=(hh[i]-ll[i])/A[i];p=np.searchsorted(ci,i)-1;x['3 elozo kereszt ota']=np.where(p>=0,i-ci[np.maximum(p,0)],np.nan);x['4 keresztek szama']=cs[i]-cs[np.maximum(i-1000,0)]
+    x['5 gyors meredekseg']=S*(f[i]-f[i-3])/A[i];x['6 lassu lejtes']=S*(g[i]-g[i-20])/A[i];x['7 tavolsag a lassutol']=S*(C[i]-g[i])/A[i];x['8 ATR rovid/hosszu']=A[i]/A2[i]
+    x['9 napi ATR rang']=dd.rk.values;x['10 200 napos iranyba']=np.where(np.isnan(dd.ma.values),np.nan,(np.sign(dd.ma.values)*S>0)*1.);x['11 kethetes mozgas iranyba']=S*dd.mv.values;return x
+W=lambda a,b:(a.mean()-b.mean())/(a.var()/len(a)+b.var()/len(b))**.5
+for tf,mm,nm in(('15min',(1,0),'B labor'),('15min',(0,0),'A minden'),('4h',(0,0),'A minden')):
+    X=feat(load('BTC'),tf,mm);Y={s:feat(load(s),tf,mm) for s in 'ETH BNB XRP LTC ADA SOL'.split()};P=pd.concat(Y.values());b=X.r>=5
+    print(f"\n===== {tf} {nm}: BTC n{len(X)} atlag {1000*X.r.mean():+.0f}; nagy nyero {b.sum()} ({100*b.mean():.1f}%) osszesen {X.r[b].sum():+.0f}e, a tobbi {X.r[~b].sum():+.0f}e | hat erme n{len(P)} {1000*P.r.mean():+.0f}")
+    for c in [c for c in X if str(c)[0].isdigit() and ' ' in str(c)]:
+        tr_=X[X.t<'2022-06'][c].dropna();lo,hi=(.5,.5) if c.startswith('10') else tr_.quantile([1/3,2/3])
+        def sp(x):return x[x[c]<=lo],x[x[c]>hi]
+        a,h=sp(X);y=X.t<'2022-06';d=lambda x:1000*(sp(x)[1].r.mean()-sp(x)[0].r.mean());bt=h if h.r.mean()>a.r.mean() else a;pa,ph=sp(P);sg=np.sign(d(X));k=sum(np.sign(d(v))==sg for v in Y.values())
+        print(f"{c:28s} also {1000*a.r.mean():+5.0f} (n{len(a)}, nagy {100*(a.r>=5).mean():.0f}%) felso {1000*h.r.mean():+5.0f} (n{len(h)}, nagy {100*(h.r>=5).mean():.0f}%) t{W(h.r,a.r):+.1f} | kulonbseg elott/ota {d(X[y]):+.0f}/{d(X[~y]):+.0f} | jobbik ota {1000*bt[bt.t>='2022-06'].r.mean():+.0f} | ermek also {1000*pa.r.mean():+.0f} felso {1000*ph.r.mean():+.0f} t{W(ph.r,pa.r):+.1f} egyezo {k}/6")
