@@ -1,0 +1,134 @@
+import pandas as pd,numpy as np,glob
+from numba import njit
+R=[pd.read_csv(f,header=None,usecols=range(6),names=['d','t','o','h','l','c']) for f in sorted(glob.glob('/home/claude/esteban/old/M1_XAUUSD/DAT_MT_XAUUSD_M1_20*.csv'))]
+m=pd.concat(R);m.index=pd.to_datetime(m.d+' '+m.t,format='%Y.%m.%d %H:%M').dt.tz_localize('Etc/GMT+5').values if False else pd.DatetimeIndex(pd.to_datetime(m.d+' '+m.t,format='%Y.%m.%d %H:%M')).tz_localize('America/New_York',ambiguous='NaT',nonexistent='NaT').tz_convert('UTC')
+m=m[m.index.notna()];m=m[['o','h','l','c']].sort_index();m=m[~m.index.duplicated()]
+print('adat',m.index[0],m.index[-1],len(m))
+# check against the 15 minute gold we already trust
+a=pd.read_csv('/home/claude/audit/M15_fixed.csv',parse_dates=['time']).set_index('time');k=m.c.resample('15min').last().dropna();j=k.to_frame('x').join(a.close.rename('y'),how='inner').dropna()
+for lag in(-4,0,4):print('elteres a 15 perces zarotol, eltolas',lag,'gyertya: median',round((k.shift(lag).to_frame('x').join(a.close.rename('y'),how='inner').dropna().pipe(lambda q:(q.x-q.y).abs())).median(),2),'$ n',len(j))
+m=m[m.index<'2025-12-01']
+O,H,L,C=[m[x].values for x in 'ohlc'];pc=np.r_[C[0],C[:-1]];A=pd.Series(np.maximum(H,pc)-np.minimum(L,pc)).rolling(14).mean().values
+ny=m.index.tz_convert('America/New_York').tz_localize(None);mi=np.asarray(ny.hour*60+ny.minute);day=ny.normalize().values.astype('int64');dow=np.asarray(ny.dayofweek)
+def bias(tf):
+    d=m.resample(tf,offset='2h' if tf=='4h' else None).agg({'o':'first','h':'max','l':'min','c':'last'}).dropna();h,l,c=d.h.values,d.l.values,d.c.values;s=0;hi=lo=np.nan;out=[]
+    for i in range(len(c)):
+        j=i-3
+        if j>=3:
+            if h[j]==h[j-3:j+4].max():hi=h[j]
+            if l[j]==l[j-3:j+4].min():lo=l[j]
+        if c[i]>hi:s=1
+        elif c[i]<lo:s=-1
+        out.append(s)
+    e=d.index+pd.Timedelta(tf);x=np.searchsorted(e.values,m.index.values,'right')-1;return np.where(x>=0,np.array(out)[np.maximum(x,0)],0)
+@njit
+def sigP(H,L,C,A,ok,day,one,B):
+    # mirrored: a sale; B=-1 where a sale is allowed
+    n=len(C);out=[];Mu=-1;last=-1;i=260
+    while i<n-200:
+        if not ok[i] or not B[i] or (one and day[i]==last):i+=1;continue
+        a=i-120;p1=a
+        for j in range(a,i):
+            if L[j]<L[p1]:p1=j
+        if p1<=a+5 or i-p1<8:i+=1;continue
+        p0=a
+        for j in range(a,p1+1):
+            if H[j]>H[p0]:p0=j
+        leg=H[p0]-L[p1]
+        if leg<6*A[p1]:i+=1;continue
+        ret=(H[p1+1:i].max()-L[p1])/leg
+        if ret<.3 or ret>.85:i+=1;continue
+        M=-1
+        for j in range(i-4,p1+2,-1):
+            if L[j]>L[p1] and L[j]==L[j-3:j+4].min():M=j;break
+        if M<0 or M==Mu or L[M+1:i].min()<=L[M] or L[i]>=L[M]:i+=1;continue
+        Mu=M
+        if C[i]<=L[M]:i+=1;continue
+        e=L[i];hit=-1
+        for j in range(i+1,i+16):
+            if not ok[j]:break
+            if L[j]<e:hit=j;break
+        if hit>=0:out.append((hit,e,1.2*A[hit-1]));last=day[i];i=hit+1
+        else:i+=1
+    return out
+@njit
+def sigS(H,L,C,A,ok,day,one,B,look):
+    # mirrored: a sale after a poke above the last confirmed swing high
+    n=len(C);out=[];last=-1;i=260
+    while i<n-200:
+        if not ok[i] or not B[i] or (one and day[i]==last):i+=1;continue
+        M=-1
+        for j in range(i-4,i-look,-1):
+            if H[j]==H[j-3:j+4].max():M=j;break
+        if M<0 or H[M+1:i].max()>=H[M] or H[i]<=H[M] or C[i]>=H[M]:i+=1;continue
+        out.append((i+1,np.nan,H[i]+.1*A[i]));last=day[i];i+=2
+    return out
+@njit
+def play(o,h,l,c,k,e,R,end,brk,bad):
+    st=e+R;half=False;g=0.;rT=np.nan;rF=np.nan;stF=st
+    for j in range(k,end+1):
+        f=j==k and brk
+        hi=c[j] if f and not bad else h[j];lo=c[j] if f else l[j]
+        if np.isnan(rT):
+            if hi>=st:rT=(e-(st if j==k else max(st,o[j])))/R
+            elif lo<=e-5*R:rT=5.
+        if np.isnan(rF):
+            if hi>=stF:rF=g+(.5 if half else 1.)*(e-(stF if j==k else max(stF,o[j])))/R
+            else:
+                if not half and lo<=e-2.5*R:half=True;g=1.25;stF=e
+                if lo<=e-4*R:rF=3.25
+        if not np.isnan(rT) and not np.isnan(rF):return rT,rF,j
+    x=(e-c[end])/R
+    if np.isnan(rT):rT=x
+    if np.isnan(rF):rF=g+(.5 if half else 1.)*x
+    return rT,rF,end
+T=lambda r:r.mean()/r.std()*len(r)**.5
+def report(nm,rows):
+    q=pd.DataFrame(rows,columns=['k','T','F','bT','bF','u']).sort_values('k');mid=len(C)//2
+    for x in 'TF':
+        r=q[x]-.00013*q.u;y=q[x]-.000055*q.u;z=q['b'+x]-.000055*q.u
+        print(f"{nm:14s} {x} n{len(q):5d} FTMO {1000*r.mean():+5.0f} t{T(r):+.1f} | IC {1000*y.mean():+5.0f} t{T(y):+.1f} (ROSSZ {1000*z.mean():+5.0f}) | dij nelkul {1000*q[x].mean():+4.0f} t{T(q[x]):+.1f} nyero {100*(q[x]>0).mean():.0f}% | felek FTMO {1000*r[q.k<mid].mean():+.0f}/{1000*r[q.k>=mid].mean():+.0f} IC {1000*y[q.k<mid].mean():+.0f}/{1000*y[q.k>=mid].mean():+.0f} | stop {100/q.u.median():.3f}%")
+    if nm[0]=='P' and 'irany' in nm:
+        v=(q['T']-.000055*q.u).groupby(m.index.year.values[q.k.astype(int)]).mean();print('      evenkent IC T:',' '.join(f'{a}:{1000*b:+.0f}' for a,b in v.items()))
+ok=(mi>=540)&(mi<660)&(dow<5)
+noon=np.searchsorted(day*1.,day*1.,'right')-1
+ends={}
+ix=np.where(mi<720)[0];ld=pd.Series(ix,index=day[ix]).groupby(level=0).last()
+def go(nm,which,bi):
+    rows=[]
+    for s in(-1,1):
+        h,l,c,o=(H,L,C,O) if s<0 else(-L,-H,-C,-O);B=np.ones(len(C),bool) if bi is None else bi==s
+        S=sigP(h,l,c,A,ok,day,True,B) if which=='P' else sigS(h,l,c,A,ok,day,True,B,60)
+        for k,e,w in S:
+            if mi[k]>=719 or day[k]!=day[k-1]:continue
+            if which=='P':e=min(e,o[k]);R=w
+            else:e=o[k];R=w-e
+            p=abs(e);R=max(R,.0003*p)
+            end=ld[day[k]]
+            a=play(o,h,l,c,k,e,R,end,which=='P',False);b=play(o,h,l,c,k,e,R,end,which=='P',True);rows.append((k,a[0],a[1],b[0],b[1],p/R,day[k]))
+    q=pd.DataFrame(rows).sort_values(0).drop_duplicates(6);report(nm,q.iloc[:,:6].values)
+BI={'nincs':None,'15p':bias('15min'),'1o':bias('1h'),'4o':bias('4h')}
+for w in 'PS':
+    for b,v in BI.items():go(f'{w} irany {b}',w,v)
+# the pattern on 1h and 4h candles
+mt=m.index.values
+for tf in('1h','4h'):
+    d=m.resample(tf,offset='2h' if tf=='4h' else None).agg({'o':'first','h':'max','l':'min','c':'last'}).dropna();oo,hh,ll,cc=[d[x].values for x in 'ohlc'];p_=np.r_[cc[0],cc[:-1]];AA=pd.Series(np.maximum(hh,p_)-np.minimum(ll,p_)).rolling(14).mean().values;y=np.ones(len(d),bool);dd=np.arange(len(d))
+    for w in 'PS':
+        rows=[]
+        for s in(-1,1):
+            h,l,c=(hh,ll,cc) if s<0 else(-ll,-hh,-cc);h1,l1,c1,o1=(H,L,C,O) if s<0 else(-L,-H,-C,-O)
+            S=sigP(h,l,c,AA,y,dd,False,y) if w=='P' else sigS(h,l,c,AA,y,dd,False,y,60)
+            for i,e,W in S:
+                k=np.searchsorted(mt,d.index.values[i])
+                if w=='P':
+                    while l1[k]>=e:k+=1
+                    e=min(e,o1[k]);R_=W
+                else:e=o1[k];R_=max(W-e,.25*AA[i-1])
+                end=min(np.searchsorted(mt,d.index.values[min(i+180,len(d)-1)]),len(C)-1)
+                a=play(o1,h1,l1,c1,k,e,R_,end,w=='P',False);b=play(o1,h1,l1,c1,k,e,R_,end,w=='P',True);rows.append((k,a[0],a[1],b[0],b[1],abs(e)/R_,a[2]))
+        q=pd.DataFrame(rows).sort_values(0);keep=[];busy=-1
+        for k,j in zip(q[0],q[6]):
+            keep.append(k>busy)
+            if k>busy:busy=j
+        report(f'{w} {tf} gyertya',q[keep].iloc[:,:6].values)

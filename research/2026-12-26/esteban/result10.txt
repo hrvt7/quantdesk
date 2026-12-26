@@ -1,0 +1,32 @@
+adat 2009-03-15 21:00:00+00:00 2025-12-31 21:57:00+00:00 5173095
+elteres a 15 perces zarotol, eltolas -4 gyertya: median 2.13 $ n 74579
+elteres a 15 perces zarotol, eltolas 0 gyertya: median 0.14 $ n 74579
+elteres a 15 perces zarotol, eltolas 4 gyertya: median 1.88 $ n 74579
+P irany nincs  T n 2002 FTMO    -4 t-0.1 | IC  +148 t+2.8 (ROSSZ   +39) | dij nelkul +260 t+4.9 nyero 23% | felek FTMO +22/-28 IC +184/+115 | stop 0.052%
+P irany nincs  F n 2002 FTMO   -45 t-1.1 | IC  +107 t+2.7 (ROSSZ    +4) | dij nelkul +218 t+5.5 nyero 34% | felek FTMO -27/-63 IC +135/+80 | stop 0.052%
+      evenkent IC T: 2009:+216 2010:+187 2012:+42 2014:+323 2015:+70 2016:+344 2017:+58 2018:+164 2019:+140 2020:+31 2021:-135 2022:+252 2023:+388 2024:+229 2025:+19
+P irany 15p    T n 1575 FTMO   -48 t-0.8 | IC  +102 t+1.7 (ROSSZ   -14) | dij nelkul +213 t+3.6 nyero 22% | felek FTMO -75/-25 IC +86/+116 | stop 0.053%
+P irany 15p    F n 1575 FTMO   -58 t-1.3 | IC   +93 t+2.1 (ROSSZ   -16) | dij nelkul +203 t+4.5 nyero 33% | felek FTMO -47/-67 IC +114/+74 | stop 0.053%
+      evenkent IC T: 2009:+110 2010:+421 2012:-65 2014:+194 2015:-87 2016:+114 2017:-12 2018:+122 2019:+119 2020:+90 2021:-177 2022:+230 2023:+387 2024:+198 2025:+54
+P irany 1o     T n 1237 FTMO   -75 t-1.1 | IC   +75 t+1.1 (ROSSZ   -22) | dij nelkul +185 t+2.8 nyero 21% | felek FTMO -124/-30 IC +35/+111 | stop 0.053%
+P irany 1o     F n 1237 FTMO   -71 t-1.4 | IC   +79 t+1.6 (ROSSZ   -21) | dij nelkul +188 t+3.8 nyero 33% | felek FTMO -96/-48 IC +63/+92 | stop 0.053%
+      evenkent IC T: 2009:-100 2010:+263 2012:-61 2014:+40 2015:-46 2016:+303 2017:-307 2018:+282 2019:+328 2020:+52 2021:-237 2022:+34 2023:+417 2024:+394 2025:-179
+P irany 4o     T n 1110 FTMO   -31 t-0.4 | IC  +122 t+1.7 (ROSSZ   +12) | dij nelkul +234 t+3.3 nyero 22% | felek FTMO +21/-80 IC +184/+62 | stop 0.052%
+P irany 4o     F n 1110 FTMO   -47 t-0.9 | IC  +106 t+2.0 (ROSSZ    -5) | dij nelkul +218 t+4.1 nyero 34% | felek FTMO -16/-77 IC +148/+65 | stop 0.052%
+      evenkent IC T: 2009:-95 2010:-98 2012:-28 2014:+470 2015:+185 2016:+91 2017:+235 2018:+360 2019:+208 2020:+58 2021:-340 2022:+161 2023:+223 2024:+381 2025:-2
+S irany nincs  T n 3745 FTMO  -339 t-9.3 | IC  -138 t-3.8 (ROSSZ  -138) | dij nelkul   +9 t+0.2 nyero 17% | felek FTMO -335/-343 IC -133/-144 | stop 0.031%
+S irany nincs  F n 3745 FTMO  -335 t-12.2 | IC  -134 t-4.9 (ROSSZ  -134) | dij nelkul  +13 t+0.5 nyero 29% | felek FTMO -302/-367 IC -100/-168 | stop 0.031%
+S irany 15p    T n 3375 FTMO  -315 t-8.2 | IC  -111 t-2.9 (ROSSZ  -111) | dij nelkul  +39 t+1.0 nyero 18% | felek FTMO -301/-329 IC -94/-128 | stop 0.030%
+S irany 15p    F n 3375 FTMO  -315 t-10.8 | IC  -110 t-3.8 (ROSSZ  -110) | dij nelkul  +40 t+1.4 nyero 30% | felek FTMO -267/-362 IC -59/-160 | stop 0.030%
+S irany 1o     T n 3346 FTMO  -326 t-8.4 | IC  -123 t-3.2 (ROSSZ  -123) | dij nelkul  +27 t+0.7 nyero 18% | felek FTMO -298/-353 IC -90/-153 | stop 0.030%
+S irany 1o     F n 3346 FTMO  -316 t-10.8 | IC  -113 t-3.9 (ROSSZ  -113) | dij nelkul  +37 t+1.3 nyero 29% | felek FTMO -265/-365 IC -58/-165 | stop 0.030%
+S irany 4o     T n 3345 FTMO  -251 t-6.3 | IC   -48 t-1.2 (ROSSZ   -48) | dij nelkul +100 t+2.5 nyero 19% | felek FTMO -171/-327 IC +35/-128 | stop 0.030%
+S irany 4o     F n 3345 FTMO  -276 t-9.3 | IC   -74 t-2.5 (ROSSZ   -74) | dij nelkul  +75 t+2.5 nyero 30% | felek FTMO -222/-327 IC -16/-128 | stop 0.030%
+P 1h gyertya   T n  621 FTMO  +101 t+1.1 | IC  +133 t+1.4 (ROSSZ  +114) | dij nelkul +157 t+1.6 nyero 19% | felek FTMO +233/-16 IC +265/+16 | stop 0.249%
+P 1h gyertya   F n  621 FTMO   +29 t+0.4 | IC   +61 t+0.9 (ROSSZ   +36) | dij nelkul  +84 t+1.2 nyero 31% | felek FTMO +160/-88 IC +192/-56 | stop 0.249%
+S 1h gyertya   T n 2597 FTMO   -80 t-1.8 | IC   -25 t-0.6 (ROSSZ   -25) | dij nelkul  +14 t+0.3 nyero 18% | felek FTMO -120/-38 IC -67/+17 | stop 0.170%
+S 1h gyertya   F n 2597 FTMO  -103 t-3.1 | IC   -48 t-1.5 (ROSSZ   -48) | dij nelkul   -9 t-0.3 nyero 29% | felek FTMO -93/-112 IC -40/-57 | stop 0.170%
+P 4h gyertya   T n  159 FTMO  -177 t-1.0 | IC  -163 t-1.0 (ROSSZ  -163) | dij nelkul -152 t-0.9 nyero 14% | felek FTMO +93/-374 IC +108/-360 | stop 0.522%
+P 4h gyertya   F n  159 FTMO  -147 t-1.2 | IC  -133 t-1.1 (ROSSZ  -133) | dij nelkul -122 t-1.0 nyero 27% | felek FTMO +22/-271 IC +37/-256 | stop 0.522%
+S 4h gyertya   T n  674 FTMO   -60 t-0.7 | IC   -36 t-0.4 (ROSSZ   -36) | dij nelkul  -18 t-0.2 nyero 17% | felek FTMO -61/-59 IC -36/-35 | stop 0.377%
+S 4h gyertya   F n  674 FTMO   -19 t-0.3 | IC    +6 t+0.1 (ROSSZ    +6) | dij nelkul  +24 t+0.4 nyero 30% | felek FTMO +46/-87 IC +71/-63 | stop 0.377%
