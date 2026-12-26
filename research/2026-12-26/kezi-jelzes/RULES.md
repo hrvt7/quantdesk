@@ -1,0 +1,2 @@
+# Előjelzés a két kézi aranyszabályhoz — 2026-12-26 (Ádám: „arra is jön egy előjelzés, hogy figyeljek")
+Mérjük: ha 3, 5, 10 perccel az órás zárás előtt a félkész gyertyára kérdezzük meg a szabályt, hányszor lesz belőle zárási jel (bejön), és a zárási jelek hány százalékát jelezte előre. Csak akkor számít, ha a szabálynak nincs nyitott kötése. Arany 1 perc, 2024, 2025, 2026. Alap: 5 perc (Ádám kérése); csak akkor más, ha 5 percnél a bejövési arány 60 % alatt van.

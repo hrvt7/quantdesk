@@ -1,0 +1,6 @@
+3 perccel elotte m_morning  elojelzes 227, bejon 90% | jel 220, elore jelezve 93% | hetente elojelzes 1.7, jel 1.6 | ar kozben a kockazat 5%-at mozdul
+3 perccel elotte push16     elojelzes 240, bejon 93% | jel 241, elore jelezve 92% | hetente elojelzes 1.7, jel 1.7 | ar kozben a kockazat 4%-at mozdul
+5 perccel elotte m_morning  elojelzes 231, bejon 86% | jel 220, elore jelezve 90% | hetente elojelzes 1.7, jel 1.6 | ar kozben a kockazat 7%-at mozdul
+5 perccel elotte push16     elojelzes 235, bejon 90% | jel 241, elore jelezve 88% | hetente elojelzes 1.6, jel 1.7 | ar kozben a kockazat 5%-at mozdul
+10 perccel elotte m_morning  elojelzes 216, bejon 82% | jel 220, elore jelezve 80% | hetente elojelzes 1.6, jel 1.6 | ar kozben a kockazat 10%-at mozdul
+10 perccel elotte push16     elojelzes 229, bejon 87% | jel 241, elore jelezve 83% | hetente elojelzes 1.6, jel 1.7 | ar kozben a kockazat 8%-at mozdul

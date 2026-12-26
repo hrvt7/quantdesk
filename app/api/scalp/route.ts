@@ -21,6 +21,7 @@ import { ST, above200, goldBars, stNow } from "@/lib/supertrend";
 import { B20, B20LOW, b20Entry, b20Exit } from "@/lib/btcbreak";
 import { MX_ALL, MX_COINS, MX_RULES, mxEntry, mxExit, mxNervous } from "@/lib/macross";
 import { PUSH, push16 } from "@/lib/push16";
+import { HAND_LEAD, HAND_RULES, handSignals, nowText, offText, readyText, type Hand } from "@/lib/handsignal";
 import { TOLL, tollDay, tollSignals, tollTime } from "@/lib/toll";
 import { goldTrend, TT, GP, pauseEntry, pauseState, pauseStop } from "@/lib/goldpause";
 import { runRebound } from "@/lib/rebound";
@@ -654,6 +655,23 @@ export async function GET(req: Request) {
           max_bars: PUSH.maxBars, entry_bar: at, account: more ? "labx" : "lab", regime: `16 óra alatt ${(x.size * 4).toFixed(1)} ATR ${x.side > 0 ? "fel" : "le"}` }); }
     }
   } catch (e) { no(`lab:push16 ${String(e).slice(0, 80)}`); }
+  // the two gold rules he may follow by hand (lib/handsignal.ts), to his private chat: a warning five minutes before the hourly close, then "now" or "it did not come"
+  try {
+    const H = Math.floor(nowS / 3600) * 3600, into = nowS - H, held = (rule: string) => ((open ?? []) as Open[]).some((o) => o.account === "lab" && (o.strategy as string) === rule && !closes.some((c) => c.id === o.id));
+    const note = async (kind: "ready" | "now" | "off", close: number, rule: string, side: number) => { const { data, error: e } = await sb.rpc("hand_note", { token, kind, close_at: close, rule, side }); if (e) throw e; return data === true; };   // true only the first time
+    if (into >= 3600 - HAND_LEAD && into < 3600 - HAND_LEAD + 60 && marketOpen("GOLD", H) && marketOpen("GOLD", H + 3600) && !goldClosed()) {
+      const h = (await barsOf(SYMS.find((x) => x.key === "GOLD")!, "1h", 1500)).filter((x) => x.time <= H);
+      if (h.at(-1)?.time !== H) no("hand:no_data");
+      else for (const x of handSignals(h)) if (!held(x.rule) && await note("ready", H + 3600, x.rule, x.side)) await telegram(readyText(x, H + 3600)).catch(() => false);
+    }
+    if (into < 150) {
+      for (const o of opens) if (o.account === "lab" && o.entry_bar === H - 3600 && HAND_RULES.includes(o.strategy as string)) {
+        const x: Hand = { rule: o.strategy as Hand["rule"], side: o.side === "buy" ? 1 : -1, entry: Number(o.entry), stop: Number(o.stop), targets: (o.targets as number[] | undefined) ?? [Number(o.target)] };
+        if (await note("now", H, x.rule, x.side)) await telegram(nowText(x, H)).catch(() => false);
+      }
+      if (into >= 60) { const { data: left, error: e } = await sb.rpc("hand_left", { token, close_at: H }); if (e) throw e; for (const x of (left ?? []) as { rule: Hand["rule"]; side: number }[]) if (await note("off", H, x.rule, x.side)) await telegram(offText(x, H)).catch(() => false); }   // a minute later, so that a late candle cannot call it off
+    }
+  } catch (e) { no(`hand ${String(e).slice(0, 80)}`); }
   // Bitcoin 20-day breakout (lib/btcbreak.ts), right after a 4h close, at any hour; the stop is watched every minute above
   for (const R of [B20, B20LOW]) try {
     const g = SYMS.find((x) => x.key === "BTC")!, F = Math.floor(nowS / 14400) * 14400;
