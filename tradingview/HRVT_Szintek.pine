@@ -37,6 +37,7 @@ bool   showTb   = input.bool(true, "Irány-ablak mutatása", group = G6)
 string tbPos    = input.string("jobb fent", "Hely", options = ["jobb fent", "jobb lent", "bal fent", "bal lent"], group = G6)
 int    fastLen  = input.int(20, "Gyors vonal", minval = 2, group = G6)
 int    slowLen  = input.int(200, "Lassú vonal", minval = 5, group = G6)
+bool   showMa   = input.bool(true, "Gyors és lassú vonal a charton", group = G6)
 string tf1      = input.timeframe("1", "Idősíkok", group = G6, inline = "t")
 string tf2      = input.timeframe("15", "", group = G6, inline = "t")
 string tf3      = input.timeframe("60", "", group = G6, inline = "t")
@@ -246,6 +247,9 @@ if barstate.islast
             if g.live
                 g.bx.set_right(time)
 
+// the same two averages the direction window uses, on the chart's own timeframe
+plot(showMa ? ta.sma(close, fastLen) : na, "Gyors vonal", color.new(#2BC4A8, 0), 2)
+plot(showMa ? ta.sma(close, slowLen) : na, "Lassú vonal", color.new(#F5A524, 0), 2)
 plotshape(showEv and sweepUp, "Csúcs kiszúrva", shape.triangledown, location.abovebar, color.new(#E5484D, 0), size = size.tiny, display = display.pane)
 plotshape(showEv and sweepDn, "Alj kiszúrva", shape.triangleup, location.belowbar, color.new(#12A594, 0), size = size.tiny, display = display.pane)
 plotshape(showEv and turnDn, "Rés átfordult lefelé", shape.xcross, location.abovebar, color.new(#E5484D, 30), size = size.tiny, display = display.pane)
