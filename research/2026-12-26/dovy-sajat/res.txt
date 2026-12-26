@@ -1,0 +1,36 @@
+
+## ARANY 5p 2009-03-15 2026-12-18 1111584 irany: {1: 0.56, -1: 0.44, 0: 0.0}
+FO: mind a negy, 4R                          n   973 nyero  29% dij nelkul   +42 netto   -79 EUR t -1.3 | felek   +81/ -187
+mind, 2R-nel stop belepore                   n   975 nyero  27% dij nelkul   +54 netto   -68 EUR t -1.2 | felek  +135/ -204
+mind, cel 2R                                 n   979 nyero  37% dij nelkul   +47 netto   -75 EUR t -1.7 | felek   +10/ -132
+mind + azsiai/londoni tiltas                 n   942 nyero  29% dij nelkul   +50 netto   -71 EUR t -1.2 | felek   +90/ -181
+mind, New York 9:30-12                       n   139 nyero  40% dij nelkul   +63 netto   -22 EUR t -0.2 | felek   +86/  -79
+mind, London 3-6                             n   206 nyero  22% dij nelkul   -45 netto  -183 EUR t -1.2 | felek   -63/ -272
+irany nelkul                                 n  1888 nyero  28% dij nelkul    -9 netto  -131 EUR t -3.2 | felek   -68/ -176
+irany ELLEN (kontroll)                       n   906 nyero  27% dij nelkul   -59 netto  -182 EUR t -3.2 | felek  -207/ -164
+res nelkul (visszazarasnal be)               n  1795 nyero  26% dij nelkul   +71 netto   -93 EUR t -2.0 | felek  -126/  -70
+csak kiszuras (se irany, se res)             n  3670 nyero  25% dij nelkul   +50 netto  -117 EUR t -3.6 | felek  -110/ -122
+
+## ARANY 1p 2009-03-15 2026-12-18 5519357 irany: {1: 0.56, -1: 0.44, 0: 0.0}
+FO: mind a negy, 4R                          n  2862 nyero  23% dij nelkul   +66 netto  -139 EUR t -3.7 | felek  -116/ -154
+mind, 2R-nel stop belepore                   n  2872 nyero  19% dij nelkul   +46 netto  -159 EUR t -4.6 | felek  -114/ -188
+mind, cel 2R                                 n  2886 nyero  35% dij nelkul   +46 netto  -159 EUR t -6.0 | felek  -145/ -167
+mind + azsiai/londoni tiltas                 n  2757 nyero  23% dij nelkul   +72 netto  -133 EUR t -3.5 | felek  -113/ -146
+mind, New York 9:30-12                       n   811 nyero  26% dij nelkul  +158 netto   -19 EUR t -0.3 | felek  -160/  +72
+mind, London 3-6                             n   680 nyero  21% dij nelkul   +36 netto  -191 EUR t -2.5 | felek   -98/ -239
+irany nelkul                                 n  5733 nyero  23% dij nelkul   +51 netto  -154 EUR t -5.9 | felek  -138/ -165
+irany ELLEN (kontroll)                       n  2856 nyero  22% dij nelkul   +37 netto  -169 EUR t -4.5 | felek  -161/ -175
+res nelkul (visszazarasnal be)               n  3356 nyero  23% dij nelkul  +122 netto   -96 EUR t -2.7 | felek   -74/ -110
+csak kiszuras (se irany, se res)             n  6755 nyero  22% dij nelkul   +52 netto  -167 EUR t -6.7 | felek  -144/ -183
+
+## NASDAQ (QQQ) 5p 2016-01-01 2025-06-17 419398 irany: {1: 0.65, -1: 0.35, 0: 0.0}
+FO: mind a negy, 4R                          n   374 nyero  32% dij nelkul  +152 netto   +84 EUR t +0.9 | felek   +15/ +145
+mind, 2R-nel stop belepore                   n   375 nyero  30% dij nelkul  +167 netto   +99 EUR t +1.1 | felek   +82/ +114
+mind, cel 2R                                 n   375 nyero  41% dij nelkul  +146 netto   +77 EUR t +1.1 | felek   +40/ +110
+mind + azsiai/londoni tiltas                 n   374 nyero  32% dij nelkul  +152 netto   +84 EUR t +0.9 | felek   +15/ +145
+mind, New York 9:30-12                       n   104 nyero  42% dij nelkul  +517 netto  +468 EUR t +2.4 | felek  +272/ +696
+mind, London 3-6                             n    17 nyero  35% dij nelkul  +740 netto  +639 EUR t +1.1 | felek    +5/+1353
+irany nelkul                                 n   694 nyero  30% dij nelkul   +70 netto    -3 EUR t -0.0 | felek   -53/  +38
+irany ELLEN (kontroll)                       n   314 nyero  26% dij nelkul   -23 netto  -103 EUR t -1.0 | felek  -123/  -87
+res nelkul (visszazarasnal be)               n   827 nyero  27% dij nelkul   +62 netto   -40 EUR t -0.6 | felek   +94/ -155
+csak kiszuras (se irany, se res)             n  1596 nyero  26% dij nelkul   +85 netto   -25 EUR t -0.5 | felek   +62/  -98
