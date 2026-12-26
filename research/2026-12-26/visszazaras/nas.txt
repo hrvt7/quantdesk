@@ -1,0 +1,24 @@
+== NAS
+vonal 100 mind                                 n   286    +97 EUR t +1.1 nyero 38% felek    +6/ +188
+vonal 150 mind                                 n   208    +72 EUR t +0.7 nyero 37% felek    -6/ +150
+vonal 200 mind                                 n   189   +376 EUR t +3.5 nyero 47% felek  +394/ +358
+vonal 200 vetel                                n   117   +321 EUR t +2.4 nyero 45% felek  +249/ +392
+vonal 200 eladas                               n    75   +527 EUR t +2.9 nyero 52% felek  +661/ +396
+vonal 250 mind                                 n   182    +86 EUR t +0.8 nyero 37% felek  +178/   -7
+vonal 300 mind                                 n   138    +45 EUR t +0.4 nyero 36% felek    +4/  +86
+== DOW
+vonal 100 mind                                 n   302   -166 EUR t -2.2 nyero 29% felek  -122/ -210
+vonal 150 mind                                 n   227    +11 EUR t +0.1 nyero 35% felek   -97/ +118
+vonal 200 mind                                 n   186    -97 EUR t -1.0 nyero 32% felek  -118/  -76
+vonal 200 vetel                                n   108   -191 EUR t -1.6 nyero 29% felek  -112/ -271
+vonal 200 eladas                               n    82    +17 EUR t +0.1 nyero 35% felek   -99/ +133
+vonal 250 mind                                 n   207     -3 EUR t -0.0 nyero 35% felek    -2/   -4
+vonal 300 mind                                 n   161    +19 EUR t +0.2 nyero 35% felek  +158/ -119
+== DAX
+vonal 100 mind                                 n   322   -246 EUR t -3.4 nyero 26% felek  -124/ -369
+vonal 150 mind                                 n   244    +20 EUR t +0.2 nyero 35% felek   +94/  -54
+vonal 200 mind                                 n   223    +35 EUR t +0.3 nyero 36% felek  +201/ -130
+vonal 200 vetel                                n   121    -30 EUR t -0.2 nyero 34% felek  +151/ -207
+vonal 200 eladas                               n   103    +99 EUR t +0.7 nyero 38% felek  +200/   +0
+vonal 250 mind                                 n   178   -251 EUR t -2.4 nyero 26% felek  -107/ -395
+vonal 300 mind                                 n   172    +27 EUR t +0.3 nyero 35% felek   +79/  -25

@@ -1,0 +1,101 @@
+== BTC
+15m szuretlen szelso 2R SZABALY                n  2246   -418 EUR t-12.8 nyero 34% felek  -306/ -530
+15m szuretlen szelso 2R ellen                  n  2055   -385 EUR t-11.1 nyero 35% felek  -288/ -481
+15m szuretlen szelso 3R SZABALY                n  2171   -383 EUR t -9.9 nyero 27% felek  -277/ -490
+15m szuretlen szelso 3R ellen                  n  1932   -376 EUR t -9.2 nyero 27% felek  -324/ -427
+15m szuretlen 1,5ATR 2R SZABALY                n  1866   -248 EUR t -7.9 nyero 33% felek  -125/ -371
+15m szuretlen 1,5ATR 2R ellen                  n  1741   -221 EUR t -6.7 nyero 34% felek  -174/ -267
+15m szuretlen 1,5ATR 3R SZABALY                n  1787   -212 EUR t -5.3 nyero 27% felek   -57/ -366
+15m szuretlen 1,5ATR 3R ellen                  n  1672   -202 EUR t -5.0 nyero 27% felek  -148/ -255
+15m lejtessel szelso 2R SZABALY                n  1548   -409 EUR t-10.4 nyero 33% felek  -253/ -565
+15m lejtessel szelso 2R ellen                  n  1505   -352 EUR t -9.3 nyero 35% felek  -262/ -442
+15m lejtessel szelso 3R SZABALY                n  1488   -374 EUR t -7.9 nyero 26% felek  -209/ -538
+15m lejtessel szelso 3R ellen                  n  1456   -324 EUR t -7.1 nyero 28% felek  -256/ -393
+15m lejtessel 1,5ATR 2R SZABALY                n  1374   -261 EUR t -6.9 nyero 33% felek   -93/ -429
+15m lejtessel 1,5ATR 2R ellen                  n  1369   -199 EUR t -5.3 nyero 35% felek  -210/ -188
+15m lejtessel 1,5ATR 3R SZABALY                n  1312   -217 EUR t -4.6 nyero 27% felek   -32/ -403
+15m lejtessel 1,5ATR 3R ellen                  n  1332   -196 EUR t -4.4 nyero 27% felek  -191/ -201
+1h szuretlen szelso 2R SZABALY                 n   465   -133 EUR t -2.1 nyero 35% felek   -83/ -183
+1h szuretlen szelso 2R ellen                   n   430   -345 EUR t -5.1 nyero 28% felek  -344/ -345
+1h szuretlen szelso 3R SZABALY                 n   456   -162 EUR t -2.0 nyero 27% felek  -169/ -155
+1h szuretlen szelso 3R ellen                   n   414   -322 EUR t -4.0 nyero 23% felek  -204/ -439
+1h szuretlen 1,5ATR 2R SZABALY                 n   386    -83 EUR t -1.2 nyero 34% felek   -93/  -72
+1h szuretlen 1,5ATR 2R ellen                   n   377   -131 EUR t -1.7 nyero 33% felek  -144/ -118
+1h szuretlen 1,5ATR 3R SZABALY                 n   377    -92 EUR t -1.1 nyero 26% felek   -97/  -88
+1h szuretlen 1,5ATR 3R ellen                   n   365    -86 EUR t -0.9 nyero 27% felek   -60/ -112
+1h lejtessel szelso 2R SZABALY                 n   319   -167 EUR t -2.2 nyero 34% felek  -137/ -196
+1h lejtessel szelso 2R ellen                   n   312   -348 EUR t -4.6 nyero 28% felek  -278/ -418
+1h lejtessel szelso 3R SZABALY                 n   314   -145 EUR t -1.5 nyero 27% felek  -224/  -67
+1h lejtessel szelso 3R ellen                   n   306   -343 EUR t -3.7 nyero 22% felek  -204/ -481
+1h lejtessel 1,5ATR 2R SZABALY                 n   283    -82 EUR t -1.0 nyero 34% felek  -119/  -44
+1h lejtessel 1,5ATR 2R ellen                   n   287   -252 EUR t -3.1 nyero 29% felek  -248/ -257
+1h lejtessel 1,5ATR 3R SZABALY                 n   278    -79 EUR t -0.8 nyero 26% felek  -165/   +7
+1h lejtessel 1,5ATR 3R ellen                   n   282   -213 EUR t -2.2 nyero 23% felek  -201/ -225
+== GOLD
+15m szuretlen szelso 2R SZABALY                n  1769   -176 EUR t -5.2 nyero 33% felek  -153/ -199
+15m szuretlen szelso 2R ellen                  n  1661   -135 EUR t -3.9 nyero 34% felek  -169/ -101
+15m szuretlen szelso 3R SZABALY                n  1713   -192 EUR t -4.6 nyero 25% felek  -182/ -202
+15m szuretlen szelso 3R ellen                  n  1585   -180 EUR t -4.3 nyero 25% felek  -177/ -182
+15m szuretlen 1,5ATR 2R SZABALY                n  1516    -89 EUR t -2.5 nyero 33% felek   -87/  -92
+15m szuretlen 1,5ATR 2R ellen                  n  1418    -96 EUR t -2.6 nyero 33% felek   -95/  -97
+15m szuretlen 1,5ATR 3R SZABALY                n  1456    -92 EUR t -2.1 nyero 26% felek  -128/  -56
+15m szuretlen 1,5ATR 3R ellen                  n  1363    -58 EUR t -1.3 nyero 27% felek   -94/  -22
+15m lejtessel szelso 2R SZABALY                n  1254   -149 EUR t -3.6 nyero 33% felek  -144/ -155
+15m lejtessel szelso 2R ellen                  n  1227   -146 EUR t -3.6 nyero 33% felek  -168/ -125
+15m lejtessel szelso 3R SZABALY                n  1219   -179 EUR t -3.6 nyero 25% felek  -220/ -139
+15m lejtessel szelso 3R ellen                  n  1197   -183 EUR t -3.8 nyero 25% felek  -208/ -157
+15m lejtessel 1,5ATR 2R SZABALY                n  1133   -120 EUR t -2.8 nyero 32% felek  -134/ -107
+15m lejtessel 1,5ATR 2R ellen                  n  1101    -85 EUR t -2.1 nyero 34% felek   -91/  -80
+15m lejtessel 1,5ATR 3R SZABALY                n  1099   -103 EUR t -2.0 nyero 26% felek  -171/  -35
+15m lejtessel 1,5ATR 3R ellen                  n  1080    -29 EUR t -0.6 nyero 28% felek   -45/  -13
+1h szuretlen szelso 2R SZABALY                 n   690    -82 EUR t -1.4 nyero 33% felek  -192/  +29
+1h szuretlen szelso 2R ellen                   n   645   -112 EUR t -2.0 nyero 32% felek   -78/ -145
+1h szuretlen szelso 3R SZABALY                 n   670    -67 EUR t -0.9 nyero 26% felek  -109/  -24
+1h szuretlen szelso 3R ellen                   n   620    -85 EUR t -1.2 nyero 25% felek   -84/  -87
+1h szuretlen 1,5ATR 2R SZABALY                 n   610   -138 EUR t -2.4 nyero 30% felek  -166/ -111
+1h szuretlen 1,5ATR 2R ellen                   n   576    +14 EUR t +0.2 nyero 35% felek   +93/  -65
+1h szuretlen 1,5ATR 3R SZABALY                 n   595   -152 EUR t -2.3 nyero 23% felek  -178/ -127
+1h szuretlen 1,5ATR 3R ellen                   n   540     +9 EUR t +0.1 nyero 27% felek   +46/  -28
+1h lejtessel szelso 2R SZABALY                 n   488    -19 EUR t -0.3 nyero 35% felek   -95/  +58
+1h lejtessel szelso 2R ellen                   n   476    -93 EUR t -1.4 nyero 33% felek   -85/ -101
+1h lejtessel szelso 3R SZABALY                 n   476    +14 EUR t +0.2 nyero 28% felek   +51/  -23
+1h lejtessel szelso 3R ellen                   n   469   -106 EUR t -1.3 nyero 25% felek  -162/  -50
+1h lejtessel 1,5ATR 2R SZABALY                 n   452   -106 EUR t -1.6 nyero 31% felek  -116/  -95
+1h lejtessel 1,5ATR 2R ellen                   n   449    -15 EUR t -0.2 nyero 34% felek   +26/  -55
+1h lejtessel 1,5ATR 3R SZABALY                 n   441   -122 EUR t -1.6 nyero 24% felek  -124/ -121
+1h lejtessel 1,5ATR 3R ellen                   n   434     +3 EUR t +0.0 nyero 26% felek    +9/   -3
+== tobbi 19 piac egyutt
+15m szuretlen szelso 2R SZABALY                n 29602   -270 EUR t-30.7 nyero 34% felek  -252/ -289
+15m szuretlen szelso 2R ellen                  n 27547   -284 EUR t-30.7 nyero 33% felek  -295/ -272
+15m szuretlen szelso 3R SZABALY                n 28771   -253 EUR t-22.8 nyero 26% felek  -237/ -270
+15m szuretlen szelso 3R ellen                  n 26220   -292 EUR t-26.4 nyero 25% felek  -293/ -291
+15m szuretlen 1,5ATR 2R SZABALY                n 25126   -142 EUR t-15.9 nyero 34% felek  -127/ -157
+15m szuretlen 1,5ATR 2R ellen                  n 23766   -162 EUR t-18.1 nyero 33% felek  -164/ -161
+15m szuretlen 1,5ATR 3R SZABALY                n 24228   -126 EUR t-11.8 nyero 27% felek  -118/ -135
+15m szuretlen 1,5ATR 3R ellen                  n 22647   -154 EUR t-13.8 nyero 26% felek  -145/ -163
+15m lejtessel szelso 2R SZABALY                n 20485   -260 EUR t-24.0 nyero 34% felek  -240/ -281
+15m lejtessel szelso 2R ellen                  n 20015   -278 EUR t-25.6 nyero 33% felek  -302/ -254
+15m lejtessel szelso 3R SZABALY                n 19862   -254 EUR t-19.1 nyero 26% felek  -244/ -265
+15m lejtessel szelso 3R ellen                  n 19527   -282 EUR t-21.8 nyero 25% felek  -305/ -259
+15m lejtessel 1,5ATR 2R SZABALY                n 18293   -149 EUR t-13.6 nyero 34% felek  -125/ -173
+15m lejtessel 1,5ATR 2R ellen                  n 18266   -159 EUR t-14.0 nyero 33% felek  -178/ -139
+15m lejtessel 1,5ATR 3R SZABALY                n 17640   -136 EUR t -9.8 nyero 26% felek  -125/ -147
+15m lejtessel 1,5ATR 3R ellen                  n 17741   -158 EUR t-11.5 nyero 26% felek  -173/ -143
+1h szuretlen szelso 2R SZABALY                 n  9580    -78 EUR t -5.3 nyero 35% felek   -50/ -105
+1h szuretlen szelso 2R ellen                   n  9036   -163 EUR t-10.7 nyero 32% felek  -165/ -161
+1h szuretlen szelso 3R SZABALY                 n  9350    -60 EUR t -3.2 nyero 27% felek   -24/  -97
+1h szuretlen szelso 3R ellen                   n  8667   -159 EUR t -8.5 nyero 25% felek  -176/ -143
+1h szuretlen 1,5ATR 2R SZABALY                 n  8441    -24 EUR t -1.5 nyero 35% felek    +8/  -56
+1h szuretlen 1,5ATR 2R ellen                   n  8102    -94 EUR t -5.9 nyero 33% felek  -111/  -77
+1h szuretlen 1,5ATR 3R SZABALY                 n  8112    -10 EUR t -0.5 nyero 27% felek   +39/  -58
+1h szuretlen 1,5ATR 3R ellen                   n  7752    -71 EUR t -3.5 nyero 26% felek   -82/  -59
+1h lejtessel szelso 2R SZABALY                 n  6639    -82 EUR t -4.7 nyero 35% felek   -48/ -116
+1h lejtessel szelso 2R ellen                   n  6554   -138 EUR t -7.7 nyero 33% felek  -136/ -141
+1h lejtessel szelso 3R SZABALY                 n  6472    -74 EUR t -3.3 nyero 27% felek   -24/ -123
+1h lejtessel szelso 3R ellen                   n  6410   -135 EUR t -6.0 nyero 25% felek  -158/ -113
+1h lejtessel 1,5ATR 2R SZABALY                 n  6081    -27 EUR t -1.4 nyero 35% felek   +16/  -69
+1h lejtessel 1,5ATR 2R ellen                   n  6071    -73 EUR t -3.8 nyero 33% felek  -102/  -44
+1h lejtessel 1,5ATR 3R SZABALY                 n  5852     -0 EUR t -0.0 nyero 27% felek   +68/  -68
+1h lejtessel 1,5ATR 3R ellen                   n  5918    -50 EUR t -2.1 nyero 26% felek   -64/  -36
+== szabaly, piac-idosik cellak t>=3 es atlag>50
+NAS 1h lejtessel 1,5ATR 2R SZABALY                 n   189   +376 EUR t +3.5 nyero 47% felek  +394/ +358

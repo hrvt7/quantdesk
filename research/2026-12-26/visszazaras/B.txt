@@ -1,0 +1,57 @@
+== mostani
+ARANY                                          n  3500   -114 EUR t -4.7 nyero 34% felek  -129/ -100
+BTC                                            n  4054   -341 EUR t-14.2 nyero 33% felek  -269/ -413
+mind a 7 coin                                  n 23997   -231 EUR t-19.0 nyero 33% felek  -185/ -277
+devizak                                        n 19456   -294 EUR t-25.1 nyero 33% felek  -269/ -320
+indexek                                        n  7501   -109 EUR t -5.9 nyero 35% felek  -149/  -69
+MIND                                           n 59486   -233 EUR t-33.0 nyero 33% felek  -228/ -239
+== javitott
+ARANY                                          n  2818   -126 EUR t -4.6 nyero 34% felek  -129/ -122
+BTC                                            n  3264   -350 EUR t-13.5 nyero 33% felek  -284/ -416
+mind a 7 coin                                  n 19324   -241 EUR t-18.5 nyero 33% felek  -194/ -289
+devizak                                        n 15522   -306 EUR t-23.9 nyero 33% felek  -276/ -336
+indexek                                        n  5976    -97 EUR t -4.7 nyero 36% felek  -148/  -45
+MIND                                           n 47708   -243 EUR t-31.4 nyero 33% felek  -236/ -249
+== kidobott
+ARANY                                          n   813   -132 EUR t -2.8 nyero 34% felek  -200/  -65
+BTC                                            n   932   -310 EUR t -6.4 nyero 35% felek  -244/ -376
+mind a 7 coin                                  n  5380   -203 EUR t -9.1 nyero 34% felek  -135/ -271
+devizak                                        n  4525   -262 EUR t-12.0 nyero 34% felek  -253/ -270
+indexek                                        n  1794   -138 EUR t -3.9 nyero 34% felek  -126/ -151
+MIND                                           n 13621   -209 EUR t-16.1 nyero 34% felek  -206/ -212
+== mostani+dijszuro
+ARANY                                          n  3073    -99 EUR t -3.9 nyero 34% felek  -111/  -87
+BTC                                            n  1235   -104 EUR t -2.7 nyero 35% felek  -151/  -57
+mind a 7 coin                                  n 12741   -120 EUR t -8.2 nyero 34% felek  -108/ -132
+devizak                                        n  7007   -169 EUR t -9.1 nyero 33% felek  -157/ -181
+indexek                                        n  5880    -68 EUR t -3.4 nyero 35% felek  -101/  -35
+MIND                                           n 31229   -120 EUR t-13.5 nyero 34% felek  -119/ -120
+== javitott+dijszuro
+ARANY                                          n  2437    -96 EUR t -3.3 nyero 34% felek   -85/ -108
+BTC                                            n   966   -146 EUR t -3.2 nyero 33% felek  -169/ -122
+mind a 7 coin                                  n 10055   -134 EUR t -8.2 nyero 33% felek  -127/ -142
+devizak                                        n  5337   -163 EUR t -8.1 nyero 33% felek  -151/ -176
+indexek                                        n  4615    -58 EUR t -2.6 nyero 35% felek   -95/  -20
+MIND                                           n 24411   -124 EUR t-12.5 nyero 34% felek  -121/ -126
+javitott-kidobott -34 EUR t -2.3
+javitott+dijszuro BTC                          n   966   -146 EUR t -3.2 nyero 33% felek  -169/ -122
+javitott+dijszuro GOLD                         n  2437    -96 EUR t -3.3 nyero 34% felek   -85/ -108
+javitott+dijszuro SILVER                       n   923   -223 EUR t -5.0 nyero 31% felek  -176/ -271
+javitott+dijszuro BRENT                        n  1044    -88 EUR t -2.0 nyero 35% felek   -52/ -124
+javitott+dijszuro EURJPY                       n   349   -237 EUR t -3.3 nyero 32% felek  -162/ -311
+javitott+dijszuro GBPJPY                       n   697   -196 EUR t -3.7 nyero 32% felek  -151/ -240
+javitott+dijszuro NAS                          n  1666    -50 EUR t -1.4 nyero 36% felek  -131/  +30
+javitott+dijszuro DAX                          n  1587    -68 EUR t -1.9 nyero 35% felek   -80/  -55
+javitott+dijszuro DOW                          n  1362    -55 EUR t -1.5 nyero 36% felek   -47/  -63
+javitott+dijszuro ETH                          n  1468   -119 EUR t -3.2 nyero 34% felek  -132/ -106
+javitott+dijszuro BNB                          n  1259   -147 EUR t -3.7 nyero 33% felek  -197/  -97
+javitott+dijszuro XRP                          n  1468   -179 EUR t -4.9 nyero 32% felek   -97/ -262
+javitott+dijszuro LTC                          n  1672   -171 EUR t -5.1 nyero 32% felek  -114/ -227
+javitott+dijszuro ADA                          n  1781   -142 EUR t -4.3 nyero 33% felek  -111/ -173
+javitott+dijszuro SOL                          n  1441    -35 EUR t -0.9 nyero 36% felek   -51/  -19
+javitott+dijszuro EURUSD                       n   588    -98 EUR t -1.7 nyero 36% felek  -143/  -53
+javitott+dijszuro GBPUSD                       n   875   -147 EUR t -2.9 nyero 34% felek   -82/ -212
+javitott+dijszuro USDJPY                       n   622    -55 EUR t -0.9 nyero 37% felek   -15/  -95
+javitott+dijszuro AUDUSD                       n  1030   -149 EUR t -3.5 nyero 33% felek  -190/ -108
+javitott+dijszuro USDCAD                       n   545   -182 EUR t -2.9 nyero 33% felek  -169/ -195
+javitott+dijszuro USDCHF                       n   631   -286 EUR t -5.3 nyero 29% felek  -327/ -245

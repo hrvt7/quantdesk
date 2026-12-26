@@ -1,0 +1,10 @@
+import sys;sys.argv=["x","none"]
+src=open("run.py").read().split("(A if sys")[0];exec(src)
+for m in("NAS","DOW","DAX"):
+    B=load(m,"1h");t,h,l,c=B[:,0],B[:,2],B[:,3],B[:,4];a=atr(B);n=len(c);print("==",m)
+    for N in(100,150,200,250,300):
+        M=sma(c,N);d=c-M;i=np.arange(N+22,n)
+        S=np.where((d[i-1]>0)&(d[i-2]<=0)&(d[i]<0),-1,np.where((d[i-1]<0)&(d[i-2]>=0)&(d[i]>0),1,0));k=(S!=0)&(np.sign(M[i]-M[i-20])==S);I,s=i[k],S[k]
+        for nm,q in(("mind",s!=0),("vetel",s>0),("eladas",s<0)):
+            r=sim(t,h,l,c,I[q],s[q],1.5*a[I[q]],2.,96,C[m]/100);g=~np.isnan(r)
+            if nm=="mind" or N==200:print(line(f"vonal {N} {nm}",t[I[q]][g],r[g]))
