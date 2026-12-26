@@ -1,0 +1,65 @@
+1o ZONA+DIV  0.618 alja cel50% n   440  3.8x nyer 22.3% kell 22.3% | dij nelkul   -19 t-0.2 | dij utan   -87 t -0.9 felek  -178/   +4 | BTC n7 -216
+1o ZONA+DIV  0.618 alja cel70% n   466  5.4x nyer 18.5% kell 17.4% | dij nelkul   +25 t+0.2 | dij utan   -41 t -0.3 felek   -11/  -71 | BTC n7 +154
+1o ZONA+DIV  0.618 szuk cel50% n   462  8.2x nyer 12.3% kell 12.9% | dij nelkul   -36 t-0.3 | dij utan  -190 t -1.3 felek  -289/  -90 | BTC n8 +448
+1o ZONA+DIV  0.618 szuk cel70% n   470 12.3x nyer  8.9% kell  9.2% | dij nelkul   -97 t-0.6 | dij utan  -250 t -1.5 felek  -191/ -308 | BTC n8 +1223
+1o ZONA+DIV  0.705 alja cel50% n   379  4.9x nyer 16.9% kell 18.7% | dij nelkul   -86 t-0.7 | dij utan  -171 t -1.4 felek  -188/ -154 | BTC n4 +207
+1o ZONA+DIV  0.705 alja cel70% n   389  7.1x nyer 14.1% kell 14.1% | dij nelkul   +17 t+0.1 | dij utan   -68 t -0.5 felek   -19/ -117 | BTC n4 +782
+1o ZONA+DIV  0.705 szuk cel50% n   385 10.2x nyer 10.6% kell 10.8% | dij nelkul   -77 t-0.5 | dij utan  -264 t -1.6 felek  -226/ -301 | BTC n4 +1313
+1o ZONA+DIV  0.705 szuk cel70% n   388 15.2x nyer  7.7% kell  7.7% | dij nelkul    -7 t-0.0 | dij utan  -192 t -1.0 felek  -103/ -281 | BTC n4 +2562
+1o zona      0.618 alja cel50% n   809  3.4x nyer 24.5% kell 24.4% | dij nelkul   -49 t-0.7 | dij utan  -115 t -1.7 felek  -180/  -51 | BTC n21 -260
+1o zona      0.618 alja cel70% n   871  4.8x nyer 19.3% kell 19.4% | dij nelkul   -51 t-0.7 | dij utan  -116 t -1.5 felek  -109/ -122 | BTC n24 -220
+1o zona      0.618 szuk cel50% n   897  7.1x nyer 14.9% kell 14.9% | dij nelkul   -46 t-0.5 | dij utan  -198 t -2.1 felek  -277/ -120 | BTC n24 +145
+1o zona      0.618 szuk cel70% n   924 10.6x nyer 10.8% kell 10.9% | dij nelkul   -96 t-0.9 | dij utan  -246 t -2.3 felek  -219/ -272 | BTC n26 +251
+1o zona      0.705 alja cel50% n   717  4.4x nyer 19.9% kell 20.9% | dij nelkul   -69 t-0.9 | dij utan  -152 t -1.9 felek  -244/  -61 | BTC n17 -331
+1o zona      0.705 alja cel70% n   743  6.3x nyer 15.3% kell 16.1% | dij nelkul   -68 t-0.7 | dij utan  -150 t -1.6 felek  -164/ -136 | BTC n18 -339
+1o zona      0.705 szuk cel50% n   755  8.9x nyer 13.8% kell 12.6% | dij nelkul   +43 t+0.4 | dij utan  -138 t -1.2 felek  -231/  -46 | BTC n18 -82
+1o zona      0.705 szuk cel70% n   767 13.2x nyer  9.4% kell  9.2% | dij nelkul   -12 t-0.1 | dij utan  -190 t -1.4 felek  -150/ -230 | BTC n18 -397
+1o div       0.618 alja cel50% n  4779  2.9x nyer 26.4% kell 26.7% | dij nelkul   -19 t-0.6 | dij utan   -86 t -2.9 felek  -125/  -46 | BTC n176 +118
+1o div       0.618 alja cel70% n  5394  4.1x nyer 22.1% kell 21.9% | dij nelkul    -2 t-0.1 | dij utan   -67 t -2.0 felek   -94/  -39 | BTC n197 -74
+1o div       0.618 szuk cel50% n  5424  6.1x nyer 16.9% kell 17.0% | dij nelkul   -34 t-0.9 | dij utan  -185 t -4.9 felek  -224/ -146 | BTC n206 -111
+1o div       0.618 szuk cel70% n  5706  9.1x nyer 12.1% kell 12.6% | dij nelkul   -40 t-0.9 | dij utan  -189 t -4.3 felek  -191/ -188 | BTC n219 -314
+1o div       0.705 alja cel50% n  4432  3.7x nyer 23.0% kell 23.2% | dij nelkul    -6 t-0.2 | dij utan   -89 t -2.5 felek  -126/  -52 | BTC n159 +136
+1o div       0.705 alja cel70% n  4725  5.3x nyer 18.7% kell 18.3% | dij nelkul   +18 t+0.5 | dij utan   -64 t -1.6 felek  -109/  -18 | BTC n175 +1
+1o div       0.705 szuk cel50% n  4721  7.6x nyer 14.4% kell 14.4% | dij nelkul   +41 t+0.9 | dij utan  -138 t -2.9 felek  -155/ -121 | BTC n179 -21
+1o div       0.705 szuk cel70% n  4872 11.2x nyer 10.7% kell 10.6% | dij nelkul   +35 t+0.6 | dij utan  -142 t -2.6 felek  -151/ -132 | BTC n184 -299
+1o egyik sem 0.618 alja cel50% n  9352  2.6x nyer 27.9% kell 28.4% | dij nelkul   -30 t-1.5 | dij utan   -97 t -4.9 felek   -99/  -96 | BTC n403 -75
+1o egyik sem 0.618 alja cel70% n 11115  3.5x nyer 24.0% kell 24.3% | dij nelkul   -21 t-1.0 | dij utan   -85 t -4.0 felek   -70/ -100 | BTC n474 -111
+1o egyik sem 0.618 szuk cel50% n 11594  5.0x nyer 18.7% kell 19.3% | dij nelkul   -45 t-1.9 | dij utan  -196 t -8.2 felek  -201/ -190 | BTC n501 -221
+1o egyik sem 0.618 szuk cel70% n 12791  7.3x nyer 14.6% kell 15.3% | dij nelkul   -45 t-1.7 | dij utan  -192 t -7.1 felek  -172/ -212 | BTC n546 -312
+1o egyik sem 0.705 alja cel50% n  9265  3.2x nyer 25.3% kell 25.5% | dij nelkul   -14 t-0.6 | dij utan   -97 t -4.4 felek   -96/  -99 | BTC n398 -105
+1o egyik sem 0.705 alja cel70% n 10318  4.4x nyer 21.5% kell 21.0% | dij nelkul   +10 t+0.4 | dij utan   -71 t -2.9 felek   -59/  -83 | BTC n437 -50
+1o egyik sem 0.705 szuk cel50% n 10546  6.2x nyer 17.0% kell 17.0% | dij nelkul   +27 t+0.9 | dij utan  -151 t -5.3 felek  -131/ -171 | BTC n453 -152
+1o egyik sem 0.705 szuk cel70% n 11317  8.8x nyer 13.5% kell 13.4% | dij nelkul   +23 t+0.7 | dij utan  -150 t -4.6 felek   -97/ -203 | BTC n479 -211
+4o ZONA+DIV  0.618 alja cel50% n   132  2.8x nyer 28.0% kell 26.9% | dij nelkul   -24 t-0.2 | dij utan   -54 t -0.4 felek    +4/ -112 | BTC n7 -745
+4o ZONA+DIV  0.618 alja cel70% n   141  4.2x nyer 22.0% kell 20.4% | dij nelkul   -25 t-0.1 | dij utan   -54 t -0.3 felek   +19/ -126 | BTC n7 -628
+4o ZONA+DIV  0.618 szuk cel50% n   146  6.3x nyer 14.4% kell 15.3% | dij nelkul   -30 t-0.1 | dij utan  -100 t -0.5 felek  +205/ -405 | BTC n7 -1085
+4o ZONA+DIV  0.618 szuk cel70% n   147  9.8x nyer 12.2% kell 10.6% | dij nelkul   +57 t+0.2 | dij utan   -12 t -0.0 felek  +235/ -255 | BTC n7 -1085
+4o ZONA+DIV  0.705 alja cel50% n   118  3.7x nyer 23.7% kell 22.9% | dij nelkul   -59 t-0.3 | dij utan   -96 t -0.6 felek  -268/  +77 | BTC n7 -673
+4o ZONA+DIV  0.705 alja cel70% n   118  5.6x nyer 18.6% kell 16.5% | dij nelkul   -62 t-0.3 | dij utan   -98 t -0.5 felek  -312/ +115 | BTC n7 -524
+4o ZONA+DIV  0.705 szuk cel50% n   122  8.0x nyer 14.8% kell 12.5% | dij nelkul   +25 t+0.1 | dij utan   -56 t -0.2 felek   -76/  -35 | BTC n7 -1101
+4o ZONA+DIV  0.705 szuk cel70% n   122 12.2x nyer 11.5% kell  8.5% | dij nelkul   +57 t+0.2 | dij utan   -23 t -0.1 felek  -148/ +101 | BTC n7 -1101
+4o zona      0.618 alja cel50% n   229  2.7x nyer 26.2% kell 27.9% | dij nelkul   -74 t-0.6 | dij utan  -103 t -0.9 felek    +4/ -210 | BTC n11 -850
+4o zona      0.618 alja cel70% n   249  3.9x nyer 20.1% kell 21.6% | dij nelkul   -96 t-0.7 | dij utan  -124 t -0.9 felek   -36/ -211 | BTC n11 -775
+4o zona      0.618 szuk cel50% n   255  5.8x nyer 14.1% kell 16.4% | dij nelkul  -115 t-0.7 | dij utan  -182 t -1.1 felek   +93/ -454 | BTC n11 -1082
+4o zona      0.618 szuk cel70% n   258  9.0x nyer 10.9% kell 11.3% | dij nelkul   -84 t-0.4 | dij utan  -151 t -0.8 felek  +181/ -483 | BTC n11 -1082
+4o zona      0.705 alja cel50% n   206  3.4x nyer 21.4% kell 23.8% | dij nelkul  -153 t-1.2 | dij utan  -189 t -1.5 felek  -171/ -206 | BTC n11 -807
+4o zona      0.705 alja cel70% n   207  5.1x nyer 15.5% kell 17.3% | dij nelkul  -180 t-1.2 | dij utan  -216 t -1.4 felek  -223/ -209 | BTC n11 -712
+4o zona      0.705 szuk cel50% n   211  7.2x nyer 11.8% kell 13.2% | dij nelkul  -157 t-0.9 | dij utan  -236 t -1.3 felek   -41/ -428 | BTC n11 -1098
+4o zona      0.705 szuk cel70% n   212 11.0x nyer  9.0% kell  9.2% | dij nelkul  -118 t-0.5 | dij utan  -196 t -0.9 felek   -66/ -325 | BTC n11 -1098
+4o div       0.618 alja cel50% n  1117  2.8x nyer 29.1% kell 27.4% | dij nelkul   +45 t+0.7 | dij utan   +15 t +0.2 felek   +94/  -64 | BTC n41 +35
+4o div       0.618 alja cel70% n  1259  3.9x nyer 22.9% kell 22.3% | dij nelkul    -4 t-0.1 | dij utan   -33 t -0.5 felek   +16/  -82 | BTC n44 +53
+4o div       0.618 szuk cel50% n  1297  5.8x nyer 17.0% kell 17.2% | dij nelkul   +13 t+0.1 | dij utan   -57 t -0.7 felek   +22/ -135 | BTC n45 -127
+4o div       0.618 szuk cel70% n  1350  8.8x nyer 13.5% kell 12.6% | dij nelkul   +45 t+0.4 | dij utan   -23 t -0.2 felek   +38/  -84 | BTC n45 -35
+4o div       0.705 alja cel50% n  1019  3.5x nyer 25.4% kell 23.8% | dij nelkul   +43 t+0.6 | dij utan    +5 t +0.1 felek   +67/  -57 | BTC n38 -101
+4o div       0.705 alja cel70% n  1065  5.1x nyer 19.3% kell 18.3% | dij nelkul    +2 t+0.0 | dij utan   -36 t -0.5 felek    -6/  -65 | BTC n40 -88
+4o div       0.705 szuk cel50% n  1077  7.4x nyer 16.0% kell 14.2% | dij nelkul   +69 t+0.8 | dij utan   -13 t -0.1 felek    +5/  -32 | BTC n40 +78
+4o div       0.705 szuk cel70% n  1112 11.0x nyer 12.0% kell 10.5% | dij nelkul   +45 t+0.5 | dij utan   -37 t -0.4 felek   -83/   +9 | BTC n43 -113
+4o egyik sem 0.618 alja cel50% n  2208  2.5x nyer 29.9% kell 29.2% | dij nelkul   +30 t+0.7 | dij utan    +0 t +0.0 felek   +73/  -73 | BTC n81 +18
+4o egyik sem 0.618 alja cel70% n  2596  3.4x nyer 25.6% kell 24.5% | dij nelkul   +39 t+0.9 | dij utan   +10 t +0.2 felek   +72/  -51 | BTC n93 -90
+4o egyik sem 0.618 szuk cel50% n  2761  5.0x nyer 19.4% kell 19.4% | dij nelkul   +28 t+0.5 | dij utan   -40 t -0.7 felek   +42/ -122 | BTC n100 -279
+4o egyik sem 0.618 szuk cel70% n  3044  7.1x nyer 16.3% kell 15.5% | dij nelkul   +65 t+1.0 | dij utan    -1 t -0.0 felek   +64/  -67 | BTC n106 -277
+4o egyik sem 0.705 alja cel50% n  2106  3.1x nyer 25.9% kell 25.7% | dij nelkul   +13 t+0.3 | dij utan   -24 t -0.5 felek   +23/  -71 | BTC n83 -33
+4o egyik sem 0.705 alja cel70% n  2343  4.3x nyer 21.4% kell 21.0% | dij nelkul   +20 t+0.4 | dij utan   -17 t -0.3 felek    +6/  -39 | BTC n88 -172
+4o egyik sem 0.705 szuk cel50% n  2403  6.1x nyer 17.5% kell 16.9% | dij nelkul   +52 t+0.9 | dij utan   -29 t -0.5 felek   -29/  -28 | BTC n91 +212
+4o egyik sem 0.705 szuk cel70% n  2596  8.8x nyer 13.9% kell 13.5% | dij nelkul   +71 t+1.1 | dij utan    -9 t -0.1 felek   -61/  +43 | BTC n97 -122
+atment 0
