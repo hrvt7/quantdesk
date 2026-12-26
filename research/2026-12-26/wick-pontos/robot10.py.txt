@@ -1,0 +1,7 @@
+import pickle,numpy as np,pandas as pd
+D=pickle.load(open('/home/claude/old15/s.pkl','rb'));S=D['S']
+G=pd.concat([S['old_3'],S['new_3']]);B=D['BT'];print(G.columns.tolist(),G.iloc[0].to_dict())
+def tab(n,T):
+    T=T[T.e>='2016-01-01'];y=T.groupby(T.e.dt.year).r;x=T.r
+    print(f"{n}: {len(T)} kotes, nyero {100*(x>0).mean():.0f}%, atlag {1000*x.mean():+.0f} EUR, t {x.mean()/x.std()*len(x)**.5:.1f}");print((1000*y.mean()).round().astype(int).to_dict());print(y.size().to_dict(),'evi ossz EUR',(1000*y.sum()).round().astype(int).to_dict())
+tab('harom arany',G);tab('btc 20 nap',B)
