@@ -29,3 +29,11 @@
 - No new trade: spread above 1.00 $ or 10 % of the risk, quote older than 60 s, market closed or closing within the hour (holidays included), 2 h before to 1 h after key news, outside 8 to 22 Vienna.
 - Stops for good when the profit target is reached and the trading days are done.
 - Checked: `test/guard.cpp` (limits, 200,000 random exams, dates, holidays); trading hours identical with lib/hours.ts for every quarter hour from Dec 20, 2026 to the end of 2027. Not checked: order handling, only a trial run can show it.
+
+# HRVT Follow: looks after the stops of trades opened by hand (Dec 26, 2026, Ádám: "azt lenne jó, hogy ezt egy robot csinálná nekem")
+
+- `HRVT_Follow.mq5` + `HRVT_Follow.mqh`. Only trades with magic number 0 (opened by hand), never those of a robot. At a gain of one risk the stop goes to the entry plus costs; from there it stays two risks behind the best price. Only ever closer. Opens nothing, closes nothing, targets stay. Demo accounts only.
+- Risk = the stop he set when the program first sees the trade; without one, or with one already in profit, 3 × ATR(14) of 15-minute candles. A trade without a stop gets none unless `InpFirst` is switched on.
+- Needs its own chart: one chart holds one Expert Advisor.
+- Settings from research/2026-12-26/stop-kiseres: on entries without an edge no variant earns; following two risks behind keeps more of the big winners than one or half.
+- Checked: `test/follow.cpp` (6,112 trades on real minutes). Not compiled in MetaEditor yet, order handling not seen.

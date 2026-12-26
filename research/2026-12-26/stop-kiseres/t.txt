@@ -1,0 +1,7 @@
+belepok 30538 stop kozepertek % 1.02
+A nincs huzas            atlag   -87 EUR nyero 30% | nyero atlaga +2173 veszto -1060 | 3x folott 7.0% | teljes stop 64% | szoras 2.00
+B +1 utan belepo+dij     atlag   -82 EUR nyero 34% | nyero atlaga +1340 veszto -824 | 3x folott 5.2% | teljes stop 48% | szoras 1.70
+C +1 utan, 1 mogott      atlag  -116 EUR nyero 47% | nyero atlaga +907 veszto -1020 | 3x folott 2.0% | teljes stop 48% | szoras 1.20
+D +0,5 utan, 1 mogott    atlag  -112 EUR nyero 46% | nyero atlaga +550 veszto -680 | 3x folott 1.2% | teljes stop 32% | szoras 0.96
+E +1 utan, 2 mogott      atlag   -97 EUR nyero 37% | nyero atlaga +1187 veszto -865 | 3x folott 4.5% | teljes stop 48% | szoras 1.46
+F +1 utan, 0,5 mogott    atlag  -122 EUR nyero 49% | nyero atlaga +852 veszto -1066 | 3x folott 0.3% | teljes stop 48% | szoras 1.05

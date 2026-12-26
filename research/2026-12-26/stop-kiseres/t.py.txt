@@ -1,0 +1,27 @@
+import pandas as pd,numpy as np
+from numba import njit
+d=pd.read_csv('/home/claude/m1/BTCUSDT.csv',header=None).iloc[:,:5].astype(float);d[0]=d[0].where(d[0]<1e14,d[0]/1000);d=d.drop_duplicates(0).sort_values(0);t=pd.to_datetime(d[0].astype('int64'),unit='ms');O,H,L,C=[d[k].values for k in(1,2,3,4)]
+b=pd.DataFrame({'h':H,'l':L,'c':C},index=t).resample('15min').agg({'h':'max','l':'min','c':'last'}).dropna();pc=b.c.shift();A=(np.maximum(b.h,pc)-np.minimum(b.l,pc)).rolling(14).mean().shift(1)
+ix=np.where((t.dt.minute==0)&(t.dt.hour%4==0))[0];ix=ix[(ix>3000)&(ix<len(C)-1500)];at=A.reindex(t.iloc[ix].values).values;ok=np.isfinite(at);ix,at=ix[ok],at[ok]
+@njit
+def run(O,H,L,C,ix,at,start,dist,fee):
+    out=np.zeros((len(ix),2))
+    for q in range(len(ix)):
+        for z in(0,1):
+            s=1 if z==0 else -1;i=ix[q];e=O[i];R=3*at[q];st=e-s*R;best=e;on=False;x=C[i+1439]
+            for j in range(i,i+1440):
+                if (L[j]<=st if s>0 else H[j]>=st):
+                    x=st if j==i else (min(st,O[j]) if s>0 else max(st,O[j]));break
+                m=H[j] if s>0 else L[j]
+                if s*(m-best)>0:best=m
+                if start>0 and s*(best-e)>=start*R:
+                    n=e+s*fee*e
+                    if s*(n-C[j])<0 and s*(n-st)>0:st=n
+                    if dist>0:
+                        n=best-s*dist*R
+                        if s*(n-C[j])<0 and s*(n-st)>0:st=n
+            out[q,z]=(s*(x-e)-fee*e)/R
+    return out.ravel()
+print('belepok',2*len(ix),'stop kozepertek %',round(100*np.median(3*at/O[ix]),2))
+for n,a,b_ in(('A nincs huzas',0,0),('B +1 utan belepo+dij',1,0),('C +1 utan, 1 mogott',1,1),('D +0,5 utan, 1 mogott',.5,1),('E +1 utan, 2 mogott',1,2),('F +1 utan, 0,5 mogott',1,.5)):
+    r=run(O,H,L,C,ix,at,float(a),float(b_),.00095);g=r[r>0];print(f"{n:24s} atlag {1000*r.mean():+5.0f} EUR nyero {100*(r>0).mean():.0f}% | nyero atlaga {1000*g.mean():+.0f} veszto {1000*r[r<=0].mean():+.0f} | 3x folott {100*(r>=3).mean():.1f}% | teljes stop {100*(r<=-1).mean():.0f}% | szoras {r.std():.2f}")
