@@ -103,3 +103,24 @@ BTC 4h minden n 158 atlag 1614 t 2.2 2022.06 ota 943 nyero 28 vesztes sor 10 vis
 6 erme 4h minden n 892 atlag 756 t 3.1 2022.06 ota 380 nyero 27 vesztes sor 22 visszaeses 44716 evente 103 tartas nap 7.2
 ```
 A négyórás (ma_cross_4h) bekerült a laborba 2026-12-25, Ádám kérésére.
+
+## 6. kör — az FTMO valódi díjával (2026-12-26, Ádám kérdése)
+Jutalék 0,0325 % oldalanként (a számláján mért 30,20 €/lot ezzel egyezik). A finanszírozás mértéke feltevés, élőben még nem láttuk.
+```
+20 napos kitores (robot)
+  eredeti teszt                                         +1218 EUR  n69 t2.6
+  jutalek 0,065 + spread/csuszas 0,03, finansz. 20/0    +1222 EUR  n69 t2.7
+  jutalek + spread 0,03, finansz. 30 % mindket irany    +1014 EUR  n69 t2.3
+  jutalek + spread 0,10, finansz. 30 % mindket irany     +998 EUR  n69 t2.3
+negyoras atlagkereszt (robot + labor)
+  eredeti teszt                                         +1613 EUR  n158 t2.1
+  jutalek 0,065 + spread/csuszas 0,03, finansz. 20/0    +1610 EUR  n158 t2.1
+  jutalek + spread 0,03, finansz. 30 % mindket irany    +1380 EUR  n158 t1.9
+  jutalek + spread 0,10, finansz. 30 % mindket irany    +1363 EUR  n158 t1.9
+negyedoras, lassu vonallal (labor)
+  eredeti teszt                                          +243 EUR  n938 t2.1
+  jutalek 0,065 + spread/csuszas 0,03, finansz. 20/0     +225 EUR  n938 t1.9
+  jutalek + spread 0,03, finansz. 30 % mindket irany     +169 EUR  n938 t1.5
+  jutalek + spread 0,10, finansz. 30 % mindket irany      +84 EUR  n938 t0.7
+BTC most 49037.21000000
+```

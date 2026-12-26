@@ -1,0 +1,22 @@
+import sys;sys.path.insert(0,'/home/claude/btc')
+src=open('/home/claude/btc/rob.py').read().split("S='BTCUSDT';g=")[0];exec(src)
+def show(nm,r):print(f"  {nm:52s} {1000*r.mean():+6.0f} EUR  n{len(r)} t{r.mean()/r.std()*len(r)**.5:.1f}")
+# FTMO: 0.0325 % per side, spread, financing on BOTH sides
+def mk(com,spr,fl,fs):
+    return lambda en,ex_t,en_t,s,fills:en*(com+spr)+(en*(fl if s>0 else fs)/360*((ex_t.normalize()-en_t.normalize()).days))
+SC=[('eredeti teszt',None),('jutalek 0,065 + spread/csuszas 0,03, finansz. 20/0',(.00065,.0003,.2,0)),('jutalek + spread 0,03, finansz. 30 % mindket irany',(.00065,.0003,.3,.3)),('jutalek + spread 0,10, finansz. 30 % mindket irany',(.00065,.001,.3,.3))]
+print('20 napos kitores (robot)')
+for nm,c in SC:
+    if c:
+        b.cost=mk(*c)
+    show(nm,run5('BTCUSDT').r)
+k=open('/home/claude/btc15/k3.py').read();exec(k.split("P=[]")[0]);T0=T
+body="def k3"+k.split("def k3")[1].split("P=[]")[0]
+body=body.replace("def k3(d,CO)","def k3(d,CO,fl,fs)").replace("break\n        o.append((d.index[i],(s*(ex-e)-CO*e)/R0,s))","break\n        else:j=end\n        n=(d.index[j].normalize()-d.index[i].normalize()).days;o.append((d.index[i],(s*(ex-e)-CO*e-(fl if s>0 else fs)/360*n*e)/R0,s))")
+assert 'else:j=end' in body
+A={**globals()};exec(body,A);B={**globals()};exec(body.replace("if (g[i]-g[i-20])*s<=0 or not A[i]>0:continue","if not A[i]>0:continue"),B)
+d=load('BTC');f=d.resample('4h').agg({1:'first',2:'max',3:'min',4:'last'}).dropna()
+for nm0,fn,x in(('negyoras atlagkereszt (robot + labor)',B['k3'],f),('negyedoras, lassu vonallal (labor)',A['k3'],d)):
+    print(nm0)
+    for nm,c in [('eredeti teszt',(.0008,0,.2,0))]+SC[1:]:show(nm,fn(x,c[0]+c[1],c[2],c[3]).r)
+import json,urllib.request;print('BTC most',json.load(urllib.request.urlopen('https://data-api.binance.vision/api/v3/ticker/price?symbol=BTCUSDT'))['price'])
