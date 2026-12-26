@@ -1,0 +1,85 @@
+import pandas as pd,numpy as np
+from numba import njit
+@njit
+def sig(H,L,C,A,ok,day,one):
+    n=len(C);out=[];M_used=-1;last=-1;i=260
+    while i<n-200:
+        if not ok[i] or (one and day[i]==last):i+=1;continue
+        a=i-120;p1=a
+        for j in range(a,i):
+            if L[j]<L[p1]:p1=j
+        if p1<=a+5 or i-p1<8:i+=1;continue
+        p0=a
+        for j in range(a,p1+1):
+            if H[j]>H[p0]:p0=j
+        leg=H[p0]-L[p1]
+        if leg<6*A[p1]:i+=1;continue
+        top=H[p1+1:i].max();ret=(top-L[p1])/leg
+        if ret<.3 or ret>.85:i+=1;continue
+        M=-1
+        for j in range(i-4,p1+2,-1):
+            if L[j]>L[p1] and L[j]==L[j-3:j+4].min():M=j;break
+        if M<0 or M==M_used or L[M+1:i].min()<=L[M] or L[i]>=L[M]:i+=1;continue
+        M_used=M
+        if C[i]<=L[M]:i+=1;continue
+        e=L[i];hit=-1
+        for j in range(i+1,i+16):
+            if not ok[j]:break
+            if L[j]<e:hit=j;break
+        if hit>=0:
+            out.append((hit,e));last=day[i];i=hit+1
+        else:i+=1
+    return out
+@njit
+def play(o,h,l,c,k,e,R,maxm):
+    # a sale; the break happens inside minute k
+    st=e+R;half=False;g=0.;rT=np.nan;rF=np.nan;stF=st
+    end=min(k+maxm,len(c)-1)
+    for j in range(k,end+1):
+        f=j==k
+        hi=c[j] if f else h[j];lo=c[j] if f else l[j]
+        if np.isnan(rT):
+            if hi>=st:rT=-(st if f else max(st,o[j]))/R+e/R
+            elif lo<=e-5*R:rT=5.
+        if np.isnan(rF):
+            if hi>=stF:
+                x=(e-(stF if f else max(stF,o[j])))/R;rF=g+(.5 if half else 1.)*x
+            else:
+                if not half and lo<=e-2.5*R:half=True;g=1.25;stF=e
+                if lo<=e-4*R:rF=1.25+2.
+        if not np.isnan(rT) and not np.isnan(rF):return rT,rF,j
+    x=(e-c[end])/R
+    if np.isnan(rT):rT=x
+    if np.isnan(rF):rF=g+(.5 if half else 1.)*x
+    return rT,rF,end
+T=lambda r:r.mean()/r.std()*len(r)**.5
+for sy,co in(('BTC',lambda p:.00065*p+1),('ETH',lambda p:.00085*p)):
+    m=pd.read_csv(f'/home/claude/m1/{sy}USDT.csv',header=None,usecols=range(5),names=['t','o','h','l','c']).drop_duplicates('t').sort_values('t');m.index=pd.DatetimeIndex(pd.to_datetime(m.t,unit='ms',utc=True))
+    if sy=='BTC':print('adat',m.index[0],m.index[-1],len(m))
+    mt=m.t.values
+    for tf in(1,5,15):
+        d=m if tf==1 else m.resample(f'{tf}min').agg({'t':'first','o':'first','h':'max','l':'min','c':'last'}).dropna()
+        H,L,C=d.h.values,d.l.values,d.c.values;pc=np.r_[C[0],C[:-1]];A=pd.Series(np.maximum(H,pc)-np.minimum(L,pc)).rolling(14).mean().values
+        ny=d.index.tz_convert('America/New_York').tz_localize(None);mi=ny.hour*60+ny.minute;day=ny.normalize().values.astype('int64')
+        for lab,ok,one in(('NY',np.asarray((mi>=540)&(mi<660)&(ny.dayofweek<5)),True),('mind',np.ones(len(d),bool),False)):
+            rows=[]
+            for s in(-1,1):
+                a,b,cc=(H,L,C) if s<0 else(-L,-H,-C)
+                o1,h1,l1,c1=(m.o.values,m.h.values,m.l.values,m.c.values) if s<0 else(-m.o.values,-m.l.values,-m.h.values,-m.c.values)
+                for i,e in sig(a,b,cc,A,ok,day,one):
+                    k=np.searchsorted(mt,d.t.values[i])
+                    while l1[k]>=e:k+=1
+                    e=min(e,o1[k]);R=1.2*A[i-1];p=abs(e)
+                    if not R>0:continue
+                    x,y,j=play(o1,h1,l1,c1,k,e,R,180*tf);rows.append((k,j,day[i],x,y,co(p)/R,R/p))
+            q=pd.DataFrame(rows,columns=['k','j','d','T','F','c','rp']).sort_values('k')
+            if one:q=q.drop_duplicates('d')
+            else:
+                keep=[];busy=-1
+                for k,j in zip(q.k,q.j):
+                    keep.append(k>busy)
+                    if k>busy:busy=j
+                q=q[keep]
+            mid=len(m)//2
+            for x in 'TF':
+                r=q[x]-q.c;print(f"{sy} {tf:2d}p {lab:4s} {x} n{len(q):5d} dijjal {1000*r.mean():+5.0f} EUR t{T(r):+.1f} | dij nelkul {1000*q[x].mean():+4.0f} t{T(q[x]):+.1f} nyero {100*(q[x]>0).mean():.0f}% felek {1000*q[x][q.k<mid].mean():+.0f}/{1000*q[x][q.k>=mid].mean():+.0f} | dij/kockazat {100*q.c.median():.0f}% stop {100*q.rp.median():.2f}%")

@@ -163,3 +163,37 @@ sima viszonyitas: a 8:00-9:30 kozti irany egyezik 17 / 22
 utolag: a 9:00-11:00 kozti elmozdulas iranya egyezik 15 / 22
 ```
 Irány 15/16 egyezik (de a 8:00–9:30 közti mozgás iránya is 17/22). Az ő napjain +817 EUR (16 kötés), a többi 148 napon −313 EUR. Egész évben −203 EUR IC-díjjal. ELUTASÍTVA. Ő szinte minden nap köt, tehát nem a napok kihagyása a különbség.
+
+# 6. kör: ugyanaz a „vám" szabály bitcoinon — futtatás ELŐTT rögzítve, 2026-12-26 (Ádám: „És bitcoinon?")
+Semmi sem változik (P szabály, stop 1,2x ATR, cél 5x / fele 2,5x-nál + belépő + 4x). Adat: BTCUSDT és ellenőrzésnek ETHUSDT perces, 2020-tól. Gyertya: 1p (mint aranyon), 5p és 15p. Időszak: NY 9:00–11:00, naponta az első; illetve bármikor (egyszerre egy kötés). Tartás legfeljebb 180 gyertya. A belépő utáni sorrendet mindig perces gyertya dönti el, egy percen belül stop előbb; a belépő percben csak akkor stop, ha a záró túl van rajta (kedvező).
+Költség oda-vissza 0,065 % (FTMO jutalék) + 1 $ spread; ETH 0,065 % + 0,02 %. Átment: > +0,05R, >= 100 kötés, mindkét fél pluszos, t >= 3, ETH-n is pluszos.
+
+## Eredmény, 6. kör, BTC és ETH
+```
+adat 2020-01-01 00:00:00+00:00 2026-12-22 23:59:00+00:00 3669120
+BTC  1p NY   T n  975 dijjal  -550 EUR t-7.3 | dij nelkul  +98 t+1.3 nyero 18% felek -24/+236 | dij/kockazat 53% stop 0.13%
+BTC  1p NY   F n  975 dijjal  -496 EUR t-8.8 | dij nelkul +151 t+2.7 nyero 33% felek +70/+243 | dij/kockazat 53% stop 0.13%
+BTC  1p mind T n20715 dijjal  -826 EUR t-47.6 | dij nelkul +205 t+12.3 nyero 20% felek +153/+270 | dij/kockazat 80% stop 0.09%
+BTC  1p mind F n20715 dijjal  -836 EUR t-63.1 | dij nelkul +195 t+15.9 nyero 34% felek +143/+261 | dij/kockazat 80% stop 0.09%
+BTC  5p NY   T n  294 dijjal  -345 EUR t-2.8 | dij nelkul  -74 t-0.6 nyero 16% felek -188/+20 | dij/kockazat 24% stop 0.28%
+BTC  5p NY   F n  294 dijjal  -352 EUR t-3.8 | dij nelkul  -82 t-0.9 nyero 27% felek -141/-33 | dij/kockazat 24% stop 0.28%
+BTC  5p mind T n 5270 dijjal  -407 EUR t-13.0 | dij nelkul  +30 t+1.0 nyero 17% felek -7/+70 | dij/kockazat 35% stop 0.19%
+BTC  5p mind F n 5270 dijjal  -418 EUR t-17.8 | dij nelkul  +19 t+0.8 nyero 29% felek -14/+55 | dij/kockazat 35% stop 0.19%
+BTC 15p NY   T n  108 dijjal  -156 EUR t-0.7 | dij nelkul  +24 t+0.1 nyero 18% felek +88/-36 | dij/kockazat 17% stop 0.40%
+BTC 15p NY   F n  108 dijjal  -321 EUR t-2.1 | dij nelkul -141 t-0.9 nyero 25% felek -87/-192 | dij/kockazat 17% stop 0.40%
+BTC 15p mind T n 1714 dijjal  -236 EUR t-4.3 | dij nelkul   +0 t+0.0 nyero 17% felek -38/+43 | dij/kockazat 19% stop 0.35%
+BTC 15p mind F n 1714 dijjal  -227 EUR t-5.6 | dij nelkul   +9 t+0.2 nyero 29% felek -35/+58 | dij/kockazat 19% stop 0.35%
+ETH  1p NY   T n 1007 dijjal  -461 EUR t-6.2 | dij nelkul +140 t+1.9 nyero 19% felek +118/+163 | dij/kockazat 53% stop 0.16%
+ETH  1p NY   F n 1007 dijjal  -467 EUR t-8.4 | dij nelkul +134 t+2.5 nyero 33% felek +122/+146 | dij/kockazat 53% stop 0.16%
+ETH  1p mind T n22654 dijjal  -787 EUR t-47.0 | dij nelkul +162 t+10.3 nyero 19% felek +132/+194 | dij/kockazat 76% stop 0.11%
+ETH  1p mind F n22654 dijjal  -794 EUR t-61.3 | dij nelkul +155 t+13.3 nyero 33% felek +135/+176 | dij/kockazat 76% stop 0.11%
+ETH  5p NY   T n  297 dijjal  -159 EUR t-1.2 | dij nelkul +113 t+0.8 nyero 19% felek +160/+65 | dij/kockazat 23% stop 0.37%
+ETH  5p NY   F n  297 dijjal  -191 EUR t-2.0 | dij nelkul  +81 t+0.8 nyero 31% felek +177/-17 | dij/kockazat 23% stop 0.37%
+ETH  5p mind T n 5384 dijjal  -324 EUR t-10.3 | dij nelkul  +77 t+2.4 nyero 18% felek +26/+127 | dij/kockazat 33% stop 0.25%
+ETH  5p mind F n 5384 dijjal  -340 EUR t-14.6 | dij nelkul  +61 t+2.6 nyero 30% felek +35/+86 | dij/kockazat 33% stop 0.25%
+ETH 15p NY   T n  125 dijjal    -6 EUR t-0.0 | dij nelkul +167 t+0.8 nyero 20% felek +294/+79 | dij/kockazat 15% stop 0.55%
+ETH 15p NY   F n  125 dijjal  -101 EUR t-0.7 | dij nelkul  +72 t+0.5 nyero 32% felek -25/+139 | dij/kockazat 15% stop 0.55%
+ETH 15p mind T n 1781 dijjal   -94 EUR t-1.7 | dij nelkul +115 t+2.1 nyero 19% felek +153/+75 | dij/kockazat 18% stop 0.48%
+ETH 15p mind F n 1781 dijjal  -130 EUR t-3.2 | dij nelkul  +79 t+1.9 nyero 31% felek +116/+40 | dij/kockazat 18% stop 0.48%
+```
+Díjjal mind a 24 sor mínusz. A perces díj nélküli plusz a kedvező belépőperc-feltevést is tartalmazza, 5 és 15 percen BTC-n eltűnik. ELUTASÍTVA.
