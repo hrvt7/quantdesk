@@ -37,7 +37,7 @@ import { UNIVERSE } from "@/lib/universe";
 import { lastPrices, loadWeekly, refreshStocks, scanWeekly, settleWeekly } from "@/lib/weekly";
 import { freeQty, riskFor, slipCost, tradeCost, usedMargin } from "@/lib/costs";
 import { sizePosition } from "@/lib/broker";
-import { barOpen, marketOpen, realRules, stopFill, tradeLimit } from "@/lib/hours";
+import { barOpen, marketOpen, realRules, stockCloseMin, stopFill, tradeLimit } from "@/lib/hours";
 import { wayOf } from "@/lib/elo/desk";
 import { FX_MAX_AGE_S, convActive, quoteUsd, type Rates } from "@/lib/fx";
 
@@ -566,7 +566,7 @@ export async function GET(req: Request) {
       if (!(risk > 0.0003 * entry)) continue;
       opens.push({ id: `${V.id}-QQQ-${n.day}`, strategy: V.key, symbol: "QQQ", timeframe: V.tf, side: side > 0 ? "buy" : "sell",
         qty: +Math.min((bal * RISK) / risk, freeQty("QQQ", bal, entry, 0)).toFixed(4), entry, stop: +stop.toFixed(2), target: +(entry + side * 2 * risk).toFixed(2),
-        max_bars: Math.max(1, Math.round((960 - ny(last.time).min) / (V.sec / 60)) - 1), entry_bar: last.time, account: "lab",
+        max_bars: Math.max(1, Math.round((stockCloseMin(n.day) - ny(last.time).min) / (V.sec / 60)) - 1), entry_bar: last.time, account: "lab",
         regime: `sáv ${lo.toFixed(2)}–${hi.toFixed(2)}, napi trend ${up ? "fel" : "le"} (20 napos átlag ${sma.toFixed(2)})` });
       // aggressive 500 € account: the 15m variant only, one exit at 2R and out at 16:00 New York, as tested
       if (balX > 20 && xAllowed(V.key, "QQQ", V.tf) && !blackout("QQQ") && xOk(V.key, "QQQ", side > 0 ? "buy" : "sell")) {

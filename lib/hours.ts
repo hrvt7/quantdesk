@@ -33,6 +33,8 @@ export function marketOpen(key: string, t: number): boolean {
   if (m >= 1020 && (k === "metal" ? METAL : SPOT).has(new Date(d.getTime() + 864e5).toISOString().slice(0, 10))) return false;
   return k !== "metal" || m < Math.min(1020, METAL_EARLY[day] ?? 1020) || m >= 1080;
 }
+/** Minute of the New York day at which US shares close: 16:00, or 13:00 on a short day. An intraday rule must be out by then. */
+export const stockCloseMin = (day: string) => (EARLY.has(day) ? 780 : 960);
 /** Closed, or closing within the hour: brokers pull their prices before a close (Dec 24, 2026: 16 dollars between bid and ask on gold), so nothing new is opened. */
 export const closingSoon = (key: string, t: number) => kindOf(key) === "metal" && (!marketOpen(key, t) || !marketOpen(key, t + 3600));
 
