@@ -8,7 +8,7 @@
 //| Needs a chart of its own: one chart holds one Expert Advisor.    |
 //+------------------------------------------------------------------+
 #property copyright "HRVT Trading"
-#property version   "1.10"
+#property version   "1.11"
 #property description "Moves the stop of trades opened by hand: first to the entry plus costs, then behind the price. Never opens or closes a trade. Put it on a chart of its own."
 #include <Trade\Trade.mqh>
 #include "HRVT_Follow.mqh"
@@ -18,7 +18,7 @@ input double InpDist=2.0;         // Follow this far behind the best price, in r
 input double InpAtr=3.0;          // Risk of a trade without a stop: this many 15-minute ATR(14)
 input bool   InpFirst=false;      // Give a trade without a stop one at that distance
 input bool   InpPush=true;        // Messages to the MetaTrader app on the phone
-input bool   InpJournal=true;     // Send trades opened by hand to the private journal (allow WebRequest for the data address)
+input bool   InpJournal=true;     // Send every trade of the account to the private journal (allow WebRequest for the data address)
 input datetime InpFrom=D'2026.12.27 01:00'; // Journal: only trades opened from here on (server time)
 
 #define SYNC_URL "https://oqozdfzwddkagwmfheww.supabase.co/rest/v1/rpc/hand_sync"
@@ -93,8 +93,8 @@ void Look()
      }
    gNote=hand==0 ? "no trade opened by hand" : IntegerToString(hand)+" trade(s) opened by hand"+text;
   }
-//--- the journal: one row per position opened by hand, built from its deals; sent when something in it changed
-struct Row { long id; string sym; int side; double lots,out,vol,in,pnl,fee,swap,sl,tp; datetime open,close; bool hand; };
+//--- the journal: one row per position, opened by hand (magic 0) or by a robot, built from its deals; sent when something in it changed
+struct Row { long id; string sym; int side; double lots,out,vol,in,pnl,fee,swap,sl,tp; datetime open,close; long magic; };
 long   gSentId[]; string gSent[]; ulong gSyncTry=0,gBeat=0; string gSync="journal: waiting";
 string Num(double v,int d) { return DoubleToString(v,d); }
 long   Utc(datetime t) { return (long)t-(long)(MathRound((double)(TimeTradeServer()-TimeGMT())/1800)*1800); }
@@ -113,7 +113,7 @@ void Journal()
         {
          if(en!=DEAL_ENTRY_IN) continue;                                        // opened before the start
          ArrayResize(a,n+1,64); k=n++; a[k].id=id; a[k].sym=HistoryDealGetString(d,DEAL_SYMBOL); a[k].side=ty==DEAL_TYPE_BUY ? 1 : -1; a[k].open=(datetime)HistoryDealGetInteger(d,DEAL_TIME); a[k].close=0;
-         a[k].hand=HistoryDealGetInteger(d,DEAL_MAGIC)==0; a[k].lots=0; a[k].out=0; a[k].vol=0; a[k].in=0; a[k].pnl=0; a[k].fee=0; a[k].swap=0; a[k].sl=0; a[k].tp=0;
+         a[k].magic=HistoryDealGetInteger(d,DEAL_MAGIC); a[k].lots=0; a[k].out=0; a[k].vol=0; a[k].in=0; a[k].pnl=0; a[k].fee=0; a[k].swap=0; a[k].sl=0; a[k].tp=0;
         }
       double v=HistoryDealGetDouble(d,DEAL_VOLUME),p=HistoryDealGetDouble(d,DEAL_PRICE); if(v<=0) continue;
       a[k].pnl+=HistoryDealGetDouble(d,DEAL_PROFIT); a[k].fee+=HistoryDealGetDouble(d,DEAL_COMMISSION)+HistoryDealGetDouble(d,DEAL_FEE); a[k].swap+=HistoryDealGetDouble(d,DEAL_SWAP);
@@ -124,11 +124,11 @@ void Journal()
    string rows=""; long ids[]; string now[]; int c=0;
    for(int i=0;i<n && c<SYNC_ROWS;i++)
      {
-      if(!a[i].hand) continue; bool done=a[i].vol>=a[i].lots-0.0000001;
+      bool done=a[i].vol>=a[i].lots-0.0000001;
       if(!done && PositionSelectByTicket((ulong)a[i].id)) { a[i].sl=PositionGetDouble(POSITION_SL); a[i].tp=PositionGetDouble(POSITION_TP); }
       string r="{\"id\":"+IntegerToString(a[i].id)+",\"sym\":\""+a[i].sym+"\",\"side\":\""+(a[i].side>0 ? "buy" : "sell")+"\",\"open\":"+IntegerToString(Utc(a[i].open))+",\"close\":"+IntegerToString(done ? Utc(a[i].close) : 0)+
                ",\"lots\":"+Num(a[i].lots,2)+",\"in\":"+Num(a[i].in,5)+(a[i].vol>0 ? ",\"out\":"+Num(a[i].out,5) : "")+(a[i].sl>0 ? ",\"sl\":"+Num(a[i].sl,5) : "")+(a[i].tp>0 ? ",\"tp\":"+Num(a[i].tp,5) : "")+
-               ",\"pnl\":"+Num(a[i].pnl,2)+",\"fee\":"+Num(a[i].fee,2)+",\"swap\":"+Num(a[i].swap,2)+",\"magic\":0}";
+               ",\"pnl\":"+Num(a[i].pnl,2)+",\"fee\":"+Num(a[i].fee,2)+",\"swap\":"+Num(a[i].swap,2)+",\"magic\":"+IntegerToString(a[i].magic)+"}";
       int k=Known(a[i].id); if(k>=0 && gSent[k]==r) continue;
       ArrayResize(ids,c+1); ArrayResize(now,c+1); ids[c]=a[i].id; now[c]=r; rows+=(c>0 ? "," : "")+r; c++;
      }
@@ -159,4 +159,4 @@ int OnInit()
   }
 void OnDeinit(const int reason) { EventKillTimer(); Comment(""); }
 void OnTick() { Look(); }
-void OnTimer() { Look(); Journal(); Comment("HRVT Follow 1.10: ",gNote,"\n",gSync); }
+void OnTimer() { Look(); Journal(); Comment("HRVT Follow 1.11: ",gNote,"\n",gSync); }

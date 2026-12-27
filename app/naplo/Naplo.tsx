@@ -89,13 +89,13 @@ const Card = ({ t, sub, cls = "", children }: { t?: React.ReactNode; sub?: React
 const Few = ({ n }: { n: number }) => (n >= J.NEED.enough ? null : <p className="few">{n < J.NEED.some ? `Eddig ${n} lezárt kötés. Legalább ${J.NEED.some} kell, hogy bármit mondjon, és ${J.NEED.enough}, hogy komolyan vedd.` : `Eddig ${n} lezárt kötés: ez még csak előzetes. ${J.NEED.enough} fölött megbízhatóbb.`}</p>);
 
 function App({ data, bad, save, leave }: { data: Data | null; bad: string; save: (id: string, n: object) => Promise<boolean>; leave: () => void }) {
-  const [view, setV] = useState<View>("iranyito"), [now, setNow] = useState(() => Date.now()), [days, setDays] = useState(0), [open, setOpen] = useState<string | null>(null);
+  const [view, setV] = useState<View>("iranyito"), [now, setNow] = useState(() => Date.now()), [days, setDays] = useState(0), [open, setOpen] = useState<string | null>(null), [who, setWho] = useState("mind");
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000), rd = () => { const h = window.location.hash.slice(1) as View; if (NAV.some(([k]) => k === h)) setV(h); }; rd(); window.addEventListener("hashchange", rd); return () => { clearInterval(t); window.removeEventListener("hashchange", rd); }; }, []);
   const go = (v: View) => { setV(v); history.replaceState(null, "", `#${v}`); window.scrollTo({ top: 0 }); };
   const mk = useMarkets();
   const notes = useMemo(() => data?.notes ?? {}, [data]);
   const set: J.Settings = useMemo(() => ({ ...J.DEFAULTS, ...((notes["0"] ?? {}) as Partial<J.Settings>) }), [notes]);
-  const own = useMemo(() => J.byHand(data?.trades ?? []), [data]);
+  const all = useMemo(() => J.fromStart(data?.trades ?? []), [data]), own = useMemo(() => (view !== "naplo" || who === "mind" ? all : who === "kezi" ? J.hand(all) : all.filter((t) => t.magic)), [all, who, view]);
   const minute = Math.floor(now / 60000);
   const list = useMemo(() => (days ? own.filter((t) => Date.parse(t.close ?? t.open) >= minute * 60000 - days * 864e5) : own), [own, days, minute]);
   const p = { list, own, notes, set, now, mk: mk.m, go, setOpen };
@@ -107,11 +107,12 @@ function App({ data, bad, save, leave }: { data: Data | null; bad: string; save:
         {bad && <div className="mn er">{bad}</div>}
         <div className="top"><h1>{view === "iranyito" ? hello(now) : NAV.find(([k]) => k === view)![1]}</h1>
           <div className="ctl">
+            {view === "naplo" && all.some((t) => t.magic) && <select aria-label="Ki kötötte" value={who} onChange={(e) => setWho(e.target.value)}><option value="mind">Kézi és robot</option><option value="kezi">Csak kézi</option><option value="robot">Csak robot</option></select>}
             {["naplo", "szokasok"].includes(view) && <select aria-label="Időszak" value={days} onChange={(e) => setDays(+e.target.value)}><option value={0}>Minden kötés</option><option value={7}>Utolsó 7 nap</option><option value={30}>Utolsó 30 nap</option><option value={90}>Utolsó 90 nap</option></select>}
             <Sync s={data?.sync ?? null} now={now} />
           </div></div>
-        {!data ? <p className="few">Betöltés…</p> : view === "iranyito" ? <Home {...p} err={mk.err} /> : view === "piacok" ? <Markets mk={mk.m} err={mk.err} /> : view === "naplo" ? <Journal {...p} /> : view === "szokasok" ? <Mind {...p} save={save} /> : view === "naptar" ? <Cal now={now} /> : <Report {...p} />}
-        {data && !own.length && ["naplo", "szokasok", "riport"].includes(view) && <Card cls="em"><h2>Tiszta lap</h2><p>A napló a december 27-től nyitott kézi kötéseidet gyűjti. A korábbiakból nem von le semmit.</p><p>A kötéseid az MT5-ből jönnek, ha a HRVT Follow 1.10 fent van egy charton.</p></Card>}
+        {!data ? <p className="few">Betöltés…</p> : view === "iranyito" ? <Home {...p} err={mk.err} /> : view === "piacok" ? <Markets mk={mk.m} err={mk.err} /> : view === "naplo" ? <Journal {...p} /> : view === "szokasok" ? <Mind {...p} own={J.hand(own)} list={J.hand(list)} save={save} /> : view === "naptar" ? <Cal now={now} /> : <Report {...p} />}
+        {data && !own.length && ["naplo", "szokasok", "riport"].includes(view) && <Card cls="em"><h2>Tiszta lap</h2><p>A napló a december 27-től nyitott kötéseidet gyűjti, a kézieket és a robotét is. A korábbiakból nem von le semmit.</p><p>A kötések az MT5-ből jönnek, ha a HRVT Follow fent van egy charton. A szokásokat és a fegyelmet csak a kézi kötésekből számolom.</p></Card>}
         <footer>Tanulási célú napló. Nem befektetési tanács.<button onClick={leave}>Kilépés</button></footer>
       </main>
       {sel && <Detail key={sel.id} t={sel} {...p} save={save} close={() => setOpen(null)} />}
@@ -166,7 +167,7 @@ function Journal({ list, own, notes, set, now, setOpen }: P) {
   const st = J.stats(list), d = J.discipline(list, notes, set), rows = [...list].sort((a, b) => b.open.localeCompare(a.open)), [all, setAll] = useState(false);
   if (!own.length) return null;
   const c = J.closed(list), nt = c.map((t) => notes[t.id]).filter(Boolean), av = (f: (n: J.Note) => number | undefined) => { const v = nt.map(f).filter((x): x is number => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length / 5 : null; };
-  const f = J.flags(list, notes, set), share = (k: J.Flag[]) => (c.length ? 1 - c.filter((t) => k.some((x) => f.get(t.id)?.has(x))).length / c.length : null), pl = nt.filter((n) => n.plan);
+  const f = J.flags(list, notes, set), hc = J.hand(c), share = (k: J.Flag[]) => (hc.length ? 1 - hc.filter((t) => k.some((x) => f.get(t.id)?.has(x))).length / hc.length : null), pl = nt.filter((n) => n.plan);
   const qual: [string, number | null][] = [["Helyzet", av((n) => n.setup)], ["Végrehajtás", av((n) => n.exec)], ["Terv", pl.length ? pl.reduce((a, n) => a + (n.plan === "igen" ? 1 : n.plan === "részben" ? 0.5 : 0), 0) / pl.length : null], ["Türelem", share(["bosszu"])], ["Kockázat", share(["tul_nagy", "nincs_stop", "lot_no"])]];
   const have = qual.map((x) => x[1]).filter((x): x is number => x != null), q10 = st.n >= J.NEED.some && have.length ? (have.reduce((a, b) => a + b, 0) / have.length) * 10 : null;
   return (<>
@@ -183,7 +184,7 @@ function Journal({ list, own, notes, set, now, setOpen }: P) {
       <Card t="Kötéseid minősége" sub={q10 != null ? `${num(q10, 1)} / 10` : undefined} cls="w2"><Radar v={qual} /><small>A helyzetet, a végrehajtást és a tervet te értékeled, a másik kettő a kötésekből jön.</small></Card>
       <Card t="Áttekintés" cls="w2 brief"><Brief st={st} score={d?.score} list={list} q10={q10} plan={pl.length ? pl.filter((n) => n.plan === "igen").length / pl.length : null} /></Card>
     </div>
-    <Card t="Kötések" sub={`${rows.length} darab`}><div className="tb"><table><thead><tr><th>Nyitás</th><th>Piac</th><th>Irány</th><th>Lot</th><th>Eredmény</th><th>Jegy</th><th>Értékelés</th></tr></thead><tbody>{rows.slice(0, all ? undefined : 25).map((t) => { const g = J.gradeOf(J.tradeScore(f.get(t.id))); return <tr key={t.id}><td><button className="ln" onClick={() => setOpen(t.id)}>{at(t.open)}</button></td><td>{t.sym}</td><td>{t.side === "buy" ? "vétel" : "eladás"}</td><td>{num(t.lots, 2)}</td><td className={t.close ? tone(J.net(t)) : ""}>{t.close ? eur(J.net(t)) : "nyitva"}</td><td><b className={`gr ${g}`}>{g}</b></td><td>{notes[t.id]?.plan ? notes[t.id].feel ?? "kész" : <button className="ln" onClick={() => setOpen(t.id)}>Kitöltöm</button>}</td></tr>; })}</tbody></table></div>{rows.length > 25 && !all && <button className="gh" onClick={() => setAll(true)}>Mind a {rows.length} kötés</button>}</Card>
+    <Card t="Kötések" sub={`${rows.length} darab`}><div className="tb"><table><thead><tr><th>Nyitás</th><th>Piac</th><th>Irány</th><th>Lot</th><th>Eredmény</th><th>Ki</th><th>Jegy</th><th>Értékelés</th></tr></thead><tbody>{rows.slice(0, all ? undefined : 25).map((t) => { const g = J.gradeOf(J.tradeScore(f.get(t.id))); return <tr key={t.id}><td><button className="ln" onClick={() => setOpen(t.id)}>{at(t.open)}</button></td><td>{t.sym}</td><td>{t.side === "buy" ? "vétel" : "eladás"}</td><td>{num(t.lots, 2)}</td><td className={t.close ? tone(J.net(t)) : ""}>{t.close ? eur(J.net(t)) : "nyitva"}</td><td>{t.magic ? "robot" : "kézi"}</td><td>{t.magic ? "–" : <b className={`gr ${g}`}>{g}</b>}</td><td>{notes[t.id]?.plan ? notes[t.id].feel ?? "kész" : <button className="ln" onClick={() => setOpen(t.id)}>Kitöltöm</button>}</td></tr>; })}</tbody></table></div>{rows.length > 25 && !all && <button className="gh" onClick={() => setAll(true)}>Mind a {rows.length} kötés</button>}</Card>
   </>);
 }
 function Brief({ st, score, list, q10, plan }: { st: ReturnType<typeof J.stats>; score?: number; list: J.Trade[]; q10: number | null; plan: number | null }) {
@@ -254,7 +255,7 @@ function Detail({ t, own, notes, set, save, close }: P & { t: J.Trade; save: (id
   const st = (k: "setup" | "exec", l: string) => <fieldset><legend>{l}</legend><div className="pk">{[1, 2, 3, 4, 5].map((v) => <button type="button" key={v} aria-pressed={n[k] === v} onClick={() => setN({ ...n, [k]: v })}>{v}</button>)}</div></fieldset>;
   const ask: Record<J.Feeling, string> = { nyugodt: "Mi volt a terved?", feszült: "Mitől voltál feszült?", ideges: "Mi idegesített fel?", unott: "Volt valódi jel, vagy csak unatkoztál?", eufórikus: "Nagyobb lottal mentél, mint szoktál?" };
   return <div className="ov" onClick={(e) => e.target === e.currentTarget && close()}><div className="dt" role="dialog" aria-modal="true" aria-label="Kötés részletei">
-    <header><div><h2>{t.sym} {t.side === "buy" ? "vétel" : "eladás"}</h2><small>{at(t.open)}{t.close ? ` – ${at(t.close)}` : ", még nyitva"}</small></div><button className="gh" onClick={close} autoFocus>Bezár</button></header>
+    <header><div><h2>{t.sym} {t.side === "buy" ? "vétel" : "eladás"}{t.magic ? ", robot" : ""}</h2><small>{at(t.open)}{t.close ? ` – ${at(t.close)}` : ", még nyitva"}</small></div><button className="gh" onClick={close} autoFocus>Bezár</button></header>
     <p className={`kp ${t.close ? tone(J.net(t)) : ""}`}>{t.close ? eur(J.net(t), 2) : "Nyitva"}</p>
     <dl className="kv"><div><dt>Belépő</dt><dd>{num(t.in, dg)}</dd></div><div><dt>Kilépő</dt><dd>{t.out ? num(t.out, dg) : "–"}</dd></div><div><dt>Stop</dt><dd>{t.sl ? num(t.sl, dg) : "nem volt"}</dd></div><div><dt>Cél</dt><dd>{t.tp ? num(t.tp, dg) : "nem volt"}</dd></div><div><dt>Lot</dt><dd>{num(t.lots, 2)}</dd></div><div><dt>Díj</dt><dd>{eur((t.fee ?? 0) + (t.swap ?? 0), 2)}</dd></div></dl>
     <div className="co"><b className={`gr ${c.grade}`}>{c.grade}</b><div><strong>{c.head}</strong>{c.good.map((x) => <p key={x} className="ok">{x}</p>)}{c.bad.map((x) => <p key={x} className="no">{x}</p>)}</div></div>

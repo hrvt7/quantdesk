@@ -40,3 +40,12 @@ test("briefing: lot after a loser, a day that turned, today's count", () => {
   assert.equal(b.turned, 1); assert.equal(b.back, 300);   // peak +100, end -200
   assert.equal(b.today, 1); assert.equal(b.usual, 3); assert.equal(b.last?.id, "4");
 });
+
+test("journal: robot trades are listed but have no habits", () => {
+  const mk = (id: string, open: string, close: string, pnl: number, magic?: number): J.Trade => ({ id, sym: "BTCUSD", side: "buy", lots: 1, open, close, in: 100, out: 101, pnl, magic });
+  const ts = [mk("1", "2027-01-04T09:00:00Z", "2027-01-04T10:00:00Z", -300, 77), mk("2", "2027-01-04T10:05:00Z", "2027-01-04T11:00:00Z", -50, 77), mk("3", "2027-01-04T12:00:00Z", "2027-01-04T13:00:00Z", 20)];
+  assert.equal(J.fromStart(ts).length, 3); assert.equal(J.byHand(ts).length, 1);
+  const f = J.flags(ts, {}, S); assert.equal(f.get("1"), undefined); assert.equal(f.get("2"), undefined);   // no revenge, no missing stop for the robot
+  assert.equal(J.habits(ts, {}, S).list.every((h) => h.ids.every((id) => id === "3")), true);
+  assert.equal(J.stats(ts).n, 3); assert.equal(J.discipline(ts, {}, S)?.n, 1);
+});

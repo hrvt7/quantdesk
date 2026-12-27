@@ -11,7 +11,9 @@ export const NEED = { some: 5, enough: 20 };
 
 export const net = (t: Trade) => (t.pnl ?? 0) + (t.fee ?? 0) + (t.swap ?? 0);
 export const closed = (ts: Trade[]) => ts.filter((t) => t.close).sort((a, b) => a.close!.localeCompare(b.close!));
-export const byHand = (ts: Trade[]) => ts.filter((t) => !t.magic && t.open >= START);
+export const fromStart = (ts: Trade[]) => ts.filter((t) => t.open >= START);
+export const hand = (ts: Trade[]) => ts.filter((t) => !t.magic);   // a robot has no habits: flags, discipline and the briefing look at these only
+export const byHand = (ts: Trade[]) => hand(fromStart(ts));
 const ms = (s: string) => Date.parse(s), sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 const part = (iso: string, o: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString("en-GB", { timeZone: "Europe/Budapest", ...o });
 export const dayOf = (iso: string) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Europe/Budapest" });
@@ -36,7 +38,7 @@ export const HABITS: Record<Flag, { name: string; how: string; fix: string }> = 
 
 /** Which habits apply to each trade. Only facts known from the record; no guess about the reason. */
 export function flags(ts: Trade[], notes: Record<string, Note>, s: Settings): Map<string, Set<Flag>> {
-  const o = [...ts].sort((a, b) => a.open.localeCompare(b.open)), out = new Map<string, Set<Flag>>();
+  const o = hand(ts).sort((a, b) => a.open.localeCompare(b.open)), out = new Map<string, Set<Flag>>();
   for (const t of o) {
     const f = new Set<Flag>(), at = ms(t.open), before = o.filter((x) => x !== t && ms(x.open) <= at);
     const last = before.filter((x) => x.close && ms(x.close) <= at).sort((a, b) => ms(b.close!) - ms(a.close!))[0];
@@ -57,7 +59,7 @@ export function flags(ts: Trade[], notes: Record<string, Note>, s: Settings): Ma
 export type Habit = { k: Flag; n: number; cost: number; ids: string[] };
 /** cost: what the flagged closed trades lost together (never below zero); overlaps are counted once in the total. */
 export function habits(ts: Trade[], notes: Record<string, Note>, s: Settings) {
-  const f = flags(ts, notes, s), c = closed(ts);
+  const f = flags(ts, notes, s), c = closed(hand(ts));
   const list = (Object.keys(HABITS) as Flag[]).map((k): Habit => {
     const x = c.filter((t) => f.get(t.id)?.has(k));
     return { k, n: x.length, ids: x.map((t) => t.id), cost: k === "tul_nagy" ? sum(x.map((t) => -net(t) - s.limit)) : Math.max(0, -sum(x.map(net))) };
@@ -73,7 +75,7 @@ const WEIGHT: Record<Flag, number> = { bosszu: 25, lot_no: 20, nincs_stop: 25, t
 export const tradeScore = (f?: Set<Flag>) => Math.max(0, 100 - sum([...(f ?? [])].map((k) => WEIGHT[k])));
 export const gradeOf = (x: number) => (x >= 95 ? "A" : x >= 75 ? "B" : x >= 55 ? "C" : x >= 35 ? "D" : "E");
 export function discipline(ts: Trade[], notes: Record<string, Note>, s: Settings) {
-  const f = flags(ts, notes, s), c = closed(ts); if (!c.length) return null;
+  const f = flags(ts, notes, s), c = closed(hand(ts)); if (!c.length) return null;
   const x = c.map((t) => tradeScore(f.get(t.id))), r = x.slice(-20), wt = r.map((_, i) => i + 1);   // recent trades weigh more
   const calm = sum(r.map((v, i) => v * wt[i])) / sum(wt);
   return { score: sum(x) / x.length, n: c.length, calm, state: calm >= 90 ? "nyugodt" : calm >= 75 ? "stabil" : calm >= 60 ? "feszült" : calm >= 40 ? "törékeny" : "elszállt" };
@@ -89,7 +91,8 @@ export const streak = (ts: Trade[]) => { const c = closed(ts); if (!c.length) re
 /** Part of the day in Budapest time; the hours go into the name so nothing is hidden. */
 export const PARTS = [["Éjjel és Ázsia", 0, 8], ["London", 8, 15], ["New York", 15, 22], ["Késő este", 22, 24]] as const;
 /** Facts for the briefing on the habits page. Counts and sums from the record, no guess about reasons. */
-export function briefing(ts: Trade[], now: number) {
+export function briefing(all: Trade[], now: number) {
+  const ts = hand(all);
   const c = closed(ts), o = [...ts].sort((x, y) => x.open.localeCompare(y.open)), today = dayOf(new Date(now).toISOString()), r: number[] = [];
   for (const t of o) {   // the lot compared with the last closed trade on the same market, when that one lost
     const last = o.filter((x) => x !== t && x.sym === t.sym && x.close && ms(x.close) <= ms(t.open)).sort((x, y) => ms(y.close!) - ms(x.close!))[0];
