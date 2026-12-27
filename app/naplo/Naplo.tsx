@@ -27,6 +27,8 @@ const pct = (x: number) => `${x < 0 ? "−" : "+"}${num(Math.abs(x), 2)}%`;
 const tone = (x: number) => (x > 0 ? "up" : x < 0 ? "dn" : "");
 const at = (iso: string) => new Date(iso).toLocaleString("hu-HU", { timeZone: "Europe/Budapest", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 const span = (s: number) => { const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), z = (x: number) => String(x).padStart(2, "0"); return d ? `${d} nap ${h} óra` : h ? `${h} ó ${z(m)} p` : `${m}:${z(Math.floor(s % 60))}`; };
+const clock = (t: number) => new Date(Math.round(t / 60000) * 60000).toLocaleTimeString("hu-HU", { timeZone: "Europe/Budapest", hour: "numeric", minute: "2-digit" });
+const dayName = (now: number, t: number) => { const d = (x: number) => J.dayOf(new Date(x).toISOString()); return d(t) === d(now) ? "ma" : d(t) === d(now + 864e5) ? "holnap" : new Date(t).toLocaleDateString("hu-HU", { timeZone: "Europe/Budapest", weekday: "long" }); };
 const store = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string | null) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* private mode */ } } };
 
 type Mk = { key: string; label: string; digits: number; px: number; ch: number; spark: number[]; tr: number[]; rec: { n: number; ok: number }; pulse: number; shut: boolean };
@@ -113,11 +115,12 @@ function App({ data, bad, save, leave }: { data: Data | null; bad: string; save:
           <div className="ctl">
             {view === "naplo" && all.some((t) => t.magic) && <select aria-label="Ki kötötte" value={who} onChange={(e) => setWho(e.target.value)}><option value="mind">Kézi és robot</option><option value="kezi">Csak kézi</option><option value="robot">Csak robot</option></select>}
             {["naplo", "szokasok"].includes(view) && <select aria-label="Időszak" value={days} onChange={(e) => setDays(+e.target.value)}><option value={0}>Minden kötés</option><option value={7}>Utolsó 7 nap</option><option value={30}>Utolsó 30 nap</option><option value={90}>Utolsó 90 nap</option></select>}
-            <Sync s={data?.sync ?? null} now={now} />
+            <div className="clk"><time>{new Date(now).toLocaleTimeString("hu-HU", { timeZone: "Europe/Budapest" })}</time></div>
           </div></div>
+        <Sync s={data?.sync ?? null} now={now} quiet />
         {!data ? <p className="few">Betöltés…</p> : view === "iranyito" ? <Home {...p} err={mk.err} /> : view === "chart" ? <Live trades={all} now={now} first={pick} /> : view === "piacok" ? <Markets chart={chart} mk={mk.m} err={mk.err} /> : view === "naplo" ? <Journal {...p} /> : view === "szokasok" ? <Mind {...p} own={J.hand(own)} list={J.hand(list)} save={save} /> : view === "naptar" ? <Cal now={now} /> : <Report {...p} />}
         {data && !own.length && ["naplo", "szokasok", "riport"].includes(view) && <Card cls="em"><h2>Tiszta lap</h2><p>A napló a december 27-től nyitott kötéseidet gyűjti, a kézieket és a robotét is. A korábbiakból nem von le semmit.</p><p>A kötések az MT5-ből jönnek, ha a HRVT Follow fent van egy charton. A szokásokat és a fegyelmet csak a kézi kötésekből számolom.</p></Card>}
-        <footer>Tanulási célú napló. Nem befektetési tanács.<button onClick={leave}>Kilépés</button></footer>
+        <footer><Sync s={data?.sync ?? null} now={now} />Tanulási célú napló. Nem befektetési tanács.<button onClick={leave}>Kilépés</button></footer>
       </main>
       {sel && <Detail key={sel.id} t={sel} {...p} save={save} close={() => setOpen(null)} />}
     </div>
@@ -125,15 +128,21 @@ function App({ data, bad, save, leave }: { data: Data | null; bad: string; save:
 }
 type P = { chart: (k: string) => void; list: J.Trade[]; own: J.Trade[]; notes: Record<string, J.Note>; set: J.Settings; now: number; mk: Mk[]; go: (v: View) => void; setOpen: (id: string | null) => void };
 const hello = (t: number) => { const h = J.hourOf(new Date(t).toISOString()); return `${h < 5 ? "Jó éjt" : h < 10 ? "Jó reggelt" : h < 18 ? "Szia" : "Jó estét"}, Ádám!`; };
-function Sync({ s, now }: { s: Data["sync"]; now: number }) {
-  const old = s ? (now - Date.parse(s.at)) / 60000 : null, ok = old != null && old < 12;
+/** quiet: says something only when the connection is not fine */
+function Sync({ s, now, quiet }: { s: Data["sync"]; now: number; quiet?: boolean }) {
+  const old = s ? (now - Date.parse(s.at)) / 60000 : null, ok = old != null && old < 12; if (quiet && ok) return null;
   return <span className={`sy ${ok ? "ok" : ""}`}><i />{old == null ? "Az MT5 még nem küldött kötést" : ok ? "MT5 kapcsolódva" : `MT5 utoljára: ${at(s!.at)}`}</span>;
 }
 
+/** The four sessions on a slow belt: one thin line, two of them in view on a phone. The second round is only for the eye. */
+function Belt({ sess, now }: { sess: ReturnType<typeof J.sessions>; now: number }) {
+  const round = (copy: boolean) => <ul aria-hidden={copy || undefined}>{sess.map((x) => { const t = now + x.left * 1000; return <li key={x.name} className={x.on ? "on" : ""}><i /><b>{x.name}</b><span>{x.on ? `nyitva ${clock(t)}-ig` : `${dayName(now, t)} ${clock(t)}`}</span></li>; })}</ul>;
+  return <div className="belt" aria-label="Mikor nyitnak a piacok, magyar idő szerint"><div>{round(false)}{round(true)}</div></div>;
+}
 function Home({ chart, own, notes, set, now, mk, go, setOpen, err }: P & { err: boolean }) {
   const st = J.stats(own), h = J.habits(own, notes, set), d = J.discipline(own, notes, set), today = J.byDay(own).get(J.dayOf(new Date(now).toISOString())), op = own.filter((t) => !t.close), ev = MACRO.filter((e) => Date.parse(e.at) > now).slice(0, 3), wait = J.closed(own).filter((t) => !notes[t.id]?.plan).length, sess = J.sessions(now), top = h.list.find((x) => x.cost > 0 && x.n >= 3);
   return (<>
-    <div className="ses">{sess.map((s) => <div key={s.name} className={s.on ? "on" : ""}><b><i />{s.name}</b><span>{s.on ? "Nyitva, zár" : "Nyit"} {span(s.left)} múlva</span></div>)}<time>{new Date(now).toLocaleTimeString("hu-HU", { timeZone: "Europe/Budapest" })}</time></div>
+    <Belt sess={sess} now={now} />
     <div className="g home">
       <Card t="Figyelt piacok" sub={<button className="ln" onClick={() => go("piacok")}>Mind</button>} cls="w2 r2">{mk.length ? <div className="mks">{mk.slice(0, 4).map((m) => <Mini key={m.key} m={m} chart={chart} />)}</div> : <p className="few">{err ? "Az árak most nem érhetők el." : "Árak betöltése…"}</p>}</Card>
       <Card t="Pénzmozgás" sub="24 óra alatt"><Flow rows={[...mk].sort((a, b) => b.ch - a.ch).map((m) => ({ k: m.label, v: m.shut ? null : m.ch }))} /></Card>
