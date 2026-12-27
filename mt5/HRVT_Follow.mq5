@@ -8,7 +8,7 @@
 //| Needs a chart of its own: one chart holds one Expert Advisor.    |
 //+------------------------------------------------------------------+
 #property copyright "HRVT Trading"
-#property version   "1.11"
+#property version   "1.12"
 #property description "Moves the stop of trades opened by hand: first to the entry plus costs, then behind the price. Never opens or closes a trade. Put it on a chart of its own."
 #include <Trade\Trade.mqh>
 #include "HRVT_Follow.mqh"
@@ -103,7 +103,10 @@ void Journal()
   {
    if(!InpJournal || MQLInfoInteger(MQL_TESTER)) { gSync="journal: off"; return; }
    if(!TerminalInfoInteger(TERMINAL_CONNECTED) || GetTickCount64()-gSyncTry<10000) return;
-   gSyncTry=GetTickCount64(); if(!HistorySelect(InpFrom,TimeTradeServer()+86400)) return;
+   gSyncTry=GetTickCount64(); datetime from=InpFrom; if(GlobalVariableCheck("HRVT_J_from")) from=(datetime)MathMin((double)from,GlobalVariableGet("HRVT_J_from"));
+   for(int i=PositionsTotal()-1;i>=0;i--)                                       // a trade still open when the journal starts belongs in it too
+     { ulong tk=PositionGetTicket(i); if(tk==0) continue; datetime t=(datetime)PositionGetInteger(POSITION_TIME)-1; if(t<from) { from=t; GlobalVariableSet("HRVT_J_from",(double)t); } }
+   if(!HistorySelect(from,TimeTradeServer()+86400)) return;
    Row a[]; int n=0;
    for(int i=0;i<HistoryDealsTotal();i++)
      {
@@ -159,4 +162,4 @@ int OnInit()
   }
 void OnDeinit(const int reason) { EventKillTimer(); Comment(""); }
 void OnTick() { Look(); }
-void OnTimer() { Look(); Journal(); Comment("HRVT Follow 1.11: ",gNote,"\n",gSync); }
+void OnTimer() { Look(); Journal(); Comment("HRVT Follow 1.12: ",gNote,"\n",gSync); }

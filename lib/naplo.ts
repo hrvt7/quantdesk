@@ -6,7 +6,7 @@ export type Settings = { limit: number; cool: number };
 export const DEFAULTS: Settings = { limit: 200, cool: 30 };   // € per trade; minutes to wait after a loss
 export const FEELINGS: Feeling[] = ["nyugodt", "feszült", "ideges", "unott", "eufórikus"];
 /** Ádám, Dec 26: the trades made before were without any system, nothing may be concluded from them. */
-export const START = "2026-12-26T23:00:00Z";
+export const START = "2026-12-26T21:45:00Z"; // the one trade still open that night is in; everything before it is out
 export const NEED = { some: 5, enough: 20 };
 
 export const net = (t: Trade) => (t.pnl ?? 0) + (t.fee ?? 0) + (t.swap ?? 0);
