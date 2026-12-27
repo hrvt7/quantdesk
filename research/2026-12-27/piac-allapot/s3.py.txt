@@ -1,0 +1,16 @@
+src=open('/tmp/dv/s.py').read().split("W,B,F=20")[0];exec(src)
+from scipy.stats import spearmanr
+R=[]
+for mk,d in M.items():
+    p=d.shift(1);up=d.h>p.h;dn=d.l<p.l;m=d.index[len(d)//2]
+    for s,ev,ok in(('fel',up,d.c>p.h),('le',dn,d.c<p.l)):
+        a=ok[ev&(d.index<m)];b=ok[ev&(d.index>=m)];l=ok[ev].iloc[-250:];R.append((mk,s,a.mean(),b.mean(),len(a),len(b),l.mean()))
+R=pd.DataFrame(R,columns='mk s a b na nb l'.split());g=R.a.mul(R.na).sum()/R.na.sum();gb=R.b.mul(R.nb).sum()/R.nb.sum()
+R['ta']=(R.a-g)/np.sqrt(g*(1-g)/R.na);print('atlag',g.round(3),gb.round(3));print(R[R.mk.isin(['BTC','ETH','ARANY','QQQ','EUR/USD','GBP/JPY','USD/MXN','EUR/CHF'])].round(3).to_string())
+print('rang',spearmanr(R.a,R.b));x=R[R.ta.abs()>2];print('eros',len(x),'ugyanaz az oldal',((x.a-g)*(x.b-gb)>0).mean())
+print('csak felfele rang',spearmanr(R[R.s=='fel'].a,R[R.s=='fel'].b)[0],'csak deviza',spearmanr(R[R.mk.str.contains('/')].a,R[R.mk.str.contains('/')].b)[0])
+# follow-through in money: enter at the broken level, out at the close; in units of the day range average
+for mk in('BTC','ETH','ARANY','QQQ','EUR/USD','GBP/JPY'):
+    d=M[mk];p=d.shift(1);A=(d.h-d.l).rolling(14).mean().shift(1);u=d.h>p.h;w=d.l<p.l
+    e=np.maximum(p.h,d.o);f=np.minimum(p.l,d.o);x=((d.c-e)/A)[u].dropna();y=((f-d.c)/A)[w].dropna();t=lambda z:z.mean()/z.std()*len(z)**.5
+    print(mk,'fel atlag',x.mean().round(3),'t',t(x).round(1),len(x),'| le',y.mean().round(3),'t',t(y).round(1),len(y))

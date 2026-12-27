@@ -1,0 +1,44 @@
+import json,numpy as np,pandas as pd
+M={}
+for k,v in json.load(open('/tmp/dv/fx.json')).items():
+    d=pd.DataFrame(v,columns=list('tohlc'));d.index=pd.to_datetime(d.t,unit='s');d=d[(d.index.dayofweek<5)&(d.h>d.l)];M['ARANY' if k=='XAU/USD' else k]=d[list('ohlc')]
+ag=dict(o='first',h='max',l='min',c='last')
+for k in('BTC','ETH'):
+    b=pd.read_csv(f'/home/claude/m1/{k}USDT.csv',header=None,names=list('tohlc'),usecols=range(5));b.index=pd.to_datetime(b.t,unit='ms');M[k]=b.resample('1D').agg({x:ag[x] for x in 'ohlc'}).dropna()
+q=pd.read_pickle('/tmp/dv/oldd.pkl')[list('ohlc')];x=pd.DataFrame(json.load(open('/tmp/qd.json')));x.index=pd.to_datetime(x.time,unit='s',utc=True).dt.tz_convert('America/New_York').dt.strftime('%Y-%m-%d') if False else pd.to_datetime(x.time,unit='s',utc=True).tz_convert('America/New_York').strftime('%Y-%m-%d') if False else pd.DatetimeIndex(pd.to_datetime(x.time,unit='s',utc=True)).tz_convert('America/New_York').strftime('%Y-%m-%d')
+x=x.rename(columns=dict(open='o',high='h',low='l',close='c'))[list('ohlc')];q=pd.concat([q,x[~x.index.isin(q.index)]]).sort_index();q.index=pd.to_datetime(q.index);M['QQQ']=q
+W,B,F=20,250,10;rows=[];rng=np.random.default_rng(7)
+def prep(d):
+    H,Lo,C,O=d.h.values,d.l.values,d.c.values,d.o.values;n=np.zeros(len(d));k=np.zeros(len(d))
+    u=H[1:]>H[:-1];dn=Lo[1:]<Lo[:-1];n[1:]=u*1+dn*1;k[1:]=(u&(C[1:]>H[:-1]))*1+(dn&(C[1:]<Lo[:-1]))*1
+    return n,k,np.ones(len(d)),(np.abs(C-O)/(H-Lo)>=.6)*1.
+def states(n,k,idx,mk,sig,shuf=False):
+    if shuf:
+        p=rng.permutation(len(n));n,k=n[p],k[p]
+    cn,ck=np.r_[0,n.cumsum()],np.r_[0,k.cumsum()];r=lambda a,b:(ck[b]-ck[a])/max(cn[b]-cn[a],1);R=np.array([np.nan]*W+[r(i-W,i) for i in range(W,len(n)+1)]);out=[]
+    for i in range(W+B,len(n)-F,F):
+        past=R[i-B:i];s=1 if R[i]>=np.nanquantile(past,.9) and R[i]>np.nanmedian(past) else -1 if R[i]<=np.nanquantile(past,.1) and R[i]<np.nanmedian(past) else 0
+        out.append((mk,sig,s,R[i]-r(i-B,i),ck[i+F]-ck[i],cn[i+F]-cn[i],r(i-B,i),idx[i]))
+    return out
+for mk,d in M.items():
+    a=prep(d)
+    for sig,(n,k) in(('kitores',a[:2]),('trendnap',a[2:])):rows+=states(n,k,d.index,mk,sig)
+E=pd.DataFrame(rows,columns='mk sig s dev k n base t'.split());E['bl']=(E.t-pd.Timestamp('2008-01-01')).dt.days//14;E['ex']=E.k-E.n*E.base;E.to_pickle('/tmp/dv/E.pkl')
+def test(X,name):
+    def d(Y):
+        a,b=Y[Y.s>0],Y[Y.s<0];return a.k.sum()/a.n.sum()-b.k.sum()/b.n.sum(),a.ex.sum()/a.n.sum(),b.ex.sum()/b.n.sum(),len(a),len(b)
+    v=d(X);A,Bx=X[X.s>0],X[X.s<0]
+    g=X[X.s!=0].copy();g['z']=np.where(g.s>0,g.ex/A.n.sum(),-g.ex/Bx.n.sum());dif=g.z.sum();bs=g.groupby('bl').z.sum();se=(bs**2).sum()**.5
+    print(f"{name:26s} alap {100*X.k.sum()/X.n.sum():.1f}% | felso utan {100*v[1]:+5.1f} ({v[3]}) also utan {100*v[2]:+5.1f} ({v[4]}) | kulonbseg {100*dif:+5.1f} pont t {dif/se:+.1f}")
+non=['BTC','ETH','ARANY','QQQ']
+for sig in('kitores','trendnap'):
+    X=E[E.sig==sig];print('==',sig,'kilogo allapot gyakorisaga',(X.s!=0).mean().round(2));test(X,'mind');m=X.t.quantile(.5);test(X[X.t<m],'elso fel');test(X[X.t>=m],'masodik fel');test(X[X.mk.isin(non)],'nem deviza');test(X[~X.mk.isin(non)],'deviza')
+    for k in non:test(X[X.mk==k],k)
+    # persistence: corr of the 20-day deviation with the following 10 days
+    print('egyutt-mozgas (elteres vs kovetkezo 10 nap)',np.corrcoef(X.dev,X.ex/X.n.clip(lower=1))[0,1].round(3))
+    sh=[]
+    for _ in range(3):
+        for mk,d in M.items():
+            a=prep(d);n,k=(a[:2] if sig=='kitores' else a[2:]);sh+=[z[2] for z in states(n,k,d.index,mk,sig,True)]
+    print('kilogo osszekevert napokkal',np.mean(np.array(sh)!=0).round(2))
+    last=[(mk,) for mk in M]

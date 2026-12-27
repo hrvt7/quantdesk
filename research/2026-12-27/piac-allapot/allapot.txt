@@ -1,0 +1,24 @@
+== kitores kilogo allapot gyakorisaga 0.25
+mind                       alap 44.7% | felso utan  +0.8 (1704) also utan  -0.8 (1715) | kulonbseg  +1.6 pont t +2.6
+elso fel                   alap 43.2% | felso utan  +1.3 (841) also utan  -2.1 (913) | kulonbseg  +3.5 pont t +3.7
+masodik fel                alap 46.1% | felso utan  +0.3 (863) also utan  +0.7 (802) | kulonbseg  -0.4 pont t -0.4
+nem deviza                 alap 51.1% | felso utan  -0.9 (141) also utan  +1.6 (135) | kulonbseg  -2.5 pont t -1.3
+deviza                     alap 44.1% | felso utan  +1.0 (1563) also utan  -1.0 (1580) | kulonbseg  +2.0 pont t +3.0
+BTC                        alap 47.4% | felso utan  +2.4 (26) also utan  -1.8 (25) | kulonbseg  +4.2 pont t +0.9
+ETH                        alap 47.5% | felso utan  -1.5 (24) also utan  +3.1 (27) | kulonbseg  -4.6 pont t -1.1
+ARANY                      alap 50.1% | felso utan  -3.6 (55) also utan  +2.4 (54) | kulonbseg  -6.0 pont t -1.9
+QQQ                        alap 59.2% | felso utan  +1.2 (36) also utan  +1.4 (29) | kulonbseg  -0.3 pont t -0.1
+egyutt-mozgas (elteres vs kovetkezo 10 nap) 0.044
+kilogo osszekevert napokkal 0.24
+== trendnap kilogo allapot gyakorisaga 0.33
+mind                       alap 25.2% | felso utan  +1.0 (2204) also utan  -1.2 (2346) | kulonbseg  +2.2 pont t +4.1
+elso fel                   alap 23.2% | felso utan  +0.9 (1050) also utan  -1.9 (1240) | kulonbseg  +2.8 pont t +3.9
+masodik fel                alap 27.2% | felso utan  +1.1 (1154) also utan  -0.4 (1106) | kulonbseg  +1.5 pont t +1.9
+nem deviza                 alap 31.0% | felso utan  -0.6 (198) also utan  -0.3 (219) | kulonbseg  -0.3 pont t -0.2
+deviza                     alap 24.7% | felso utan  +1.1 (2006) also utan  -1.3 (2127) | kulonbseg  +2.4 pont t +4.4
+BTC                        alap 27.0% | felso utan  -1.8 (35) also utan  -0.6 (42) | kulonbseg  -1.1 pont t -0.4
+ETH                        alap 26.2% | felso utan  -3.7 (46) also utan  +0.2 (43) | kulonbseg  -3.9 pont t -1.4
+ARANY                      alap 31.7% | felso utan  +2.3 (82) also utan  -1.4 (88) | kulonbseg  +3.7 pont t +1.8
+QQQ                        alap 37.6% | felso utan  -2.2 (35) also utan  +1.8 (46) | kulonbseg  -4.0 pont t -1.1
+egyutt-mozgas (elteres vs kovetkezo 10 nap) 0.063
+kilogo osszekevert napokkal 0.35

@@ -1,0 +1,47 @@
+import numpy as np,pandas as pd
+from numba import njit
+def load(k):
+    if k=='ARANY':
+        g=np.fromfile('/tmp/g1m.bin',dtype=np.float64).reshape(-1,5);t=pd.to_datetime(g[:,0],unit='s',utc=True);day=(t.tz_convert('America/New_York')+pd.Timedelta('6h')).tz_localize(None).normalize();return g[:,1:],day,g[:,0]
+    b=pd.read_csv(f'/home/claude/m1/{k}USDT.csv',header=None,usecols=range(5)).values.astype(float);t=pd.to_datetime(b[:,0],unit='ms');return b[:,1:],t.normalize(),b[:,0]/1000
+@njit
+def run(o,h,l,c,st,en,ph,A,ok,mul,cp,ca,flip):
+    out=[]
+    for d in range(len(st)):
+        if not ok[d]:continue
+        a,b=st[d],en[d];lv=ph[d]
+        for i in range(a,b):
+            if h[i]>lv:
+                e=max(lv,o[i]) if i==a or o[i]>lv else lv
+                R=mul*A[d];co=max(ca,cp*abs(e));s=-1. if flip else 1.;S=e-s*R;x=c[b-1]
+                for j in range(i,b):
+                    if s>0 and l[j]<=S:x=min(S,o[j]) if j>i else S;break
+                    if s<0 and h[j]>=S:x=max(S,o[j]) if j>i else S;break
+                out.append((d,(s*(x-e)-co)/R,s*(x-e)/R,i-a));break
+    return out
+@njit
+def rnd(o,h,l,c,st,en,ph,A,ok,mul,cp,ca,u):
+    out=[]
+    for d in range(len(st)):
+        if not ok[d]:continue
+        a,b=st[d],en[d]
+        if h[a:b].max()>ph[d]:continue
+        i=a+int(u[d]*(b-a-1));e=o[i];R=mul*A[d];co=max(ca,cp*e);S=e-R;x=c[b-1]
+        for j in range(i,b):
+            if l[j]<=S:x=min(S,o[j]) if j>i else S;break
+        out.append((d,(x-e-co)/R))
+    return out
+def show(n,z,days):
+    z=pd.DataFrame(z).iloc[:,:3 if len(z[0])>2 else 2];r=z[1];D=days[z[0].astype(int)];m=days[0]+(days[-1]-days[0])/2;f=lambda q:1000*r[q].mean() if q.any() else np.nan
+    print(f"{n:30s} n {len(r):5d} nyero {100*(r>0).mean():3.0f}% dij nelkul {1000*z[2].mean() if 2 in z else np.nan:+5.0f} netto {1000*r.mean():+5.0f} EUR t {r.mean()/r.std()*len(r)**.5:+.1f} | felek {f(D<m):+5.0f}/{f(D>=m):+5.0f} | 2025-tol {f(D>='2025-01-01'):+5.0f} ({(D>='2025-01-01').sum()})")
+for k in('BTC','ETH','ARANY'):
+    x,day,ts=load(k);cd,ix=np.unique(day.values,return_index=True);st=ix;en=np.r_[ix[1:],len(x)];good=(en-st)>600 if k=='ARANY' else (en-st)>1300
+    st,en,cd=st[good],en[good],cd[good];days=pd.DatetimeIndex(cd);cp,ca=(.00095,0.) if k!='ARANY' else (.00013,.4)
+    H=np.array([x[a:b,1].max() for a,b in zip(st,en)]);Lo=np.array([x[a:b,2].min() for a,b in zip(st,en)]);C=x[en-1,3]
+    A=pd.Series(H-Lo).rolling(14).mean().shift(1).values;gap=np.r_[99,np.diff(cd)/np.timedelta64(1,'D')];ok=np.isfinite(A)&(gap<=5);ma=pd.Series(C).rolling(20).mean().shift(1).values;pc=np.r_[np.nan,C[:-1]]
+    pH,pL=np.r_[np.inf,H[:-1]],np.r_[-np.inf,Lo[:-1]];up=(x[:,0].copy(),x[:,1].copy(),x[:,2].copy(),x[:,3].copy());dn=(-x[:,0],-x[:,2],-x[:,1],-x[:,3])
+    print('==',k,days[0].date(),days[-1].date())
+    show('FO vetel, stop 0,5',run(*up,st,en,pH,A,ok,.5,cp,ca,False),days);show('eladas, stop 0,5',run(*dn,st,en,-pL,A,ok,.5,cp,ca,False),days)
+    show('vetel, stop 0,25',run(*up,st,en,pH,A,ok,.25,cp,ca,False),days);show('vetel, stop 1',run(*up,st,en,pH,A,ok,1.,cp,ca,False),days)
+    show('vetel, 20 napos atlag folott',run(*up,st,en,pH,A,ok&(pc>ma),.5,cp,ca,False),days);show('kontroll: ellene',run(*up,st,en,pH,A,ok,.5,cp,ca,True),days)
+    show('kontroll: veletlen nap/perc',rnd(*up,st,en,pH,A,ok,.5,cp,ca,np.random.default_rng(5).random(len(st))),days)
