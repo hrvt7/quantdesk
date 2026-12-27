@@ -1,0 +1,25 @@
+-- News texts of the AI assistant in the journal: written by the server twice a weekday, read only with a journal login (applied Dec 27, 2026)
+create table if not exists private.market_news(key text primary key, at timestamptz not null default now(), data jsonb not null);
+create table if not exists private.market_news_runs(at timestamptz primary key default now(), data jsonb not null);
+create or replace function public.naplo_news(token text) returns jsonb language plpgsql security definer set search_path to 'private' as $$
+begin
+  if not private.naplo_ok(token) then return '{"error":"login"}'; end if;
+  return coalesce((select jsonb_object_agg(key, data || jsonb_build_object('at',at)) from private.market_news where at > now() - interval '4 days'),'{}');
+end $$;
+-- op 'list': what to look up (the saved list, or the symbols traded); op 'write': payload {rows:[{key,text,src}], run:{…}}
+create or replace function public.news_server(token text, op text, payload jsonb default null) returns jsonb language plpgsql security definer set search_path to 'private' as $$
+declare ok boolean; n int := 0;
+begin
+  select value = token into ok from private.config where key='scan_token';
+  if not coalesce(ok,false) then raise exception 'unauthorized'; end if;
+  if op = 'list' then return jsonb_build_object('follow',(select data from private.hand_notes where id=16),'syms',(select coalesce(jsonb_agg(data->>'sym'),'[]') from private.hand_trades),
+    'last',(select max(at) from private.market_news_runs)); end if;
+  if op = 'write' then
+    insert into private.market_news(key,at,data) select left(r->>'key',24), now(), jsonb_build_object('text',left(r->>'text',700),'src',r->'src') from jsonb_array_elements(payload->'rows') r
+      on conflict(key) do update set at=excluded.at, data=excluded.data;
+    get diagnostics n = row_count; insert into private.market_news_runs(at,data) values(now(),payload->'run'); return to_jsonb(n);
+  end if;
+  raise exception 'bad op';
+end $$;
+revoke all on function public.naplo_news(text) from public; grant execute on function public.naplo_news(text) to anon, authenticated, service_role;
+revoke all on function public.news_server(text,text,jsonb) from public; grant execute on function public.news_server(text,text,jsonb) to anon, authenticated, service_role;

@@ -18,6 +18,7 @@ export const MACRO: MacroEvent[] = [
   ...ECB.map((d) => ({ key: `ecb-${d}`, name: "EKB kamatdöntés", at: `${d}T${euSummer(d) ? "12" : "13"}:15:00Z`, impact: "magas" as const, hits: ["GOLD", "BTC", "ETH"] })),
   ...BOJ.map((d) => ({ key: `boj-${d}`, name: "Japán jegybank döntés", at: `${d}T03:00:00Z`, impact: "közepes" as const, hits: ["GOLD", "BTC", "ETH"] })),
   ...PCE.map((d) => ({ key: `pce-${d}`, name: "USA infláció (PCE) és GDP", at: `${d}T${summer(d) ? "12" : "13"}:30:00Z`, impact: "magas" as const, hits: ["*"] })),
+  { key: "minutes-2026-12-30", name: "Fed jegyzőkönyv (december)", at: "2026-12-30T19:00:00Z", impact: "közepes", hits: ["*"] } as MacroEvent,   // published three weeks after the meeting, 14:00 New York
   { key: "nfp-2027-01-08", name: "USA munkaerőpiaci jelentés (NFP)", at: "2027-01-08T13:30:00Z", impact: "magas", hits: ["*"] } as MacroEvent,
   { key: "cpi-2027-01-13", name: "USA infláció (CPI)", at: "2027-01-13T13:30:00Z", impact: "magas", hits: ["*"] } as MacroEvent,
   { key: "ppi-2027-01-14", name: "USA termelői árak (PPI)", at: "2027-01-14T13:30:00Z", impact: "közepes", hits: ["*"] } as MacroEvent,

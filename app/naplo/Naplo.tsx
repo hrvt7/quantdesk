@@ -1,5 +1,7 @@
 "use client";
 import Brand from "./Brand";
+import { createPortal } from "react-dom";
+import * as A from "@/lib/asszisztens";
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { MACRO, fmtHu } from "@/lib/macro";
 import { loadBars, type Bar, type TF } from "@/lib/market";
@@ -38,7 +40,7 @@ const dayName = (now: number, t: number) => { const d = (x: number) => J.dayOf(n
 const store = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string | null) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* private mode */ } } };
 
 const NONE: P.Pick[] = [];
-type Mk = { key: string; label: string; digits: number; px: number; ch: number; spark: number[]; tr: number[]; rec: { n: number; ok: number }; move: ReturnType<typeof J.movement>; typ: number; shut: boolean };
+type Mk = { key: string; label: string; digits: number; px: number; ch: number; spark: number[]; tr: number[]; rec: { n: number; ok: number }; move: ReturnType<typeof J.movement>; typ: number; shut: boolean; lv: ReturnType<typeof A.levels> };
 const seen = new Map<string, Bar[]>();   // candles already here: only the newest ones are asked for again
 async function bars(i: { key: string; binance: string }, tf: TF, n: number): Promise<Bar[]> {
   const id = `${i.key}|${tf}`, old = seen.get(id), ask = async (k: number) => { try { return await loadBars(i.binance, tf, k); } catch { await new Promise((r) => setTimeout(r, 1500)); return loadBars(i.binance, tf, k); } };
@@ -55,7 +57,7 @@ function useMarkets(list: P.Pick[]) {
       try {
         const okx = i.binance.startsWith("OKX:"), get = [() => bars(i, "1h", 1000), () => bars(i, "4h", 600), () => bars(i, "1d", 230)], r: Bar[][] = []; if (okx) for (const g of get) { if (stop) return; r.push(await g()); } else r.push(...(await Promise.all(get.map((g) => g()))));
         const [h1, h4, d1] = r, now = Date.now() / 1000, done = (b: Bar[], s: number) => b.filter((x) => x.time + s <= now), a = done(h1, 3600), b = done(h4, 14400), px = h1[h1.length - 1].close, ref = h1.filter((x) => x.time <= now - 86400).pop()?.close ?? h1[0].close;
-        const v: Mk = { key, label: i.label, digits: i.digits, px, ch: (px / ref - 1) * 100, spark: h1.slice(-48).map((x) => x.close), tr: [J.trend(a), J.trend(b), J.trend(done(d1, 86400))], rec: J.trendRecord(b), move: J.movement(a, (t) => marketOpen(key, t)), typ: J.typicalDay(a.filter((x) => marketOpen(key, x.time) && marketOpen(key, x.time - 86400))), shut: !marketOpen(key, now) };
+        const v: Mk = { key, label: i.label, digits: i.digits, px, ch: (px / ref - 1) * 100, spark: h1.slice(-48).map((x) => x.close), tr: [J.trend(a), J.trend(b), J.trend(done(d1, 86400))], rec: J.trendRecord(b), move: J.movement(a, (t) => marketOpen(key, t)), typ: J.typicalDay(a.filter((x) => marketOpen(key, x.time) && marketOpen(key, x.time - 86400))), shut: !marketOpen(key, now), lv: A.levels(d1, key, px, now) };
         if (!stop) { setM((x) => ({ ...x, [key]: v })); setNo((x) => (x.includes(key) ? x.filter((k) => k !== key) : x)); }
       } catch { if (!stop) setNo((x) => (x.includes(key) ? x : [...x, key])); }
     };
@@ -209,7 +211,25 @@ const Dir = ({ tr }: { tr: number[] }) => <span className="dir" role="img" aria-
   <span className={`h4 ${way(tr[1])}`}>{tr[1] ? <svg viewBox="0 0 34 20" width="34" height="20" aria-hidden="true"><path d={tr[1] > 0 ? "M2 17C14 17 23 13 30 4M23 4.5L30.5 3.5L31 11" : "M2 3C14 3 23 7 30 16M23 15.5L30.5 16.5L31 9"} /></svg> : "–"}<small>4 óra</small></span>
 </span>;
 const Dots = ({ tr }: { tr: number[] }) => <span className="dots" aria-hidden="true"><span className={way(tr[0])}><i />1 óra</span><span className={way(tr[2])}><i />1 nap</span></span>;
-const Mini = ({ m, chart }: { m: Mk; chart: (k: string) => void }) => <div className="mk"><header><button className="mkb" onClick={() => chart(m.key)} title="Megnyitás a charton">{m.label}</button><Tip label="Mit jelent a nyíl?" text="A nyíl a négyórás irány, a két pötty az egyórás és a napi. Zöld: fölfelé, piros: lefelé. A 20-as és a 200-as átlag állásából jön. Háttér, nem belépőjel."><Dir tr={m.tr} /></Tip></header><p><strong>{num(m.px, m.digits > 3 ? 4 : m.digits)}</strong>{m.shut ? <span className="few">zárva</span> : <span className={tone(m.ch)}>{pct(m.ch)}</span>}<Dots tr={m.tr} /></p><Spark v={m.spark} up={m.ch >= 0} label={`${m.label}, utolsó két nap`} /></div>;
+/** One line with the gist, and a button that opens the assistant's window. */
+function Ask({ m }: { m: Mk }) {
+  const [on, setOn] = useState(false), now = Date.now(), e = A.nextEvent(m.key, now), soon = e && Date.parse(e.at) - now < 7 * 864e5 ? e : null;
+  return <div className="ask"><span>{J.lean(m.tr)}{soon && <small>{A.dayWord(Date.parse(soon.at), now)} {A.shortName(soon)}</small>}</span><button className="aib" onClick={() => setOn(true)} aria-haspopup="dialog"><svg viewBox="0 0 20 20" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 2l1.7 4.8L14.5 8.5 9.7 10.2 8 15 6.3 10.2 1.5 8.5 6.3 6.8zM15.5 11.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" /></svg>AI asszisztens</button>{on && <Asst m={m} close={() => setOn(false)} />}</div>;
+}
+function Asst({ m, close }: { m: Mk; close: () => void }) {
+  const box = useRef<HTMLButtonElement>(null), now = Date.now(), e = A.nextEvent(m.key, now), p = (x: number) => num(x, m.digits > 3 ? 4 : m.digits), { up, dn } = m.lv;
+  useEffect(() => { const was = document.activeElement as HTMLElement | null; box.current?.focus(); const esc = (x: KeyboardEvent) => { if (x.key === "Escape") close(); }; document.addEventListener("keydown", esc); const o = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.removeEventListener("keydown", esc); document.body.style.overflow = o; was?.focus?.(); }; /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  return createPortal(<div className="nj ovp"><div className="ov mid" onClick={(x) => x.target === x.currentTarget && close()}><div className="asw" role="dialog" aria-modal="true" aria-label={`AI asszisztens, ${m.label}`}>
+    <header><div><small>AI asszisztens</small><h2>{m.label}</h2></div><button ref={box} className="gh" onClick={close}>Bezár</button></header>
+    <p className="asl"><strong className={tone(m.tr.reduce((a, b) => a + b, 0))}>{J.lean(m.tr)}</strong><span>{p(m.px)}</span>{m.shut ? <span className="few">zárva</span> : <span className={tone(m.ch)}>{pct(m.ch)}</span>}</p>
+    <p>{A.directions(m.tr)}{m.rec.n >= 20 && ` A négyórás irány ezen a piacon eddig az esetek ${Math.round((m.rec.ok / m.rec.n) * 100)}%-ában volt jó egy nappal később.`}</p>
+    <p>{up || dn ? <>{up && <>Fölötte {p(up.px)}, {up.name}.</>}{up && dn && " "}{dn && <>Alatta {p(dn.px)}, {dn.name}.</>}{!up && " Fölötte nincs csúcs az utolsó 20 napból."}{!dn && " Alatta nincs mélypont az utolsó 20 napból."}</> : "A szintekhez még nincs elég napi gyertya."}</p>
+    {!m.shut && m.move && <p>{m.move.share < 1 / 3 ? "Most nyugodtabban mozog" : m.move.share > 2 / 3 ? "Most élénkebben mozog" : "Most nagyjából úgy mozog"}, mint máskor ezekben az órákban{m.move.share < 1 / 3 || m.move.share > 2 / 3 ? `: a szokásos ${Math.round(m.move.ratio * 100)}%-a` : ""}.</p>}
+    {e && <section><h3>Következő fontos adat</h3><p>{e.name}, {fmtHu(e.at)}</p></section>}
+    <p className="few">Minden szám a gyertyákból és a naptárból számolva. AI által írt hírek még nincsenek benne. Háttér, nem belépőjel.</p>
+  </div></div></div>, document.body);
+}
+const Mini = ({ m, chart }: { m: Mk; chart: (k: string) => void }) => <div className="mk"><header><button className="mkb" onClick={() => chart(m.key)} title="Megnyitás a charton">{m.label}</button><Tip label="Mit jelent a nyíl?" text="A nyíl a négyórás irány, a két pötty az egyórás és a napi. Zöld: fölfelé, piros: lefelé. A 20-as és a 200-as átlag állásából jön. Háttér, nem belépőjel."><Dir tr={m.tr} /></Tip></header><p><strong>{num(m.px, m.digits > 3 ? 4 : m.digits)}</strong>{m.shut ? <span className="few">zárva</span> : <span className={tone(m.ch)}>{pct(m.ch)}</span>}<Dots tr={m.tr} /></p><Spark v={m.spark} up={m.ch >= 0} label={`${m.label}, utolsó két nap`} /><Ask m={m} /></div>;
 
 function Markets({ mk, out, err, chart, choose }: { mk: Mk[]; out: string[]; err: boolean; chart: (k: string) => void; choose: () => void }) {
   const T = ["1 óra", "4 óra", "1 nap"], anti = mk.filter((m) => !m.shut && m.tr[1] * m.ch < 0 && Math.abs(m.ch) >= m.typ / 2);

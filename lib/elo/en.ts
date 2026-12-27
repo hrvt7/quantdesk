@@ -16,6 +16,6 @@ export const eur = (x: number, sign = false) => `${x < 0 ? "−" : sign ? "+" : 
 export const TREND = ["1H", "4H", "Daily", "Weekly"];
 const A: Record<string, string> = { éjszakai: "Overnight", "előző napi": "Previous Day", "múlt heti": "Previous Week" };
 export const level = (n: string) => n.replace(/^(éjszakai|előző napi|múlt heti) (csúcs|mélypont)$/, (_, a: string, b: string) => `${A[a]} ${b === "csúcs" ? "High" : "Low"}`);
-const N: Record<string, string> = { fomc: "FOMC Rate Decision", ecb: "ECB Rate Decision", boj: "BoJ Rate Decision", pce: "US PCE Inflation & GDP", nfp: "US Nonfarm Payrolls", cpi: "US CPI Inflation", ppi: "US PPI" };
+const N: Record<string, string> = { fomc: "FOMC Rate Decision", minutes: "FOMC Minutes", ecb: "ECB Rate Decision", boj: "BoJ Rate Decision", pce: "US PCE Inflation & GDP", nfp: "US Nonfarm Payrolls", cpi: "US CPI Inflation", ppi: "US PPI" };
 export const macro = (key: string, name: string) => N[key.split("-")[0]] ?? name;
 export const day = (iso: string) => new Date(iso).toLocaleString("en-GB", { timeZone: "Europe/Vienna", weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
