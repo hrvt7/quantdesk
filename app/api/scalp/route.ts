@@ -10,6 +10,7 @@ import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
 import { loadBars, type Bar, type TF } from "@/lib/market";
 import { stockBars, stockRange } from "@/lib/stocks";
+import { ketTable } from "@/lib/ketindex";
 import { DOVY, directions, nyOf, replay, waiting } from "@/lib/dovy";
 import { IDEAS, noiseReplay } from "@/lib/noiseband";
 import { VARIANTS, tightTable, wickReplay } from "@/lib/wicktheory";
@@ -134,6 +135,11 @@ export async function GET(req: Request) {
     const b = await stockRange("QQQ", "5m", from - 200 * 86400, to, "sip").catch((e) => String(e)); if (typeof b === "string") return Response.json({ error: b });
     const opens = new Map<string, number>(); for (const c of b) { const n = nyOf(c.time); if (n.min === 570) opens.set(new Date(c.time * 1000).toISOString().slice(0, 10), c.open); }
     return Response.json({ bars: b.length, first: b[0]?.time, trades: replay(b, directions(b)).filter((x) => x.time >= from).map((x) => [new Date(x.time * 1000).toISOString().slice(0, 16), x.side, +x.r.toFixed(2), x.poc ? 1 : 0, +x.entry.toFixed(2), opens.get(new Date(x.time * 1000).toISOString().slice(0, 10)) ?? null]) }); } }
+  // two indices that disagree at a new extreme (lib/ketindex.ts), half a year at a time: ?ket=2016-01&with=DIA -> sums per variant, nothing is opened
+  { const w = new URL(req.url).searchParams.get("ket"), y = new URL(req.url).searchParams.get("with") ?? "DIA"; if (w && /^[A-Z]{1,5}$/.test(y)) { const from = Date.parse(`${w}-01`) / 1000, d = new Date(from * 1000); d.setUTCMonth(d.getUTCMonth() + 6); const to = Math.min(d.getTime() / 1000, Math.floor(t0 / 300000) * 300 - 1200);
+    const b = await Promise.all(["QQQ", y].map((q) => stockRange(q, "5m", from, to, "sip"))).catch((e) => String(e)); if (typeof b === "string") return Response.json({ error: b });
+    const ids = new Map<string, number>(), clock = (t: number) => { const k = nyOf(t); if (k.min < 570 || k.min >= 960) return null; if (!ids.has(k.day)) ids.set(k.day, ids.size); return { day: ids.get(k.day)!, min: k.min }; };
+    return Response.json({ ket: w, with: y, bars: b.map((q) => q.length), v: Object.fromEntries(Object.entries(ketTable(b[0], b[1], clock, 0.0001, 0.0001)).map(([k, c]) => [k, c.map((q) => Object.values(q).map((e) => +e.toFixed(3)))])) }); } }
   // the same signal with a stop that is a fraction of the average range (research/2026-12-26/szoros-stop): ?tight=2016-01 -> sums per cell for half a year
   { const w = new URL(req.url).searchParams.get("tight"); if (w) { const from = Date.parse(`${w}-01`) / 1000, d = new Date(from * 1000); d.setUTCMonth(d.getUTCMonth() + 6); const to = Math.min(d.getTime() / 1000, Math.floor(t0 / 60000) * 60 - 1200);
     const b = await stockRange("QQQ", "1m", from - 40 * 86400, to, "sip").catch((e) => String(e)); if (typeof b === "string") return Response.json({ error: b });
