@@ -1,0 +1,106 @@
+arany 2009-03-15 21:00:00+00:00 2026-12-18 21:59:00+00:00 btc 2017-08-17 04:00:00+00:00 2026-12-27 08:30:00+00:00
+
+== BTC 15p: 5693 szúrás, ebből tanuló 4400
+1 érintés (kontroll)   db  3370 valódi 51.3%  visszazárás 0 1 2 3: VALÓDI  30   9   5   3 | 4-10  13 | soha  40   HAMIS  66  20   6   3 | 4-10   5 | soha   0
+2                      db   897 valódi 54.3%  visszazárás 0 1 2 3: VALÓDI  22   8   4   3 | 4-10  14 | soha  49   HAMIS  61  20   6   5 | 4-10   8 | soha   0
+3                      db   117 valódi 60.3%  visszazárás 0 1 2 3: VALÓDI  23   4   3   4 | 4-10  16 | soha  50   HAMIS  41  39  11   4 | 4-10   4 | soha   0
+4+ 16
+mi jön azután (2+ érintés; 50% = pénzfeldobás): 0:48%(400) 1:45%(140) 2:40%(52) 3:32%(38) 4:42%(33) 5:50%(20) soha:51%(282)
+
+== BTC 1o: 1557 szúrás, ebből tanuló 1242
+1 érintés (kontroll)   db   954 valódi 49.1%  visszazárás 0 1 2 3: VALÓDI  30   7   3   2 | 4-10  13 | soha  44   HAMIS  65  21   6   2 | 4-10   5 | soha   1
+2                      db   253 valódi 51.2%  visszazárás 0 1 2 3: VALÓDI  19   5   2   3 | 4-10  16 | soha  55   HAMIS  70  13   6   2 | 4-10   8 | soha   2
+3                      db    31 valódi 58.1%  visszazárás 0 1 2 3: VALÓDI  17  11   6   6 | 4-10  11 | soha  50   HAMIS  62  15   8   0 | 4-10   8 | soha   8
+4+ 4
+mi jön azután (2+ érintés; 50% = pénzfeldobás): 0:48%(123) 1:37%(27) 2:45%(11) 3:71%(7) 4:43%(7) 5:67%(6) soha:61%(85)
+
+== BTC 4o: 404 szúrás, ebből tanuló 319
+1 érintés (kontroll)   db   231 valódi 54.1%  visszazárás 0 1 2 3: VALÓDI  35   9   3   5 | 4-10  11 | soha  37   HAMIS  62  20   8   3 | 4-10   7 | soha   1
+2                      db    81 valódi 58.0%  visszazárás 0 1 2 3: VALÓDI  23   9   4   4 | 4-10  17 | soha  43   HAMIS  62  21   3   3 | 4-10   6 | soha   6
+3 5
+4+ 2
+mi jön azután (2+ érintés; 50% = pénzfeldobás): 0:50%(34) 1:73%(11) 2:50%(4) 3:33%(3) 4:100%(2) 5:50%(2) soha:40%(25)
+
+== ARANY 15p: 7069 szúrás, ebből tanuló 6130
+1 érintés (kontroll)   db  4629 valódi 52.3%  visszazárás 0 1 2 3: VALÓDI  31   9   5   4 | 4-10  14 | soha  38   HAMIS  63  21   7   3 | 4-10   5 | soha   1
+2                      db  1277 valódi 56.0%  visszazárás 0 1 2 3: VALÓDI  27   9   7   4 | 4-10  12 | soha  42   HAMIS  59  21   9   5 | 4-10   7 | soha   1
+3                      db   196 valódi 57.1%  visszazárás 0 1 2 3: VALÓDI  27  10   4   4 | 4-10  17 | soha  39   HAMIS  50  30   5   7 | 4-10   7 | soha   1
+4+                     db    28 valódi 60.7%  visszazárás 0 1 2 3: VALÓDI  59  12   6   0 | 4-10   6 | soha  18   HAMIS  64  18  18   0 | 4-10   0 | soha   0
+mi jön azután (2+ érintés; 50% = pénzfeldobás): 0:53%(612) 1:53%(222) 2:44%(107) 3:43%(61) 4:26%(42) 5:29%(24) soha:54%(353)
+
+== ARANY 1o: 1926 szúrás, ebből tanuló 1681
+1 érintés (kontroll)   db  1284 valódi 53.3%  visszazárás 0 1 2 3: VALÓDI  31   9   5   3 | 4-10  10 | soha  43   HAMIS  64  18   7   3 | 4-10   8 | soha   1
+2                      db   343 valódi 61.5%  visszazárás 0 1 2 3: VALÓDI  30   8   5   2 | 4-10  14 | soha  42   HAMIS  56  24   6   4 | 4-10   8 | soha   2
+3                      db    52 valódi 71.2%  visszazárás 0 1 2 3: VALÓDI  32   8   5   3 | 4-10  11 | soha  41   HAMIS  67  13  13   0 | 4-10   7 | soha   0
+4+ 2
+mi jön azután (2+ érintés; 50% = pénzfeldobás): 0:57%(159) 1:49%(53) 2:59%(22) 3:60%(10) 4:58%(12) 5:55%(11) soha:59%(108)
+
+== ARANY 4o: 557 szúrás, ebből tanuló 492
+1 érintés (kontroll)   db   377 valódi 57.8%  visszazárás 0 1 2 3: VALÓDI  25   8   3   5 | 4-10  13 | soha  46   HAMIS  62  16   4   4 | 4-10  14 | soha   0
+2                      db    99 valódi 57.6%  visszazárás 0 1 2 3: VALÓDI  23   7   9   2 | 4-10  16 | soha  44   HAMIS  52  26   2   2 | 4-10  17 | soha   0
+3 14
+4+ 2
+mi jön azután (2+ érintés; 50% = pénzfeldobás): 0:42%(40) 1:38%(16) 2:67%(6) 3:50%(2) 4:67%(3) 5:25%(4) soha:43%(35)
+
+cellák 540
+100+ kötéses cella 98 pluszos 34
+átment t>=3: []
+LEGJOBB 14
+ARANY 1o  V3  cél 1R érintés 2  | n  140 átlag  +168 € t +2.1 felek   +57/ +280 nyer 61% || friss n  15  +185 € t +0.7
+ARANY 1o  V2  cél 1R érintés 2  | n  158 átlag  +149 € t +1.9 felek   +35/ +264 nyer 61% || friss n  17   +44 € t +0.2
+BTC   15p H1  cél 2R érintés 2+ | n  139 átlag  +217 € t +1.8 felek  +362/  +75 nyer 48% || friss n  52  -260 € t -1.4
+ARANY 1o  V2  cél 1R érintés 2+ | n  185 átlag  +127 € t +1.8 felek   +55/ +198 nyer 59% || friss n  20   +16 € t +0.1
+ARANY 1o  V2  cél 2R érintés 2  | n  158 átlag  +186 € t +1.7 felek   -30/ +403 nyer 45% || friss n  17  +397 € t +1.1
+ARANY 1o  V3  cél 2R érintés 2  | n  140 átlag  +177 € t +1.6 felek   -37/ +392 nyer 47% || friss n  15  +470 € t +1.2
+ARANY 1o  V3  cél 1R érintés 2+ | n  163 átlag  +117 € t +1.6 felek   +46/ +188 nyer 59% || friss n  18  +208 € t +0.9
+ARANY 1o  V4  cél 1R érintés 2  | n  131 átlag  +127 € t +1.6 felek   -10/ +262 nyer 59% || friss n  15  +185 € t +0.7
+BTC   15p H1  cél 2R érintés 2  | n  117 átlag  +197 € t +1.5 felek  +370/  +28 nyer 48% || friss n  42  -420 € t -2.1
+ARANY 1o  V4  cél 2R érintés 2  | n  131 átlag  +172 € t +1.5 felek   +46/ +295 nyer 45% || friss n  15  +470 € t +1.2
+ARANY 1o  V3  cél 2R érintés 2+ | n  163 átlag  +151 € t +1.4 felek    +4/ +296 nyer 46% || friss n  18  +423 € t +1.2
+ARANY 1o  V2  cél 2R érintés 2+ | n  185 átlag  +138 € t +1.4 felek   -42/ +316 nyer 43% || friss n  20  +366 € t +1.1
+BTC   15p H1  cél 1R érintés 2  | n  117 átlag  +114 € t +1.3 felek  +254/  -23 nyer 62% || friss n  42  -190 € t -1.2
+BTC   15p H1  cél 1R érintés 2+ | n  139 átlag  +105 € t +1.3 felek  +265/  -54 nyer 61% || friss n  52   -78 € t -0.6
+LEGROSSZABB 6
+ARANY 15p H0  cél 1R érintés 2+ | n  611 átlag  -461 € t -10.6 felek  -520/ -402 nyer 43% || friss n 100  -405 € t -4.2
+ARANY 15p H0  cél 1R érintés 2  | n  522 átlag  -464 € t -9.8 felek  -526/ -401 nyer 43% || friss n  82  -411 € t -3.9
+ARANY 15p H0  cél 2R érintés 2+ | n  611 átlag  -378 € t -6.4 felek  -440/ -317 nyer 34% || friss n 100  -334 € t -2.5
+ARANY 15p H0  cél 2R érintés 2  | n  522 átlag  -376 € t -5.9 felek  -424/ -329 nyer 34% || friss n  82  -337 € t -2.3
+ARANY 15p V1  cél 1R érintés 2+ | n  878 átlag  -168 € t -5.0 felek  -184/ -152 nyer 50% || friss n 127  -149 € t -1.7
+ARANY 15p H1  cél 1R érintés 2+ | n  222 átlag  -307 € t -4.3 felek  -343/ -271 nyer 46% || friss n  42  -188 € t -1.2
+BTC 4o és 1o, 2+ érintés, 2R
+BTC   1o  H0  cél 2R érintés 1  | n  455 átlag  -114 € t -1.8 felek   -44/ -184 nyer 35% || friss n 112  -153 € t -1.1
+BTC   1o  H0  cél 2R érintés 2+ | n  123 átlag   +29 € t +0.2 felek  -150/ +206 nyer 41% || friss n  35   -51 € t -0.2
+BTC   1o  H1  cél 2R érintés 1  | n  137 átlag  +188 € t +1.6 felek    +1/ +372 nyer 47% || friss n  35  -412 € t -2.0
+BTC   1o  H1  cél 2R érintés 2+ | n   27 átlag  +285 € t +1.1 felek  +102/ +454 nyer 48% || friss n   6 +1426 € t +2.9
+BTC   1o  H2  cél 2R érintés 1  | n   44 átlag  -156 € t -0.8 felek   -39/ -273 nyer 32% || friss n  13  -173 € t -0.5
+BTC   1o  H2  cél 2R érintés 2+ | n   11 átlag  +503 € t +1.2 felek  +996/  +92 nyer 64% || friss n   6  -482 € t -1.0
+BTC   1o  H3  cél 2R érintés 1  | n   23 átlag  -489 € t -2.0 felek  -231/ -727 nyer 17% || friss n  10   -27 € t -0.1
+BTC   1o  H3  cél 2R érintés 2+ | n    7 átlag  -228 € t -0.4 felek  +871/-1053 nyer 29% || friss n   2  -377 € t -0.6
+BTC   1o  V1  cél 2R érintés 1  | n  499 átlag   -55 € t -0.9 felek    -8/ -102 nyer 35% || friss n 126  +102 € t +0.8
+BTC   1o  V1  cél 2R érintés 2+ | n  165 átlag   +64 € t +0.6 felek  +154/  -24 nyer 40% || friss n  42  +180 € t +0.8
+BTC   1o  V2  cél 2R érintés 1  | n  362 átlag   +15 € t +0.2 felek    +7/  +23 nyer 38% || friss n  91  +146 € t +1.0
+BTC   1o  V2  cél 2R érintés 2+ | n  138 átlag   +20 € t +0.2 felek   +68/  -28 nyer 41% || friss n  36  +187 € t +0.8
+BTC   1o  V3  cél 2R érintés 1  | n  318 átlag   -41 € t -0.6 felek   -32/  -51 nyer 39% || friss n  78  +243 € t +1.6
+BTC   1o  V3  cél 2R érintés 2+ | n  127 átlag   +38 € t +0.3 felek  +154/  -77 nyer 41% || friss n  30  +382 € t +1.5
+BTC   1o  V4  cél 2R érintés 1  | n  295 átlag    -8 € t -0.1 felek   +59/  -75 nyer 40% || friss n  68  +214 € t +1.4
+BTC   1o  V4  cél 2R érintés 2+ | n  120 átlag    +5 € t +0.0 felek   +35/  -25 nyer 41% || friss n  28  +172 € t +0.7
+BTC   1o  Vv  cél 2R érintés 1  | n   91 átlag  -187 € t -1.4 felek  -269/ -107 nyer 33% || friss n  26   -45 € t -0.2
+BTC   1o  Vv  cél 2R érintés 2+ | n   19 átlag  -191 € t -0.6 felek   -77/ -293 nyer 26% || friss n   6  -467 € t -1.0
+BTC   4o  H0  cél 2R érintés 1  | n  110 átlag  -163 € t -1.3 felek  -339/  +13 nyer 31% || friss n  34   -29 € t -0.1
+BTC   4o  H0  cél 2R érintés 2+ | n   34 átlag  -315 € t -1.4 felek  -371/ -259 nyer 26% || friss n   8  -255 € t -0.5
+BTC   4o  H1  cél 2R érintés 1  | n   32 átlag   +36 € t +0.1 felek  -435/ +508 nyer 34% || friss n   4  -302 € t -0.4
+BTC   4o  H1  cél 2R érintés 2+ | n   11 átlag  -213 € t -0.5 felek -1022/ +461 nyer 27% || friss n   7  -200 € t -0.4
+BTC   4o  H2  cél 2R érintés 1  | n   12 átlag  +206 € t +0.5 felek  +755/ -344 nyer 42% || friss n   6  +959 € t +1.5
+BTC   4o  H2  cél 2R érintés 2+ | n    4 átlag  +463 € t +0.5 felek  +466/ +460 nyer 50% || friss n   1    +0 € t +0.0
+BTC   4o  H3  cél 2R érintés 1  | n    9 átlag  -327 € t -0.9 felek  -207/ -422 nyer 33% || friss n   1    +0 € t +0.0
+BTC   4o  H3  cél 2R érintés 2+ | n    3 átlag  -202 € t -0.2 felek -1012/ +202 nyer 33% || friss n   0    +0 € t +0.0
+BTC   4o  V1  cél 2R érintés 1  | n  121 átlag  +189 € t +1.4 felek  +247/ +132 nyer 42% || friss n  26  -200 € t -0.8
+BTC   4o  V1  cél 2R érintés 2+ | n   54 átlag   -52 € t -0.3 felek  +146/ -250 nyer 35% || friss n  17  -336 € t -1.1
+BTC   4o  V2  cél 2R érintés 1  | n   89 átlag  +202 € t +1.3 felek  +243/ +161 nyer 42% || friss n  22  -203 € t -0.7
+BTC   4o  V2  cél 2R érintés 2+ | n   43 átlag   -42 € t -0.2 felek  +224/ -296 nyer 40% || friss n  10  -131 € t -0.3
+BTC   4o  V3  cél 2R érintés 1  | n   77 átlag  +230 € t +1.4 felek  +490/  -24 nyer 44% || friss n  16  +118 € t +0.3
+BTC   4o  V3  cél 2R érintés 2+ | n   39 átlag   -31 € t -0.2 felek  +107/ -162 nyer 38% || friss n   9   -30 € t -0.1
+BTC   4o  V4  cél 2R érintés 1  | n   68 átlag  +229 € t +1.4 felek  +529/  -72 nyer 44% || friss n  15  +394 € t +1.0
+BTC   4o  V4  cél 2R érintés 2+ | n   36 átlag   -72 € t -0.3 felek   -36/ -109 nyer 36% || friss n   9  -147 € t -0.3
+BTC   4o  Vv  cél 2R érintés 1  | n   23 átlag  +759 € t +2.5 felek +1202/ +353 nyer 61% || friss n   3  -927 € t -7.7
+BTC   4o  Vv  cél 2R érintés 2+ | n    8 átlag  +479 € t +0.8 felek +1234/ -276 nyer 50% || friss n   6  +150 € t +0.2
