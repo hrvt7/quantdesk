@@ -1,0 +1,92 @@
+SILVER 2011-02-17 2026-12-22 93902
+BRENT 2013-05-23 2023-09-11 55638
+DAX 2013-05-21 2023-09-11 53521
+DOW 2013-05-23 2023-09-11 54118
+NAS 2013-05-22 2023-09-11 53527
+AUDUSD 2007-07-16 2023-09-11 100052
+GBPUSD 2007-09-03 2023-09-11 100006
+USDJPY 2007-08-14 2023-09-11 100026
+USDCAD 2007-09-03 2023-09-11 100007
+USDCHF 2007-09-04 2023-09-11 100012
+EURJPY 2007-08-14 2023-09-11 100030
+GBPJPY 2007-09-03 2023-09-11 100008
+EURUSD 2007-09-04 2023-09-11 100009
+
+FO PROBA uj piacok:  1577 kötés   -20 € t -0.5 felek -22/-18 nyerő 33%
+  vetel   693 kötés    -6 € t -0.1 felek -122/+109 nyerő 34% 
+  eladas   884 kötés   -30 € t -0.6 felek +43/-103 nyerő 33%
+Coinok 2018-19:   123 kötés  +253 € t +1.5 felek +405/+103 nyerő 42%
+Regi 12 piac (mar lattuk):   927 kötés  +151 € t +2.3 felek +151/+151 nyerő 39%
+   AUDUSD   124 kötés   -28 € t -0.2 felek -53/-4 nyerő 33%
+   BRENT    90 kötés   -59 € t -0.4 felek -30/-88 nyerő 32%
+   DAX    74 kötés   +40 € t +0.2 felek +202/-122 nyerő 35%
+   DOW    88 kötés  +106 € t +0.7 felek -0/+211 nyerő 38%
+   EURJPY   100 kötés  -100 € t -0.7 felek +174/-374 nyerő 31%
+   EURUSD   134 kötés  -332 € t -3.0 felek -351/-313 nyerő 23%
+   GBPJPY    99 kötés   +32 € t +0.2 felek +78/-14 nyerő 35%
+   GBPUSD   158 kötés   +49 € t +0.4 felek +152/-55 nyerő 36%
+   NAS   105 kötés   +22 € t +0.2 felek -95/+137 nyerő 34%
+   SILVER   152 kötés   +39 € t +0.3 felek -118/+196 nyerő 36%
+   USDCAD   151 kötés  +126 € t +1.0 felek +176/+77 nyerő 38%
+   USDCHF   155 kötés   -19 € t -0.2 felek -89/+51 nyerő 34%
+   USDJPY   147 kötés  -104 € t -0.9 felek +5/-211 nyerő 31%
+
+ELTOLT gyertyak
+UJ 0 ora  1577 kötés   -20 € t -0.5 felek -22/-18 nyerő 33%
+UJ 1 ora  1447 kötés   -12 € t -0.3 felek -14/-10 nyerő 34%
+UJ 2 ora  1426 kötés   +36 € t +0.9 felek +20/+52 nyerő 35%
+UJ 3 ora  1544 kötés    -2 € t -0.0 felek +2/-6 nyerő 34%
+REGI 0 ora   927 kötés  +151 € t +2.3 felek +151/+151 nyerő 39%
+REGI 1 ora   941 kötés   +37 € t +0.6 felek -21/+95 nyerő 35%
+REGI 2 ora   914 kötés   -10 € t -0.2 felek -50/+30 nyerő 34%
+REGI 3 ora   921 kötés  +124 € t +1.9 felek +166/+83 nyerő 38%
+COIN1819 0 ora   123 kötés  +253 € t +1.5 felek +405/+103 nyerő 42%
+COIN1819 1 ora   122 kötés  +483 € t +2.7 felek +749/+216 nyerő 50%
+COIN1819 2 ora   117 kötés  +523 € t +2.8 felek +583/+463 nyerő 51%
+COIN1819 3 ora   114 kötés  +380 € t +2.0 felek +821/-61 nyerő 46%
+
+KONTROLL nagy gyertya CHoCH nelkul
+UJ  5075 kötés   +45 € t +1.9 felek +56/+34 nyerő 36%
+REGI  3034 kötés  +108 € t +2.8 felek +163/+54 nyerő 38%
+COIN1819   384 kötés  +314 € t +2.9 felek +310/+318 nyerő 45%
+
+HATAR
+UJ 1.3  2252 kötés   -16 € t -0.5 felek -24/-8 nyerő 34%
+UJ 2.0   891 kötés   -37 € t -0.7 felek -39/-35 nyerő 33%
+REGI 1.3  1380 kötés  +117 € t +2.3 felek +99/+135 nyerő 38%
+REGI 2.0   503 kötés  +146 € t +1.7 felek +89/+204 nyerő 39%
+
+
+BONTAS utolag (nem elore rogzitett): nagy gyertya CHoCH nelkul, > 1,6 ATR
+ermek, eltolas 0  2659 kötés  +167 € t +3.8 felek +268/+67 nyerő 40%
+ermek, eltolas 1  2815 kötés  +135 € t +3.1 felek +229/+42 nyerő 39%
+ermek, eltolas 2  2729 kötés  +124 € t +3.1 felek +202/+47 nyerő 38%
+ermek, eltolas 3  2622 kötés  +140 € t +3.3 felek +245/+36 nyerő 39%
+   ADA   294 kötés   +32 € t +0.4 felek +127/-63 nyerő 35%
+   AVAX   181 kötés   +37 € t +0.3 felek +50/+24 nyerő 35%
+   BNB   313 kötés  +136 € t +1.7 felek +183/+89 nyerő 39%
+   BTC   343 kötés  +246 € t +2.8 felek +333/+160 nyerő 42%
+   DOGE   223 kötés   +71 € t +0.7 felek -56/+198 nyerő 37%
+   ETH   332 kötés  +333 € t +4.0 felek +519/+147 nyerő 45%
+   LINK   200 kötés  +301 € t +3.0 felek +364/+238 nyerő 44%
+   LTC   283 kötés  +160 € t +1.9 felek +277/+44 nyerő 40%
+   SOL   207 kötés  +225 € t +2.2 felek +296/+155 nyerő 42%
+   XRP   283 kötés   +84 € t +1.1 felek +168/+1 nyerő 37%
+   2018   174 kötés  +409 € t +2.3 felek +431/+386 nyerő 48%
+   2019   210 kötés  +236 € t +1.9 felek +186/+286 nyerő 42%
+   2020   279 kötés  +336 € t +2.8 felek +577/+97 nyerő 45%
+   2021   294 kötés  +233 € t +2.3 felek +377/+89 nyerő 42%
+   2022   314 kötés  +214 € t +1.9 felek +187/+240 nyerő 41%
+   2023   357 kötés   +33 € t +0.3 felek +4/+61 nyerő 35%
+   2024   329 kötés   +83 € t +0.8 felek +168/-0 nyerő 37%
+   2025   371 kötés  +148 € t +1.2 felek +89/+206 nyerő 40%
+   2026   331 kötés    +4 € t +0.0 felek +9/-2 nyerő 35%
+ vetel  1407 kötés  +200 € t +3.6 felek +328/+72 nyerő 41% 
+ eladas  1252 kötés  +131 € t +1.8 felek +197/+64 nyerő 39%
+GOLD   473 kötés   +62 € t +0.9 felek +64/+60 nyerő 36%
+EUR   286 kötés   -90 € t -1.1 felek -147/-32 nyerő 32%
+indexek   995 kötés   +42 € t +0.8 felek -0/+83 nyerő 35% 
+deviza  3328 kötés   +33 € t +1.1 felek +32/+34 nyerő 35% 
+ezust+olaj   752 kötés  +104 € t +2.1 felek +112/+96 nyerő 38%
+ermek hatar 1.3  4151 kötés  +103 € t +2.9 felek +170/+37 nyerő 38%
+ermek hatar 2.0  1234 kötés  +150 € t +2.4 felek +279/+20 nyerő 39%
