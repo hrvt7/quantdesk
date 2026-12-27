@@ -1,0 +1,88 @@
+import numpy as np,pandas as pd
+from numba import njit
+g=np.fromfile('/tmp/g1m.bin').reshape(-1,5);t1=g[:,0].astype(np.int64);O1,H1,L1,C1=(g[:,k].copy() for k in(1,2,3,4))
+def agg(s):
+    k=t1//s;u,ix=np.unique(k,return_index=True);e=np.r_[ix[1:],len(t1)];return u*s,O1[ix],np.maximum.reduceat(H1,ix),np.minimum.reduceat(L1,ix),C1[e-1],ix,e
+@njit
+def sig(o,h,l,c,at):
+    n=len(c);sh=sl=np.nan;d=0;out=[];ch=-1
+    for i in range(210,n):
+        j=i-5   # confirmed five candles later
+        if h[j]==h[j-5:i+1].max():sh=h[j]
+        if l[j]==l[j-5:i+1].min():sl=l[j]
+        up=c[i]>sh;dn=c[i]<sl
+        if dn:
+            if d!=-1:d=-1
+            sl=np.nan;out.append((i,0,-1.,-1.,-1.,-1.));continue
+        if up:
+            kind=1 if d==-1 else 2;
+            if d==-1:d=1;ch=i
+            elif d==0:d=1;sh=np.nan;continue
+            sh=np.nan
+            a=max(i-20,0);m=a+int(np.argmin(l[a:i+1]));z=-1
+            for x in range(m,max(m-4,0),-1):
+                if c[x]<o[x]:z=x;break
+            if z<0 or ch<0:continue
+            zl=min(l[z],l[m]);zh=h[z];A=at[i]
+            if not(.3*A<=zh-zl<=4*A):continue
+            out.append((i,kind,zh,zl-.05*A,h[ch-200:ch+1].max() if ch>=200 else np.nan,A))
+    return out
+MINP=0.
+GAP=np.r_[0,np.cumsum(np.diff(t1)>4*86400)]
+@njit
+def trade(t,o,h,l,c,ix,en,S,T,want,fixR,cp,ca,rnd):
+    out=[];free=0;n=len(ix);opp=np.zeros(n+1);
+    for q in range(len(S)):
+        if S[q,1]==0:opp[int(S[q,0])]=1
+    nz=0;nf=0
+    for q in range(len(S)):
+        i=int(S[q,0])
+        if S[q,1]!=want or i+1>=n:continue
+        e=S[q,2];s=S[q,3];R=e-s;tg=S[q,4]
+        if fixR>0:tg=e+fixR*R
+        if not(tg-e>=R) or c[en[i]-1]<=e or R<MINP*abs(e):continue
+        nz+=1;a=ix[i+1];zz=min(i+96,n-1);f=-1
+        if a<free:continue
+        if rnd<0:
+            for b in range(i+1,zz+1):
+                for m in range(ix[b],en[b]):
+                    if l[m]<=e:f=m;px=min(o[m],e);break
+                    if h[m]>=tg:f=-2;break
+                if f!=-1 or opp[b]:break
+        else:
+            f=a+int(np.random.random()*(en[zz]-a-1));px=o[f]
+        if f<0:continue
+        if rnd<0:s0=s;t0=tg;R0=px-s0
+        else:s0=px-R;t0=px+(tg-e);R0=R
+        if R0<=0:continue
+        nf+=1;x=np.nan;lim=t[f]+0;m=f;endt=f
+        lb=min(i+96+240,n-1);last=en[lb]-1
+        cnt=0
+        while m<=last:
+            if l[m]<=s0:x=min(s0,o[m]) if m>f else s0;break
+            if h[m]>=t0 and m>f:x=t0;break
+            m+=1
+        if x!=x:m=last;x=c[last]
+        free=m+1
+        if GAP[m]!=GAP[ix[max(i-200,0)]]:continue
+        co=max(ca,cp*abs(px));out.append((t[f],(x-px-co)/R0,(x-px)/R0,(tg-e)/R));free=m+1
+    return out,nz,nf
+def run(tf,want,fix,rnd=-1):
+    z=[];A=0;B=0
+    for s in(1,-1):
+        T,o,h,l,c,ix,en=agg(tf)
+        if s<0:o,h,l,c=-o,-l,-h,-c
+        pc=np.r_[c[0],c[:-1]];at=pd.Series(np.maximum(h,pc)-np.minimum(l,pc)).rolling(14).mean().values
+        S=np.array(sig(o,h,l,c,at));m=(O1,H1,L1,C1) if s>0 else (-O1,-L1,-H1,-C1)
+        r,a,b=trade(t1,*m,ix,en,S,T,want,fix,.00013,.4,rnd);A+=a;B+=b
+        if r:u=np.array(r);z.append(np.c_[u,np.full(len(u),s)])
+    z=np.vstack(z);return z[z[:,0].argsort()],A,B
+def show(n,r):
+    z,a,b=r;x=z[:,1];mid=(t1[0]+t1[-1])/2;f=lambda q:1000*x[q].mean() if q.any() else np.nan
+    print(f"{n:34s} zona {a:5d} belepett {b:5d} ({100*b/max(a,1):.0f}%) | nyero {100*(x>0).mean():3.0f}% cel atl {np.median(z[:,3]):.1f}R | dij nelkul {1000*z[:,2].mean():+5.0f} netto {1000*x.mean():+5.0f} EUR t {x.mean()/x.std()*len(x)**.5:+.1f} | felek {f(z[:,0]<mid):+5.0f}/{f(z[:,0]>=mid):+5.0f} | 2025-tol {f(z[:,0]>=1735689600):+5.0f} ({(z[:,0]>=1735689600).sum()}) | vetel {f(z[:,4]>0):+5.0f} eladas {f(z[:,4]<0):+5.0f}",flush=True)
+show('FO: 30p BOS-zona, korabbi csucs',run(1800,2,0));show('30p BOS-zona, 2,5R',run(1800,2,2.5));show('30p CHoCH-zona, korabbi csucs',run(1800,1,0));show('30p CHoCH-zona, 2,5R',run(1800,1,2.5))
+for tf,n in((900,'15p'),(3600,'1 ora')):
+    show(n+' BOS-zona, korabbi csucs',run(tf,2,0));show(n+' BOS-zona, 2,5R',run(tf,2,2.5))
+for fx,n in((0,'korabbi csucs'),(2.5,'2,5R')):
+    v=[run(1800,2,fx,1)[0][:,1].mean()*1000 for _ in range(100)];print('kontroll, veletlen belepo,',n,f"atlag {np.mean(v):+.0f} 95% {np.quantile(v,.95):+.0f}",flush=True)
+print('lyukak',GAP[-1], 'legnagyobb egyedi buko', run(1800,2,0)[0][:,1].min())
