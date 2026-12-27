@@ -1,0 +1,3 @@
+# A saját élő orderflow-szabályunk visszamérése — rögzítve futtatás előtt, 2026-12-27 23:55
+Pontosan a lib/orderflow.ts absorptionSignals (look 200, z 2), 15p, BTC és ETH, 2020–2026-11 (Binance határidős vevő–eladó forgalom). Belépő a következő nyitón, stop és célok az app/api/trader/route.ts szerint (HVN-célok >= 1R, max 3, különben 1,5R és 2,5R), egyenlő részek, az 1. cél után a stop a belépőre. Egyszerre egy kötés piaconként. Azonos gyertyán a stop előbb. Külön: fix 1,5R / 2,5R / 4R. Díj 0,02 % és 0,07 %; és díj nélkül. Kontroll: véletlen belépő, ugyanakkora stop, ugyanaz az irány.
+Átment: > +50 €/kötés, >= 100 kötés, mindkét fél +, t >= 3.
