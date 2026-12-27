@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import * as J from "@/lib/naplo";
 import Live from "./Live";
 import Exits from "./Exits";
+import * as X from "@/lib/esely";
 import { bookedToday, guard, type Guard } from "@/lib/prop";
 import Load, { type Loaded } from "./Load";
 import { Gauge, Bars, Curve, Flow, Heat, Radar, Ring, Spark } from "./charts";
@@ -149,7 +150,7 @@ function Watch({ g, at: when, now, more }: { g: Guard; at: string; now: number; 
   const s = g.stops, old = now - Date.parse(when) > 600000, bar = (name: string, b: Guard["daily"], left: number | null) => { const w = (x: number) => `${Math.max(0, Math.min(100, (x / b.limit) * 100))}%`, k = b.room <= 0 || b.used >= 0.9 ? "dn" : b.used >= 0.7 ? "mid" : "up";
     return <div className={k}><p><span>{name}</span><b>{b.room > 0 ? abs(b.room) : "0"}</b></p><div className="pb" role="img" aria-label={`${name}: ${abs(Math.max(0, b.room))}, a határ ${abs(b.limit)}`}><i style={{ width: w(b.room) }} />{left != null && <u style={{ left: w(left) }} />}</div></div>; };
   const sure = s && !s.none && !s.unknown, low = sure ? Math.min(s.daily, s.total) : 0;
-  return <section className={`cd ${more ? "ps" : "pw"}`}><header><h2>Prop számla határai</h2><small>{more && !old ? <button className="ln" onClick={more}>Számlák</button> : old ? `régi adat, ${at(when)}` : "élő adat"}</small></header>
+  return <section className={`cd ${more ? "ps" : "pw"}`}><header><h2>Mozgástér</h2><small>{more && !old ? <button className="ln" onClick={more}>Számlák</button> : old ? `régi adat, ${at(when)}` : "élő adat"}</small></header>
     <div className="pws">{bar("Ma még elveszíthetsz", g.daily, sure ? s.daily : null)}{bar("Összesen még", g.total, sure ? s.total : null)}</div>
     {g.level === 3 ? <p className="er">Az adatok szerint elérted a határt. Nézd meg a cég felületén is.</p> : !s ? <p className="few">Nincs nyitott kötésed.</p> : s.none ? <p className="few"><b>{s.none === 1 ? "Egy nyitott kötéseden nincs stop" : `${s.none} nyitott kötéseden nincs stop`}</b>, ezért nem lehet megmondani, mennyi maradna.</p> : s.unknown ? <p className="few">Ennek a piacnak még nincs lezárt kötése, abból számolnám ki, mennyit ér a stopod.</p> : low <= 0 ? <p className="er">Ha a nyitott stopjaid mind kiütnek, átlépsz egy határt.</p> : <p className="few">Ha {s.n === 1 ? "a nyitott kötésed stopja" : `mind a ${s.n} nyitott kötésed stopja`} kiüt, ma {abs(s.daily)}, összesen {abs(s.total)} marad{more ? "." : ". Ezt jelöli a fehér vonal."}</p>}</section>;
 }
@@ -302,9 +303,28 @@ function Where({ list }: { list: J.Trade[] }) {
     <p className="few">A halvány sorokban ötnél kevesebb kötés van, azokból még ne vonj le semmit.</p></Card>;
 }
 
+/** Would these trades pass an exam? The answer, how sure it is, and the same with smaller and larger risk. */
+function Exam({ all, set, from }: { all: J.Trade[]; set: J.Settings; from: number | null }) {
+  const [goal, setGoal] = useState("10"), [day, setDay] = useState(String(set.prop?.day ?? 5)), [max, setMax] = useState(String(set.prop?.max ?? 10)), [who, setWho] = useState("mind"), [here, setHere] = useState(false), [pick, setPick] = useState<number | null>(null), n = (x: string) => +x.replace(",", ".");
+  const e = { goal: n(goal), day: n(day), max: n(max) }, okay = [e.goal, e.day, e.max].every((v) => v > 0 && v <= 100), mix = all.some((t) => t.magic) && all.some((t) => !t.magic), start = here && from != null ? from : 0, moot = here && from != null && (from >= e.goal || from <= -e.max);
+  const h = useMemo(() => X.history(who === "kezi" ? J.hand(all) : who === "robot" ? all.filter((t) => t.magic) : all), [all, who]), ready = h.n >= X.LEAST.trades && h.days.length >= X.LEAST.days && h.unit > 0;
+  const [res, setRes] = useState<{ rows: { risk: number; c: X.Chance }[]; top: number } | null>(null), [band, setBand] = useState<[number, number] | null>(null), lose = h.mean <= 0, risk = pick ?? (lose ? 0.5 : res?.top) ?? 0.5;
+  useEffect(() => { setRes(null); if (!ready || !okay || moot) return; const t = setTimeout(() => { const rows = X.RISKS.map((k) => ({ risk: k, c: X.chance(h.days, e, k, start) })); setRes({ rows, top: X.best(rows).risk }); }, 250); return () => clearTimeout(t); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [h, goal, day, max, start, ready, moot]);
+  useEffect(() => { setBand(null); if (!res) return; const t = setTimeout(() => setBand(X.spread(h.days, e, risk, start)), 60); return () => clearTimeout(t); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [res, risk]);
+  const cur = res?.rows.find((x) => x.risk === risk)?.c, pc = (x: number) => `${Math.round(x * 100)}%`, k = (x: number) => `${x.toLocaleString("hu-HU")}%`;
+  return <Card t="Átmennél a vizsgán?" sub={ready ? `${h.n} lezárt kötésedből, ${h.days.length} kereskedési napból` : "a saját kötéseidből számolva"} cls="exm">
+    {!ready ? <p className="few">Legalább {X.LEAST.trades} lezárt kötés kell hozzá, {X.LEAST.days} külön napról. Most {h.n} van, {h.days.length} napról. Minél több, annál pontosabb. {h.n < X.LEAST.trades && <>Addig egy MT5-ből kimentett régi előzménnyel <a className="ln" href="/naplo/proba">a próbaoldalon</a> is kiszámolhatod.</>}</p> : <>
+      <form className="ru" onSubmit={(ev) => ev.preventDefault()}><label>Cél, %<input inputMode="decimal" value={goal} onChange={(ev) => setGoal(ev.target.value)} /></label><label>Napi veszteséghatár, %<input inputMode="decimal" value={day} onChange={(ev) => setDay(ev.target.value)} /></label><label>Teljes veszteséghatár, %<input inputMode="decimal" value={max} onChange={(ev) => setMax(ev.target.value)} /></label>{mix && <label>Melyik kötésekből<select value={who} onChange={(ev) => setWho(ev.target.value)}><option value="mind">Mindből</option><option value="kezi">Csak kézi</option><option value="robot">Csak robot</option></select></label>}</form>
+      {from != null && <div className="sg kind" role="group" aria-label="Honnan indul"><button type="button" aria-pressed={!here} onClick={() => setHere(false)}>Új vizsga elejéről</button><button type="button" aria-pressed={here} onClick={() => setHere(true)}>A mostani állásból ({from >= 0 ? "+" : "−"}{num(Math.abs(from), 1)}%)</button></div>}
+      {!okay ? <p className="few">Mindhárom szám 0 és 100 közé essen.</p> : moot ? <p className="few">{from! >= e.goal ? "Ezt a célt már elérted." : "A mostani állás már a teljes határ alatt van."}</p> : !res || !cur ? <p className="few">Számolom…</p> : <>
+        <div className="exr"><div className="exn"><strong>{cur.pass > 0 && cur.pass < 0.005 ? "<1%" : pc(cur.pass)}</strong><span>eséllyel mennél át, ha egy átlagos bukó kötésed a számla {k(risk)}-a{cur.days ? `, jellemzően ${cur.days} kereskedési nap alatt` : ""}.</span>{band && <small>A kevés adat miatt ez {pc(band[0])} és {pc(band[1])} között bárhol lehet.</small>}</div>
+          <ul className="exb" aria-label="Esély kockázat szerint">{res.rows.map((x) => <li key={x.risk}><button type="button" aria-pressed={x.risk === risk} aria-label={`${k(x.risk)} kockázat: ${pc(x.c.pass)} esély`} onClick={() => setPick(x.risk)}><b>{pc(x.c.pass)}</b><i><u style={{ height: `${Math.max(2, x.c.pass * 100)}%` }} /></i><span>{k(x.risk)}</span></button></li>)}</ul></div>
+        <p className="big">{lose ? "Ezek a kötések átlagban veszítettek, ezen a kockázat állítása nem segít." : `A legjobb esélyt ${k(res.top)} kockázat adja kötésenként.`}<small>{lose ? "Előbb a „Mi hoz, mi visz” fülön nézd meg, melyik fajta viszi a pénzt. Nagyobb kockázatnál csak a szerencse dönt hamarabb. " : ""}{cur.open >= 0.05 ? `Ezzel a kockázattal ${pc(cur.open)} eséllyel egy év alatt sem dől el. ` : ""}Több ezerszer végigjátssza a vizsgát a saját napjaiddal, véletlen sorrendben. Azt feltételezi, hogy ezután is úgy kötsz, mint eddig. A nyitott kötés közbeni mínuszt nem látja, ezért a valódi esély kicsit rosszabb lehet.</small></p></>}</>}
+  </Card>;
+}
 /** The connected account: what it holds now, and for a prop account its limits. */
 function Accounts({ sync, all, set, save, now }: { sync: Data["sync"]; all: J.Trade[]; set: J.Settings; save: (id: string, n: object) => Promise<boolean>; now: number }) {
-  if (!sync) return <Card t="Még nincs csatlakoztatott számla"><p className="few">Ha összekötöd az MT5-öt, itt látod majd az egyenlegedet, a nyitott kötéseid értékét és a mai eredményt.</p></Card>;
+  if (!sync) return <><Card t="Még nincs csatlakoztatott számla"><p className="few">Ha összekötöd az MT5-öt, itt látod majd az egyenlegedet, a nyitott kötéseid értékét és a mai eredményt.</p></Card><Exam all={all} set={set} from={null} /></>;
   const st = J.stats(all), op = all.filter((t) => !t.close), gain = sync.equity - sync.balance, day = sync.equity - (sync.balance - bookedToday(all, now)), cash = (x: number) => `${num(x, 2)} ${J.unit.s}`;
   return (<>
     <div className="g four">
@@ -315,6 +335,7 @@ function Accounts({ sync, all, set, save, now }: { sync: Data["sync"]; all: J.Tr
     </div>
     {set.prop && <Watch g={guard(set.prop, sync, all, now)} at={sync.at} now={now} />}
     <PropRules key={set.prop ? "p" : "o"} set={set} save={save} />
+    <Exam all={all} set={set} from={set.prop ? (sync.equity / set.prop.start - 1) * 100 : null} />
   </>);
 }
 /** The limits of the prop account. Percentages of the starting balance, as the firm writes them. */
