@@ -63,11 +63,15 @@ export const LIST = [
   { k: "p", n: "SuperTrend", len: 10, col: "#3ddc97", g: "ar", why: "követő vonal, irányváltáskor átfordul" },
   { k: "v", n: "Forgalom", col: "#5f736d", g: "ar", why: "mennyit adtak-vettek a gyertya alatt" },
   { k: "d", n: "Tegnapi csúcs, mély", col: "#eef5f2", g: "ar", why: "sokan figyelt szintek" },
+  { k: "n", n: "New York-i nyitás ára", col: "#58b6d8", g: "ar", why: "15:30-kor nyit a tőzsde, a nap egyensúlya" },
+  { k: "h", n: "Ár a hírek idején", col: "#c79bf2", g: "ar", why: "14:30, az amerikai adatok ideje" },
+  { k: "q", n: "Ázsia és London széle", col: "#d8a07a", g: "ar", why: "a két ülés csúcsa és mélye" },
   { k: "k", n: "Kitörés-jelző", col: "#e9b949", g: "ar", why: "visszazárt kitörés: az ilyenek hány százaléka indult el újra" },
   { k: "t", n: "Kötéseim", col: "#58b6d8", g: "ar", why: "a naplódból, stoppal és céllal" },
   { k: "r", n: "RSI", len: 14, col: "#c79bf2", g: "alul", why: "a mozgás lendülete 0 és 100 között" },
   { k: "m", n: "MACD", col: "#58b6d8", g: "alul", why: "két átlag távolsága, 12, 26, 9" },
   { k: "x", n: "Sztochasztikus", len: 14, col: "#5ee0b5", g: "alul", why: "hol zárt az ár a sávján belül" },
+  { k: "u", n: "CVD", col: "#58b6d8", g: "alul", why: "vevők mínusz eladók, csak tőzsdei kriptónál" },
   { k: "a", n: "ATR", len: 14, col: "#e9b949", g: "alul", why: "mekkorát mozog egy gyertya átlagosan" },
 ] as const;
 export type IndKey = (typeof LIST)[number]["k"];

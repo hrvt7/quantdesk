@@ -9,12 +9,13 @@ import { worth } from "@/lib/prop";
 import * as I from "@/lib/mutatok";
 import { Board, clean, COLORS, type Draw, type Kind, type Tool } from "./board";
 import { HrvtCandles } from "./candles";
+import { cvd, dayLines, type Line } from "@/lib/napszintek";
 
 const TFS = [["1m", "1p", 60], ["5m", "5p", 300], ["15m", "15p", 900], ["1h", "1ó", 3600], ["4h", "4ó", 14400], ["1d", "Nap", 86400]] as const;
 type Key = I.IndKey;
-type Prefs = { on: Key[]; len: Partial<Record<Key, number>>; view: "gyertya" | "heikin" | "vonal" };
-const START: Prefs = { on: ["f", "s", "v", "d", "k", "t"], len: {}, view: "gyertya" }, LOWER: Key[] = ["r", "m", "x", "a"];
-const prefs = (v: unknown): Prefs => { const x = (v && typeof v === "object" ? v : {}) as Partial<Prefs>, ok = (k: unknown): k is Key => I.LIST.some((l) => l.k === k); return { on: Array.isArray(x.on) ? x.on.filter(ok) : START.on, len: Object.fromEntries(Object.entries(x.len ?? {}).filter(([k, n]) => ok(k) && Number.isInteger(n) && n! >= 2 && n! <= 500)), view: x.view === "heikin" || x.view === "vonal" ? x.view : "gyertya" }; };
+type Prefs = { on: Key[]; len: Partial<Record<Key, number>>; view: "gyertya" | "heikin" | "vonal"; ver?: number };
+const START: Prefs = { on: ["f", "s", "v", "d", "n", "k", "t"], len: {}, view: "gyertya", ver: 2 }, LOWER: Key[] = ["u", "r", "m", "x", "a"], NEW: Key[] = ["n", "h", "q", "u"];   // settings saved before Dec 27 evening get the four new ones once (Ádám asked for them on his chart)
+const prefs = (v: unknown): Prefs => { const x = (v && typeof v === "object" ? v : {}) as Partial<Prefs>, ok = (k: unknown): k is Key => I.LIST.some((l) => l.k === k); return { ver: 2, on: Array.isArray(x.on) ? [...new Set([...x.on.filter(ok), ...(x.ver ? [] : NEW)])] : START.on, len: Object.fromEntries(Object.entries(x.len ?? {}).filter(([k, n]) => ok(k) && Number.isInteger(n) && n! >= 2 && n! <= 500)), view: x.view === "heikin" || x.view === "vonal" ? x.view : "gyertya" }; };
 const UP = "#3ddc97", DN = "#f2716b", BP = { timeZone: "Europe/Budapest" } as const, ts = (x: number) => x as UTCTimestamp;
 const read = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : d; } catch { return d; } }, keep = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
 const eur = (x: number) => `${x < 0 ? "−" : "+"}${Math.abs(Math.round(x)).toLocaleString("hu-HU")} ${J.unit.s}`;
@@ -54,7 +55,7 @@ export const left = (s: number) => { const x = Math.max(0, Math.ceil(s)), h = Ma
 type PaneP = { did: string; bd: Board; solo: boolean; active: boolean; k: string; tf: string; setTf: (t: string) => void; act: () => void; vals: (v: Record<string, number | null>) => void; pf: Prefs; trades: J.Trade[]; now: number; notes: Notes; save: Save; risk: number; pick: (t: Tool) => void };
 /** One window: its own market, candle length, countdown and drawings layer. */
 function Pane({ did, bd, solo, active, k: key, tf: want, setTf, act, vals, pf, trades, now, notes, save, risk, pick }: PaneP) {
-  const [bars, setBars] = useState<Bar[]>([]), [err, setErr] = useState(false), [seen, setSeen] = useState(0), [hov, setHov] = useState<Bar | null>(null), [yd, setYd] = useState<{ h: number; l: number } | null>(null), [text, setText] = useState(""), [early, setEarly] = useState<Bar[]>([]);
+  const [bars, setBars] = useState<Bar[]>([]), [err, setErr] = useState(false), [seen, setSeen] = useState(0), [hov, setHov] = useState<Bar | null>(null), [yd, setYd] = useState<{ h: number; l: number } | null>(null), [text, setText] = useState(""), [early, setEarly] = useState<Bar[]>([]), [dl, setDl] = useState<Line[]>([]);
   const on = useMemo(() => Object.fromEntries(pf.on.map((k) => [k, true])) as Partial<Record<Key, true>>, [pf.on]), len = (k: Key) => pf.len[k] ?? base(k), low = LOWER.filter((k) => on[k]), tf = can(key, want) ? want : "1h";
   const inst = P.inst(key)!, sec = TFS.find(([k]) => k === tf)![2], dig = inst.digits, num = (x: number) => x.toLocaleString("hu-HU", { minimumFractionDigits: dig, maximumFractionDigits: dig });
   const box = useRef<HTMLDivElement>(null), ch = useRef<IChartApi | null>(null), c = useRef<ISeriesApi<"Custom"> | null>(null), cv = useRef<HrvtCandles | null>(null), extra = useRef(new Map<string, ISeriesApi<"Line"> | ISeriesApi<"Histogram">>()), lines = useRef<IPriceLine[]>([]), fit = useRef(""), map = useRef(new Map<number, Bar>()), take = useRef(act); take.current = act;
@@ -97,11 +98,11 @@ function Pane({ did, bd, solo, active, k: key, tf: want, setTf, act, vals, pf, t
   };
 
   useEffect(() => {
-    let stop = false; setBars([]); setErr(false); setHov(null); setYd(null);
-    const load = () => loadBars(inst.binance, tf as TF, 1000).then((b) => { if (!stop) { setBars(b); setErr(false); setSeen(Date.now()); } }).catch(() => { if (!stop) setErr(true); });
-    load(); loadBars(inst.binance, "1d", 3).then((d) => { const y = d[d.length - 2]; if (!stop && y) setYd({ h: y.high, l: y.low }); }).catch(() => {});
+    let stop = false; setBars([]); setErr(false); setHov(null); setYd(null); setDl([]);
+    const load = () => loadBars(inst.binance, tf as TF, 1000).then((b) => { if (!stop) { setBars(b); setErr(false); setSeen(Date.now()); } }).catch(() => { if (!stop) setErr(true); }), days = () => { if (can(key, "15m")) loadBars(inst.binance, "15m", 480).then((b) => { if (!stop) setDl(dayLines(b, Date.now() / 1000)); }).catch(() => {}); };
+    load(); days(); loadBars(inst.binance, "1d", 3).then((d) => { const y = d[d.length - 2]; if (!stop && y) setYd({ h: y.high, l: y.low }); }).catch(() => {});
     const off = streamInst(inst, tf as TF, (b) => { if (stop) return; setSeen(Date.now()); setBars((a) => { const l = a[a.length - 1]; if (!l || b.time < l.time) return a; return b.time === l.time ? [...a.slice(0, -1), b] : [...a, b]; }); });
-    const back = () => { if (document.visibilityState === "visible") load(); }, t = setInterval(load, 300000);   // a sleeping phone misses candles: fetch them again
+    const back = () => { if (document.visibilityState === "visible") load(); }, t = setInterval(() => { load(); days(); }, 300000);   // a sleeping phone misses candles: fetch them again
     document.addEventListener("visibilitychange", back);
     return () => { stop = true; off(); clearInterval(t); document.removeEventListener("visibilitychange", back); };
   }, [inst, tf]);
@@ -117,6 +118,7 @@ function Pane({ did, bd, solo, active, k: key, tf: want, setTf, act, vals, pf, t
     if (on.w && sec < 86400) { const d = I.vwap(bars, early); L("w", d, C("w"), "right", 2, { cols: bars.map((b, i) => (i && Math.floor(b.time / 86400) !== Math.floor(bars[i - 1].time / 86400) ? "transparent" : null)) }); }
     if (on.p) { const x = I.supertrend(bars, len("p")); L("p", x.line, UP, "right", 2, { cols: x.dir.map((d, i) => (i && d !== x.dir[i - 1] ? "transparent" : d === 1 ? UP : DN)) }); }
     if (on.r) L("r", I.rsi(cl, len("r")), C("r"), "r"); if (on.a) L("a", I.atr(bars, len("a")), C("a"), "a");
+    if (on.u) L("u", cvd(bars), C("u"), "u");
     if (on.m) { const x = I.macd(cl); out.push({ id: "m2", pane: "m", col: "", w: 1, hist: true, d: x.hist, cols: x.hist.map((h) => ((h ?? 0) >= 0 ? "rgba(61,220,151,.4)" : "rgba(242,113,107,.4)")) }); L("m0", x.m, C("m"), "m"); L("m1", x.sig, "#e9b949", "m"); }
     if (on.x) { const x = I.stoch(bars, len("x")); L("x0", x.k, C("x"), "x"); L("x1", x.d, "#e9b949", "x"); }
     return out;
@@ -172,8 +174,15 @@ function Pane({ did, bd, solo, active, k: key, tf: want, setTf, act, vals, pf, t
     const k = c.current; if (!k) return; lines.current.forEach((l) => k.removePriceLine(l)); lines.current = [];
     const add = (price: number | undefined, title: string, color: string, lineStyle = LineStyle.Dashed) => { if (price) lines.current.push(k.createPriceLine({ price, title, color, lineStyle, lineWidth: 1, axisLabelVisible: true })); };
     if (on.d && yd) { add(yd.h, "tegnapi csúcs", "rgba(238,245,242,.5)", LineStyle.SparseDotted); add(yd.l, "tegnapi mély", "rgba(238,245,242,.5)", LineStyle.SparseDotted); }
+    for (const x of dl) if (on[x.k]) add(x.price, x.title, I.LIST.find((l) => l.k === x.k)!.col, x.k === "q" ? LineStyle.Dotted : LineStyle.Dashed);
     if (on.t) for (const t of mine) if (!t.close) { add(t.in, t.side === "buy" ? "vétel" : "eladás", "#58b6d8"); add(t.sl, "stop", DN); add(t.tp, "cél", UP); }
-  }, [mine, yd, on.d, on.t]);
+  }, [mine, yd, dl, on.d, on.t, on.n, on.h, on.q]);
+  // a price below the visible part would be drawn into the strips under the price: such a line is hidden until it comes back
+  useEffect(() => {
+    const x = ch.current, k = c.current, el = box.current; if (!x || !k || !el) return; let f = 0;
+    const tidy = () => { f = 0; const h = (el.clientHeight - 28) * (1 - foot); for (const l of lines.current) { const y = k.priceToCoordinate(l.options().price), show = y == null || !foot || y <= h; if (l.options().lineVisible !== show) l.applyOptions({ lineVisible: show, axisLabelVisible: show }); } }, ask = () => { if (!f) f = requestAnimationFrame(tidy); };
+    ask(); const t = setInterval(ask, 700); x.timeScale().subscribeVisibleLogicalRangeChange(ask); el.addEventListener("pointermove", ask); return () => { clearInterval(t); cancelAnimationFrame(f); el.removeEventListener("pointermove", ask); if (ch.current) x.timeScale().unsubscribeVisibleLogicalRangeChange(ask); };
+  }, [foot, mine, yd, dl, on.d, on.t, on.n, on.h, on.q, key, tf]);
 
   const axis = ch.current?.priceScale("right").width() ?? 60;
   const nums = JSON.stringify(Object.fromEntries(["f", "s", "e", "w", "p"].map((k) => [k, val(k)])));
@@ -193,7 +202,7 @@ function Pane({ did, bd, solo, active, k: key, tf: want, setTf, act, vals, pf, t
           {sel && <div className="selb" role="group" aria-label={NAME[sel.k]}>{sel.k !== "vetel" && sel.k !== "eladas" && <>{COLORS.map((x) => <button key={x} className="dotc" aria-label="Szín" aria-pressed={sel.c === x} onClick={() => bd.style({ c: x })}><i style={{ background: x }} /></button>)}{sel.k !== "szoveg" && <button className="ib" aria-label="Vastagság" data-tip="Vastagság" onClick={() => bd.style({ w: (sel.w % 4) + 1 })}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 12h16" stroke="currentColor" strokeWidth={sel.w * 1.4} strokeLinecap="round" /></svg></button>}</>}<button className="ib" aria-label="Törlés" data-tip="Törlés" onClick={() => bd.remove()}><Ic d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" /></button></div>}
           {bd.writing && <form className="wr" style={{ left: `min(${Math.round(bd.writing.x)}px, calc(100% - 236px))`, top: bd.writing.y - 22 }} onSubmit={(e) => { e.preventDefault(); bd.write(text); setText(""); }}><input autoFocus maxLength={80} placeholder="Írd ide" aria-label="Szöveg" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setText(""); pick("kurzor"); } }} onBlur={() => { bd.write(text); setText(""); }} /></form>}
           {low.map((k, i) => <div className="ax" key={`ax${k}`} style={{ top: `calc((100% - 28px) * ${1 - foot + i * strip})`, height: `calc((100% - 28px) * ${strip} + 1px)`, width: axis }}>{(k === "r" ? [70, 30] : k === "x" ? [80, 20] : []).map((v) => <span key={v} style={{ top: `${(0.2 + 0.74 * (1 - v / 100)) * 100}%` }}>{v}</span>)}</div>)}
-          {low.map((k, i) => { const l = I.LIST.find((x) => x.k === k)!, a = val(k === "m" ? "m0" : k === "x" ? "x0" : k); return <div className="pl" key={k} style={{ top: `calc((100% - 28px) * ${1 - foot + i * strip})` }}><span>{l.n}{"len" in l ? ` ${len(k)}` : ""}</span>{a != null && <b>{k === "a" || k === "m" ? num(a) : a.toLocaleString("hu-HU", { maximumFractionDigits: 1 })}</b>}</div>; })}
+          {low.map((k, i) => { const l = I.LIST.find((x) => x.k === k)!, a = val(k === "m" ? "m0" : k === "x" ? "x0" : k); return <div className="pl" key={k} style={{ top: `calc((100% - 28px) * ${1 - foot + i * strip})` }}><span>{l.n}{"len" in l ? ` ${len(k)}` : ""}</span>{k === "u" && a == null && bars.length > 0 && <small>ehhez a piachoz nincs adat</small>}{a != null && <b>{k === "u" ? Math.round(a).toLocaleString("hu-HU") : k === "a" || k === "m" ? num(a) : a.toLocaleString("hu-HU", { maximumFractionDigits: 1 })}</b>}</div>; })}
       </div>
     </div>
   );
@@ -210,7 +219,7 @@ export default function Live({ fo, choose, trades, now, first, notes, save, risk
   const on = useMemo(() => Object.fromEntries(pf.on.map((k) => [k, true])) as Partial<Record<Key, true>>, [pf.on]), len = (k: Key) => pf.len[k] ?? base(k), num = (x: number) => x.toLocaleString("hu-HU", { minimumFractionDigits: inst.digits, maximumFractionDigits: inst.digits });
   useEffect(() => keep("naplo.ch.wins", win), [win]); useEffect(() => keep("naplo.ch.count", count), [count]); useEffect(() => keep("naplo.ch.one", one), [one]);
   useEffect(() => { const n = notes["10"] as Stamped | undefined; if (!n?.at || later.has("10") || n.at <= (fresher.get("10") ?? read<Stamped | null>("naplo.n10", null)?.at ?? 0)) return; keep("naplo.n10", n); setPf(prefs(n.v)); }, [notes]);
-  const put = (x: Partial<Prefs>) => { const v = { ...pf, ...x }; setPf(v); send("10", v, save); }, flip = (k: Key) => put({ on: on[k] ? pf.on.filter((x) => x !== k) : [...pf.on, k] });
+  const put = (x: Partial<Prefs>) => { const v = { ...pf, ...x, ver: 2 }; setPf(v); send("10", v, save); }, flip = (k: Key) => put({ on: on[k] ? pf.on.filter((x) => x !== k) : [...pf.on, k] });
   const market = (k: string) => setWin((w) => w.map((x, i) => (one || i === at ? { ...x, k } : x)));
   // one set of tools for every window: the tool waits in all of them, the one that is touched uses it
   boards.forEach((b, i) => { b.onChange = (saved) => { const o = boards.filter((x) => x !== b); if (b.tool === "kurzor") o.forEach((x) => { if (x.tool !== "kurzor" || (b.sel && x.sel)) x.rest(); }); if (saved) { o.forEach((x, j) => { if (x.market === b.market && (i >= count || j < 4)) x.mirror(b); }); send(noteOf(b.market), b.list, save); } bump((x) => x + 1); }; });
