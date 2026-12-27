@@ -1,0 +1,89 @@
+import numpy as np,pandas as pd,glob
+from numba import njit
+def load(s):
+    z=[]
+    for f in sorted(glob.glob(f'/home/claude/cvd/{s}USDT-5m-*.zip')):
+        x=pd.read_csv(f,header=None,usecols=range(6),low_memory=False);x=x[pd.to_numeric(x[0],errors='coerce').notna()].astype(float);x[0]=np.where(x[0]>1e14,x[0]/1e6,x[0]/1e3);z.append(x)
+    return pd.concat(z).drop_duplicates(0).sort_values(0).values
+@njit
+def run(T,O,H,L,C,A,i0,i1,mh,ml,mv,mode,tg,trend,rnd,cost,flat):
+    # written for buys after a stab below the box
+    out=[];n=len(C);N=36;e0=N+60;nx=0
+    while e0<n-3:
+        i=e0;e0+=1
+        if i<nx:continue
+        a=A[i-1]
+        if not a>0 or T[i]-T[i-N]>N*(T[1]-T[0])*1.5:continue
+        hi=H[i-N:i].max();lo=L[i-N:i].min();h=hi-lo
+        if not L[i]<lo or h>5*a or h<=0:continue
+        q=0
+        for x in range(i-N,i):
+            if lo+.15*h<=C[x]<=hi-.15*h:q+=1
+        if q<.6*N:continue
+        if trend and C[i-N-36]-C[i-N]<4*a:continue
+        k=-1;mx=0.;cl=False
+        for x in range(i,min(i+18,n)):
+            if C[x]>hi:break
+            mx=max(mx,lo-L[x])
+            if C[x]<lo:cl=True
+            if cl and mx>=a:k=x;break
+        if k<0:continue
+        bins=np.zeros(40)
+        for j in range(i0[i-N],i1[i-1]):
+            p=min(max(int((ml[j]-lo)/h*40),0),39);r=min(max(int((mh[j]-lo)/h*40),0),39);w=(1. if flat else mv[j])/(r-p+1)
+            for y in range(p,r+1):bins[y]+=w
+        P=lo+(bins.argmax()+.5)*h/40
+        if mode==1:P=lo+.5*h
+        if mode==2:P=lo+(.1+.8*rnd[i])*h
+        b=-1
+        for x in range(k+1,min(k+37,n)):
+            if C[x]>P:b=x;break
+        if b<0:continue
+        top=H[b];m=1e18;e=-1
+        for x in range(b+1,min(b+25,n-1)):
+            if m==1e18 and L[x]>P:top=max(top,H[x]);continue
+            if C[x]<lo:break
+            m=min(m,L[x])
+            if C[x]>O[x] and C[x]>P:e=x+1;break
+        if e<0:continue
+        nx=e;px=O[e];st=m-.05*a;R=px-st;co=cost*abs(px)
+        if R<=0 or R<3*co:continue
+        g=tg*R if tg>0 else top-px
+        if g<R:continue
+        v=np.nan;s=-1. if mode==3 else 1.;l=min(e+200,n)
+        for x in range(e,l):
+            if mode==3:
+                if H[x]>=px+R:v=-(max(px+R,O[x]) if x>e else px+R)+px;break
+                if L[x]<=px-g:v=g;break
+            else:
+                if L[x]<=st:v=(min(st,O[x]) if x>e else st)-px;break
+                if H[x]>=px+g:v=g;break
+        if v!=v:x=l-1;v=(C[x]-px)*s
+        out.append((e,v/R,co/R,g/R));nx=x+1
+    return out
+D={s:load(s) for s in['BTC','ETH','BNB','XRP','LTC','ADA','SOL','LINK','DOGE','AVAX']};rng=np.random.default_rng(7);PR={}
+def prep(s,sec):
+    if (s,sec) in PR:return PR[s,sec]
+    b=D[s];k=(b[:,0]//sec).astype(np.int64);i=np.r_[0,np.flatnonzero(np.diff(k))+1];j=np.r_[i[1:],len(b)]
+    T=k[i]*sec*1.;O=b[i,1];H=np.maximum.reduceat(b[:,2],i);L=np.minimum.reduceat(b[:,3],i);C=b[j-1,4];pc=np.r_[C[0],C[:-1]]
+    A=pd.Series(np.maximum(H,pc)-np.minimum(L,pc)).rolling(14).mean().values;PR[s,sec]=(T,O,H,L,C,A,i,j,b);return PR[s,sec]
+def go(ss,sec,mode=0,tg=6.,trend=False,flat=False):
+    z=[]
+    for s in ss:
+        T,O,H,L,C,A,i,j,b=prep(s,sec);r=rng.random(len(C));co=.0007 if s=='BTC' else .001
+        for sd in(1,-1):
+            u=run(T,O,H,L,C,A,i,j,b[:,2],b[:,3],b[:,5],mode,tg,trend,r,co,flat) if sd>0 else run(T,-O,-L,-H,-C,A,i,j,-b[:,3],-b[:,2],b[:,5],mode,tg,trend,r,co,flat)
+            z+=[(s,sd,T[int(x[0])],*x[1:]) for x in u]
+    z=pd.DataFrame(z,columns='s sd t g co tg'.split()).sort_values('t');z['R']=z.g-z.co;return z
+def show(n,z):
+    if len(z)<15:print(f'{n:46s} {len(z)} kötés, kevés');return
+    m=z.R.mean();c=(z.R-m).groupby((z.t//604800)).sum();se=np.sqrt((c**2).sum())/len(z);h=len(z)//2;f=z.t>=pd.Timestamp('2025-01-01').timestamp()
+    print(f"{n:46s} {len(z):5d} nyero {100*(z.R>0).mean():4.1f}% (cel {z.tg.median():.1f}R) dij nelkul {1000*z.g.mean():+5.0f} dijjal {1000*m:+5.0f} EUR t {m/se:+.1f} felek {1000*z.R[:h].mean():+.0f}/{1000*z.R[h:].mean():+.0f} 2025- {1000*z.R[f].mean():+.0f} ({f.sum()})",flush=True)
+al=[s for s in D if s!='BTC']
+for nm,ss in(('BTC',['BTC']),('9 erme',al)):
+    for tn,sec in(('15p',900),('5p',300),('1ó',3600)):
+        print(f'\n## {nm} {tn}')
+        show('POC, 6R'+(' <- FO PROBA' if nm=='BTC' and sec==900 else ''),go(ss,sec));show(' cel 3R',go(ss,sec,tg=3.));show(' cel a visszateszt elotti csucs',go(ss,sec,tg=0.));show(' nagy eses/emelkedes utan, 6R',go(ss,sec,trend=True))
+        show(' doboz kozepe, 6R',go(ss,sec,mode=1));show(' idotomeg forgalom helyett, 6R',go(ss,sec,flat=True));show(' kiszuras iranyaba, 6R',go(ss,sec,mode=3))
+        r=[go(ss,sec,mode=2).R.mean()*1000 for _ in range(20)];print(f'  veletlen ar a dobozban 20x: atlag {np.nanmean(r):+.0f}, 95% {np.nanpercentile(r,95):+.0f}')
+        a=go(ss,sec);show(' csak vetel',a[a.sd>0]);show(' csak eladas',a[a.sd<0])

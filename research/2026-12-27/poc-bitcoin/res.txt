@@ -1,0 +1,72 @@
+
+## BTC 15p
+POC, 6R <- FO PROBA                              775 nyero 17.4% (cel 6.0R) dij nelkul   +89 dijjal   -80 EUR t -0.9 felek -41/-119 2025- -247 (186)
+ cel 3R                                          787 nyero 25.8% (cel 3.0R) dij nelkul   +26 dijjal  -144 EUR t -2.2 felek -131/-157 2025- -254 (189)
+ cel a visszateszt elotti csucs                  191 nyero 31.9% (cel 2.0R) dij nelkul   -89 dijjal  -283 EUR t -2.6 felek -203/-362 2025- -688 (30)
+ nagy eses/emelkedes utan, 6R                    160 nyero 16.2% (cel 6.0R) dij nelkul  +113 dijjal   -57 EUR t -0.3 felek -61/-52 2025- -798 (35)
+ doboz kozepe, 6R                                817 nyero 14.8% (cel 6.0R) dij nelkul   -73 dijjal  -236 EUR t -2.9 felek -333/-138 2025- -235 (219)
+ idotomeg forgalom helyett, 6R                   746 nyero 18.0% (cel 6.0R) dij nelkul  +128 dijjal   -39 EUR t -0.4 felek -48/-29 2025- -153 (179)
+ kiszuras iranyaba, 6R                           766 nyero 16.6% (cel 6.0R) dij nelkul   +45 dijjal  -124 EUR t -1.5 felek -254/+6 2025- -81 (182)
+  veletlen ar a dobozban 20x: atlag -179, 95% -97
+ csak vetel                                      413 nyero 15.7% (cel 6.0R) dij nelkul   -38 dijjal  -207 EUR t -1.8 felek -133/-281 2025- -377 (103)
+ csak eladas                                     362 nyero 19.3% (cel 6.0R) dij nelkul  +235 dijjal   +65 EUR t +0.5 felek +101/+29 2025- -87 (83)
+
+## BTC 5p
+POC, 6R                                         1403 nyero 16.9% (cel 6.0R) dij nelkul   +20 dijjal  -178 EUR t -3.1 felek -207/-150 2025- -71 (288)
+ cel 3R                                         1417 nyero 26.7% (cel 3.0R) dij nelkul   +51 dijjal  -148 EUR t -3.2 felek -146/-149 2025- -169 (291)
+ cel a visszateszt elotti csucs                  267 nyero 38.2% (cel 1.7R) dij nelkul   +37 dijjal  -172 EUR t -2.1 felek -198/-145 2025- -194 (52)
+ nagy eses/emelkedes utan, 6R                    227 nyero 17.2% (cel 6.0R) dij nelkul   -19 dijjal  -221 EUR t -1.5 felek -315/-128 2025- -46 (43)
+ doboz kozepe, 6R                               1453 nyero 16.7% (cel 6.0R) dij nelkul   -19 dijjal  -214 EUR t -3.7 felek -276/-152 2025- -175 (302)
+ idotomeg forgalom helyett, 6R                  1342 nyero 18.0% (cel 6.0R) dij nelkul   +75 dijjal  -125 EUR t -2.0 felek -179/-71 2025- -89 (269)
+ kiszuras iranyaba, 6R                          1364 nyero 18.6% (cel 6.0R) dij nelkul   +89 dijjal  -108 EUR t -1.7 felek -48/-169 2025- -304 (281)
+  veletlen ar a dobozban 20x: atlag -219, 95% -132
+ csak vetel                                      714 nyero 19.0% (cel 6.0R) dij nelkul  +110 dijjal   -88 EUR t -1.1 felek -90/-86 2025- -156 (154)
+ csak eladas                                     689 nyero 14.7% (cel 6.0R) dij nelkul   -74 dijjal  -272 EUR t -3.1 felek -349/-195 2025- +27 (134)
+
+## BTC 1ó
+POC, 6R                                          220 nyero 15.5% (cel 6.0R) dij nelkul   +29 dijjal   -79 EUR t -0.5 felek -100/-58 2025- +131 (73)
+ cel 3R                                          222 nyero 23.9% (cel 3.0R) dij nelkul   -52 dijjal  -160 EUR t -1.4 felek -221/-99 2025- -49 (75)
+ cel a visszateszt elotti csucs                   64 nyero 21.9% (cel 1.9R) dij nelkul  -386 dijjal  -520 EUR t -3.4 felek -546/-495 2025- -427 (20)
+ nagy eses/emelkedes utan, 6R                     42 nyero 19.0% (cel 6.0R) dij nelkul  +109 dijjal    +4 EUR t +0.0 felek +464/-456 2025- -479 (11)
+ doboz kozepe, 6R                                226 nyero 13.7% (cel 6.0R) dij nelkul  -109 dijjal  -216 EUR t -1.4 felek -64/-369 2025- -341 (72)
+ idotomeg forgalom helyett, 6R                   215 nyero 15.3% (cel 6.0R) dij nelkul   +21 dijjal   -87 EUR t -0.5 felek -7/-166 2025- -43 (72)
+ kiszuras iranyaba, 6R                           214 nyero 14.5% (cel 6.0R) dij nelkul  -172 dijjal  -280 EUR t -1.9 felek -347/-214 2025- -163 (72)
+  veletlen ar a dobozban 20x: atlag -105, 95% +76
+ csak vetel                                      110 nyero 21.8% (cel 6.0R) dij nelkul  +471 dijjal  +363 EUR t +1.4 felek +373/+353 2025- +503 (30)
+ csak eladas                                     110 nyero  9.1% (cel 6.0R) dij nelkul  -413 dijjal  -521 EUR t -2.8 felek -822/-220 2025- -129 (43)
+
+## 9 erme 15p
+POC, 6R                                         7026 nyero 17.3% (cel 6.0R) dij nelkul   +91 dijjal   -65 EUR t -1.8 felek -14/-116 2025- -121 (1997)
+ cel 3R                                         7141 nyero 26.5% (cel 3.0R) dij nelkul   +43 dijjal  -112 EUR t -4.8 felek -95/-130 2025- -114 (2043)
+ cel a visszateszt elotti csucs                 1532 nyero 35.9% (cel 1.7R) dij nelkul   +21 dijjal  -158 EUR t -4.0 felek -68/-248 2025- -205 (443)
+ nagy eses/emelkedes utan, 6R                   1358 nyero 17.1% (cel 6.0R) dij nelkul   +58 dijjal   -96 EUR t -1.4 felek -81/-111 2025- -41 (366)
+ doboz kozepe, 6R                               7309 nyero 17.5% (cel 6.0R) dij nelkul   +76 dijjal   -77 EUR t -2.2 felek -12/-142 2025- -83 (2117)
+ idotomeg forgalom helyett, 6R                  6748 nyero 17.5% (cel 6.0R) dij nelkul   +95 dijjal   -60 EUR t -1.8 felek +17/-138 2025- -120 (1924)
+ kiszuras iranyaba, 6R                          6893 nyero 16.6% (cel 6.0R) dij nelkul   +27 dijjal  -128 EUR t -4.0 felek -111/-146 2025- -118 (1949)
+  veletlen ar a dobozban 20x: atlag -170, 95% -151
+ csak vetel                                     3570 nyero 16.5% (cel 6.0R) dij nelkul   +26 dijjal  -129 EUR t -2.5 felek -59/-200 2025- -203 (999)
+ csak eladas                                    3456 nyero 18.2% (cel 6.0R) dij nelkul  +157 dijjal    +2 EUR t +0.0 felek +36/-33 2025- -39 (998)
+
+## 9 erme 5p
+POC, 6R                                        14541 nyero 16.5% (cel 6.0R) dij nelkul   -12 dijjal  -205 EUR t -8.5 felek -189/-221 2025- -254 (3512)
+ cel 3R                                        14753 nyero 25.3% (cel 3.0R) dij nelkul    -4 dijjal  -197 EUR t -11.6 felek -164/-230 2025- -273 (3559)
+ cel a visszateszt elotti csucs                 2370 nyero 35.4% (cel 1.7R) dij nelkul   -15 dijjal  -228 EUR t -6.9 felek -178/-277 2025- -314 (605)
+ nagy eses/emelkedes utan, 6R                   2352 nyero 15.8% (cel 6.0R) dij nelkul   -69 dijjal  -261 EUR t -5.1 felek -312/-210 2025- -198 (503)
+ doboz kozepe, 6R                              15143 nyero 17.0% (cel 6.0R) dij nelkul    +8 dijjal  -182 EUR t -8.1 felek -182/-182 2025- -235 (3656)
+ idotomeg forgalom helyett, 6R                 13891 nyero 16.9% (cel 6.0R) dij nelkul   +14 dijjal  -179 EUR t -7.3 felek -151/-206 2025- -244 (3371)
+ kiszuras iranyaba, 6R                         14188 nyero 17.8% (cel 6.0R) dij nelkul   +71 dijjal  -122 EUR t -5.3 felek -170/-74 2025- +18 (3426)
+  veletlen ar a dobozban 20x: atlag -229, 95% -206
+ csak vetel                                     7474 nyero 15.9% (cel 6.0R) dij nelkul   -49 dijjal  -242 EUR t -7.3 felek -209/-276 2025- -337 (1809)
+ csak eladas                                    7067 nyero 17.1% (cel 6.0R) dij nelkul   +27 dijjal  -166 EUR t -4.7 felek -167/-165 2025- -167 (1703)
+
+## 9 erme 1ó
+POC, 6R                                         1862 nyero 18.4% (cel 6.0R) dij nelkul  +204 dijjal  +102 EUR t +1.4 felek +197/+7 2025- -29 (546)
+ cel 3R                                         1885 nyero 27.4% (cel 3.0R) dij nelkul   +87 dijjal   -16 EUR t -0.3 felek +53/-85 2025- -178 (548)
+ cel a visszateszt elotti csucs                  484 nyero 34.3% (cel 1.8R) dij nelkul    +5 dijjal  -122 EUR t -1.7 felek -131/-114 2025- -331 (126)
+ nagy eses/emelkedes utan, 6R                    379 nyero 16.9% (cel 6.0R) dij nelkul  +120 dijjal   +19 EUR t +0.1 felek -60/+98 2025- +329 (100)
+ doboz kozepe, 6R                               1919 nyero 18.8% (cel 6.0R) dij nelkul  +213 dijjal  +110 EUR t +1.6 felek +87/+132 2025- +158 (566)
+ idotomeg forgalom helyett, 6R                  1814 nyero 17.8% (cel 6.0R) dij nelkul  +164 dijjal   +61 EUR t +0.9 felek +147/-24 2025- -91 (546)
+ kiszuras iranyaba, 6R                          1824 nyero 16.5% (cel 6.0R) dij nelkul   +58 dijjal   -45 EUR t -0.7 felek -101/+12 2025- +93 (529)
+  veletlen ar a dobozban 20x: atlag +7, 95% +53
+ csak vetel                                      960 nyero 18.2% (cel 6.0R) dij nelkul  +208 dijjal  +106 EUR t +1.0 felek +193/+19 2025- -101 (265)
+ csak eladas                                     902 nyero 18.5% (cel 6.0R) dij nelkul  +200 dijjal   +98 EUR t +0.9 felek +216/-21 2025- +40 (281)
