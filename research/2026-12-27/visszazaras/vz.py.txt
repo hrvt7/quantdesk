@@ -1,0 +1,64 @@
+import re
+src=open('/tmp/kit.py').read().split("g=np.fromfile")[0]; exec(src)
+from numpy.linalg import solve
+g=np.fromfile('/tmp/g1m.bin',dtype=np.float64).reshape(-1,5);b=np.load('/tmp/btc_15m.npy');v=np.load('/tmp/btc_vol.npy')
+CUT=D.datetime(2025,1,1,tzinfo=D.UTC).timestamp()
+N=['volatilitás','forgalom','mélység alatta','meddig jutott','nagy irány'];ev=[];AMB={}
+def rm(x,n):
+    q=np.cumsum(np.r_[0,x]);o=np.full(len(x),np.nan);o[n-1:]=(q[n:]-q[:-n])/n;return o
+for mk,base in (('BTC',b),('ARANY',g)):
+  for tf,s in (('15p',900),('1o',3600),('4o',14400)):
+    a=agg(base,s);V=None
+    if mk=='BTC':
+        k=(v[:,0]//s).astype(int);u,ix=np.unique(k,return_inverse=True);d=dict(zip(u*s,np.bincount(ix,v[:,1])));V=np.array([d.get(int(t),np.nan) for t in a[:,0]]);V=np.where(np.isnan(V),np.nan,V)
+    for sd in (1,-1):
+        if sd>0:o,h,l,c=(a[:,k].copy() for k in (1,2,3,4))
+        else:o,h,l,c=-a[:,1],-a[:,3],-a[:,2],-a[:,4]
+        at=atr14(h,l,c);tr=np.r_[h[0]-l[0],np.maximum(h[1:]-l[1:],np.maximum(abs(h[1:]-c[:-1]),abs(l[1:]-c[:-1])))];a100=rm(tr,100);m200=rm(c,200)
+        I,L,T=events(h,l,c,at,120,3,0.3)
+        for i,lv,n in zip(I,L,T):
+            k=next((q for q in range(4) if c[i+q]<lv),None)
+            if k is None or i<201: continue
+            j=i+k;A=at[i-1];e=o[j+1];y=race(o,h,l,c,j+1,e+2*A,e-2*A,100)
+            y2=-race(-o,-l,-h,-c,j+1,-(e-2*A),-(e+2*A),100)
+            if y2!=y: AMB[mk]=AMB.get(mk,0)+1; continue
+            if y==0: continue
+            vr=np.nan
+            if V is not None:
+                w=V[i-120:i]; vr=V[i]/np.nanmean(w) if np.isfinite(V[i]) and np.isfinite(w).sum()>100 else np.nan
+            cost=0.0007*abs(e) if mk=='BTC' else .4
+            ev.append((mk,tf,a[i,0],n,y>0,(at[i-1]/a100[i-1],vr,(lv-c[j])/A,(h[i:j+1].max()-lv)/A,(c[i-1]-m200[i-1])/A),trade(o,h,l,c,j+1,1,e-2*A,1,cost,100),trade(o,h,l,c,j+1,-1,e+2*A,1,cost,100)))
+print('esetek',len(ev),'kétes, kihagyva',AMB)
+def split(E,f,lo,hi):
+    x=np.array([e[5][f] for e in E]);y=np.array([e[4] for e in E],float);p,q=y[x<=lo],y[x>=hi]
+    if min(len(p),len(q))<15:return None
+    d=q.mean()-p.mean();return p.mean()*100,q.mean()*100,d*100,d/(p.var()/len(p)+q.var()/len(q))**.5,len(p),len(q)
+ok=lambda r:f'alsó {r[0]:4.1f}%  felső {r[1]:4.1f}%  különbség {r[2]:+5.1f}  t {r[3]:+.1f}  ({r[4]}/{r[5]})' if r else 'kevés'
+for mk in('BTC','ARANY'):
+    tot=[e for e in ev if e[0]==mk and e[2]<CUT];print(f"\n== {mk}: tanuló {len(tot)}, elindul {np.mean([e[4] for e in tot])*100:.1f}%")
+    for f in range(5):
+        # thirds inside each timeframe, then pooled through ranks
+        def z(E,ref):
+            o=[]
+            for tf in('15p','1o','4o'):
+                r=np.array([e[5][f] for e in ref if e[1]==tf]);r=r[np.isfinite(r)]
+                if len(r)<30: continue
+                lo,hi=np.quantile(r,[1/3,2/3])
+                for e in E:
+                    if e[1]==tf and np.isfinite(e[5][f]): x=e[5][f];o.append((*e[:5],tuple(-1 if x<=lo else 1 if x>=hi else 0 for _ in range(5)),*e[6:]))
+            return sorted(o,key=lambda e:e[2])
+        w=z(tot,tot)
+        if not w: print(N[f],'nincs adat');continue
+        fr=z([e for e in ev if e[0]==mk and e[2]>=CUT],tot);k=len(w)//2
+        print(f'{N[f]:15} EGYÜTT {ok(split(w,f,-1,1))}'); print('                felek',*(f'{split(q,f,-1,1)[2]:+.1f}' for q in(w[:k],w[k:])),'| idősík',*(f"{tf} {r[2]:+.1f} (t {r[3]:+.1f})" for tf in('15p','1o','4o') if (r:=split([e for e in w if e[1]==tf],f,-1,1))),'| FRISS',ok(split(fr,f,-1,1)))
+        r2=split([e for e in w if e[3]>=2],f,-1,1);print('                2+ érintés',ok(r2))
+        for nm,q in(('alsó',-1),('felső',1)):
+            for di,ii in(('föl',6),('le',7)):
+                t=st([e[ii] for e in w if e[5][f]==q]);u=st([e[ii] for e in fr if e[5][f]==q])
+                if t[1]>0: print(f'                kötés {nm} harmad {di}: n {t[0]} {t[1]*1000:+.0f} € t {t[2]:+.1f} | friss n {u[0]} {u[1]*1000:+.0f} € t {u[2]:+.1f}')
+    # all signals together
+    fs=[0,1,2,3,4] if mk=='BTC' else [0,2,3,4];E=[e for e in ev if e[0]==mk and all(np.isfinite(e[5][q]) for q in fs)];X=np.array([[e[5][q] for q in fs] for e in E]);y=np.array([e[4] for e in E],float);t=np.array([e[2] for e in E])<CUT
+    lo,hi=np.quantile(X[t],[.01,.99],axis=0);X=np.clip(X,lo,hi);X=(X-X[t].mean(0))/X[t].std(0);X=np.c_[np.ones(len(X)),X];w=np.zeros(X.shape[1])
+    for _ in range(30): p=1/(1+np.exp(-X[t]@w));w+=solve((X[t]*(p*(1-p))[:,None]).T@X[t]+np.eye(len(w)),X[t].T@(y[t]-p)-w)
+    def auc(s,y): r=np.empty(len(s));r[np.argsort(s)]=np.arange(1,len(s)+1);n=y.sum();return (r[y>0].sum()-n*(n+1)/2)/(n*(len(y)-n))
+    S=X@w;print(f'EGYÜTT minden jel: tanuló {auc(S[t],y[t]):.3f}  friss {auc(S[~t],y[~t]):.3f} (n {int((~t).sum())}; véletlen szórás ±{(1/12*((~t).sum()+1)/(y[~t].sum()*(len(y[~t])-y[~t].sum())))**.5:.3f})')

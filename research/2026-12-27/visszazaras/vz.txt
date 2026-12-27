@@ -1,0 +1,37 @@
+esetek 11688 kétes, kihagyva {'BTC': 32, 'ARANY': 34}
+
+== BTC: tanuló 4010, elindul 48.8%
+volatilitás     EGYÜTT alsó 46.0%  felső 53.4%  különbség  +7.5  t +3.9  (1338/1338)
+                felek +10.1 +5.7 | idősík 15p +8.4 (t +3.7) 1o +3.6 (t +0.9) 4o +9.7 (t +1.2) | FRISS alsó 50.9%  felső 48.9%  különbség  -2.0  t -0.6  (399/440)
+                2+ érintés alsó 43.1%  felső 51.3%  különbség  +8.1  t +1.9  (306/238)
+forgalom        EGYÜTT alsó 45.3%  felső 51.6%  különbség  +6.4  t +3.3  (1338/1338)
+                felek +7.4 +5.8 | idősík 15p +6.2 (t +2.8) 1o +4.4 (t +1.0) 4o +15.3 (t +1.9) | FRISS alsó 48.8%  felső 51.7%  különbség  +2.9  t +0.8  (424/400)
+                2+ érintés alsó 45.9%  felső 48.0%  különbség  +2.1  t +0.5  (314/271)
+                kötés alsó harmad le: n 1338 +16 € t +0.6 | friss n 424 -115 € t -2.4
+mélység alatta  EGYÜTT alsó 47.4%  felső 48.7%  különbség  +1.3  t +0.7  (1338/1338)
+                felek -0.2 +2.9 | idősík 15p -0.7 (t -0.3) 1o +5.8 (t +1.4) 4o +12.5 (t +1.5) | FRISS alsó 50.0%  felső 51.2%  különbség  +1.2  t +0.3  (432/334)
+                2+ érintés alsó 45.1%  felső 48.6%  különbség  +3.5  t +0.8  (288/286)
+meddig jutott   EGYÜTT alsó 48.8%  felső 47.5%  különbség  -1.3  t -0.7  (1338/1338)
+                felek -0.7 -2.0 | idősík 15p -2.8 (t -1.3) 1o +1.8 (t +0.4) 4o +6.9 (t +0.8) | FRISS alsó 49.4%  felső 50.3%  különbség  +0.9  t +0.2  (425/356)
+                2+ érintés alsó 49.0%  felső 44.9%  különbség  -4.1  t -1.0  (243/314)
+nagy irány      EGYÜTT alsó 51.9%  felső 45.7%  különbség  -6.3  t -3.3  (1338/1338)
+                felek -6.2 -6.5 | idősík 15p -5.6 (t -2.5) 1o -9.9 (t -2.3) 4o -1.4 (t -0.2) | FRISS alsó 51.9%  felső 50.7%  különbség  -1.3  t -0.4  (364/450)
+                2+ érintés alsó 48.7%  felső 43.7%  különbség  -5.0  t -1.2  (349/215)
+                kötés felső harmad le: n 1338 +13 € t +0.5 | friss n 450 -136 € t -2.9
+EGYÜTT minden jel: tanuló 0.554  friss 0.492 (n 1149; véletlen szórás ±0.017)
+
+== ARANY: tanuló 5621, elindul 49.9%
+volatilitás     EGYÜTT alsó 49.5%  felső 49.7%  különbség  +0.2  t +0.1  (1875/1875)
+                felek -0.1 +0.4 | idősík 15p -0.6 (t -0.3) 1o +3.8 (t +1.0) 4o -3.1 (t -0.4) | FRISS alsó 51.9%  felső 52.9%  különbség  +1.1  t +0.2  (214/274)
+                2+ érintés alsó 49.8%  felső 52.1%  különbség  +2.3  t +0.7  (422/459)
+forgalom nincs adat
+mélység alatta  EGYÜTT alsó 50.0%  felső 49.1%  különbség  -1.0  t -0.6  (1875/1875)
+                felek -2.4 +0.4 | idősík 15p -0.4 (t -0.2) 1o -2.7 (t -0.7) 4o -2.1 (t -0.3) | FRISS alsó 53.1%  felső 55.1%  különbség  +2.0  t +0.5  (294/285)
+                2+ érintés alsó 52.7%  felső 48.6%  különbség  -4.1  t -1.2  (427/438)
+meddig jutott   EGYÜTT alsó 53.0%  felső 45.6%  különbség  -7.4  t -4.6  (1875/1875)
+                felek -7.1 -8.0 | idősík 15p -7.6 (t -4.0) 1o -6.5 (t -1.8) 4o -8.2 (t -1.2) | FRISS alsó 57.0%  felső 52.2%  különbség  -4.8  t -1.1  (316/251)
+                2+ érintés alsó 55.3%  felső 46.6%  különbség  -8.7  t -2.6  (405/474)
+nagy irány      EGYÜTT alsó 50.3%  felső 49.7%  különbség  -0.7  t -0.4  (1875/1875)
+                felek -4.2 +3.0 | idősík 15p +0.4 (t +0.2) 1o -2.7 (t -0.7) 4o -9.3 (t -1.3) | FRISS alsó 52.9%  felső 58.5%  különbség  +5.6  t +1.3  (257/323)
+                2+ érintés alsó 54.4%  felső 53.5%  különbség  -0.9  t -0.2  (563/329)
+EGYÜTT minden jel: tanuló 0.535  friss 0.521 (n 866; véletlen szórás ±0.020)
