@@ -1,0 +1,71 @@
+import numpy as np,pandas as pd,gzip,json
+def rd(m):
+    m.index=m.index.tz_convert('America/New_York'); return m[m.index.dayofweek<5]
+q=pd.DataFrame([(j['t'],j['o'],j['h'],j['l'],j['c']) for j in map(json.loads,gzip.open('/mnt/user-data/uploads/projects/mt5-quant-engine/research/pmh_retest/data/QQQ_5min.jsonl.gz','rt'))],columns=list('tohlc'));q.index=pd.to_datetime(q.t,utc=True);q=q[list('ohlc')].astype(float)
+g=np.fromfile('/tmp/g1m.bin').reshape(-1,5);g=pd.DataFrame(g[:,1:],columns=list('ohlc'),index=pd.to_datetime(g[:,0].astype('int64'),unit='s',utc=True))
+b=pd.read_csv('/home/claude/m1/BTCUSDT.csv',header=None);b=pd.DataFrame(b.iloc[:,1:5].values,columns=list('ohlc'),index=pd.to_datetime(b[0],unit='ms',utc=True))
+def st(x):
+    x=np.array(x);n=len(x);k=n//2
+    return n,x.mean()*1000,x.mean()/(x.std(ddof=1)/n**.5),x[:k].mean()*1000,x[k:].mean()*1000,(x>0).mean()*100
+def walk(o,h,l,c,mn,i0,end,O,stop,tg,cancel):   # short, limit at O
+    r=stop-O;f=None
+    for i in range(i0,end):
+        if f is None:
+            if mn[i]>=cancel: return None
+            if h[i]>=O:
+                f=i
+                if h[i]>=stop: return -1.
+                continue
+            if tg is not None and l[i]<=tg: return None
+        else:
+            if h[i]>=stop: return -(max(stop,o[i])-O)/r
+            if tg is not None and l[i]<=tg: return (O-min(tg,o[i]))/r
+    return None if f is None else (O-c[end-1])/r
+EX=['liq 1:5','fel/liq','fel/5R','fel/zar','csucs/liq','csucs/2R','csucs/zar']
+def run(m,step,key):
+    m=rd(m.copy());d=m.index.normalize();mn=(m.index.hour*60+m.index.minute).values;A=m[list('ohlc')].values
+    ds=np.r_[0,np.flatnonzero(d[1:]!=d[:-1])+1,len(m)];out=[];ph=pl=None;rng=[];dates=[]
+    m5=m.resample('5min').agg({'o':'first','h':'max','l':'min','c':'last'}).dropna() if step==1 else m
+    pc=m5.c.shift();tr=np.maximum(m5.h-m5.l,np.maximum((m5.h-pc).abs(),(m5.l-pc).abs()));atr=tr.ewm(alpha=1/14,adjust=False).mean()
+    ax=atr.index.asi8;av=atr.values;ti=m.index.as_unit(atr.index.unit).asi8
+    for a,e in zip(ds[:-1],ds[1:]):
+        M=mn[a:e];X=A[a:e];rt=(M>=570)&(M<960)
+        if rt.sum()<200/step: continue
+        pre=(M>=240)&(M<570);w=X[pre][:,1].max()-X[pre][:,2].min() if pre.any() else np.nan
+        calm=len(rng)>=20 and w<np.median(rng[-20:]);rng.append(w)
+        kk=np.flatnonzero(M==key);P=(ph,pl);ph,pl=X[rt][:,1].max(),X[rt][:,2].min()
+        if not len(kk) or P[0] is None: continue
+        k=kk[0];O=X[k,0];E=np.searchsorted(M,960);at=av[np.searchsorted(ax,ti[a+k])-1]
+        bf=(M>=key-30)&(M<key)
+        if not bf.any(): continue
+        bh,bl=X[bf][:,1].max(),X[bf][:,2].min()
+        for t in range(key+5,key+65,5):
+            j=np.searchsorted(M,t)
+            if j<=k or j>=E: break
+            H,L,C=X[k:j,1].max(),X[k:j,2].min(),X[j-1,3];sd=0
+            if C<O and H-O>=.5*at: sd=-1
+            elif C>O and O-L>=.5*at: sd=1
+            if not sd: continue
+            liq=next((z for z in ((bl,P[1]) if sd<0 else (bh,P[0])) if (z-C)*sd>0),None)
+            if liq is None: break
+            Y=X if sd<0 else -X[:,[0,2,1,3]];o,h,l,c=(Y[:,q] for q in range(4));OO,T,top=-sd*O,-sd*liq,(H if sd<0 else -L)
+            D=OO-T;F=(top-OO)/2;near=((O-bl)<(bh-O))==(sd<0)
+            for x,(s,tg) in enumerate(((D/5,T),(F,T),(F,OO-5*F),(F,None),(2*F,T),(2*F,OO-4*F),(2*F,None))):
+                r=walk(o,h,l,c,M,j,E,OO,OO+s,tg,key+120)
+                if r is not None: out.append((x,r,O/s,near,calm))
+            break
+    return out
+for nm,m,step,fees in (('QQQ',q,5,(0,.00004,.0001)),('ARANY',g,1,(0,.00013)),('BTC',b,1,(0,.0007))):
+    print(f'\n=== {nm} {m.index[0].date()} – {m.index[-1].date()}  díjak {fees}')
+    for key in (600,630,660,780,840):
+        R=run(m,step,key);print(f'-- kulcsora {key//60}:{key%60:02d}')
+        for fl,fn in (('minden',lambda r:True),('kozel',lambda r:r[3]),('nyugodt',lambda r:r[4])):
+            if key!=600 and fl!='minden': continue
+            for x in range(7):
+                v=[r for r in R if r[0]==x and fn(r)]
+                if len(v)<30: continue
+                s=f'{fl:8}{EX[x]:10}';ok=''
+                for fe in fees:
+                    n,a,t,p,z,w=st([r[1]-fe*r[2] for r in v]);s+=f' | {a:+5.0f} t{t:+.1f} ({p:+.0f}/{z:+.0f})'
+                    if fe and n>=100 and a>50 and min(p,z)>0 and t>=3: ok=' <<< ATMENT'
+                print(s,f'n {n} nyer {w:.0f}%'+ok)

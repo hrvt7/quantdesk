@@ -1,0 +1,39 @@
+s=open('run.py.txt').read().split("for nm,m,step,fees in")[0]
+s=s.replace("    r=stop-O;f=None","    r=stop-O;f=None;lo=1e18")
+s=s.replace("            if h[i]>=O:\n                f=i","            if h[i]>=O:\n                f=i;RET[0]=min(lo,l0)")
+s=s.replace("            if tg is not None and l[i]<=tg: return None","            lo=min(lo,l[i])\n            if tg is not None and l[i]<=tg: return None")
+s=s.replace("D=OO-T;F=","g0=k+int(np.argmax(h[k:j]));globals()['l0']=l[g0:j].min();D=OO-T;F=")
+s=s.replace("O/s,near,calm)","O/s,near,(OO-RET[0])/(top-RET[0]))")
+RET=[0];l0=0;exec(s)
+for nm,m,step,fees in (('QQQ',q,5,(0,.00004,.0001)),('ARANY',g,1,(0,.00013)),('BTC',b,1,(0,.0007))):
+    R=run(m,step,600);print('==',nm)
+    for fl,a_,b_ in (('FIB',.5,1),('FIB62',.62,.9)):
+        for x in range(7):
+            v=[r for r in R if r[0]==x and a_<=r[4]<=b_]
+            if len(v)<30: continue
+            t_=f'{fl:6}{EX[x]:10}';ok=''
+            for fe in fees:
+                n,a,t,p,z,w=st([r[1]-fe*r[2] for r in v]);t_+=f' | {a:+5.0f} t{t:+.1f} ({p:+.0f}/{z:+.0f})'
+                if fe and n>=100 and a>50 and min(p,z)>0 and t>=3: ok=' <<< ATMENT'
+            print(t_,f'n {n} nyer {w:.0f}%'+ok)
+def mag(m,key,at):
+    m=rd(m.copy());d=m.index.normalize();mn=(m.index.hour*60+m.index.minute).values;A=m[list('ohlc')].values
+    ds=np.r_[0,np.flatnonzero(d[1:]!=d[:-1])+1,len(m)];out=[]
+    for a,e in zip(ds[:-1],ds[1:]):
+        M=mn[a:e];X=A[a:e];k=np.searchsorted(M,key);j=np.searchsorted(M,at);E=np.searchsorted(M,960)
+        if j>=E or k>=j or M[k]>key+4 or j-k<20: continue
+        O=X[k,0];P=X[j,0];w=X[max(k,j-70):j];R=(w[:,1]-w[:,2]);five=np.mean([w[i:i+5,1].max()-w[i:i+5,2].min() for i in range(0,len(w)-4,5)]);D=abs(P-O)
+        if D<five: continue
+        up=P>O;wk=(O-X[k:j,2].min()) if up else (X[k:j,1].max()-O);hi,lo=P+D,P-D;res=0
+        for i in range(j,E):
+            H,L=X[i,1]>=hi,X[i,2]<=lo
+            if H and L: break
+            if H or L: res=1 if (L if up else H) else -1;break
+        out.append((wk<=.1*D,res))
+    return out
+for nm,m in (('ARANY',g),('BTC',b)):
+    for lab,key,at in (('ejfel 9:30-kor',0,570),('10 ora 11:00-kor',600,660)):
+        R=mag(m,key,at)
+        for z in (True,False):
+            v=np.array([r[1] for r in R if r[0]==z and r[1]!=0]);n=len(v);p=(v>0).mean();k=n//2
+            print(nm,lab,'nincs kanoc' if z else 'volt kanoc ',f'n {n} (eldontetlen {sum(r[0]==z and r[1]==0 for r in R)}) nyitohoz {p*100:.1f}% felek {(v[:k]>0).mean()*100:.0f}/{(v[k:]>0).mean()*100:.0f} z {(p-.5)*2*n**.5:+.1f}')
