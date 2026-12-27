@@ -1,4 +1,4 @@
-import { byHand, closed, dayOf, flags, net, type Settings, type Trade } from "./naplo";
+import { byHand, closed, dayOf, flags, lossesOn, net, type Settings, type Trade } from "./naplo";
 import { worth } from "./prop";
 
 /** Live watch: right after a trade opened by hand, says in the private chat which of the trader's own rules it breaks. Facts and numbers only.
@@ -14,6 +14,7 @@ export function reasons(t: Trade, all: Trade[], s: Settings, now: number, cur: s
   const own = byHand(all), f = flags(own, {}, s).get(t.id); if (!f) return [];
   const at = Date.parse(t.open), last = closed(own).filter((x) => x.id !== t.id && Date.parse(x.close!) <= at).slice(-1)[0], out: string[] = [], risk = atStop(t, all);
   if (f.has("bosszu") && last) { const m = Math.max(0, Math.floor((at - Date.parse(last.close!)) / 60e3)); out.push(`${m < 1 ? "Egy percen belül" : `${m} perccel`} egy ${money(net(last), cur)}-s bukó után nyitottad. A türelmi időd ${s.cool} perc.`); }
+  const lost = s.stop ? lossesOn(own.filter((x) => x.id !== t.id), at) : []; if (s.stop && lost.length >= s.stop) out.push(`Ma már ${lost.length} bukód volt, összesen ${money(lost.reduce((a, x) => a + net(x), 0), cur)}. A szabályod: ${s.stop} bukó után vége a napnak.`);
   if (f.has("ratoltes")) out.push("Mínuszban lévő kötésre töltöttél rá, ugyanabba az irányba.");
   if (f.has("lot_no") && last && dayOf(last.close!) === dayOf(t.open)) out.push(`Bukó után nagyobb a lot: ${lot(last.lots)} helyett ${lot(t.lots)}.`);
   if (!t.sl && now - at >= GRACE) out.push("Nincs rajta stop.");
@@ -23,6 +24,8 @@ export function reasons(t: Trade, all: Trade[], s: Settings, now: number, cur: s
 /** seen: ids already reported, newest last. Returns the message and the list to keep; nothing is marked until there is something to say. */
 export function watch(all: Trade[], s: Settings, seen: string | null, now: number, cur: string): { text: string; seen: string } | null {
   const had = (seen ?? "").split(",").filter(Boolean), lines: string[] = [], ids: string[] = [];
+  const lost = s.stop ? lossesOn(byHand(all), now) : [], hit = s.stop ? lost[s.stop - 1] : undefined, key = hit && `nap${dayOf(hit.close!)}`;   // the loss that ends the day, told once
+  if (hit && key && now - Date.parse(hit.close!) <= FRESH && !had.includes(key)) { ids.push(key); lines.push(`🛑 <b>Ma ez volt a ${s.stop}. bukód</b>\nÖsszesen ${money(lost.reduce((a, x) => a + net(x), 0), cur)}. A szabályod szerint mára vége.`); }
   for (const t of byHand(all)) {
     const age = now - Date.parse(t.open); if (age < 0 || age > FRESH || had.includes(t.id)) continue;
     const r = reasons(t, all, s, now, cur); if (!r.length || (!t.sl && !t.close && age < GRACE)) continue;   // wait for the stop, so that everything fits into one message

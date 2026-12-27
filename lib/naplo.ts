@@ -3,10 +3,10 @@ import { fromBroker } from "./piacok";
 export type Trade = { id: string; sym: string; side: "buy" | "sell"; lots: number; open: string; close?: string; in: number; out?: number; sl?: number; tp?: number; pnl?: number; fee?: number; swap?: number; magic?: number; src?: string };
 export type Feeling = "nyugodt" | "feszült" | "ideges" | "unott" | "eufórikus";
 export type Note = { setup?: number; exec?: number; plan?: "igen" | "részben" | "nem"; feel?: Feeling; text?: string; tags?: string };
-export type Settings = { limit: number; cool: number; watch?: boolean; noStops?: boolean; prop?: { start: number; day: number; max: number; tell?: boolean } };   // watch: tell on Telegram when a new hand trade breaks these rules; noStops: the source did not say whether there was a stop
+export type Settings = { limit: number; cool: number; stop?: number; watch?: boolean; noStops?: boolean; prop?: { start: number; day: number; max: number; tell?: boolean } };   // watch: tell on Telegram when a new hand trade breaks these rules; noStops: the source did not say whether there was a stop
 /** The currency sign of the account being looked at. */
 export const unit = { s: "€" };
-export const DEFAULTS: Settings = { limit: 200, cool: 30 };   // € per trade; minutes to wait after a loss
+export const DEFAULTS: Settings = { limit: 200, cool: 30, stop: 2 };   // € per trade; minutes to wait after a loss; losing trades after which the day is over (0 = no such rule)
 export const FEELINGS: Feeling[] = ["nyugodt", "feszült", "ideges", "unott", "eufórikus"];
 /** Ádám, Dec 26: the trades made before were without any system, nothing may be concluded from them. */
 export const START = "2026-12-26T21:45:00Z"; // the one trade still open that night is in; everything before it is out
@@ -99,6 +99,8 @@ export const DAYS = ["H", "K", "Sze", "Cs", "P", "Szo", "V"];
 export const byWeekday = (ts: Trade[]): Cell[] => DAYS.map((k, i) => { const x = closed(ts).filter((t) => weekdayOf(t.open) === i); return { k, n: x.length, net: sum(x.map(net)) }; });
 export const byHour = (ts: Trade[]): Cell[] => Array.from({ length: 8 }, (_, i) => { const x = closed(ts).filter((t) => Math.floor(hourOf(t.open) / 3) === i); return { k: `${i * 3}–${i * 3 + 3}`, n: x.length, net: sum(x.map(net)) }; });
 export const byDay = (ts: Trade[]) => { const m = new Map<string, Cell>(); for (const t of closed(ts)) { const k = dayOf(t.close!), c = m.get(k) ?? { k, n: 0, net: 0 }; c.n++; c.net += net(t); m.set(k, c); } return m; };
+/** Hand trades closed with a loss on the Budapest day of `at`, up to that moment, oldest first. */
+export const lossesOn = (ts: Trade[], at: number) => { const d = dayOf(new Date(at).toISOString()); return closed(hand(ts)).filter((t) => ms(t.close!) <= at && net(t) < 0 && dayOf(t.close!) === d); };
 export const streak = (ts: Trade[]) => { const c = closed(ts); if (!c.length) return 0; const w = net(c[c.length - 1]) > 0; let n = 0; for (let i = c.length - 1; i >= 0 && net(c[i]) > 0 === w; i--) n++; return w ? n : -n; };
 
 /** Part of the day in Budapest time; the hours go into the name so nothing is hidden. */

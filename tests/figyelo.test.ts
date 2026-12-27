@@ -15,3 +15,9 @@ test("adding to a losing one; robots and old trades stay out", () => {
   const old = Date.parse("2026-12-26T10:00:00Z"); assert.equal(watch([{ ...loss, open: new Date(old).toISOString(), close: new Date(old + 60e3).toISOString() }, { ...t("2", 0, null), open: new Date(old + 120e3).toISOString() }], S, null, old + 180e3, "€"), null);
   assert.doesNotMatch(go([loss, t("2", 0, null)], 1)!.text, /http|vercel/);
 });
+test("the loss that ends the day is told once, every trade after it gets a line", () => {
+  const D = { ...S, stop: 2 }, l = [t("1", -120, -100), t("2", -60, -40), t("3", -30, -3)], a = go(l.slice(0, 2), -39, null, D)!; assert.match(a.text, /Ma ez volt a 2\. bukód/); assert.match(a.text, /248 €/); assert.equal(go(l.slice(0, 2), -38, a.seen, D), null);
+  assert.equal(go(l.slice(0, 1), -99, null, D), null); assert.equal(go(l.slice(0, 2), -39, null, S), null); assert.equal(go(l.slice(0, 2), 0, null, D), null, "an old loss is not news");
+  const n = t("4", 40, null, { fee: -15 }); assert.match(go([...l, n], 41, a.seen, D)!.text, /Ma már 3 bukód volt, összesen 372 €\. A szabályod: 2 bukó/);
+  const won = t("2", -60, -40, { pnl: 300 }), next = t("5", 0, null, { fee: -15 }); assert.equal(go([l[0], won, next], 1, null, D), null);
+});
