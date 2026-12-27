@@ -161,8 +161,8 @@ int OnInit()
   {
    if(!Demo()) { Alert("HRVT Follow starts on simulated accounts only."); return INIT_FAILED; }
    if(InpStart<=0 || InpDist<0 || InpAtr<=0) { Alert("HRVT Follow: the settings are out of range."); return INIT_PARAMETERS_INCORRECT; }
-   EventSetTimer(1); Sweep(); Print("HRVT Follow 1.10 started: costs covered at ",DoubleToString(InpStart,1)," risk, then ",DoubleToString(InpDist,1)," behind the best price"); return INIT_SUCCEEDED;
+   EventSetTimer(1); Sweep(); Print("HRVT Follow 1.14 started: costs covered at ",DoubleToString(InpStart,1)," risk, then ",DoubleToString(InpDist,1)," behind the best price"); return INIT_SUCCEEDED;
   }
 void OnDeinit(const int reason) { EventKillTimer(); Comment(""); }
 void OnTick() { Look(); }
-void OnTimer() { Look(); Journal(); Comment("HRVT Follow 1.13: ",gNote,"\n",gSync); }
+void OnTimer() { Look(); Journal(); Comment("HRVT Follow 1.14: ",gNote,"\n",gSync); }
