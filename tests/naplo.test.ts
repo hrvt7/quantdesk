@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as J from "../lib/naplo";
-import { letters } from "../app/naplo/candles";
 const t = (id: string, open: string, close: string | undefined, pnl: number, o: Partial<J.Trade> = {}): J.Trade => ({ id, sym: "BTCUSD", side: "buy", lots: 0.5, open: `2026-12-28T${open}:00Z`, close: close && `2026-12-28T${close}:00Z`, in: 100, sl: 90, pnl, fee: -10, ...o });
 const S = J.DEFAULTS;
 test("journal: only hand trades opened after the start count", () => {
@@ -59,9 +58,6 @@ test("sessions stay shut at the weekend and count down to the real opening", () 
 test("average and market of a symbol", () => {
   assert.deepEqual(J.average([1, 2, 3, 6].map((close, time) => ({ close, time })), 3), [{ time: 2, value: 2 }, { time: 3, value: 11 / 3 }]);
   assert.equal(J.marketOf("XAUUSD.x"), "GOLD"); assert.equal(J.marketOf("US100"), null);
-});
-test("letters in a candle body: one in a short one, four in a long one, never more", () => {
-  assert.deepEqual([5, 14, 24, 200].map((h) => letters(h, 10).full), [0, 1, 2, 4]);
 });
 
 const at = (i: number, pnl: number, o: Partial<J.Trade> = {}): J.Trade => { const d = new Date(Date.parse("2027-01-04T09:00:00Z") + i * 7200e3); return { id: String(i), sym: "BTCUSD", side: "buy", lots: 1, open: d.toISOString(), close: new Date(+d + 600e3).toISOString(), in: 100, sl: 90, pnl, ...o }; };

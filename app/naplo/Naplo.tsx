@@ -73,7 +73,7 @@ export default function Naplo() {
 export function Proba() {
   const [d, setD] = useState<Loaded | null>(null), [notes, setNotes] = useState<Record<string, J.Note>>({});
   if (!d) return <Load onReady={(x) => { J.unit.s = x.unit; setNotes({ "0": x.settings as unknown as J.Note }); window.location.hash = "szokasok"; setD(x); }} />;
-  return <App key="proba" guest data={{ trades: d.trades, notes, sync: null }} bad="" save={async (id, n) => { setNotes((x) => ({ ...x, [id]: { ...x[id], ...n } })); return true; }} leave={() => { J.unit.s = "€"; setD(null); }} />;
+  return <App key="proba" guest data={{ trades: d.trades, notes, sync: null }} bad="" save={async (id, n) => { setNotes((x) => ({ ...x, [id]: { ...x[id], ...n } as J.Note })); return true; }} leave={() => { J.unit.s = "€"; setD(null); }} />;
 }
 
 function Gate({ onIn }: { onIn: (t: string) => void }) {
@@ -128,7 +128,7 @@ function App({ data, bad, save, leave, guest }: { guest?: boolean; data: Data | 
             <div className="clk"><time>{new Date(now).toLocaleTimeString("hu-HU", { timeZone: "Europe/Budapest" })}</time></div>
           </div></div>
         {guest ? <p className="few">Próbanézet: a kötéseid csak ebben a böngészőlapban vannak, ha bezárod, eltűnnek.</p> : <Sync s={data?.sync ?? null} now={now} quiet />}
-        {!data ? <p className="few">Betöltés…</p> : view === "iranyito" ? <Home {...p} err={mk.err} /> : view === "chart" ? <Live trades={all} now={now} first={pick} /> : view === "piacok" ? <Markets chart={chart} mk={mk.m} err={mk.err} /> : view === "naplo" ? <Journal {...p} /> : view === "szokasok" ? <Mind {...p} own={J.hand(own)} list={J.hand(list)} save={save} /> : view === "naptar" ? <Cal now={now} /> : <Report {...p} />}
+        {!data ? <p className="few">Betöltés…</p> : view === "iranyito" ? <Home {...p} err={mk.err} /> : view === "chart" ? <Live trades={all} now={now} first={pick} notes={notes as Record<string, unknown>} save={save} risk={set.limit} /> : view === "piacok" ? <Markets chart={chart} mk={mk.m} err={mk.err} /> : view === "naplo" ? <Journal {...p} /> : view === "szokasok" ? <Mind {...p} own={J.hand(own)} list={J.hand(list)} save={save} /> : view === "naptar" ? <Cal now={now} /> : <Report {...p} />}
         {data && !own.length && ["naplo", "szokasok", "riport"].includes(view) && <Card cls="em"><h2>Tiszta lap</h2><p>A napló a december 27-től nyitott kötéseidet gyűjti, a kézieket és a robotét is. A korábbiakból nem von le semmit.</p><p>A kötések az MT5-ből jönnek, ha a HRVT Follow fent van egy charton. A szokásokat és a fegyelmet csak a kézi kötésekből számolom.</p></Card>}
         <footer>{!guest && <Sync s={data?.sync ?? null} now={now} />}Tanulási célú napló. Nem befektetési tanács.<button onClick={leave}>{guest ? "Másik fájl" : "Kilépés"}</button></footer>
       </main>
