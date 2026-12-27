@@ -10,4 +10,4 @@
 | Arany | meddig jutott a szint fölé | 53,0% | 45,6% | −4,6 | 57,0 / 52,2 | átment (frissen gyenge, t −1,1) |
 
 A többi jelnél nincs különbség. Az öt jel együtt 2025-től: BTC 0,492, arany 0,521 (0,50 = pénzfeldobás).
-**Kötésként egyik elfogadott jel sem ment át.** A legjobb, BTC kis forgalomnál lefelé: +7 €/kötés 1000 € kockázattal (t 0,2), 2025-től −120 €. Laborba nem megy.
+**Kötésként egyik elfogadott jel sem ment át.** A legjobb, BTC kis forgalomnál lefelé: +16 €/kötés 1000 € kockázattal (t 0,6), 2025-től −115 €. Laborba nem megy.
