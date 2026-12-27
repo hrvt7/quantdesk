@@ -1,0 +1,22 @@
+import numpy as np, json
+s=open('run.py.txt').read(); exec(s.split("ALL=[]")[0])
+from zoneinfo import ZoneInfo
+def sg(sec): a=agg(g,sec); c=a[:,4]; return a[:,0]+sec, np.sign(np.nan_to_num(sma(c,20)-sma(c,50)))
+TR={k:sg(k) for k in (3600,14400)}
+a=agg(g,3600); t=a[:,0]; out=[]
+for sd in (1,-1):
+  o,h,l,c=(np.ascontiguousarray(q) for q in ((a[:,1],a[:,2],a[:,3],a[:,4]) if sd>0 else (-a[:,1],-a[:,3],-a[:,2],-a[:,4])))
+  at=atr14(h,l,c); I,L,T=events(h,l,c,at,120,3,.3)
+  for i,lv,n in zip(I,L,T):
+    if not all(c[i+q]>lv for q in range(3)): continue
+    te=t[i+2]+3600
+    if not all(TR[k][1][np.searchsorted(TR[k][0],te,side='right')-1]*sd>0 for k in TR): continue
+    r=[trade(o,h,l,c,i+3,1,lv-at[i-1],rr,.40,48) for rr in (1,2,3)]
+    hr=D.datetime.fromtimestamp(te,ZoneInfo('Europe/Vienna')).hour
+    out.append((te,sd,lv*sd,(lv-at[i-1])*sd,hr,*r))
+out.sort()
+for nm,f in (('mind',lambda x:True),('8-22',lambda x:8<=x[4]<22),('ejjel',lambda x:not 8<=x[4]<22)):
+  x=[q for q in out if f(q)]
+  for k,rr in ((5,1),(6,2),(7,3)):
+    v=[q[k] for q in x]; n,m,tt,h1,h2,w=st(v); fr=[q[k] for q in x if q[0]>=CUT]; print(nm,f'{rr}R n {n} nyer {w*100:.1f}% {m*1000:+.0f} t {tt:+.1f} felek {h1*1000:+.0f}/{h2*1000:+.0f} 2025- {np.mean(fr)*1000:+.0f} ({len(fr)})')
+json.dump([[float(z) for z in q[:4]] for q in out],open('/tmp/sig.json','w')); a[-20000:].astype('float64').tofile('/tmp/g1h.bin'); print(a.shape)

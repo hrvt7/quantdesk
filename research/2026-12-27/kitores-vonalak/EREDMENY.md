@@ -8,3 +8,6 @@ Arany 2009–2026, €/kötés 1000 € kockázatnál, díj után. res.txt (507 
 - Megjegyzés: a 15p „ELLENE V1 --" átlagát néhány szinte nulla stopú kötés torzítja; nem használható szám.
 - 1ó szúrásoknak ~45%-a már a szúró gyertyán, ~64%-a három gyertyán belül visszazár.
 **Döntés: ELVETVE, laborba sem megy.** Használható tanulság: kitörést csak a nagyobb iránnyal egyezően nézni; ellene rosszabb.
+
+## Laborba (Ádám kérésére, 19:30)
+Az „1ó, 3 zárás, 1ó és 4ó irány vele, 2R" változat kerül be `break_three` néven, csak labor, tizedkockázat, 8–22 óra: +92 €, 401 kötés, t 1,4, felek −50 / +234, 2025-től +298 (44). Havonta kb. 2 kötés. Az élő kód 117/117 jelen egyezik a méréssel. Felülvizsgálat 20 lezárt kötés után.

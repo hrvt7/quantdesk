@@ -31,6 +31,7 @@ import { B20, B20LOW, b20Entry, b20Exit } from "@/lib/btcbreak";
 import { BIG, BIG_ALL, BIG_EXTRA, bigEntry } from "@/lib/bigcandle";
 import { MX_ALL, MX_COINS, MX_RULES, mxEntry, mxExit, mxNervous } from "@/lib/macross";
 import { PUSH, push16 } from "@/lib/push16";
+import { BK3, breakThree } from "@/lib/breakthree";
 import { HAND_LEAD, HAND_RULES, handSignals, nowText, offText, readyText, type Hand } from "@/lib/handsignal";
 import { TOLL, tollDay, tollSignals, tollTime } from "@/lib/toll";
 import { goldTrend, TT, GP, pauseEntry, pauseState, pauseStop } from "@/lib/goldpause";
@@ -758,6 +759,17 @@ export async function GET(req: Request) {
           max_bars: PUSH.maxBars, entry_bar: at, account: more ? "labx" : "lab", regime: `16 óra alatt ${(x.size * 4).toFixed(1)} ATR ${x.side > 0 ? "fel" : "le"}` }); }
     }
   } catch (e) { no(`lab:push16 ${String(e).slice(0, 80)}`); }
+  // a gold range break that held for three hourly closes, with the 1h and 4h averages (lib/breakthree.ts), lab only, a tenth of the risk: right after the hour, 8:00 to 22:00 Vienna; a second one while a trade is open goes to labx
+  try {
+    const H = Math.floor(nowS / 3600) * 3600, vh = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", hourCycle: "h23" }).format(new Date(H * 1000)));
+    if (nowS - H < 90 && vh >= 8 && vh < 22 && marketOpen("GOLD", H - 60) && marketOpen("GOLD", H) && !goldClosed()) {
+      const g = SYMS.find((x) => x.key === "GOLD")!, h1 = goldBars((await barsOf(g, "1h", 1500)).filter((x) => x.time + 3600 <= H)), at = H - 3600, x = h1.at(-1)?.time === at ? breakThree(h1) : null, more = ((open ?? []) as Open[]).some((o) => o.account === "lab" && (o.strategy as string) === BK3.key && !closes.some((c) => c.id === o.id));
+      if (h1.at(-1)?.time !== at || h1.length < 500) no("lab:break_three_no_data");
+      else if (x) { const k = Math.abs(x.entry - x.stop);
+        opens.push({ id: `BK3-GOLD-${at}`, strategy: BK3.key, symbol: "GOLD", timeframe: "1h", side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK * BK3.risk) / k, (bal * MAX_LEV) / x.entry, freeQty("GOLD", bal, x.entry, 0)).toFixed(6), entry: x.entry, stop: +x.stop.toFixed(g.d), target: +x.target.toFixed(g.d),
+          max_bars: BK3.maxBars, entry_bar: at, account: more ? "labx" : "lab", regime: `három órás zárás ${x.level.toFixed(1)} ${x.side > 0 ? "fölött" : "alatt"}, az 1 és a 4 órás irány is ${x.side > 0 ? "emelkedő" : "eső"}` }); }
+    }
+  } catch (e) { no(`lab:break_three ${String(e).slice(0, 80)}`); }
   // the two gold rules he may follow by hand (lib/handsignal.ts), to his private chat: a warning five minutes before the hourly close, then "now" or "it did not come"
   try {
     const H = Math.floor(nowS / 3600) * 3600, into = nowS - H, held = (rule: string) => ((open ?? []) as Open[]).some((o) => o.account === "lab" && (o.strategy as string) === rule && !closes.some((c) => c.id === o.id));
