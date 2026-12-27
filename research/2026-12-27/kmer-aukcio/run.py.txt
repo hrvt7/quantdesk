@@ -1,0 +1,99 @@
+import glob,json,gzip,numpy as np,pandas as pd
+from numba import njit
+Z='/home/claude/cvd/'
+def load(s):
+    z=[]
+    for f in sorted(glob.glob(f'{Z}{s}USDT-5m-*.zip')):
+        x=pd.read_csv(f,header=None,usecols=[0,1,2,3,4,5,9],low_memory=False);x=x[pd.to_numeric(x[0],errors='coerce').notna()].astype(float);x[0]=np.where(x[0]>1e14,x[0]/1000,x[0]);z.append(x)
+    x=pd.concat(z);x.columns=list('tohlcv')+['b'];x.index=pd.to_datetime(x.t,unit='ms',utc=True);x=x[~x.index.duplicated()].sort_index();x['d']=2*x.b-x.v;return x[list('ohlcvd')]
+def va(h,l,v,B=60):
+    lo,hi=l.min(),h.max()
+    if hi<=lo: return None
+    p=np.zeros(B);w=(hi-lo)/B;a=np.clip(((l-lo)/w).astype(int),0,B-1);b=np.clip(((h-lo)/w).astype(int),0,B-1)
+    for i,j,q in zip(a,b,v): p[i:j+1]+=q/(j-i+1)
+    k=int(p.argmax());i=j=k;s=p[k];T=.7*p.sum()
+    while s<T and (i>0 or j<B-1):
+        u=p[j+1] if j<B-1 else -1;d=p[i-1] if i>0 else -1
+        if u>=d: j+=1;s+=u
+        else: i-=1;s+=d
+    return lo+i*w,lo+(j+1)*w,lo+(k+.5)*w
+@njit
+def scan(o,h,l,c,d,ok,A,VL,VH,VP,PL,PH,PP,ny,end,look,useenv,useloc,usedel,nyonly,qqq,cost,tgt,out):
+    n=len(c);m=0;busy=0;i=2*look+5
+    while i<n-10:
+        if i<busy or not ok[i] or c[i]<=o[i] or np.isnan(VL[i]) or np.isnan(PL[i]) or (nyonly and not ny[i]): i+=1;continue
+        if useenv and not (VL[i]>PL[i] and VH[i]>PH[i] and VP[i]>PP[i]): i+=1;continue
+        if usedel:
+            if qqq:
+                if min(o[i],c[i])-l[i]<.4*(h[i]-l[i]): i+=1;continue
+            elif d[i]>=0: i+=1;continue
+        H=-1e18;kh=0
+        for k in range(i-look,i):
+            if h[k]>H: H=h[k];kh=k
+        L=1e18
+        for k in range(kh-look,kh+1): L=min(L,l[k])
+        if useloc:
+            z=H-.705*(H-L);bad=H-.886*(H-L)
+            if not (l[i]<=z and l[i]>=bad and z<VL[i]): i+=1;continue
+            low=1e18
+            for k in range(kh,i): low=min(low,l[k])
+            if low<bad: i+=1;continue
+        dip=False;b=-1
+        for k in range(i+1,min(i+7,n-2)):
+            if l[k]<=l[i]: break
+            if l[k]<c[i]: dip=True
+            if dip and c[k]>o[k] and c[k]>c[i]: b=k;break
+        if b<0 or b+1>=end[i]: i+=1;continue
+        e=b+1;px=o[e];S=l[i]-.05*A[i];R=px-S;co=cost*abs(px)
+        if R<=0 or R<2*.0007*abs(px) and not qqq or R<2*co: i+=1;continue
+        T=px+1.5*R if tgt==0 else px+2*R if tgt==1 else H
+        if T<=px+.5*R: i+=1;continue
+        x=e;v=np.nan;stop=min(e+288,n,end[i] if qqq else n)
+        while x<stop:
+            if l[x]<=S: v=min(S,o[x])-px;break
+            if h[x]>=T: v=T-px;break
+            x+=1
+        if np.isnan(v): x=stop-1;v=c[x]-px
+        out[m,0]=e;out[m,1]=v/R;out[m,2]=abs(px)/R;m+=1;busy=x+1;i=b+1
+    return m
+def prep(x,qqq):
+    if qqq:
+        x.index=x.index.tz_convert('America/New_York');mn=x.index.hour*60+x.index.minute;x=x[(mn>=570)&(mn<960)&(x.index.dayofweek<5)];loc=x.index;day=pd.factorize(loc.date)[0]
+    else: loc=x.index.tz_convert('America/New_York');day=pd.factorize(x.index.date)[0]
+    mn=np.asarray(loc.hour*60+loc.minute);ny=(mn>=570)&(mn<660)
+    N=len(x);D=day.max()+1;st=np.searchsorted(day,np.arange(D+1));X=x.values;V=[va(X[a:b,1],X[a:b,2],X[a:b,4]) if b-a>30 else None for a,b in zip(st[:-1],st[1:])]
+    f=lambda q:np.array([[np.nan]*3 if w is None else w for w in q],float);V=f(V);P1=np.vstack([[np.nan]*3,V[:-1]]);P2=np.vstack([[np.nan]*3]*2+[V[:-2]])
+    pc=np.r_[X[0,3],X[:-1,3]];tr=np.maximum(X[:,1]-X[:,2],np.maximum(abs(X[:,1]-pc),abs(X[:,2]-pc)));A=pd.Series(tr).ewm(alpha=1/14,adjust=False).mean().values
+    w=(78 if qqq else 288)*20;ok=X[:,4]>=pd.Series(X[:,4]).rolling(w,min_periods=w//4).mean().shift().values
+    return X,day,P1[day],P2[day],A,ok,ny,st[1:][day]
+def run(pp,qqq,cfg,cost):
+    X,day,P1,P2,A,ok,ny,end=pp;out=np.zeros((60000,3));R=[]
+    for s in (1,-1):
+        o,h,l,c=(X[:,0],X[:,1],X[:,2],X[:,3]) if s>0 else (-X[:,0],-X[:,2],-X[:,1],-X[:,3])
+        q=(lambda z:(z[:,0],z[:,1],z[:,2])) if s>0 else (lambda z:(-z[:,1],-z[:,0],-z[:,2]))
+        a,b=q(P1),q(P2);C=lambda z:np.ascontiguousarray(z)
+        m=scan(C(o),C(h),C(l),C(c),C(s*X[:,5]),ok,A,C(a[0]),C(a[1]),C(a[2]),C(b[0]),C(b[1]),C(b[2]),ny,end,156 if qqq else 288,*cfg[:4],qqq,cost,cfg[4],out)
+        R+=[(int(z[0]),z[1],z[2]) for z in out[:m]]
+    return R
+def rep(nm,R,fees):   # R: (time, r, notional)
+    if len(R)<30: print(f'{nm:34} n {len(R)}');return
+    R.sort();s=f'{nm:34} n {len(R):5} nyer {np.mean([r[1]>0 for r in R])*100:3.0f}%';ok=''
+    for f in (0,)+fees:
+        y=pd.Series([r[1]-f*r[2] for r in R]);g=pd.Series(y.values).groupby([r[0]//86400 for r in R]).sum();N=len(y);t=g.sum()/((g**2).sum()-g.sum()**2/len(g))**.5;k=N//2
+        s+=f' | {y.mean()*1000:+5.0f} t{t:+.1f} ({y[:k].mean()*1000:+.0f}/{y[k:].mean()*1000:+.0f})'
+        if f and N>=100 and y.mean()>.05 and y[:k].mean()>0 and y[k:].mean()>0 and t>=3: ok=' <<<'
+    print(s+ok)
+CF=[('TELJES',(True,True,True,False)),('TELJES, NY 9:30-11',(True,True,True,True)),('delta nelkul',(True,True,False,False)),('hely nelkul',(True,False,True,False)),('kornyezet nelkul',(False,True,True,False)),('kornyezet nelkul, NY',(False,True,True,True))]
+coins='BTC ETH BNB SOL XRP ADA DOGE LTC LINK AVAX'.split();P={}
+for s in coins: x=load(s);P[s]=(prep(x,False),x.index.as_unit('s').asi8)
+j=[json.loads(z) for z in gzip.open('/mnt/user-data/uploads/projects/mt5-quant-engine/research/pmh_retest/data/QQQ_5min.jsonl.gz','rt')]
+q=pd.DataFrame([(a['o'],a['h'],a['l'],a['c'],a['v'],0) for a in j],columns=list('ohlcvd'),index=pd.to_datetime([a['t'] for a in j],utc=True)).astype(float);Q=prep(q,True);qt=np.array(Q[1])
+for tg,tn in ((0,'1,5R'),(1,'2R'),(2,'csucs')):
+    print('\n== cel',tn)
+    for nm,cf in CF:
+        al=[]
+        for s in coins:
+            R=[(P[s][1][e],r,k) for e,r,k in run(P[s][0],False,cf+(tg,),.0002)];al+=R
+            if nm=='TELJES' and s=='BTC': rep('BTC '+nm,R,(.0002,.0007))
+        rep('10 erme '+nm,al,(.0002,.0007))
+        rep('QQQ '+nm,[(int(qt[e])*86400,r,k) for e,r,k in run(Q,True,cf+(tg,),.00004)],(.00004,))
