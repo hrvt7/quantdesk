@@ -33,7 +33,7 @@ export const SPEC: Record<string, Spec> = {
   ANT:  { spread: 0.05, commSide: 0.02, swapL: -0.06 / 360, swapS: -0.06 / 360, maxLev: 5 },
 };
 // lab-only coins (Dec 25): priced as on an exchange, 0.1 % a round trip (a third as spread, the rest as slippage), as in the test; NOT the CFD broker's price
-const COIN = new Set(["BNB", "XRP", "LTC", "ADA", "SOL"]);
+const COIN = new Set(["BNB", "XRP", "LTC", "ADA", "SOL", "LINK", "DOGE", "AVAX"]);
 const specAt = (symbol: string, price: number): Spec => (COIN.has(symbol) ? { spread: price / 3000, commSide: 0, swapL: 0, swapS: 0, maxLev: 2 } : SPEC[symbol] ?? DEF);
 const DEF: Spec = { spread: 0, commSide: 0, swapL: -0.05 / 360, swapS: -0.05 / 360, maxLev: 5 };
 

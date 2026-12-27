@@ -1,0 +1,13 @@
+CHoCH nelkuliek eltolas 0  2659 kötés  +167 € t +3.8 felek +268/+67 nyerő 40%
+CHoCH nelkuliek eltolas 1  2815 kötés  +135 € t +3.1 felek +229/+42 nyerő 39%
+CHoCH nelkuliek eltolas 2  2729 kötés  +124 € t +3.1 felek +202/+47 nyerő 38%
+CHoCH nelkuliek eltolas 3  2622 kötés  +140 € t +3.3 felek +245/+36 nyerő 39%
+MINDEN nagy gyertya eltolas 0  3167 kötés  +175 € t +4.0 felek +254/+96 nyerő 40%
+MINDEN nagy gyertya eltolas 1  3333 kötés  +141 € t +3.3 felek +219/+63 nyerő 39%
+MINDEN nagy gyertya eltolas 2  3234 kötés  +129 € t +3.2 felek +183/+74 nyerő 38%
+MINDEN nagy gyertya eltolas 3  3114 kötés  +153 € t +3.6 felek +246/+60 nyerő 39%
+{'ADA': (339, 123), 'AVAX': (225, 81), 'BNB': (371, 132), 'BTC': (411, 216), 'DOGE': (268, 34), 'ETH': (391, 338), 'LINK': (238, 255), 'LTC': (346, 164), 'SOL': (237, 286), 'XRP': (341, 88)}
+{2018: (206, 449), 2019: (254, 195), 2020: (316, 356), 2021: (351, 219), 2022: (381, 175), 2023: (429, 79), 2024: (396, 128), 2025: (426, 168), 2026: (408, 1)}
+tartas nap, median 1.8333333333333333 atlag 3.648089674771077
+CFD-finanszirozassal (vetel evi 20%)  3167 kötés  +158 € t +3.6 felek +238/+77 nyerő 40%
+2023-tol  1659 kötés   +94 € t +1.4 felek +104/+84 nyerő 37%

@@ -1,0 +1,8 @@
+import assert from "node:assert/strict"; import test from "node:test"; import { BIG, BIG_ALL, bigEntry } from "../lib/bigcandle"; import { slipCost, tradeCost } from "../lib/costs"; import { quoteUsd } from "../lib/fx"; import { kindOf, tradeLimit } from "../lib/hours"; import type { Bar } from "../lib/market";
+const quiet = (c: number): Bar[] => [...[...Array(299)].map((_, i) => ({ time: i * 14400, open: 100, high: 101, low: 99, close: 100, volume: 1 })), { time: 299 * 14400, open: 100, high: Math.max(100, c), low: Math.min(100, c), close: c, volume: 1 }];
+test("a body above 1.6 average ranges is followed, a smaller one is not, sells mirrored", () => {
+  const a = 2 + (6 - 2) / 14, u = bigEntry(quiet(106))!, d = bigEntry(quiet(94))!; assert.equal(u.side, 1); assert.equal(d.side, -1); assert.ok(Math.abs(u.body - 6 / a) < 1e-9 && Math.abs(u.stop - (106 - 2 * a)) < 1e-9 && Math.abs(u.target - (106 + 4 * a)) < 1e-9 && Math.abs(d.stop - (94 + 2 * a)) < 1e-9);
+  assert.equal(bigEntry(quiet(103.3)), null); assert.equal(bigEntry(quiet(106).slice(-150)), null); });
+test("all ten coins are open at any hour, quoted in dollars and pay the exchange price of the test", () => { assert.equal(BIG_ALL.length, 10); for (const g of BIG_ALL) { assert.equal(kindOf(g.key), "crypto"); assert.equal(quoteUsd(g.key, 10, {}, 0), 1); }
+  for (const k of ["LINK", "DOGE", "AVAX"]) assert.ok(Math.abs(tradeCost(k, 100, 1, 0, 60, 1).total + slipCost(k, 100, 1, 2) - 0.1) < 1e-6);
+  assert.equal(tradeLimit({ symbol: "BTC", strategy: BIG.key, entry_bar: 0, max_bars: BIG.maxBars, opened_at: "2026-12-28T00:00:00Z" } as never, 14400), 202 * 14400); });

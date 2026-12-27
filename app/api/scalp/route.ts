@@ -28,6 +28,7 @@ import { FAR, FRONT, filled, frontOrders } from "@/lib/frontrun";
 import { goldDay, NR7, nr7Signal } from "@/lib/nr7";
 import { ST, above200, goldBars, stNow } from "@/lib/supertrend";
 import { B20, B20LOW, b20Entry, b20Exit } from "@/lib/btcbreak";
+import { BIG, BIG_ALL, BIG_EXTRA, bigEntry } from "@/lib/bigcandle";
 import { MX_ALL, MX_COINS, MX_RULES, mxEntry, mxExit, mxNervous } from "@/lib/macross";
 import { PUSH, push16 } from "@/lib/push16";
 import { HAND_LEAD, HAND_RULES, handSignals, nowText, offText, readyText, type Hand } from "@/lib/handsignal";
@@ -368,14 +369,14 @@ export async function GET(req: Request) {
     const syms = [...new Set(((open ?? []) as Open[]).map((o) => o.symbol))];
     const last = new Map<string, Bar>();
     for (const k of syms) {
-      const sy = SYMS.find((x) => x.key === k) ?? MX_COINS.find((x) => x.key === k); if (!sy) continue;
+      const sy = SYMS.find((x) => x.key === k) ?? [...MX_COINS, ...BIG_EXTRA].find((x) => x.key === k); if (!sy) continue;
       const b1 = (await barsOf(sy, "1m", 5).catch(() => [] as Bar[])).filter((b) => b.time + 60 <= nowS);
       if (b1.length) last.set(k, b1[b1.length - 1]);
       // gold trades opened on PAXG prices before the switch keep being managed on PAXG
       if (k === "GOLD") { const p1 = (await loadBars("PAXGUSDT", "1m" as unknown as TF, 5).catch(() => [] as Bar[])).filter((b) => b.time + 60 <= nowS); if (p1.length) last.set("GOLD_PAXG", p1[p1.length - 1]); }
     }
     for (const o of ((open ?? []) as Open[]).filter((x) => LIVE.has(x.account))) {
-      const b = last.get(o.symbol === "GOLD" && Date.parse(String((o as unknown as { opened_at: string }).opened_at)) < GOLD_OKX_FROM ? "GOLD_PAXG" : o.symbol), sec = SEC[o.timeframe], d = [...SYMS, ...MX_COINS].find((x) => x.key === o.symbol)?.d ?? 2;
+      const b = last.get(o.symbol === "GOLD" && Date.parse(String((o as unknown as { opened_at: string }).opened_at)) < GOLD_OKX_FROM ? "GOLD_PAXG" : o.symbol), sec = SEC[o.timeframe], d = [...SYMS, ...MX_COINS, ...BIG_EXTRA].find((x) => x.key === o.symbol)?.d ?? 2;
       if (!b || !sec || b.time < Number(o.entry_bar) + sec) continue;            // the trade opened at the signal bar's close
       const side = o.side === "buy" ? 1 : -1, qty = Number(o.qty), entry = Number(o.entry), init = Number(o.init_stop ?? o.stop);
       const cv = cvOf(o, b.close); if (cv === null) { no("manage:no_fx_rate"); continue; }
@@ -811,6 +812,15 @@ export async function GET(req: Request) {
       opens.push({ id: `${M.id}-${g.key}-${at}`, strategy: M.key, symbol: g.key, timeframe: M.tf, side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK * M.risk) / k, (bal * MAX_LEV) / x.entry, freeQty(g.key, bal, x.entry, 0)).toFixed(6), entry: x.entry, stop: +x.stop.toFixed(g.d), target: +Math.max(10 ** -g.d, x.entry + x.side * 200 * k).toFixed(g.d),
         max_bars: M.maxBars, entry_bar: at, account: "lab", regime: `a 20-as átlag ${x.side > 0 ? "felfelé" : "lefelé"} keresztezte a 200-ast${M.slow ? `, és ${x.waited ? `${x.waited} gyertyával később ` : ""}a lassú is ${x.side > 0 ? "emelkedik" : "esik"}` : ""}${nv ? `; ${nv.nervous ? "ideges" : "nem ideges"} piac (napi ATR ${nv.pct.toFixed(1)} %, az év napjainak ${Math.round(nv.rank * 100)} %-ánál nagyobb)` : ""}` });
     } catch (e) { no(`lab:${M.key} ${g.key} ${String(e).slice(0, 80)}`); } })); }
+  // a big 4h candle on ten coins (lib/bigcandle.ts), lab only, right after a 4h close, at any hour as in the test; stop, target and time limit are watched every minute above
+  { const Q = Math.floor(nowS / 14400) * 14400, at = Q - 14400;
+    if (nowS - Q < 90) await Promise.all(BIG_ALL.map(async (g) => { try {
+      if (((open ?? []) as Open[]).some((o) => (o.strategy as string) === BIG.key && o.symbol === g.key && !closes.some((x) => x.id === o.id))) return;
+      const b = (await barsOf(g, "4h", 1000)).filter((x) => x.time + 14400 <= Q); if (b.at(-1)?.time !== at || b.length < 200) { no(`lab:big_no_data:${g.key}`); return; }
+      const x = bigEntry(b); if (!x) return; const k = Math.abs(x.entry - x.stop);
+      opens.push({ id: `BIG-${g.key}-${at}`, strategy: BIG.key, symbol: g.key, timeframe: "4h", side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK * BIG.risk) / k, (bal * MAX_LEV) / x.entry, freeQty(g.key, bal, x.entry, 0)).toFixed(6), entry: x.entry, stop: +x.stop.toFixed(g.d), target: +x.target.toFixed(g.d),
+        max_bars: BIG.maxBars, entry_bar: at, account: "lab", regime: `nagy ${x.side > 0 ? "emelkedő" : "eső"} négyórás gyertya, a teste ${x.body.toFixed(1)} ATR` });
+    } catch (e) { no(`lab:big ${g.key} ${String(e).slice(0, 80)}`); } })); }
   // Ádám's gold trend follower that waits out the bounce (lib/goldpause.ts), right after a 4h close; the stop is moved here and watched every minute above
   try {
     const g = SYMS.find((x) => x.key === "GOLD")!, F = Math.floor(nowS / 14400) * 14400, at = F - 14400;
@@ -843,7 +853,7 @@ export async function GET(req: Request) {
       }
     }
   } catch (e) { no(`lab:turtle55_trend ${String(e).slice(0, 80)}`); }
-  opens.splice(0, opens.length, ...opens.filter((o) => MX_RULES.some((m) => m.key === o.strategy) || !offHours(String(o.symbol))).filter((o) => marketOpen(String(o.symbol), nowS)));   // nothing opens on a closed market (Dec 26: 46 lab trades had opened on Christmas Day and after the early closes); no new positions 22:00–8:00 Vienna on any account, except BTC (open ones are still managed)
+  opens.splice(0, opens.length, ...opens.filter((o) => MX_RULES.some((m) => m.key === o.strategy) || o.strategy === BIG.key || !offHours(String(o.symbol))).filter((o) => marketOpen(String(o.symbol), nowS)));   // nothing opens on a closed market (Dec 26: 46 lab trades had opened on Christmas Day and after the early closes); no new positions 22:00–8:00 Vienna on any account, except BTC (open ones are still managed)
   // a signal that the AI trader has not picked up for five minutes means that it is down
   { const { data: late } = await sb.from("elo_notes").select("id,symbol").eq("kind", "jel").eq("done", false).lt("ts", new Date(Date.now() - 5 * 60e3).toISOString()).gt("ts", new Date(Date.now() - 6.5 * 60e3).toISOString()); if (late?.length) await telegram(`⚠️ Élő AI-kereskedő: ${late.map((x) => x.symbol).join(", ")} jelre 5 perce nem döntött, lehet, hogy leállt.`).then(() => null, () => null); }
   // the public account (lib/elo/show.ts): signals of its rules, proven and test, are handed to its AI trader (/api/elo/brain), which decides within a minute
