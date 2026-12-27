@@ -64,7 +64,7 @@
 .nj .big2 li{grid-template-columns:minmax(0,1fr) auto}.nj .big2 i{grid-row:3;grid-column:1}.nj .big2 em{grid-column:2}.nj .dt{padding-bottom:40px}.nj .ba em{font-size:10.5px}}
 @media (prefers-reduced-motion:reduce){.nj .dt{animation-name:njf}}
 
-.nj .br .tr{font-size:15px}
+.nj .br{gap:0;line-height:1.05}.nj .br .tr{font-size:15px}
 /* own chart */
 .nj .mk{position:relative}.nj .mkb{all:unset;cursor:pointer;font-size:16px;font-weight:600}.nj .mkb::after{content:"";position:absolute;inset:0;border-radius:12px}.nj .mkb:focus-visible::after{outline:2px solid var(--gold)}
 .nj .lv{gap:14px}.nj .lvt{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center}.nj .lvt .gh{margin-left:auto}
