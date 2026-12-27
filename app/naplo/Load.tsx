@@ -1,4 +1,5 @@
 "use client";
+import Brand from "./Brand";
 import { useState } from "react";
 import { decode, MAX, readTrades, type Clock, type Read } from "@/lib/behuzas";
 import * as J from "@/lib/naplo";
@@ -18,7 +19,7 @@ export default function Load({ onReady }: { onReady: (d: Loaded) => void }) {
   };
   const go = () => onReady({ trades: t, unit: SIGN[unit] ?? unit, settings: { limit: usual(t), cool: J.DEFAULTS.cool, noStops: !t.some((x) => x.sl) } });
   return <div className="nj gate load"><div className="lo">
-    <div className="br"><b>HRVT</b><b className="tr">TRADING</b></div>
+    <Brand />
     <h1>Tudod, mit rontasz el. Itt látod, mennyibe kerül.</h1>
     <p>Húzd be a régi kötéseidet, és azonnal kiszámolja. A fájl nem hagyja el a gépedet.</p>
     <label className={`drop ${over ? "over" : ""}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files[0]); }}><input type="file" accept=".html,.htm,.csv,.txt" onChange={(e) => { take(e.target.files?.[0]); e.target.value = ""; }} /><b>{src ? src.name : "Válaszd ki a fájlt, vagy húzd ide"}</b><span>MT5 vagy MT4 kimutatás HTML-ben, vagy CSV</span></label>
