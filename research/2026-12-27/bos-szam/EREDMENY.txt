@@ -1,0 +1,142 @@
+ESEMENY 93820 BOS-szam eloszlas {0: 0.502, 1: 0.259, 2: 0.124, 3: 0.059, 4: 0.054}
+
+## 15p tanulo
+ elotte 0  BOS | A 2ATR  50.2% ±0.7 (26845) | B uj BOS elobb  49.1% | kint marad 3 gy 49.4% -> onnan  50.6% ±1.0 (13274) | elso uj BOS utan  48.9% ±1.0 (13159)
+ elotte 1  BOS | A 2ATR  48.7% ±0.9 (13732) | B uj BOS elobb  48.8% | kint marad 3 gy 48.1% -> onnan  49.6% ±1.3 (6596) | elso uj BOS utan  49.8% ±1.3 (6697)
+ elotte 2  BOS | A 2ATR  48.8% ±1.3 (6564) | B uj BOS elobb  49.9% | kint marad 3 gy 48.6% -> onnan  48.7% ±1.9 (3193) | elso uj BOS utan  49.1% ±1.8 (3279)
+ elotte 3  BOS | A 2ATR  49.3% ±2.0 (3028) | B uj BOS elobb  51.1% | kint marad 3 gy 47.9% -> onnan  50.3% ±2.7 (1450) | elso uj BOS utan  46.2% ±2.5 (1547)
+ elotte 4+ BOS | A 2ATR  49.7% ±2.1 (2760) | B uj BOS elobb  50.3% | kint marad 3 gy 49.2% -> onnan  50.1% ±2.8 (1358) | elso uj BOS utan  47.3% ±3.1 (1387)
+  osszes  49.6% ±0.5 (52929) | lepcso  50.1% ±0.7 (25871) | BOS utan  48.9% ±0.7 (26069) | 0-1 vs 3+: +0.2 t +0.2
+
+## 15p friss 2025-
+ elotte 0  BOS | A 2ATR  49.9% ±1.2 (9368) | B uj BOS elobb  49.3% | kint marad 3 gy 48.5% -> onnan  52.7% ±1.9 (4548) | elso uj BOS utan  49.5% ±1.7 (4619)
+ elotte 1  BOS | A 2ATR  49.7% ±1.8 (4826) | B uj BOS elobb  50.5% | kint marad 3 gy 48.4% -> onnan  49.0% ±2.2 (2335) | elso uj BOS utan  51.0% ±2.2 (2437)
+ elotte 2  BOS | A 2ATR  49.4% ±1.9 (2334) | B uj BOS elobb  50.8% | kint marad 3 gy 49.2% -> onnan  49.9% ±3.5 (1151) | elso uj BOS utan  52.5% ±3.2 (1188)
+ elotte 3  BOS | A 2ATR  49.9% ±3.3 (1171) | B uj BOS elobb  50.7% | kint marad 3 gy 49.2% -> onnan  50.2% ±4.2 (576) | elso uj BOS utan  45.4% ±4.3 (595)
+ elotte 4+ BOS | A 2ATR  51.2% ±3.6 (1042) | B uj BOS elobb  51.4% | kint marad 3 gy 47.0% -> onnan  51.7% ±5.2 (491) | elso uj BOS utan  46.0% ±4.6 (539)
+  osszes  49.9% ±1.0 (18741) | lepcso  51.1% ±1.4 (9101) | BOS utan  49.8% ±1.4 (9378) | 0-1 vs 3+: -0.6 t -0.4
+
+## 1ó tanulo
+ elotte 0  BOS | A 2ATR  52.1% ±1.3 (6313) | B uj BOS elobb  50.1% | kint marad 3 gy 52.4% -> onnan  52.8% ±1.8 (3314) | elso uj BOS utan  50.7% ±1.9 (3167)
+ elotte 1  BOS | A 2ATR  50.4% ±1.9 (3373) | B uj BOS elobb  52.2% | kint marad 3 gy 52.0% -> onnan  52.3% ±2.7 (1750) | elso uj BOS utan  49.8% ±2.7 (1758)
+ elotte 2  BOS | A 2ATR  48.0% ±2.6 (1557) | B uj BOS elobb  51.9% | kint marad 3 gy 51.8% -> onnan  50.4% ±3.7 (807) | elso uj BOS utan  45.3% ±3.7 (808)
+ elotte 3  BOS | A 2ATR  48.0% ±4.0 (790) | B uj BOS elobb  48.7% | kint marad 3 gy 51.1% -> onnan  44.8% ±5.1 (404) | elso uj BOS utan  48.2% ±5.1 (386)
+ elotte 4+ BOS | A 2ATR  47.0% ±4.0 (759) | B uj BOS elobb  48.0% | kint marad 3 gy 51.1% -> onnan  49.2% ±5.8 (388) | elso uj BOS utan  49.3% ±5.7 (365)
+  osszes  50.6% ±1.0 (12792) | lepcso  51.7% ±1.5 (6663) | BOS utan  49.6% ±1.3 (6484) | 0-1 vs 3+: +4.0 t +2.4
+
+## 1ó friss 2025-
+ elotte 0  BOS | A 2ATR  50.1% ±2.8 (2236) | B uj BOS elobb  49.3% | kint marad 3 gy 53.1% -> onnan  48.9% ±4.1 (1186) | elso uj BOS utan  51.9% ±3.3 (1105)
+ elotte 1  BOS | A 2ATR  51.2% ±3.3 (1212) | B uj BOS elobb  51.9% | kint marad 3 gy 52.7% -> onnan  48.5% ±4.5 (639) | elso uj BOS utan  54.0% ±4.6 (628)
+ elotte 2  BOS | A 2ATR  50.6% ±5.0 (597) | B uj BOS elobb  55.8% | kint marad 3 gy 52.3% -> onnan  49.8% ±6.8 (313) | elso uj BOS utan  47.1% ±5.8 (333)
+ elotte 3  BOS | A 2ATR  48.8% ±6.0 (285) | B uj BOS elobb  51.0% | kint marad 3 gy 53.5% -> onnan  45.4% ±8.2 (152) | elso uj BOS utan  45.2% ±8.0 (146)
+ elotte 4+ BOS | A 2ATR  50.5% ±7.2 (273) | B uj BOS elobb  55.3% | kint marad 3 gy 51.6% -> onnan  50.4% ±10.1 (141) | elso uj BOS utan  46.4% ±9.1 (151)
+  osszes  50.4% ±2.0 (4603) | lepcso  48.8% ±3.3 (2431) | BOS utan  51.0% ±2.6 (2363) | 0-1 vs 3+: +0.9 t +0.3
+
+## 4ó tanulo
+ elotte 0  BOS | A 2ATR  51.6% ±3.1 (1613) | B uj BOS elobb  49.4% | kint marad 3 gy 58.3% -> onnan  51.1% ±4.2 (940) | elso uj BOS utan  52.9% ±4.3 (797)
+ elotte 1  BOS | A 2ATR  52.1% ±4.0 (810) | B uj BOS elobb  53.7% | kint marad 3 gy 53.6% -> onnan  49.0% ±5.1 (433) | elso uj BOS utan  49.9% ±5.0 (435)
+ elotte 2  BOS | A 2ATR  53.3% ±5.5 (409) | B uj BOS elobb  49.4% | kint marad 3 gy 60.1% -> onnan  54.7% ±6.9 (243) | elso uj BOS utan  42.1% ±7.6 (202)
+ elotte 3  BOS | A 2ATR  46.6% ±7.7 (193) | B uj BOS elobb  47.4% | kint marad 3 gy 46.9% -> onnan  57.1% ±10.1 (91) | elso uj BOS utan  54.3% ±9.9 (92)
+ elotte 4+ BOS | A 2ATR  47.0% ±7.5 (202) | B uj BOS elobb  46.3% | kint marad 3 gy 58.6% -> onnan  39.5% ±9.4 (119) | elso uj BOS utan  43.6% ±11.6 (94)
+  osszes  51.3% ±2.4 (3227) | lepcso  50.6% ±3.1 (1826) | BOS utan  50.3% ±3.2 (1620) | 0-1 vs 3+: +4.9 t +1.5
+
+## 4ó friss 2025-
+ elotte 0  BOS | A 2ATR  46.7% ±5.4 (567) | B uj BOS elobb  49.9% | kint marad 3 gy 54.9% -> onnan  45.7% ±7.0 (313) | elso uj BOS utan  50.4% ±7.0 (284)
+ elotte 1  BOS | A 2ATR  49.7% ±6.1 (318) | B uj BOS elobb  54.4% | kint marad 3 gy 49.2% -> onnan  48.7% ±9.1 (156) | elso uj BOS utan  48.8% ±7.2 (172)
+ elotte 2  BOS | A 2ATR  49.7% ±9.3 (151) | B uj BOS elobb  52.7% | kint marad 3 gy 59.9% -> onnan  47.8% ±12.9 (90) | elso uj BOS utan  53.8% ±11.7 (80)
+ elotte 3  BOS | A 2ATR  51.2% ±13.8 (80) | B uj BOS elobb  50.0% | kint marad 3 gy 61.3% -> onnan  44.9% ±17.5 (49) | elso uj BOS utan  51.3% ±18.5 (39)
+ elotte 4+ BOS | A 2ATR  52.0% ±12.3 (50) | B uj BOS elobb  36.7% | kint marad 3 gy 49.0% -> onnan  50.0% ±20.0 (24) | elso uj BOS utan    –   (19)
+  osszes  48.5% ±4.6 (1166) | lepcso  46.8% ±6.0 (632) | BOS utan  50.3% ±4.8 (594) | 0-1 vs 3+: -3.7 t -0.6
+
+## mind tanulo
+ elotte 0  BOS | A 2ATR  50.6% ±0.6 (34771) | B uj BOS elobb  49.3% | kint marad 3 gy 50.4% -> onnan  51.1% ±0.9 (17528) | elso uj BOS utan  49.4% ±0.9 (17123)
+ elotte 1  BOS | A 2ATR  49.2% ±0.8 (17915) | B uj BOS elobb  49.7% | kint marad 3 gy 49.1% -> onnan  50.1% ±1.1 (8779) | elso uj BOS utan  49.8% ±1.1 (8890)
+ elotte 2  BOS | A 2ATR  48.9% ±1.2 (8530) | B uj BOS elobb  50.3% | kint marad 3 gy 49.7% -> onnan  49.4% ±1.7 (4243) | elso uj BOS utan  48.0% ±1.6 (4289)
+ elotte 3  BOS | A 2ATR  48.9% ±1.8 (4011) | B uj BOS elobb  50.5% | kint marad 3 gy 48.5% -> onnan  49.5% ±2.3 (1945) | elso uj BOS utan  47.0% ±2.2 (2025)
+ elotte 4+ BOS | A 2ATR  49.0% ±1.8 (3721) | B uj BOS elobb  49.6% | kint marad 3 gy 50.1% -> onnan  49.2% ±2.4 (1865) | elso uj BOS utan  47.5% ±2.5 (1846)
+  osszes  49.8% ±0.5 (68948) | lepcso  50.4% ±0.6 (34360) | BOS utan  49.1% ±0.7 (34173) | 0-1 vs 3+: +1.1 t +1.5
+
+## mind friss 2025-
+ elotte 0  BOS | A 2ATR  49.8% ±1.1 (12171) | B uj BOS elobb  49.3% | kint marad 3 gy 49.6% -> onnan  51.6% ±1.7 (6047) | elso uj BOS utan  50.0% ±1.6 (6008)
+ elotte 1  BOS | A 2ATR  50.0% ±1.5 (6356) | B uj BOS elobb  51.0% | kint marad 3 gy 49.3% -> onnan  48.8% ±2.0 (3130) | elso uj BOS utan  51.5% ±1.9 (3237)
+ elotte 2  BOS | A 2ATR  49.7% ±1.7 (3082) | B uj BOS elobb  51.9% | kint marad 3 gy 50.3% -> onnan  49.7% ±3.0 (1554) | elso uj BOS utan  51.5% ±2.7 (1601)
+ elotte 3  BOS | A 2ATR  49.7% ±2.7 (1536) | B uj BOS elobb  50.7% | kint marad 3 gy 50.6% -> onnan  48.9% ±3.8 (777) | elso uj BOS utan  45.6% ±3.6 (780)
+ elotte 4+ BOS | A 2ATR  51.1% ±3.2 (1365) | B uj BOS elobb  51.7% | kint marad 3 gy 48.0% -> onnan  51.4% ±4.3 (656) | elso uj BOS utan  46.1% ±4.2 (709)
+  osszes  49.9% ±0.8 (24510) | lepcso  50.5% ±1.3 (12164) | BOS utan  50.1% ±1.2 (12335) | 0-1 vs 3+: -0.5 t -0.4
+
+PIACONKENT 0-1 vs 3+ (minden idosik, teljes)
+ADA  50.6% ±1.3 (5627)  51.6% ±3.1 (927)  48.9% ±3.0 (880)
+AVAX  51.4% ±1.3 (5136)  48.5% ±3.2 (881)  50.9% ±3.6 (817)
+BNB  51.1% ±1.2 (5713)  49.2% ±3.4 (933)  48.9% ±3.2 (871)
+BTC  50.0% ±1.2 (6000)  48.1% ±3.2 (931)  49.2% ±3.3 (795)
+DOGE  49.8% ±1.3 (5240)  49.3% ±3.2 (839)  49.6% ±3.3 (801)
+ETH  50.5% ±1.2 (5708)  51.0% ±3.2 (929)  48.6% ±3.2 (872)
+EUR  46.3% ±1.6 (6133)  47.6% ±3.2 (951)  49.2% ±3.3 (835)
+GOLD  49.3% ±1.0 (9053)  50.5% ±2.6 (1460)  50.7% ±2.6 (1400)
+LINK  50.3% ±1.3 (5845)  48.6% ±3.2 (940)  47.8% ±3.2 (876)
+LTC  49.1% ±1.3 (6034)  48.3% ±3.2 (966)  47.8% ±3.5 (824)
+SOL  53.1% ±1.4 (5033)  48.8% ±3.1 (895)  47.5% ±3.3 (833)
+XRP  50.1% ±1.2 (5691)  47.0% ±3.1 (960)  52.4% ±3.5 (829)
+
+ELOZMENY otodok
+size 15p tan  [ 4.7  6.4  8.5 11.8]  49.9% ±1.2 (10564)  51.1% ±1.0 (10580)  50.1% ±1.1 (10600)  48.6% ±1.1 (10589)  48.1% ±1.1 (10596) | also-felso +1.8 t +2.2
+size 15p uj   [ 4.7  6.4  8.5 11.8]  50.5% ±1.9 (3875)  50.3% ±1.8 (3807)  50.9% ±2.1 (3532)  50.1% ±2.1 (3563)  47.6% ±2.1 (3964) | also-felso +2.9 t +2.0
+size 1ó tan  [ 4.9  6.6  8.6 11.8]  53.5% ±2.2 (2551)  52.6% ±2.1 (2560)  49.9% ±2.3 (2565)  48.4% ±2.2 (2558)  48.8% ±2.3 (2558) | also-felso +4.7 t +2.9
+size 1ó uj   [ 4.9  6.6  8.6 11.8]  50.3% ±4.2 (944)  50.5% ±4.2 (839)  50.7% ±3.9 (868)  49.6% ±3.6 (949)  50.8% ±4.6 (1003) | also-felso -0.5 t -0.2
+size 4ó tan  [ 5.   6.6  8.7 11.7]  52.5% ±4.6 (644)  52.4% ±4.5 (647)  53.3% ±4.3 (646)  49.6% ±4.5 (645)  49.0% ±5.0 (645) | also-felso +3.5 t +1.0
+size 4ó uj   [ 5.   6.6  8.7 11.7]  53.5% ±9.4 (200)  50.5% ±6.8 (216)  45.2% ±6.7 (281)  44.4% ±8.7 (205)  49.6% ±8.9 (264) | also-felso +3.9 t +0.6
+dur 15p tan  [16. 26. 39. 62.]  50.4% ±1.2 (10495)  50.8% ±1.1 (10557)  49.4% ±1.2 (10323)  48.3% ±1.1 (10934)  48.9% ±1.1 (10620) | also-felso +1.4 t +1.7
+dur 15p uj   [16. 26. 39. 62.]  51.0% ±1.8 (3816)  49.3% ±2.0 (3504)  51.1% ±2.2 (3543)  48.0% ±1.9 (3946)  50.0% ±2.1 (3932) | also-felso +1.0 t +0.7
+dur 1ó tan  [16.4 26.  40.  63. ]  53.7% ±2.3 (2557)  50.7% ±2.2 (2417)  49.8% ±2.3 (2546)  49.2% ±2.3 (2657)  49.7% ±2.4 (2615) | also-felso +4.0 t +2.4
+dur 1ó uj   [16.4 26.  40.  63. ]  52.3% ±3.8 (962)  47.9% ±4.4 (846)  51.5% ±3.8 (856)  50.4% ±3.8 (951)  49.8% ±4.3 (988) | also-felso +2.5 t +0.9
+dur 4ó tan  [15. 25. 40. 63.]  52.1% ±5.3 (599)  51.2% ±4.4 (631)  52.4% ±4.3 (695)  50.4% ±4.6 (635)  50.7% ±5.0 (667) | also-felso +1.4 t +0.4
+dur 4ó uj   [15. 25. 40. 63.]  56.2% ±9.6 (192)  43.1% ±7.1 (202)  44.0% ±7.0 (273)  49.6% ±7.7 (272)  50.7% ±9.1 (227) | also-felso +5.6 t +0.8
+body 15p tan  [0.5 0.8 1.1 1.6]  48.2% ±1.0 (10581)  50.0% ±1.0 (10592)  48.9% ±1.0 (10582)  49.7% ±1.0 (10590)  51.0% ±1.3 (10584) | also-felso -2.7 t -3.3
+body 15p uj   [0.5 0.8 1.1 1.6]  49.6% ±1.6 (3872)  49.5% ±1.6 (3884)  50.6% ±1.7 (3801)  48.7% ±1.7 (3794)  51.0% ±2.7 (3390) | also-felso -1.3 t -0.8
+body 1ó tan  [0.6 0.9 1.2 1.7]  48.2% ±2.2 (2558)  50.2% ±2.0 (2561)  50.0% ±2.0 (2558)  50.8% ±2.1 (2559)  54.0% ±2.4 (2556) | also-felso -5.8 t -3.6
+body 1ó uj   [0.6 0.9 1.2 1.7]  51.0% ±3.2 (1044)  48.6% ±3.2 (987)  50.2% ±3.4 (905)  49.5% ±4.0 (800)  52.8% ±5.2 (867) | also-felso -1.9 t -0.6
+body 4ó tan  [0.5 0.8 1.2 1.6]  49.8% ±4.6 (644)  49.9% ±3.9 (647)  47.9% ±4.1 (645)  53.3% ±4.3 (645)  55.7% ±4.8 (646) | also-felso -5.9 t -1.7
+body 4ó uj   [0.5 0.8 1.2 1.6]  50.4% ±7.2 (264)  48.9% ±8.2 (229)  38.1% ±7.6 (176)  50.7% ±8.1 (217)  51.1% ±8.4 (280) | also-felso -0.7 t -0.1
+
+KOTESEK (euro 1000 kockazattal)
+553 cella; plusz 156 t>=2 9 atment 0
+       piac  tf lepcso    stop  cel   bos     n    eur    t   fel1   fel2  n_uj     uj
+392  osszes  1ó     L3  szélső  2.0     2   441  153.0  2.4   97.7  208.0   158  -51.2
+357  osszes  1ó     L2  szélső  3.0     1   722  137.0  2.3  170.1  104.0   261  129.1
+359  osszes  1ó     L2  szélső  3.0     2   405  170.1  2.3   74.5  265.2   152  186.9
+295    GOLD  1ó     L1  szélső  2.0  mind   654  116.5  2.3  221.7   11.3    88  107.6
+494  osszes  4ó     L2    2ATR  3.0     0   736  190.8  2.2  315.0   66.6   256 -125.7
+486  osszes  4ó     L2    2ATR  2.0     0   810  152.0  2.2  185.9  118.2   282  -68.0
+381    GOLD  1ó     L3    2ATR  3.0     1   171  313.9  2.2  432.3  196.9    20 -421.6
+543  osszes  4ó     L4    2ATR  3.0     1   383  217.3  2.1  234.7  200.0   149   -7.1
+352  osszes  1ó     L2  szélső  3.0  mind  2949   68.5  2.1   73.7   63.4  1082   59.5
+298    GOLD  1ó     L1  szélső  2.0     0   205  181.0  1.9  240.9  121.6    26  -53.7
+402  osszes  1ó     L3  szélső  3.0     2   400  150.2  1.9   -7.5  307.9   145  -24.1
+354     BTC  1ó     L2  szélső  3.0  mind   232  173.9  1.8   93.2  254.6    98    1.2
+491  osszes  4ó     L2    2ATR  3.0  mind  1442  104.7  1.7  164.1   45.3   518  -65.4
+447  osszes  1ó     L4  szélső  3.0     1   523   99.6  1.7  107.4   91.7   182  250.6
+       piac   tf lepcso    stop  cel   bos      n    eur     t   fel1   fel2   n_uj     uj
+0    osszes  15p     L1    2ATR  2.0  mind  38955 -109.3 -12.4 -107.7 -110.8  14002 -101.6
+36   osszes  15p     L1  szélső  2.0  mind  16557  -55.8  -4.4  -53.0  -58.6   6139  -36.8
+72   osszes  15p     L2    2ATR  2.0  mind  22949  -85.4  -7.5  -92.9  -77.8   8033  -96.4
+106  osszes  15p     L2  szélső  2.0  mind  12586  -31.6  -2.4  -18.0  -45.2   4549  -30.8
+138  osszes  15p     L3    2ATR  2.0  mind  17337 -117.5  -9.8 -105.0 -130.1   6208 -127.2
+170  osszes  15p     L3  szélső  2.0  mind  12426  -84.5  -6.5  -65.1 -103.9   4575  -70.3
+202  osszes  15p     L4    2ATR  2.0  mind  24557 -123.8 -11.1 -130.1 -117.4   8824  -96.7
+235  osszes  15p     L4  szélső  2.0  mind  11906   -8.8  -0.7    6.1  -23.7   4268  -11.1
+264  osszes   1ó     L1    2ATR  2.0  mind   9562  -16.1  -0.8  -23.1   -9.1   3369  -47.6
+294  osszes   1ó     L1  szélső  2.0  mind   4120    2.2   0.1   22.8  -18.4   1431   -8.2
+316  osszes   1ó     L2    2ATR  2.0  mind   5849   10.4   0.4   11.7    9.0   2194  -72.8
+342  osszes   1ó     L2  szélső  2.0  mind   3170   28.4   1.1   31.4   25.4   1132   13.2
+362  osszes   1ó     L3    2ATR  2.0  mind   4357  -49.5  -2.1  -37.9  -61.2   1633  -37.7
+385  osszes   1ó     L3  szélső  2.0  mind   3097   20.4   0.7   14.8   26.1   1110  -21.0
+405  osszes   1ó     L4    2ATR  2.0  mind   6175  -39.7  -1.7  -15.8  -63.7   2222  -35.3
+431  osszes   1ó     L4  szélső  2.0  mind   2936   45.7   1.6   29.8   61.7   1061    8.1
+451  osszes   4ó     L1    2ATR  2.0  mind   2414    8.9   0.2  -29.7   47.6    910    4.6
+469  osszes   4ó     L1  szélső  2.0  mind   1044  -60.7  -1.1  -39.2  -82.3    362   38.6
+483  osszes   4ó     L2    2ATR  2.0  mind   1597   51.0   1.1   60.6   41.4    579  -25.9
+499  osszes   4ó     L2  szélső  2.0  mind    840  -45.5  -0.9  -19.2  -71.8    291   19.7
+510  osszes   4ó     L3    2ATR  2.0  mind   1208   -7.5  -0.2   24.6  -39.6    432  -92.3
+521  osszes   4ó     L3  szélső  2.0  mind    822  -57.5  -1.2  -96.7  -18.2    277  -75.6
+531  osszes   4ó     L4    2ATR  2.0  mind   1557   28.5   0.6   65.2   -8.2    572  -33.2
+545  osszes   4ó     L4  szélső  2.0  mind    740   28.9   0.5   75.8  -17.9    262   63.1
