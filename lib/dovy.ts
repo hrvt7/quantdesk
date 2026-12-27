@@ -83,7 +83,7 @@ export function waiting(b: Bar[], day: string, dir: number): (Setup & { id: numb
   }
   return out;
 }
-export type Past = { time: number; side: Side; r: number; poc: boolean };
+export type Past = { time: number; side: Side; r: number; poc: boolean; entry: number };
 /** The whole past, candle by candle, exactly as in the research code: the stop first inside a candle, costs taken off. */
 export function replay(b: Bar[], dirs: Map<string, number>): Past[] {
   const out: Past[] = [], N = b.map((x) => nyOf(x.time));
@@ -99,7 +99,7 @@ export function replay(b: Bar[], dirs: Map<string, number>): Past[] {
       const px = Math.min(m.o[e], s.limit), R = px - s.stop, co = DOVY.cost * Math.abs(px); if (R <= 0 || R < 3 * co) continue;
       let v = NaN, x = e; for (; x < b.length && N[x].day === day && N[x].min < DOVY.out; x++) { if (m.l[x] <= s.stop) { v = (x > e ? Math.min(s.stop, m.o[x]) : s.stop) - px; break; } if (x > e && m.h[x] >= px + DOVY.target * R) { v = DOVY.target * R; break; } }
       if (Number.isNaN(v)) { if (x <= e) continue; v = m.c[x - 1] - px; }
-      out.push({ time: b[e].time, side, r: (v - co) / R, poc: s.overPoc }); next = x + 1; n++;
+      out.push({ time: b[e].time, side, r: (v - co) / R, poc: s.overPoc, entry: Math.abs(px) }); next = x + 1; n++;
     }
   }
   return out.sort((p, q) => p.time - q.time);

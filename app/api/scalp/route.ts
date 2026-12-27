@@ -132,7 +132,8 @@ export async function GET(req: Request) {
   // the Nasdaq checklist (lib/dovy.ts) on candles it has never seen: ?dovy=2025-06-18 gives every trade from that day until today; nothing is written
   { const day = new URL(req.url).searchParams.get("dovy"); if (day) { const from = Date.parse(day) / 1000, to = Math.floor(t0 / 300000) * 300 - 1200;
     const b = await stockRange("QQQ", "5m", from - 200 * 86400, to, "sip").catch((e) => String(e)); if (typeof b === "string") return Response.json({ error: b });
-    return Response.json({ bars: b.length, first: b[0]?.time, trades: replay(b, directions(b)).filter((x) => x.time >= from).map((x) => [new Date(x.time * 1000).toISOString().slice(0, 16), x.side, +x.r.toFixed(2), x.poc ? 1 : 0]) }); } }
+    const opens = new Map<string, number>(); for (const c of b) { const n = nyOf(c.time); if (n.min === 570) opens.set(new Date(c.time * 1000).toISOString().slice(0, 10), c.open); }
+    return Response.json({ bars: b.length, first: b[0]?.time, trades: replay(b, directions(b)).filter((x) => x.time >= from).map((x) => [new Date(x.time * 1000).toISOString().slice(0, 16), x.side, +x.r.toFixed(2), x.poc ? 1 : 0, +x.entry.toFixed(2), opens.get(new Date(x.time * 1000).toISOString().slice(0, 10)) ?? null]) }); } }
   // the same signal with a stop that is a fraction of the average range (research/2026-12-26/szoros-stop): ?tight=2016-01 -> sums per cell for half a year
   { const w = new URL(req.url).searchParams.get("tight"); if (w) { const from = Date.parse(`${w}-01`) / 1000, d = new Date(from * 1000); d.setUTCMonth(d.getUTCMonth() + 6); const to = Math.min(d.getTime() / 1000, Math.floor(t0 / 60000) * 60 - 1200);
     const b = await stockRange("QQQ", "1m", from - 40 * 86400, to, "sip").catch((e) => String(e)); if (typeof b === "string") return Response.json({ error: b });

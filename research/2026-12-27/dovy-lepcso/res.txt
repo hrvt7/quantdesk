@@ -1,0 +1,38 @@
+
+## NASDAQ (QQQ) 5p 2016-01-01 2025-06-17 419398
+FO: lepcso + regi irany, 10-12, 2R           n   707 nyero  35% dij nelkul   +19 netto   -47 EUR t -0.9 | felek    -6/  -87
+   veletlen belepo: atlag -60, 95% +15; veri 62%-ban
+   evek [[67.0, 75.0, 75.0, 72.0, 74.0, 92.0, 77.0, 68.0, 72.0, 35.0], [-0.2, -0.31, 0.17, 0.11, 0.1, -0.16, 0.01, -0.08, 0.0, -0.17]]
+cel 1,5R                                     n   732 nyero  41% dij nelkul   +19 netto   -47 EUR t -1.1 | felek   -32/  -62
+cel 3R                                       n   685 nyero  30% dij nelkul   +69 netto    +4 EUR t +0.1 | felek   +12/   -4
+cel 4R                                       n   684 nyero  27% dij nelkul   +61 netto    -5 EUR t -0.1 | felek   -49/  +37
+zarasig                                      n   682 nyero  26% dij nelkul   +96 netto   +30 EUR t +0.4 | felek   +61/   +1
+irany nelkul                                 n  1361 nyero  35% dij nelkul   +33 netto   -31 EUR t -0.8 | felek   +10/  -74
+irany ELLEN                                  n   650 nyero  36% dij nelkul   +49 netto   -12 EUR t -0.2 | felek   +33/  -61
+10-15                                        n  1655 nyero  36% dij nelkul   +34 netto   -43 EUR t -1.3 | felek   -50/  -36
+REGI szabaly magaban                         n   117 nyero  39% dij nelkul  +461 netto  +411 EUR t +2.3 | felek  +401/ +421
+lepcso csak a regi kotes napjan              n     8 nyero  25% dij nelkul  -250 netto  -314 EUR t -0.6 | felek  +424/-1053
+regi, ha a nap az iranyaba all               n    24 nyero  50% dij nelkul +1058 netto +1011 EUR t +2.2 | felek  +767/+1353
+regi, ha a nap ellene all                    n    93 nyero  37% dij nelkul  +307 netto  +256 EUR t +1.3 | felek  +290/ +223
+A KETTO EGY SZAMLAN                          n   824 nyero  35% dij nelkul   +82 netto   +18 EUR t +0.3 | felek   +51/  -15
+
+## ARANY 5p 2009-03-15 2026-12-18 1111584
+FO: lepcso + regi irany, 10-12, 2R           n  1129 nyero  35% dij nelkul   -21 netto  -137 EUR t -3.4 | felek  -113/ -160
+   veletlen belepo: atlag -94, 95% -27; veri 11%-ban
+   evek [[57.0, 89.0, 69.0, 76.0, 84.0, 89.0, 79.0, 69.0, 60.0, 75.0, 59.0, 63.0, 52.0, 73.0, 74.0, 61.0], [0.13, -0.13, -0.08, -0.2, -0.34, -0.05, -0.1, -0.16, -0.41, -0.04, -0.06, -0.39, -0.14, -0.17, -0.01, -0.03]]
+cel 1,5R                                     n  1158 nyero  41% dij nelkul   -11 netto  -127 EUR t -3.6 | felek  -164/  -92
+cel 3R                                       n  1093 nyero  31% dij nelkul   +16 netto  -101 EUR t -2.1 | felek   -78/ -122
+cel 4R                                       n  1071 nyero  28% dij nelkul   -26 netto  -143 EUR t -2.7 | felek  -131/ -154
+zarasig                                      n  1060 nyero  26% dij nelkul    +4 netto  -113 EUR t -1.6 | felek  -114/ -112
+irany nelkul                                 n  2073 nyero  35% dij nelkul   -19 netto  -133 EUR t -4.4 | felek  -151/ -117
+irany ELLEN                                  n   940 nyero  34% dij nelkul   -15 netto  -127 EUR t -2.9 | felek  -201/  -74
+10-15                                        n  2563 nyero  35% dij nelkul   -22 netto  -155 EUR t -5.9 | felek  -151/ -158
+REGI szabaly magaban                         n   158 nyero  39% dij nelkul   +61 netto   -25 EUR t -0.2 | felek  +100/  -86
+lepcso csak a regi kotes napjan              n    28 nyero  36% dij nelkul   -46 netto  -169 EUR t -0.7 | felek  -633/  +51
+regi, ha a nap az iranyaba all               n    45 nyero  36% dij nelkul   -65 netto  -141 EUR t -0.6 | felek   -27/ -197
+regi, ha a nap ellene all                    n   113 nyero  40% dij nelkul  +112 netto   +21 EUR t +0.1 | felek  +151/  -42
+A KETTO EGY SZAMLAN                          n  1287 nyero  36% dij nelkul   -11 netto  -123 EUR t -3.2 | felek   -91/ -152
+   lepcso 2025-06-18 elotte 1020 -148
+   lepcso 2025-06-18 utana 109 -31
+   regi 2025-06-18 elotte 136 -37
+   regi 2025-06-18 utana 22 54

@@ -1,0 +1,80 @@
+import os,sys,numpy as np,pandas as pd
+from numba import njit
+s=open('/home/claude/quantdesk/research/2026-12-26/dovy-sajat/run2.py.txt').read()
+import json,gzip
+exec(s[s.index("rows=[("):s.index("V=[(")])
+@njit
+def step(O,H,L,C,A,mi,day,B,s,t1,bm,tg,cost):
+    out=[];n=len(C);cd=-1;hi=lo=0.;hx=-1;cnt=0;used=-1;busy=0;bars=0;pl=0.
+    for k in range(60,n-1):
+        if mi[k]<570 or mi[k]>=960:continue
+        if day[k]!=cd:cd=day[k];hi=H[k];lo=L[k];hx=k;cnt=0;used=-1;bars=0;pl=L[k];continue
+        bars+=1
+        if H[k]>hi:
+            hi=H[k];hx=k if bars>=6 else -1;pl=L[k]
+            lo=min(lo,L[k]);continue
+        lo=min(lo,L[k])
+        if L[k]<pl:pl=L[k]
+        if hx<0 or k-hx<2 or used==hx or k<busy or mi[k]<600 or mi[k+1]>=t1 or day[k+1]!=cd or cnt>=3:continue
+        if bm==1 and B[k]*s<=0:continue
+        if bm==-1 and B[k]*s>=0:continue
+        if hi-pl>.5*(hi-lo):continue
+        if not(C[k]>H[k-1] and C[k]<hi):continue
+        px=O[k+1];st=pl-.05*A[k];R=px-st;co=cost*abs(px)
+        if R<=0 or R<3*co:continue
+        used=hx;cnt+=1;T=px+tg*R;v=np.nan;x=k+1
+        while x<n and day[x]==cd and mi[x]<960:
+            if L[x]<=st:v=(min(st,O[x]) if x>k+1 else st)-px;break
+            if H[x]>=T:v=T-px;break
+            x+=1
+        if v!=v:v=C[x-1]-px
+        out.append((k+1,v/R,co/R,x));busy=x
+    return out
+def lep(P,idx,cost,t1=720,bm=1,tg=2.):
+    O,H,L,C,A,mi,day,B,hug=P;z=[]
+    for s,(o,h,l,c) in((1,(O,H,L,C)),(-1,(-O,-L,-H,-C))):
+        r=step(o,h,l,c,A,mi,day,B,s,t1,bm,tg,cost)
+        if r:u=pd.DataFrame(r,columns=['e','g','co','x']);u['s']=s;z.append(u)
+    z=pd.concat(z).sort_values('e');z['R']=z.g-z.co;z['t']=idx[z.e.astype(int)];return z
+@njit
+def rnd(O,H,L,C,mi,day,e,sg,co,cost,tg,first,last,reps):
+    r=np.zeros(reps)
+    for q in range(reps):
+        t=0.
+        for i in range(len(e)):
+            k=first[i]+int(np.random.random()*(last[i]-first[i]+1));px=O[k];R=cost*px/co[i];v=np.nan;x=k;d=day[k]
+            while x<len(C) and day[x]==d and mi[x]<960:
+                a=(L[x]-px)*sg[i] if sg[i]>0 else (H[x]-px)*sg[i]
+                b=(H[x]-px)*sg[i] if sg[i]>0 else (L[x]-px)*sg[i]
+                if a<=-R:v=-1.;break
+                if b>=tg*R:v=tg;break
+                x+=1
+            if v!=v:v=(C[x-1]-px)*sg[i]/R
+            t+=v-co[i]
+        r[q]=t/len(e)
+    return r
+def rep(nm,b,cost,cut):
+    P=prep(b);O,H,L,C,A,mi,day,B,hug=P;I=b.index;print('\n##',nm,I[0].date(),I[-1].date(),len(b))
+    M=lep(P,I,cost);show('FO: lepcso + regi irany, 10-12, 2R',M)
+    w=np.where((mi>=600)&(mi<720))[0];f=pd.Series(w).groupby(day[w]).agg(['min','max']);dd=day[M.e.astype(int)]
+    bd=pd.Series(B[f['min'].values],index=f.index);rg=np.random.default_rng(3);sg=M.s.values.astype(np.int64);cs=[]
+    ds={v:bd.index[bd*v>0].values for v in(1,-1)}
+    for _ in range(300):  # any day whose direction (known the day before) is the same, any minute 10-12
+        pick=np.array([rg.choice(ds[v]) for v in sg]);cs.append(rnd(O,H,L,C,mi,day,M.e.values.astype(np.int64),sg,M.co.values,cost,2.,f['min'][pick].values.astype(np.int64),f['max'][pick].values.astype(np.int64),1)[0])
+    c=np.array(cs);print(f"   veletlen belepo: atlag {1000*c.mean():+.0f}, 95% {1000*np.quantile(c,.95):+.0f}; veri {100*(M.R.mean()>c).mean():.0f}%-ban")
+    print('   evek',M.groupby(M.t.dt.year).R.agg(['size','mean']).round(2).T.to_dict('split')['data'])
+    for n,k in(('cel 1,5R',dict(tg=1.5)),('cel 3R',dict(tg=3.)),('cel 4R',dict(tg=4.)),('zarasig',dict(tg=99.)),('irany nelkul',dict(bm=0)),('irany ELLEN',dict(bm=-1)),('10-15',dict(t1=900))):show(n,lep(P,I,cost,**k))
+    old=go(P,I,cost,t0=570,t1=720);show('REGI szabaly magaban',old)
+    od=set(zip(day[old.e.astype(int)],old.s));x=M[[(a,b_) in od for a,b_ in zip(dd,M.s)]]
+    if len(x)>5:show('lepcso csak a regi kotes napjan',x)
+    op=pd.Series(np.where(mi==570)[0]);op=pd.Series(O[op.values],index=day[op.values]);op=op[~op.index.duplicated()]
+    e=old.e.astype(int).values;g=((O[e]-op.reindex(day[e]).values)*old.s.values)>0
+    show('regi, ha a nap az iranyaba all',old[g]);show('regi, ha a nap ellene all',old[~g])
+    show('A KETTO EGY SZAMLAN',pd.concat([M,old]).sort_values('t'))
+    if cut:
+        T=pd.Timestamp(cut,tz='UTC')
+        for n,z in(('lepcso',M),('regi',old)):
+            for q,y in(('elotte',z[z.t<T]),('utana',z[z.t>=T])):print('  ',n,cut,q,len(y),round(1000*y.R.mean()))
+rep('NASDAQ (QQQ) 5p',q,.0001,None)
+g=np.fromfile('/tmp/g1m.bin').reshape(-1,5);m=pd.DataFrame(g[:,1:],columns=list('ohlc'),index=pd.to_datetime(g[:,0].astype('int64'),unit='s',utc=True)).resample('5min').agg(ag).dropna()
+rep('ARANY 5p',m,.00013,'2025-06-18')
