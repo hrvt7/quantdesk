@@ -7,17 +7,18 @@ import { supabase } from "@/lib/supabase";
 import * as J from "@/lib/naplo";
 import Live from "./Live";
 import Exits from "./Exits";
-import { guard, type Guard } from "@/lib/prop";
+import { bookedToday, guard, type Guard } from "@/lib/prop";
 import Load, { type Loaded } from "./Load";
 import { Gauge, Bars, Curve, Flow, Heat, Radar, Ring, Spark } from "./charts";
 
-type View = "iranyito" | "chart" | "piacok" | "naplo" | "szokasok" | "naptar" | "riport";
+type View = "iranyito" | "chart" | "piacok" | "naplo" | "szokasok" | "szamla" | "naptar" | "riport";
 const NAV: [View, string, string][] = [
   ["iranyito", "Irányítópult", "M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"],
   ["chart", "Chart", "M7 4v3M7 15v4M5 7h4v8H5zM16 3v4M16 13v6M14 7h4v6h-4z"],
   ["piacok", "Piacok", "M3 17l6-6 4 4 8-9M15 6h6v6"],
   ["naplo", "Napló", "M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"],
   ["szokasok", "Szokások", "M12 21a9 9 0 110-18 9 9 0 010 18zM12 16a4 4 0 100-8 4 4 0 000 8zM12 12h.01"],
+  ["szamla", "Számlák", "M4 7h15v12H4zM4 7l11-3v3M15 13h4M15 13h.01"],
   ["naptar", "Naptár", "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"],
   ["riport", "Riport", "M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"],
 ];
@@ -127,7 +128,7 @@ function App({ data, bad, save, leave, guest }: { guest?: boolean; data: Data | 
             <div className="clk"><time>{new Date(now).toLocaleTimeString("hu-HU", { timeZone: "Europe/Budapest" })}</time></div>
           </div></div>
         {guest ? <p className="few">Próbanézet: a kötéseid csak ebben a böngészőlapban vannak, ha bezárod, eltűnnek.</p> : <Sync s={data?.sync ?? null} now={now} quiet />}
-        {!data ? <p className="few">Betöltés…</p> : view === "iranyito" ? <Home {...p} err={mk.err} /> : view === "chart" ? <Live trades={all} now={now} first={pick} notes={notes as Record<string, unknown>} save={save} risk={set.limit} /> : view === "piacok" ? <Markets chart={chart} mk={mk.m} err={mk.err} /> : view === "naplo" ? <Journal {...p} /> : view === "szokasok" ? <Mind {...p} own={J.hand(own)} list={J.hand(list)} save={save} /> : view === "naptar" ? <Cal now={now} /> : <Report {...p} />}
+        {!data ? <p className="few">Betöltés…</p> : view === "iranyito" ? <Home {...p} err={mk.err} /> : view === "chart" ? <Live trades={all} now={now} first={pick} notes={notes as Record<string, unknown>} save={save} risk={set.limit} /> : view === "piacok" ? <Markets chart={chart} mk={mk.m} err={mk.err} /> : view === "naplo" ? <Journal {...p} /> : view === "szokasok" ? <Mind {...p} own={J.hand(own)} list={J.hand(list)} save={save} /> : view === "szamla" ? <Accounts sync={data.sync} all={all} set={set} save={save} now={now} /> : view === "naptar" ? <Cal now={now} /> : <Report {...p} />}
         {data && !own.length && ["naplo", "szokasok", "riport"].includes(view) && <Card cls="em"><h2>Tiszta lap</h2><p>A napló a december 27-től nyitott kötéseidet gyűjti, a kézieket és a robotét is. A korábbiakból nem von le semmit.</p><p>A kötések az MT5-ből jönnek, ha a HRVT Follow fent van egy charton. A szokásokat és a fegyelmet csak a kézi kötésekből számolom.</p></Card>}
         <footer>{!guest && <Sync s={data?.sync ?? null} now={now} />}Tanulási célú napló. Nem befektetési tanács.<button onClick={leave}>{guest ? "Másik fájl" : "Kilépés"}</button></footer>
       </main>
@@ -143,14 +144,14 @@ function Sync({ s, now, quiet }: { s: Data["sync"]; now: number; quiet?: boolean
   return <span className={`sy ${ok ? "ok" : ""}`}><i />{old == null ? "Az MT5 még nem küldött kötést" : ok ? "MT5 kapcsolódva" : `MT5 utoljára: ${at(s!.at)}`}</span>;
 }
 
-/** Exam guard: what may still be lost today and altogether, and what would be left if every open stop were hit. */
-function Watch({ g, at: when, now }: { g: Guard; at: string; now: number }) {
+/** Prop account: what may still be lost today and altogether, and what would be left if every open stop were hit. */
+function Watch({ g, at: when, now, more }: { g: Guard; at: string; now: number; more?: () => void }) {
   const s = g.stops, old = now - Date.parse(when) > 600000, bar = (name: string, b: Guard["daily"], left: number | null) => { const w = (x: number) => `${Math.max(0, Math.min(100, (x / b.limit) * 100))}%`, k = b.room <= 0 || b.used >= 0.9 ? "dn" : b.used >= 0.7 ? "mid" : "up";
     return <div className={k}><p><span>{name}</span><b>{b.room > 0 ? abs(b.room) : "0"}</b></p><div className="pb" role="img" aria-label={`${name}: ${abs(Math.max(0, b.room))}, a határ ${abs(b.limit)}`}><i style={{ width: w(b.room) }} />{left != null && <u style={{ left: w(left) }} />}</div></div>; };
   const sure = s && !s.none && !s.unknown, low = sure ? Math.min(s.daily, s.total) : 0;
-  return <section className="cd pw"><header><h2>Vizsgaőr</h2><small>{old ? `régi adat, ${at(when)}` : "élő adat"}</small></header>
+  return <section className={`cd ${more ? "ps" : "pw"}`}><header><h2>Prop számla határai</h2><small>{more && !old ? <button className="ln" onClick={more}>Számlák</button> : old ? `régi adat, ${at(when)}` : "élő adat"}</small></header>
     <div className="pws">{bar("Ma még elveszíthetsz", g.daily, sure ? s.daily : null)}{bar("Összesen még", g.total, sure ? s.total : null)}</div>
-    {g.level === 3 ? <p className="er">Az adatok szerint elérted a határt. Nézd meg a cég felületén is.</p> : !s ? <p className="few">Nincs nyitott kötésed.</p> : s.none ? <p className="few"><b>{s.none === 1 ? "Egy nyitott kötéseden nincs stop" : `${s.none} nyitott kötéseden nincs stop`}</b>, ezért nem lehet megmondani, mennyi maradna.</p> : s.unknown ? <p className="few">Ennek a piacnak még nincs lezárt kötése, abból számolnám ki, mennyit ér a stopod.</p> : low <= 0 ? <p className="er">Ha a nyitott stopjaid mind kiütnek, átlépsz egy határt.</p> : <p className="few">Ha {s.n === 1 ? "a nyitott kötésed stopja" : `mind a ${s.n} nyitott kötésed stopja`} kiüt, ma {abs(s.daily)}, összesen {abs(s.total)} marad. Ezt jelöli a fehér vonal.</p>}</section>;
+    {g.level === 3 ? <p className="er">Az adatok szerint elérted a határt. Nézd meg a cég felületén is.</p> : !s ? <p className="few">Nincs nyitott kötésed.</p> : s.none ? <p className="few"><b>{s.none === 1 ? "Egy nyitott kötéseden nincs stop" : `${s.none} nyitott kötéseden nincs stop`}</b>, ezért nem lehet megmondani, mennyi maradna.</p> : s.unknown ? <p className="few">Ennek a piacnak még nincs lezárt kötése, abból számolnám ki, mennyit ér a stopod.</p> : low <= 0 ? <p className="er">Ha a nyitott stopjaid mind kiütnek, átlépsz egy határt.</p> : <p className="few">Ha {s.n === 1 ? "a nyitott kötésed stopja" : `mind a ${s.n} nyitott kötésed stopja`} kiüt, ma {abs(s.daily)}, összesen {abs(s.total)} marad{more ? "." : ". Ezt jelöli a fehér vonal."}</p>}</section>;
 }
 /** The four sessions on a slow belt: one thin line, two of them in view on a phone. The second round is only for the eye. */
 function Belt({ sess, now }: { sess: ReturnType<typeof J.sessions>; now: number }) {
@@ -159,19 +160,20 @@ function Belt({ sess, now }: { sess: ReturnType<typeof J.sessions>; now: number 
 }
 function Home({ sync, chart, own, notes, set, now, mk, go, setOpen, err }: P & { err: boolean }) {
   const st = J.stats(own), h = J.habits(own, notes, set), d = J.discipline(own, notes, set), today = J.byDay(own).get(J.dayOf(new Date(now).toISOString())), op = own.filter((t) => !t.close), ev = MACRO.filter((e) => Date.parse(e.at) > now).slice(0, 3), wait = J.closed(own).filter((t) => !notes[t.id]?.plan).length, sess = J.sessions(now), top = h.list.find((x) => x.cost > 0 && x.n >= 3);
+  const gd = sync && set.prop ? guard(set.prop, sync, own, now) : null;
   return (<>
     <Belt sess={sess} now={now} />
-    {sync && set.prop && <Watch g={guard(set.prop, sync, own, now)} at={sync.at} now={now} />}
     <div className="g home">
       <Card t="Figyelt piacok" sub={<button className="ln" onClick={() => go("piacok")}>Mind</button>} cls="w2 r2">{mk.length ? <div className="mks">{mk.slice(0, 4).map((m) => <Mini key={m.key} m={m} chart={chart} />)}</div> : <p className="few">{err ? "Az árak most nem érhetők el." : "Árak betöltése…"}</p>}</Card>
       <Card t="Pénzmozgás" sub="24 óra alatt"><Flow rows={[...mk].sort((a, b) => b.ch - a.ch).map((m) => ({ k: m.label, v: m.shut ? null : m.ch }))} /></Card>
       <Card t="Mai állapotod" sub={<button className="ln" onClick={() => go("naplo")}>Napló</button>}>
         <dl className="kv"><div><dt>Ma</dt><dd className={tone(today?.net ?? 0)}>{today ? eur(today.net) : "nincs lezárt kötés"}</dd></div><div><dt>Összesen</dt><dd className={tone(st.net)}>{st.n ? eur(st.net) : "–"}</dd></div><div><dt>Nyitva</dt><dd>{op.length ? op.map((t) => <button key={t.id} className="ln" onClick={() => setOpen(t.id)}>{t.sym} {t.side === "buy" ? "vétel" : "eladás"} {num(t.lots, 2)}</button>) : "nincs"}</dd></div></dl>
       </Card>
-      <Card t="Mire figyelj ma" cls="w2">
+      <Card t="Mire figyelj ma" cls={gd ? "" : "w2"}>
         {st.n >= J.NEED.some && top ? <p className="big">{J.HABITS[top.k].fix}<small>{J.HABITS[top.k].name}: {top.n} kötés, ennyit vitt el: {abs(top.cost)}.</small></p> : <p className="big">Stop nyitáskor, a határodhoz számolt lottal.<small>Ez általános tanács: a kötéseidben még nincs olyan szokás, ami legalább háromszor megjelent és pénzt vitt. Határ kötésenként: {abs(set.limit)}.</small></p>}
         {d && st.n >= J.NEED.some && <p className="few">Állapotod: <b>{d.state}</b>, fegyelem {Math.round(d.score)}%.</p>}{wait > 0 && <button className="gh" onClick={() => go("naplo")}>{wait} kötés vár értékelésre</button>}
       </Card>
+      {gd && <Watch g={gd} at={sync!.at} now={now} more={() => go("szamla")} />}
       <Card t="Következő fontos adatok" sub={<button className="ln" onClick={() => go("naptar")}>Naptár</button>}><ul className="ev">{ev.map((e) => <li key={e.key}><b>{e.name}</b><span>{fmtHu(e.at)}</span><em>{span((Date.parse(e.at) - now) / 1000)}</em></li>)}</ul></Card>
     </div>
   </>);
@@ -238,7 +240,7 @@ function Brief({ st, score, list, q10, plan }: { st: ReturnType<typeof J.stats>;
   return <>{out.map((x) => <p key={x}>{x}</p>)}<div className="rg two">{q10 != null && <><Ring v={q10 / 10} label="kereskedési pont" gold /><p className="kp">{num(q10, 1)}<small>kereskedési pont a tízből: a minőség öt tengelyének átlaga</small></p></>}{score != null && <p className="kp">{Math.round(score)}%<small>fegyelem{plan != null ? `, a tervedet ${Math.round(plan * 100)}%-ban követted` : ""}</small></p>}</div></>;
 }
 
-function Mind({ sync, list, own, notes, set, now, setOpen, save }: P & { save: (id: string, n: object) => Promise<boolean> }) {
+function Mind({ list, own, notes, set, now, setOpen, save }: P & { save: (id: string, n: object) => Promise<boolean> }) {
   const min = Math.floor(now / 60000), { h, d, st, b } = useMemo(() => ({ h: J.habits(list, notes, set), d: J.discipline(list, notes, set), st: J.stats(list), b: J.briefing(list, min * 60000) }), [list, notes, set, min]);
   const s = J.streak(list), last = J.closed(list).slice(-12), hours = J.byHour(list).filter((x) => x.n >= 5), best = [...hours].sort((a, b) => b.net / b.n - a.net / a.n)[0];
   const feel = J.FEELINGS.map((k) => { const x = J.closed(list).filter((t) => notes[t.id]?.feel === k); return { k, n: x.length, net: x.reduce((a, t) => a + J.net(t), 0) }; }).filter((x) => x.n);
@@ -277,7 +279,6 @@ function Mind({ sync, list, own, notes, set, now, setOpen, save }: P & { save: (
       </Card>
       <Card t="Hangulat és eredmény" cls="w2">{feel.length ? <Bars v={feel} /> : <p className="few">Ha kitöltöd, hogyan érezted magad, itt látod, melyik hangulatban megy jól.</p>}</Card>
       <Rules set={set} save={save} cls="w2" />
-      {sync && <PropRules set={set} save={save} cls="w4" />}
     </div>}
   </>);
 }
@@ -301,12 +302,29 @@ function Where({ list }: { list: J.Trade[] }) {
     <p className="few">A halvány sorokban ötnél kevesebb kötés van, azokból még ne vonj le semmit.</p></Card>;
 }
 
+/** The connected account: what it holds now, and for a prop account its limits. */
+function Accounts({ sync, all, set, save, now }: { sync: Data["sync"]; all: J.Trade[]; set: J.Settings; save: (id: string, n: object) => Promise<boolean>; now: number }) {
+  if (!sync) return <Card t="Még nincs csatlakoztatott számla"><p className="few">Ha összekötöd az MT5-öt, itt látod majd az egyenlegedet, a nyitott kötéseid értékét és a mai eredményt.</p></Card>;
+  const st = J.stats(all), op = all.filter((t) => !t.close), gain = sync.equity - sync.balance, day = sync.equity - (sync.balance - bookedToday(all, now)), cash = (x: number) => `${num(x, 2)} ${J.unit.s}`;
+  return (<>
+    <div className="g four">
+      <Card t="Ennyit ér most" sub={now - Date.parse(sync.at) > 600000 ? `régi adat, ${at(sync.at)}` : "élő adat"}><p className="kp">{cash(sync.equity)}</p><small>a nyitott kötésekkel együtt</small></Card>
+      <Card t="Egyenleg"><p className="kp">{cash(sync.balance)}</p><small>csak a lezárt kötésekkel</small></Card>
+      <Card t="Nyitott kötéseken"><p className={`kp ${op.length ? tone(gain) : ""}`}>{op.length ? eur(gain) : "–"}</p><small>{op.length ? `${op.length} nyitott kötés: ${[...new Set(op.map((t) => t.sym))].join(", ")}` : "most nincs nyitva semmi"}</small></Card>
+      <Card t="Ma"><p className={`kp ${tone(day)}`}>{eur(day)}</p><small>éjfél óta, díjakkal és a nyitott kötésekkel. A napló kezdete óta {st.n} lezárt kötés, {eur(st.net)}</small></Card>
+    </div>
+    {set.prop && <Watch g={guard(set.prop, sync, all, now)} at={sync.at} now={now} />}
+    <PropRules key={set.prop ? "p" : "o"} set={set} save={save} />
+  </>);
+}
 /** The limits of the prop account. Percentages of the starting balance, as the firm writes them. */
 function PropRules({ set, save, cls = "" }: { set: J.Settings; save: (id: string, n: object) => Promise<boolean>; cls?: string }) {
-  const p = set.prop, [a, setA] = useState(String(p?.start ?? "")), [d, setD] = useState(String(p?.day ?? 5)), [x, setX] = useState(String(p?.max ?? 10)), [tell, setTell] = useState(p?.tell ?? true), [m, setM] = useState(""), n = (s: string) => +s.replace(/\s/g, "").replace(",", ".");
+  const p = set.prop, [kind, setKind] = useState(!!p), [a, setA] = useState(String(p?.start ?? "")), [d, setD] = useState(String(p?.day ?? 5)), [x, setX] = useState(String(p?.max ?? 10)), [tell, setTell] = useState(p?.tell ?? true), [m, setM] = useState(""), n = (s: string) => +s.replace(/\s/g, "").replace(",", ".");
   const ok = async (ev: React.FormEvent) => { ev.preventDefault(); const v = [n(a), n(d), n(x)]; if (!(v[0] >= 100 && v[0] <= 1e9) || !(v[1] > 0 && v[1] <= 100) || !(v[2] > 0 && v[2] <= 100)) return setM("Ezek közül valamelyik szám nem jó."); setM((await save("0", { ...set, prop: { start: v[0], day: v[1], max: v[2], tell } })) ? "Elmentve." : "Nem sikerült, próbáld újra."); };
-  return <Card t="Vizsgaőr, a prop számlád határai" cls={cls}><form className="ru" onSubmit={ok}><label>Kezdő egyenleg, {J.unit.s}<input inputMode="decimal" value={a} onChange={(e) => setA(e.target.value)} /></label><label>Napi veszteséghatár, %<input inputMode="decimal" value={d} onChange={(e) => setD(e.target.value)} /></label><label>Teljes veszteséghatár, %<input inputMode="decimal" value={x} onChange={(e) => setX(e.target.value)} /></label><button className="go">Mentés</button></form>
-    <label className="ck"><input type="checkbox" checked={tell} onChange={(e) => setTell(e.target.checked)} />Szóljon Telegramon, mielőtt elérem</label><p className="few">A napi határt az éjféli egyenlegtől méri, a teljeset a kezdőtől. Olyan cégnél, ahol a teljes határ a csúccsal együtt mozog, ez nem pontos.</p>{m && <p className="few" role="status">{m}</p>}</Card>;
+  const own = async () => { setKind(false); setM(""); if (p) setM((await save("0", { ...set, prop: undefined })) ? "Elmentve." : "Nem sikerült, próbáld újra."); };
+  return <Card t="Milyen számlán kereskedsz?" cls={cls}><div className="sg kind" role="group" aria-label="Számla fajtája"><button type="button" aria-pressed={!kind} onClick={own}>Saját számla</button><button type="button" aria-pressed={kind} onClick={() => { setKind(true); setM(""); }}>Prop számla</button></div>
+    {!kind ? <p className="few">Ha egy prop cég számláján vagy vizsgáján kereskedsz, válaszd a másikat, és figyelem helyetted a veszteséghatárokat.</p> : <><form className="ru" onSubmit={ok}><label>Kezdő egyenleg, {J.unit.s}<input inputMode="decimal" value={a} onChange={(e) => setA(e.target.value)} /></label><label>Napi veszteséghatár, %<input inputMode="decimal" value={d} onChange={(e) => setD(e.target.value)} /></label><label>Teljes veszteséghatár, %<input inputMode="decimal" value={x} onChange={(e) => setX(e.target.value)} /></label><button className="go">Mentés</button></form>
+    <label className="ck"><input type="checkbox" checked={tell} onChange={(e) => setTell(e.target.checked)} />Szóljon Telegramon, mielőtt elérem</label><p className="few">A napi határt az éjféli egyenlegtől méri, a teljeset a kezdőtől. Olyan cégnél, ahol a teljes határ a csúccsal együtt mozog, ez nem pontos.</p></>}{m && <p className="few" role="status">{m}</p>}</Card>;
 }
 function Rules({ set, save, cls = "" }: { set: J.Settings; save: (id: string, n: object) => Promise<boolean>; cls?: string }) {
   const [l, setL] = useState(String(set.limit)), [c, setC] = useState(String(set.cool)), [m, setM] = useState("");

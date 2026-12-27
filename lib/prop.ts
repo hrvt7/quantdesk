@@ -32,7 +32,7 @@ export function guard(p: Prop, s: Sync, ts: Trade[], now: number): Guard {
 export function alarm(g: Guard, sent: string | null, now: number, cur: string): { text: string | null; mark: string } {
   const d = dayOf(new Date(now).toISOString()), [sd, sl, ss] = (sent ?? "").split("|"), was = sd === d ? +(sl ?? 0) : 0, stop = !!g.stops && !g.stops.none && !g.stops.unknown && Math.min(g.stops.daily, g.stops.total) <= 0, wasStop = sd === d && ss === "1", eur = (x: number) => `${x < 0 ? "−" : ""}${Math.abs(Math.round(x)).toLocaleString("hu-HU")} ${cur}`;
   const rest = `Ma még ${eur(g.daily.room)} fér bele, összesen ${eur(g.total.room)}.`; let text: string | null = null;
-  if (g.level > was) text = g.level === 3 ? `🛑 <b>Vizsgaőr: elérted a határt</b>\n${g.daily.room <= 0 ? "A napi veszteséghatárt" : "A teljes veszteséghatárt"} az adataim szerint átlépted. Nézd meg a cég felületén is.` : `${g.level === 2 ? "🟥" : "🟧"} <b>Vizsgaőr: közel a határ</b>\n${rest}`;
-  else if (stop && !wasStop && g.level < 3) text = `🟧 <b>Vizsgaőr: a stopjaid túl messze vannak</b>\nHa a nyitott kötéseid stopja mind kiüt, átlépsz egy határt. ${rest}`;
+  if (g.level > was) text = g.level === 3 ? `🛑 <b>Prop számla: elérted a határt</b>\n${g.daily.room <= 0 ? "A napi veszteséghatárt" : "A teljes veszteséghatárt"} az adataim szerint átlépted. Nézd meg a cég felületén is.` : `${g.level === 2 ? "🟥" : "🟧"} <b>Prop számla: közel a határ</b>\n${rest}`;
+  else if (stop && !wasStop && g.level < 3) text = `🟧 <b>Prop számla: a stopjaid túl messze vannak</b>\nHa a nyitott kötéseid stopja mind kiüt, átlépsz egy határt. ${rest}`;
   return { text, mark: `${d}|${Math.max(was, g.level)}|${stop || wasStop ? 1 : 0}` };
 }
