@@ -29,3 +29,5 @@ Kötések: 2025-12-10 és 2026-03-12 között 7 kötés, mind a 7 stop (-7,5R), 
 A nap a kötés irányába zárt: friss 5/23 (22 %), régi 49/117 (42 %). 4R cél: friss 1/23, régi 21/117.
 DE: a régi 117 kötésen az oldalazó (ER < 0,25) és az iránytartó időszak ugyanolyan jó (+0,396R / +0,437R), tehát „oldalazásban ne kösd" szűrőt az adat nem támaszt alá.
 Véletlen esélye: a régi kötésekből húzott 23-as csomagok 3,5 %-a ilyen rossz; a régi leggyengébb egymás utáni 23 kötés -0,22R volt.
+
+ARANY KÜLÖN, FRISS IDŐSZAK (2026-12-27, utólagos bontás; arany.py.txt): egész nap 1051 kötés -72 €/1000 € kockázat; 2025-06-18 előtt 925 kötés -100 € (t -1,6), utána 126 kötés +127 € (t 0,7, díj nélkül +222). NY 9:30-12: 158 kötés -25 €; utána 22 kötés +54 € (t 0,1). A friss plusz a véletlentől nem különíthető el, az elutasítás marad.

@@ -1,0 +1,11 @@
+import numpy as np,pandas as pd
+from numba import njit
+s=open('/home/claude/quantdesk/research/2026-12-26/dovy-sajat/run.py.txt').read()
+g=np.fromfile('/tmp/g1m.bin').reshape(-1,5)
+m=pd.DataFrame(g[:,1:],columns=list('ohlc'),index=pd.to_datetime(g[:,0].astype('int64'),unit='s',utc=True))
+exec(s[s.index("ag={"):s.index("V=[(")])
+b=m.resample('5min').agg(ag).dropna();P=prep(b);print(b.index[0],b.index[-1],len(b))
+for n,k in(('egesz nap',{}),('NY 9:30-12',dict(t0=570,t1=720))):
+    z=go(P,b.index,.00013,**k);show(n,z)
+    for a,e in(('2009','2025-06-18'),('2025-06-18','2027')):
+        x=z[(z.t>=pd.Timestamp(a,tz='UTC'))&(z.t<pd.Timestamp(e,tz='UTC'))];print('  ',a,e,len(x),'nyero',round(100*(x.R>0).mean()),'netto',round(1000*x.R.mean()),'dij nelkul',round(1000*x.g.mean()),'ossz',round(1000*x.R.sum()),'t',round(x.R.mean()/x.R.std()*len(x)**.5,1))
