@@ -87,3 +87,9 @@ test("leaving by hand against the own stop and target", () => {
   const s = x({ side: "sell", out: 90, sl: 105, tp: 70 }); assert.deepEqual(J.whatIf(s, [{ ...at0, open: 88, close: 88 }, { ...b(1, 60, 80) }], now), { diff: 40, end: "cél", at: z + 60 });
   assert.equal(J.exitKind(x({ sl: undefined })), "terv nélkül"); assert.equal(J.exitKind(x({ out: 94.9 })), "stop"); assert.equal(J.exitKind(x({ out: 130 })), "cél"); assert.equal(J.exitKind(x({ close: undefined })), "nyitott");
 });
+
+test("the leak is the kind that does worse than the rest, not the commonest one; the total is never below its dearest part", () => {
+  const x = [...Array.from({ length: 30 }, (_, i) => at(i, -10)), ...Array.from({ length: 6 }, (_, i) => at(40 + i, -40, { side: "sell" }))];
+  assert.equal(J.leak(x)!.k, "Eladás"); assert.equal(J.leak(Array.from({ length: 30 }, (_, i) => at(i, -10, { sym: i % 2 ? "A" : "B" }))), null, "all alike: nothing to single out");
+  const h = J.habits([...Array.from({ length: 6 }, (_, i) => at(i, -60)), at(10, -300, { sl: undefined }), at(12, 260, { sl: undefined })], {}, S); assert.ok(h.total >= Math.max(...h.list.map((y) => y.cost)));
+});

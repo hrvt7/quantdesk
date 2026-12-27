@@ -11,7 +11,7 @@ const LAYERS = [["f", "Gyors átlag, 20", "#5ee0b5"], ["s", "Lassú átlag, 200"
 type Key = (typeof LAYERS)[number][0];
 const UP = "#3ddc97", DN = "#f2716b", BP = { timeZone: "Europe/Budapest" } as const, ts = (x: number) => x as UTCTimestamp;
 const read = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : d; } catch { return d; } }, keep = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
-const eur = (x: number) => `${x < 0 ? "−" : "+"}${Math.abs(Math.round(x)).toLocaleString("hu-HU")} €`;
+const eur = (x: number) => `${x < 0 ? "−" : "+"}${Math.abs(Math.round(x)).toLocaleString("hu-HU")} ${J.unit.s}`;
 
 export default function Live({ trades, now, first }: { trades: J.Trade[]; now: number; first?: string }) {
   const [key, setKey] = useState(() => first ?? read("naplo.ch.k", "BTC")), [tf, setTf] = useState<string>(() => read("naplo.ch.tf", "15m")), [on, setOn] = useState<Record<Key, boolean>>(() => ({ f: true, s: true, v: true, d: true, t: true, ...read("naplo.ch.on", {}) }));

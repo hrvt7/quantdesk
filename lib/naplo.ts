@@ -2,7 +2,9 @@
 export type Trade = { id: string; sym: string; side: "buy" | "sell"; lots: number; open: string; close?: string; in: number; out?: number; sl?: number; tp?: number; pnl?: number; fee?: number; swap?: number; magic?: number; src?: string };
 export type Feeling = "nyugodt" | "feszült" | "ideges" | "unott" | "eufórikus";
 export type Note = { setup?: number; exec?: number; plan?: "igen" | "részben" | "nem"; feel?: Feeling; text?: string; tags?: string };
-export type Settings = { limit: number; cool: number };
+export type Settings = { limit: number; cool: number; noStops?: boolean };   // noStops: the source did not say whether there was a stop
+/** The currency sign of the account being looked at. */
+export const unit = { s: "€" };
 export const DEFAULTS: Settings = { limit: 200, cool: 30 };   // € per trade; minutes to wait after a loss
 export const FEELINGS: Feeling[] = ["nyugodt", "feszült", "ideges", "unott", "eufórikus"];
 /** Ádám, Dec 26: the trades made before were without any system, nothing may be concluded from them. */
@@ -15,9 +17,11 @@ export const fromStart = (ts: Trade[]) => ts.filter((t) => t.open >= START);
 export const hand = (ts: Trade[]) => ts.filter((t) => !t.magic);   // a robot has no habits: flags, discipline and the briefing look at these only
 export const byHand = (ts: Trade[]) => hand(fromStart(ts));
 const ms = (s: string) => Date.parse(s), sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
-const part = (iso: string, o: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString("en-GB", { timeZone: "Europe/Budapest", ...o });
-export const dayOf = (iso: string) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Europe/Budapest" });
-export const hourOf = (iso: string) => +part(iso, { hour: "2-digit", hour12: false }) % 24;
+/** Budapest's distance from UTC in ms, asked once per hour of history: formatting every trade every time was the slow part. */
+const shift = new Map<number, number>(), BP = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Budapest", hourCycle: "h23", day: "numeric", hour: "numeric" });
+const local = (iso: string) => { const t = Date.parse(iso), k = Math.floor(t / 36e5); let o = shift.get(k); if (o == null) { const p = BP.formatToParts(k * 36e5), g = (x: string) => +p.find((y) => y.type === x)!.value, u = new Date(k * 36e5); o = (g("hour") - u.getUTCHours() + (g("day") === u.getUTCDate() ? 0 : 24)) * 36e5; shift.set(k, o); } return new Date(t + o); };
+export const dayOf = (iso: string) => local(iso).toISOString().slice(0, 10);
+export const hourOf = (iso: string) => local(iso).getUTCHours();
 export const weekdayOf = (iso: string) => (new Date(`${dayOf(iso)}T12:00:00Z`).getUTCDay() + 6) % 7;   // 0 = Monday
 
 export function stats(ts: Trade[]) {
@@ -38,20 +42,21 @@ export const HABITS: Record<Flag, { name: string; how: string; fix: string }> = 
 
 /** Which habits apply to each trade. Only facts known from the record; no guess about the reason. */
 export function flags(ts: Trade[], notes: Record<string, Note>, s: Settings): Map<string, Set<Flag>> {
-  const o = hand(ts).sort((a, b) => a.open.localeCompare(b.open)), out = new Map<string, Set<Flag>>();
-  for (const t of o) {
-    const f = new Set<Flag>(), at = ms(t.open), before = o.filter((x) => x !== t && ms(x.open) <= at);
-    const last = before.filter((x) => x.close && ms(x.close) <= at).sort((a, b) => ms(b.close!) - ms(a.close!))[0];
+  // one pass in time order: `done` walks the closes, `live` holds what is still open, so years of trades stay quick
+  const o = hand(ts).map((t) => ({ t, a: ms(t.open), z: t.close ? ms(t.close) : Infinity })).sort((x, y) => x.a - y.a), out = new Map<string, Set<Flag>>();
+  const ends = o.filter((x) => x.z < Infinity).sort((x, y) => x.z - y.z); let i = 0, live: typeof o = [], last: Trade | null = null;
+  for (const x of o) {
+    const { t, a } = x, f = new Set<Flag>(); while (i < ends.length && ends[i].z <= a && ends[i] !== x) last = ends[i++].t;
     if (last && net(last) < 0) {
-      if (at - ms(last.close!) < s.cool * 60e3) f.add("bosszu");
+      if (a - ms(last.close!) < s.cool * 60e3) f.add("bosszu");
       if (last.sym === t.sym && t.lots >= 1.5 * last.lots - 1e-9) f.add("lot_no");
     }
     if (t.close && net(t) < -s.limit) f.add("tul_nagy");
-    if (!t.sl) f.add("nincs_stop");
+    if (!t.sl && !s.noStops) f.add("nincs_stop");
     if (notes[t.id]?.plan === "nem") f.add("terv_ellen");
-    const d = t.side === "buy" ? 1 : -1;
-    if (before.some((x) => x.sym === t.sym && x.side === t.side && ms(x.open) < at && (!x.close || ms(x.close) > at) && d * (t.in - x.in) < 0)) f.add("ratoltes");
-    out.set(t.id, f);
+    const d = t.side === "buy" ? 1 : -1; live = live.filter((y) => y.z > a);
+    if (live.some((y) => y.t.sym === t.sym && y.t.side === t.side && y.a < a && d * (t.in - y.t.in) < 0)) f.add("ratoltes");
+    live.push(x); out.set(t.id, f);
   }
   return out;
 }
@@ -74,7 +79,7 @@ export function habits(ts: Trade[], notes: Record<string, Note>, s: Settings) {
   // the total: whole result of trades flagged for anything but size of loss, plus the excess of the remaining big losers
   const whole = c.filter((t) => [...(f.get(t.id) ?? [])].some((k) => k !== "tul_nagy")), ids = new Set(whole.map((t) => t.id));
   const rest = sum(c.filter((t) => !ids.has(t.id) && net(t) < -s.limit).map((t) => -net(t) - s.limit));
-  return { list, total: price(whole, c.filter((t) => !ids.has(t.id))).cost + rest };
+  return { list, total: Math.max(list[0]?.cost ?? 0, price(whole, c.filter((t) => !ids.has(t.id))).cost + rest) };   // never less than its dearest part
 }
 
 const WEIGHT: Record<Flag, number> = { bosszu: 25, lot_no: 20, nincs_stop: 25, tul_nagy: 20, terv_ellen: 25, ratoltes: 20 };
@@ -109,11 +114,12 @@ export function slices(ts: Trade[]): { t: string; rows: Slice[] }[] {
   };
   return [cut("Piac", (t) => t.sym), cut("Irány", (t) => (t.side === "buy" ? "Vétel" : "Eladás"), ["Vétel", "Eladás"]), cut("Nyitás ideje", (t) => { const h = hourOf(t.open), q = PARTS.find(([, f, u]) => h >= f && h < u)!; return `${q[0]}, ${q[1]}–${q[2]}`; }, PARTS.map(([k, f, u]) => `${k}, ${f}–${u}`)), cut("Meddig tartottad", (t) => H.find(([, u]) => hold(t) < u)![0], H.map(([k]) => k))];
 }
-/** The one kind of trade that took the most, and the result without it. Only from 20 trades, at least 5 of that kind and 5 left, and losing in both halves. */
+/** The one kind of trade that took the most compared with the others (the commonest kind is not to blame for being common), and the result without it. Only from 20 trades, at least 5 of that kind and 5 left, and losing in both halves. */
 export function leak(ts: Trade[]) {
   const c = closed(ts); if (c.length < NEED.enough) return null;
-  const x = slices(ts).flatMap((d) => d.rows.map((r) => ({ ...r, t: d.t }))).filter((r) => r.net < 0 && r.both && r.n >= NEED.some && c.length - r.n >= NEED.some).sort((a, b) => a.net - b.net)[0];
-  return x ? { ...x, all: sum(c.map(net)), without: sum(c.map(net)) - x.net } : null;
+  const all = sum(c.map(net)), extra = (r: Slice) => r.net - (r.n * (all - r.net)) / (c.length - r.n);   // against the average of the rest
+  const x = slices(ts).flatMap((d) => d.rows.map((r) => ({ ...r, t: d.t }))).filter((r) => r.net < 0 && r.both && r.n >= NEED.some && c.length - r.n >= NEED.some && extra(r) < 0).sort((a, b) => Math.max(a.net, extra(a)) - Math.max(b.net, extra(b)))[0];
+  return x ? { ...x, all, without: all - x.net } : null;
 }
 /** Did the trade leave by its own stop or target, or by hand before either? Without both of them there is no plan to measure against. */
 export function exitKind(t: Trade): "nyitott" | "terv nélkül" | "stop" | "cél" | "kézzel" {
@@ -140,9 +146,10 @@ export function whatIf(t: Trade, bars: { time: number; open: number; high: numbe
 export function briefing(all: Trade[], now: number) {
   const ts = hand(all);
   const c = closed(ts), o = [...ts].sort((x, y) => x.open.localeCompare(y.open)), today = dayOf(new Date(now).toISOString()), r: number[] = [];
+  const ends = [...c].sort((x, y) => ms(x.close!) - ms(y.close!)), prev = new Map<string, Trade>(); let i = 0;
   for (const t of o) {   // the lot compared with the last closed trade on the same market, when that one lost
-    const last = o.filter((x) => x !== t && x.sym === t.sym && x.close && ms(x.close) <= ms(t.open)).sort((x, y) => ms(y.close!) - ms(x.close!))[0];
-    if (last && net(last) < 0 && last.lots > 0) r.push(t.lots / last.lots);
+    while (i < ends.length && ms(ends[i].close!) <= ms(t.open) && ends[i] !== t) { prev.set(ends[i].sym, ends[i]); i++; }
+    const last = prev.get(t.sym); if (last && net(last) < 0 && last.lots > 0) r.push(t.lots / last.lots);
   }
   const days = new Map<string, Trade[]>(), opened = new Map<string, number>();
   for (const t of c) days.set(dayOf(t.close!), [...(days.get(dayOf(t.close!)) ?? []), t]);

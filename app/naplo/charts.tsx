@@ -1,9 +1,9 @@
 "use client";
 import { useState } from "react";
 import type { Cell } from "@/lib/naplo";
-import { dayOf } from "@/lib/naplo";
+import { dayOf, unit } from "@/lib/naplo";
 
-const e = (x: number) => `${x < 0 ? "−" : x > 0 ? "+" : ""}${Math.abs(Math.round(x)).toLocaleString("hu-HU")} €`;
+const e = (x: number) => `${x < 0 ? "−" : x > 0 ? "+" : ""}${Math.abs(Math.round(x)).toLocaleString("hu-HU")} ${unit.s}`;
 const path = (v: number[], w: number, h: number, pad = 2, lo = Math.min(...v), hi = Math.max(...v)) => v.map((y, i) => `${i ? "L" : "M"}${((i / Math.max(1, v.length - 1)) * w).toFixed(1)} ${(h - pad - ((y - lo) / (hi - lo || 1)) * (h - 2 * pad)).toFixed(1)}`).join("");
 
 export function Spark({ v, up, label }: { v: number[]; up: boolean; label: string }) {
