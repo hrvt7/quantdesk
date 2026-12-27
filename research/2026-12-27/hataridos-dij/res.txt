@@ -1,0 +1,47 @@
+===== MINUSZBOL PLUSZBA
+Counter({'arany': 117, 'NQ mikro': 67, 'BTC mikro': 45, 'ismeretlen 2026-12-26/esteban/RULES.md': 22, 'ismeretlen 2026-12-27/piac-allapot/kitores_kotes.txt': 15, 'ismeretlen 2026-12-26/dovy-lista/res.txt': 5, 'ismeretlen 2026-12-27/dovy-cvd/res.txt': 4})
+t +1.1 arany nagy   uj  +20 | brutto  +77 regi  -34 n  6122 | dovy-cvd/res.txt | ## ARANY TOKEN (spot PAXG) | 5p, 2R                     nelkule     n   6122 nyero  38% dij
+t +1.0 arany nagy   uj  +20 | brutto  +46 regi   -4 n  2613 | elszalado-nap/helyi.txt | ## ARANY 570 | O3 + nyugodt nap utan            n  2613 33% dij nelkul 46 net
+t +1.0 arany nagy   uj  +80 | brutto +174 regi   -8 n   862 | dovy-sajat/res.txt | ## ARANY 1p 2009-03-15 202 | mind, New York 9:30-12                       n   862 nyero  25
+t +0.9 arany nagy   uj  +40 | brutto  +96 regi  -13 n  1100 | poc-amd/res2.txt | ## ARANY 5p | NY 9:30-12, stop doboz, 3R               n  1100 nyero  32% di
+t +0.9 arany nagy   uj  +42 | brutto +106 regi  -19 n  3964 | elszalado-nap/helyi.txt | ## ARANY 570 | O4 elso gyertya                  n  3964 18% dij nelkul 106 ne
+t +0.8 arany nagy   uj  +26 | brutto  +71 regi  -16 n  2532 | dovy-cvd/res.txt | ## ARANY TOKEN (spot PAXG) | 15p, 3R                    nelkule     n   2532 nyero  29% dij
+t +0.8 NQ mikro     uj  +40 | brutto  +85 regi  -25 n  1596 | dovy-sajat/res.txt | ## NASDAQ (QQQ) 5p 2016-01 | csak kiszuras (se irany, se res)             n  1596 nyero  26
+t +0.8 arany nagy   uj  +45 | brutto +137 regi  -41 n  1627 | poc-amd/res.txt | ## ARANY 5min | New York 8:30-12 stop B 6R                n  1627 nyero  19% d
+t +0.7 NQ mikro     uj  +34 | brutto  +61 regi   -5 n   684 | dovy-lepcso/res.txt | ## NASDAQ (QQQ) 5p 2016-01 | cel 4R                                       n   684 nyero  27
+t +0.6 arany nagy   uj  +18 | brutto  +90 regi  -49 n  3297 | dovy-cvd/res.txt | ## ARANY becsult CVD (1p-b | 15p, 3R                    nelkule     n   3297 nyero  28% dij
+t +0.6 arany nagy   uj  +57 | brutto +129 regi  -10 n   883 | poc-amd/res.txt | ## ARANY 15min | New York 8:30-12 stop B 6R                n   883 nyero  17% d
+t +0.5 arany nagy   uj  +21 | brutto  +63 regi  -19 n   719 | wick-magnes/RULES.md | ## Eredmény | arany  ellen cel 2R n  719   -19 EUR t-0.5 nyero 44% | felek -
+t +0.5 arany nagy   uj  +10 | brutto  +36 regi  -14 n  3298 | elszalado-nap/helyi.txt | ## ARANY 570 | O1 zajsav                        n  3298 33% dij nelkul 36 net
+t +0.5 arany nagy   uj  +43 | brutto  +98 regi   -9 n   311 | poc-amd/res2.txt | ## ARANY 5p | doboz kozepe                          n   311 nyero  39% dij n
+t +0.4 NQ mikro     uj  +24 | brutto  +49 regi  -12 n   650 | dovy-lepcso/res.txt | ## NASDAQ (QQQ) 5p 2016-01 | irany ELLEN                                  n   650 nyero  36
+t +0.4 arany nagy   uj   +9 | brutto  +66 regi  -45 n  5897 | dovy-cvd/res.txt | ## ARANY TOKEN (spot PAXG) | FO 5p, irannyal, 3R        nelkule     n   5897 nyero  31% dij
+t +0.4 NQ mikro     uj  +19 | brutto  +36 regi   -5 n   657 | wick-pontos/helyi.txt | ## QQQ 5p | B fix 2R                 n   657 nyero 37% dij nelkul 36 netto
+t +0.3 arany nagy   uj  +20 | brutto  +93 regi  -49 n  1724 | poc-amd/res.txt | ## ARANY 15min | POC stop B 6R                              n  1724 nyero  16% 
+t +0.3 arany nagy   uj  +13 | brutto +107 regi  -76 n  1869 | dovy-egyensuly/res.txt | ## ARANY 1p 2009-03-15 202 | 9:35-10:30                                   n  1869 nyero  32
+t +0.3 NQ mikro     uj  +20 | brutto  +62 regi  -40 n   827 | dovy-sajat/res.txt | ## NASDAQ (QQQ) 5p 2016-01 | res nelkul (visszazarasnal be)               n   827 nyero  27
+t +0.3 arany mikro  uj  +24 | brutto +174 regi   -8 n   862 | dovy-sajat/res.txt | ## ARANY 1p 2009-03-15 202 | mind, New York 9:30-12                       n   862 nyero  25
+t +0.3 arany nagy   uj  +11 | brutto  +75 regi  -49 n  3964 | elszalado-nap/helyi.txt | ## ARANY 570 | KONTROLL O4 ellen                n  3964 19% dij nelkul 75 net
+t +0.3 arany nagy   uj  +10 | brutto +122 regi  -96 n  3356 | dovy-sajat/res.txt | ## ARANY 1p 2009-03-15 202 | res nelkul (visszazarasnal be)               n  3356 nyero  23
+t +0.2 arany mikro  uj   +5 | brutto  +46 regi   -4 n  2613 | elszalado-nap/helyi.txt | ## ARANY 570 | O3 + nyugodt nap utan            n  2613 33% dij nelkul 46 net
+t +0.2 arany nagy   uj  +13 | brutto  +34 regi   -6 n   266 | arany-nyitas/RULES.md | ## Eredmény | perces 1ev SZELES 4 fordulas       n  266    -6 EUR t-0.1 nyer
+t +0.2 arany nagy   uj  +16 | brutto  +42 regi   -8 n   265 | arany-nyitas/RULES.md | ## Eredmény | perces 1ev SZELES 5 elozmeny       n  265    -8 EUR t-0.1 nyer
+t +0.2 arany nagy   uj  +16 | brutto  +81 regi  -46 n   677 | dovy-plusz-poc/res.txt | ## ARANY 5p 3:00-15:00 | S1x POC NINCS atviteve                       n   677 nyero  31
+t +0.2 arany nagy   uj  +14 | brutto  +84 regi  -52 n   402 | poc-amd/res2.txt | ## ARANY 5p | NY 9:30-12, stop doboz, cel csucs        n   402 nyero  38% di
+t +0.2 arany nagy   uj   +9 | brutto  +68 regi  -46 n  3982 | elszalado-nap/helyi.txt | ## ARANY 480 | O4 elso gyertya                  n  3982 16% dij nelkul 68 net
+t +0.2 NQ mikro     uj   +7 | brutto  +33 regi  -31 n  1361 | dovy-lepcso/res.txt | ## NASDAQ (QQQ) 5p 2016-01 | irany nelkul                                 n  1361 nyero  35
+t +0.1 arany mikro  uj  +15 | brutto +129 regi  -10 n   883 | poc-amd/res.txt | ## ARANY 15min | New York 8:30-12 stop B 6R                n   883 nyero  17% d
+t +0.1 arany mikro  uj   +6 | brutto  +96 regi  -13 n  1100 | poc-amd/res2.txt | ## ARANY 5p | NY 9:30-12, stop doboz, 3R               n  1100 nyero  32% di
+t +0.1 arany nagy   uj  +17 | brutto  +61 regi  -25 n   158 | dovy-sajat/res.txt | ## ARANY 5p 2009-03-15 202 | mind, New York 9:30-12                       n   158 nyero  39
+t +0.1 arany nagy   uj  +17 | brutto  +61 regi  -25 n   158 | dovy-plusz-poc/res.txt | ## ARANY 5p 9:30-12:00 | S0 Dovy magaban                              n   158 nyero  39
+t +0.1 arany nagy   uj  +17 | brutto  +61 regi  -25 n   158 | dovy-lepcso/res.txt | ## ARANY 5p 2009-03-15 202 | REGI szabaly magaban                         n   158 nyero  39
+t +0.1 arany mikro  uj  +10 | brutto  +98 regi   -9 n   311 | poc-amd/res2.txt | ## ARANY 5p | doboz kozepe                          n   311 nyero  39% dij n
+t +0.1 arany nagy   uj   +3 | brutto  +74 regi  -63 n  1923 | poc-amd/res.txt | ## ARANY 5min | eladas                                    n  1923 nyero  29% d
+t +0.1 NQ mikro     uj   +2 | brutto  +34 regi  -43 n  1655 | dovy-lepcso/res.txt | ## NASDAQ (QQQ) 5p 2016-01 | 10-15                                        n  1655 nyero  36
+t +0.1 BTC mikro    uj   +4 | brutto  +85 regi  -32 n   905 | ket-index/res-kripto-arany.txt | ## XAU XAG | 15 perc      ELTERES n 905 nyero 28% dij nelkul 85 netto -32 t
+t +0.1 arany mikro  uj   +3 | brutto +106 regi  -19 n  3964 | elszalado-nap/helyi.txt | ## ARANY 570 | O4 elso gyertya                  n  3964 18% dij nelkul 106 ne
+t +0.0 arany mikro  uj   +1 | brutto  +34 regi   -6 n   266 | arany-nyitas/RULES.md | ## Eredmény | perces 1ev SZELES 4 fordulas       n  266    -6 EUR t-0.1 nyer
+t +0.0 arany nagy   uj   +2 | brutto  +67 regi  -60 n   263 | arany-nyitas/RULES.md | ## Eredmény | perces 1ev KICSI  3 kovetes        n  263   -60 EUR t-0.6 nyer
+t +0.0 arany nagy   uj   +1 | brutto  +65 regi  -60 n  1060 | dovy-sajat/res.txt | ## ARANY 5p 2009-03-15 202 | mind, cel 2R                                 n  1060 nyero  38
+t +0.0 arany mikro  uj   +1 | brutto  +42 regi   -8 n   265 | arany-nyitas/RULES.md | ## Eredmény | perces 1ev SZELES 5 elozmeny       n  265    -8 EUR t-0.1 nyer
+44

@@ -1,0 +1,40 @@
+import re,glob
+R=[]
+for f in sorted(glob.glob('*/*/*')):
+    if re.search(r'\.(py|mts|ts|mjs|cpp|js)\.txt$',f) or not f.endswith(('.txt','.md')):continue
+    sec=''
+    for ln in open(f,errors='ignore'):
+        l=ln.strip()
+        if l.startswith('##') or re.match(r'^[A-Z]{3,}.*\d{4}-\d\d',l):sec=l[:40]
+        g=re.search(r'(?:dij|koltseg|ktg)\w* nelkul\s*\|?\s*([+-]?\d+)',l);n=re.search(r'\bn\s*=?\s*(\d+)',l)
+        net=re.search(r'(?:netto|dijjal)\s*([+-]?\d+)',l) or re.search(r'n\s*=?\s*\d+\s+([+-]\d+) EUR',l) or re.search(r'\s([+-]\d+) EUR\s*t',l)
+        t=re.search(r'EUR\s*t\s*=?\s*([+-]?\d+\.\d+)',l) or re.search(r'\bt\s*=?\s*([+-]?\d+\.\d+)',l)
+        if not(g and n and net and t):continue
+        g,n,net,t=int(g[1]),int(n[1]),int(net[1]),float(t[1])
+        if n<100 or g<=0 or net==0 or t==0:continue
+        R.append((g*t/net if net*t>0 else 0,g,net,n,f,sec,l[:95]))
+seen=set()
+for r in sorted(R,reverse=True):
+    if r[0]<1.9 or r[-1] in seen:continue
+    seen.add(r[-1]);print(f"gt {r[0]:4.1f} brutto {r[1]:+4d} netto {r[2]:+5d} n {r[3]:6d} | {r[4][11:]} | {r[5]} | {r[6]}")
+print(len(R))
+print('\n===== MINUSZBOL PLUSZBA')
+# cost of the test -> cost of the futures contract today, both round trip, as a ratio (commission + one tick spread + one tick slippage)
+K={'NQ mikro':.0041/.01,'arany mikro':.0107/.013,'arany nagy':.0067/.013,'BTC mikro':.066/.095}
+import collections
+out=[];seen=set();cnt=collections.Counter()
+for a,g,net,n,f,sec,l in R:
+    s=(sec+' '+l+' '+f).upper()
+    if 'ORMA' in f or l in seen:continue
+    seen.add(l)
+    m='BTC mikro' if ('BTC' in s or 'ETH' in s or 'KRIPTO' in s or 'ERME' in s) else 'arany' if ('ARANY' in s or 'XAU' in s or 'NYERS' in s) else 'NQ mikro' if ('QQQ' in s or 'NASDAQ' in s or 'INDEX' in s) else None
+    if m is None:cnt['ismeretlen '+f]+=1;continue
+    cnt[m]+=1
+    if net>0:continue
+    r=re.search(r'\bt\s*=?\s*([+-]?\d+\.\d+)',l);
+    for mm in (['arany mikro','arany nagy'] if m=='arany' else [m]):
+        nn=g-(g-net)*K[mm]
+        if nn>0:out.append((a*nn/g,mm,round(nn),g,net,n,f[11:],sec[:26],l[:62]))
+print(cnt)
+for r in sorted(out,reverse=True)[:45]:print(f"t {r[0]:+.1f} {r[1]:12s} uj {r[2]:+4d} | brutto {r[3]:+4d} regi {r[4]:+4d} n {r[5]:5d} | {r[6]} | {r[7]} | {r[8]}")
+print(len(out))
