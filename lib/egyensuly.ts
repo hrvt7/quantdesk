@@ -109,7 +109,7 @@ export function supReplay(b: Bar[], clock: Clock, T3: ReturnType<typeof three>, 
 }
 export function supTable(b: Bar[], clock: Clock, from: number): { v: Record<string, Cell>; rnd: Cell; all: EqTrade[] } {
   const T = three(b, clock), f = (x: EqTrade[]) => x.filter((q) => q.t >= from), z = SUP.map(([n, o]) => [n, f(supReplay(b, clock, T, o))] as const);
-  return { v: Object.fromEntries(z.map(([n, x]) => [n, cell(x)])), rnd: cell(f(supReplay(b, clock, T, {}, 10))), all: z[0][1] };
+  return { v: Object.fromEntries(z.map(([n, x]) => [n, cell(x)])), rnd: cell(f(supReplay(b, clock, T, {}, 10))), all: [...z[0][1], ...z[2][1]] };
 }
 const FLIP: [string, Partial<Opt>][] = [["alap", {}], ["G", { three: "G" }], ["Z", { three: "Z" }], ["A", { three: "A" }], ["szerk", { str: true }], ["K", { pic: true, str: true }], ["K+G", { pic: true, str: true, three: "G" }]];
 export function flipTable(b: Bar[], clock: Clock, from: number): { v: Record<string, Cell>; rnd: Cell; all: EqTrade[] } {
