@@ -14,6 +14,10 @@ export function Ring({ v, label, gold }: { v: number; label: string; gold?: bool
   const c = 2 * Math.PI * 26, x = Math.max(0, Math.min(1, v));
   return <svg className={`ri ${gold ? "gold" : ""}`} viewBox="0 0 64 64" width="64" height="64" role="img" aria-label={`${Math.round(x * 100)}% ${label}`}><circle cx="32" cy="32" r="26" /><circle className="v" cx="32" cy="32" r="26" strokeDasharray={`${c * x} ${c}`} transform="rotate(-90 32 32)" /></svg>;
 }
+export function Gauge({ v, label, tone }: { v: number; label: string; tone: string }) {
+  const x = Math.max(0, Math.min(1, v)), a = Math.PI * (1 - x), len = Math.PI * 48;
+  return <svg className={`ga ${tone}`} viewBox="0 0 120 72" role="img" aria-label={label}><path d="M12 62A48 48 0 0 1 108 62" /><path className="v" d="M12 62A48 48 0 0 1 108 62" strokeDasharray={`${len * x} ${len}`} /><line x1="60" y1="62" x2={(60 + 38 * Math.cos(a)).toFixed(1)} y2={(62 - 38 * Math.sin(a)).toFixed(1)} /><circle cx="60" cy="62" r="4.5" /></svg>;
+}
 export function Curve({ v }: { v: { t: string; v: number }[] }) {
   const [at, setAt] = useState<number | null>(null);
   if (v.length < 2) return <p className="few">Két lezárt kötés után rajzolom ki.</p>;

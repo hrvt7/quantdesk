@@ -31,3 +31,12 @@ test("journal: session clock and trend", () => {
   assert.equal(J.sessions(Date.parse("2026-12-28T02:00:00Z"))[0].left, 3 * 3600);
   const up = Array.from({ length: 260 }, (_, i) => ({ time: i, close: i + 1 })); assert.equal(J.trend(up), 1); assert.equal(J.trend(up.slice(0, 199)), 0); const r = J.trendRecord(up); assert.ok(r.n > 5 && r.ok === r.n);
 });
+
+test("briefing: lot after a loser, a day that turned, today's count", () => {
+  const t = (id: string, open: string, close: string, pnl: number, lots = 1): J.Trade => ({ id, sym: "BTCUSD", side: "buy", lots, open, close, in: 100, out: 101, pnl });
+  const ts = [t("1", "2027-01-04T09:00:00Z", "2027-01-04T10:00:00Z", 100), t("2", "2027-01-04T11:00:00Z", "2027-01-04T12:00:00Z", -250), t("3", "2027-01-04T13:00:00Z", "2027-01-04T14:00:00Z", -50, 2), t("4", "2027-01-05T09:00:00Z", "2027-01-05T10:00:00Z", 40)];
+  const b = J.briefing(ts, Date.parse("2027-01-05T12:00:00Z"));
+  assert.deepEqual(b.after, { n: 2, x: 1.25 });   // trade 3 doubled after a loser (2x), trade 4 halved after another (0.5x)
+  assert.equal(b.turned, 1); assert.equal(b.back, 300);   // peak +100, end -200
+  assert.equal(b.today, 1); assert.equal(b.usual, 3); assert.equal(b.last?.id, "4");
+});

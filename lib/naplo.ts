@@ -86,6 +86,25 @@ export const byHour = (ts: Trade[]): Cell[] => Array.from({ length: 8 }, (_, i) 
 export const byDay = (ts: Trade[]) => { const m = new Map<string, Cell>(); for (const t of closed(ts)) { const k = dayOf(t.close!), c = m.get(k) ?? { k, n: 0, net: 0 }; c.n++; c.net += net(t); m.set(k, c); } return m; };
 export const streak = (ts: Trade[]) => { const c = closed(ts); if (!c.length) return 0; const w = net(c[c.length - 1]) > 0; let n = 0; for (let i = c.length - 1; i >= 0 && net(c[i]) > 0 === w; i--) n++; return w ? n : -n; };
 
+/** Part of the day in Budapest time; the hours go into the name so nothing is hidden. */
+export const PARTS = [["Éjjel és Ázsia", 0, 8], ["London", 8, 15], ["New York", 15, 22], ["Késő este", 22, 24]] as const;
+/** Facts for the briefing on the habits page. Counts and sums from the record, no guess about reasons. */
+export function briefing(ts: Trade[], now: number) {
+  const c = closed(ts), o = [...ts].sort((x, y) => x.open.localeCompare(y.open)), today = dayOf(new Date(now).toISOString()), r: number[] = [];
+  for (const t of o) {   // the lot compared with the last closed trade on the same market, when that one lost
+    const last = o.filter((x) => x !== t && x.sym === t.sym && x.close && ms(x.close) <= ms(t.open)).sort((x, y) => ms(y.close!) - ms(x.close!))[0];
+    if (last && net(last) < 0 && last.lots > 0) r.push(t.lots / last.lots);
+  }
+  const days = new Map<string, Trade[]>(), opened = new Map<string, number>();
+  for (const t of c) days.set(dayOf(t.close!), [...(days.get(dayOf(t.close!)) ?? []), t]);
+  for (const t of o) opened.set(dayOf(t.open), (opened.get(dayOf(t.open)) ?? 0) + 1);
+  let turned = 0, back = 0;   // finished days that were in profit at some point and still closed in loss
+  for (const [k, x] of days) { if (k === today) continue; let run = 0, peak = 0; for (const t of x) { run += net(t); peak = Math.max(peak, run); } if (peak > 0 && run < 0) { turned++; back += peak - run; } }
+  const past = [...opened].filter(([k]) => k !== today).map(([, n]) => n), hrs = byHour(ts).filter((x) => x.n >= 5).sort((x, y) => y.net / y.n - x.net / x.n);
+  const parts = PARTS.map(([k, f, u]) => { const x = c.filter((t) => hourOf(t.open) >= f && hourOf(t.open) < u); return { k: `${k}, ${f}–${u} óra`, n: x.length, wins: x.filter((t) => net(t) > 0).length, net: sum(x.map(net)) }; }).filter((x) => x.n >= 5).sort((x, y) => y.wins / y.n - x.wins / x.n);
+  return { after: r.length ? { n: r.length, x: sum(r) / r.length } : null, turned, back, today: opened.get(today) ?? 0, usual: past.length ? sum(past) / past.length : null, best: hrs[0] ?? null, worst: hrs.length > 1 ? hrs[hrs.length - 1] : null, part: parts[0] ?? null, last: c[c.length - 1] ?? null };
+}
+
 /** The coach: sentences built from the record alone, nothing invented. */
 export function coach(t: Trade, ts: Trade[], notes: Record<string, Note>, s: Settings) {
   const f = flags(ts, notes, s).get(t.id) ?? new Set<Flag>(), sc = tradeScore(f), good: string[] = [], bad = [...f].map((k) => HABITS[k].name + ": " + HABITS[k].fix), x = net(t);

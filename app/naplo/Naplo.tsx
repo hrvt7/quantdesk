@@ -5,7 +5,7 @@ import { CHART_INSTRUMENTS, loadBars, type Bar } from "@/lib/market";
 import { marketOpen } from "@/lib/hours";
 import { supabase } from "@/lib/supabase";
 import * as J from "@/lib/naplo";
-import { Bars, Curve, Flow, Heat, Radar, Ring, Spark } from "./charts";
+import { Gauge, Bars, Curve, Flow, Heat, Radar, Ring, Spark } from "./charts";
 
 type View = "iranyito" | "piacok" | "naplo" | "szokasok" | "naptar" | "riport";
 const NAV: [View, string, string][] = [
@@ -171,46 +171,67 @@ function Journal({ list, own, notes, set, now, setOpen }: P) {
   if (!own.length) return null;
   const c = J.closed(list), nt = c.map((t) => notes[t.id]).filter(Boolean), av = (f: (n: J.Note) => number | undefined) => { const v = nt.map(f).filter((x): x is number => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length / 5 : null; };
   const f = J.flags(list, notes, set), share = (k: J.Flag[]) => (c.length ? 1 - c.filter((t) => k.some((x) => f.get(t.id)?.has(x))).length / c.length : null), pl = nt.filter((n) => n.plan);
+  const qual: [string, number | null][] = [["Helyzet", av((n) => n.setup)], ["Végrehajtás", av((n) => n.exec)], ["Terv", pl.length ? pl.reduce((a, n) => a + (n.plan === "igen" ? 1 : n.plan === "részben" ? 0.5 : 0), 0) / pl.length : null], ["Türelem", share(["bosszu"])], ["Kockázat", share(["tul_nagy", "nincs_stop", "lot_no"])]];
+  const have = qual.map((x) => x[1]).filter((x): x is number => x != null), q10 = st.n >= J.NEED.some && have.length ? (have.reduce((a, b) => a + b, 0) / have.length) * 10 : null;
   return (<>
     <Few n={st.n} />
     <div className="g four">
-      <Card t="Nettó eredmény"><p className={`kp ${tone(st.net)}`}>{eur(st.net)}</p><small>ebből díj {eur(st.fees)}</small></Card>
-      <Card t="Nyerő és bukó aránya"><div className="rg"><Ring v={st.n ? st.wins / st.n : 0} label={`${st.wins} nyerő`} /><p className="kp">{st.n ? `${Math.round((st.wins / st.n) * 100)}%` : "–"}<small>{st.losses} bukó</small></p></div></Card>
-      <Card t="Átlagos nyerő és bukó"><p className="kp">{st.avgWin != null && st.avgLoss ? `${num(st.avgWin / -st.avgLoss, 1)}×` : "–"}</p><div className="wl"><i style={{ flex: st.avgWin ?? 0 }} /><b style={{ flex: -(st.avgLoss ?? 0) }} /></div><small>{st.avgWin != null ? eur(st.avgWin) : "–"} és {st.avgLoss != null ? eur(st.avgLoss) : "–"}</small></Card>
-      <Card t="Egy kötés átlaga"><p className={`kp ${tone(st.exp ?? 0)}`}>{st.exp != null ? eur(st.exp, 1) : "–"}</p><small>nyereség és veszteség hányadosa {st.pf != null ? num(st.pf, 2) : "–"}, legnagyobb visszaesés {abs(st.dd)}</small></Card>
+      <Card t="Nettó eredmény"><p className={`kp ${tone(st.net)}`}>{eur(st.net)}</p><small>ebből díj {eur(st.fees)}, egy kötés átlaga {st.exp != null ? eur(st.exp, 1) : "–"}</small></Card>
+      <Card t="Nyereség és veszteség hányadosa"><div className="rg"><Ring v={st.pf != null ? st.pf / (1 + st.pf) : 0} label="a nyerők része a teljes forgásból" gold /><p className="kp">{st.pf != null ? num(st.pf, 2) : "–"}<small>{st.pf == null ? "még nincs bukó" : st.pf > 1 ? "a nyerők többet hoztak, mint amennyit a bukók vittek" : "a bukók többet vittek, mint amennyit a nyerők hoztak"}</small></p></div></Card>
+      <Card t="Nyerő kötések aránya"><div className="rg"><Ring v={st.n ? st.wins / st.n : 0} label={`${st.wins} nyerő`} /><p className="kp">{st.n ? `${Math.round((st.wins / st.n) * 100)}%` : "–"}<small>{st.wins} nyerő, {st.losses} bukó, {st.n - st.wins - st.losses} nullás</small></p></div></Card>
+      <Card t="Átlagos nyerő és bukó"><p className="kp">{st.avgWin != null && st.avgLoss ? `${num(st.avgWin / -st.avgLoss, 1)}×` : "–"}</p><div className="wl"><i style={{ flex: st.avgWin ?? 0 }} /><b style={{ flex: -(st.avgLoss ?? 0) }} /></div><small>{st.avgWin != null ? eur(st.avgWin) : "–"} és {st.avgLoss != null ? eur(st.avgLoss) : "–"}, legnagyobb visszaesés {abs(st.dd)}</small></Card>
       <Card t="Eredmény alakulása" sub="díjakkal együtt" cls="w2"><Curve v={st.curve} /></Card>
       <Card t="Napok" sub="utolsó 13 hét" cls="w2"><Heat m={J.byDay(own)} now={now} /></Card>
       <Card t="Hét napjai szerint" cls="w2"><Bars v={J.byWeekday(list)} /></Card>
       <Card t="Nyitás órája szerint" sub="magyar idő" cls="w2"><Bars v={J.byHour(list)} /></Card>
-      <Card t="Kötéseid minősége" cls="w2"><Radar v={[["Helyzet", av((n) => n.setup)], ["Végrehajtás", av((n) => n.exec)], ["Terv", pl.length ? pl.reduce((a, n) => a + (n.plan === "igen" ? 1 : n.plan === "részben" ? 0.5 : 0), 0) / pl.length : null], ["Türelem", share(["bosszu"])], ["Kockázat", share(["tul_nagy", "nincs_stop", "lot_no"])]]} /><small>A helyzetet, a végrehajtást és a tervet te értékeled, a másik kettő a kötésekből jön.</small></Card>
-      <Card t="Áttekintés" cls="w2 brief"><Brief st={st} score={d?.score} list={list} /></Card>
+      <Card t="Kötéseid minősége" sub={q10 != null ? `${num(q10, 1)} / 10` : undefined} cls="w2"><Radar v={qual} /><small>A helyzetet, a végrehajtást és a tervet te értékeled, a másik kettő a kötésekből jön.</small></Card>
+      <Card t="Áttekintés" cls="w2 brief"><Brief st={st} score={d?.score} list={list} q10={q10} plan={pl.length ? pl.filter((n) => n.plan === "igen").length / pl.length : null} /></Card>
     </div>
     <Card t="Kötések" sub={`${rows.length} darab`}><div className="tb"><table><thead><tr><th>Nyitás</th><th>Piac</th><th>Irány</th><th>Lot</th><th>Eredmény</th><th>Jegy</th><th>Értékelés</th></tr></thead><tbody>{rows.slice(0, all ? undefined : 25).map((t) => { const g = J.gradeOf(J.tradeScore(f.get(t.id))); return <tr key={t.id}><td><button className="ln" onClick={() => setOpen(t.id)}>{at(t.open)}</button></td><td>{t.sym}</td><td>{t.side === "buy" ? "vétel" : "eladás"}</td><td>{num(t.lots, 2)}</td><td className={t.close ? tone(J.net(t)) : ""}>{t.close ? eur(J.net(t)) : "nyitva"}</td><td><b className={`gr ${g}`}>{g}</b></td><td>{notes[t.id]?.plan ? notes[t.id].feel ?? "kész" : <button className="ln" onClick={() => setOpen(t.id)}>Kitöltöm</button>}</td></tr>; })}</tbody></table></div>{rows.length > 25 && !all && <button className="gh" onClick={() => setAll(true)}>Mind a {rows.length} kötés</button>}</Card>
   </>);
 }
-function Brief({ st, score, list }: { st: ReturnType<typeof J.stats>; score?: number; list: J.Trade[] }) {
+function Brief({ st, score, list, q10, plan }: { st: ReturnType<typeof J.stats>; score?: number; list: J.Trade[]; q10: number | null; plan: number | null }) {
   if (st.n < J.NEED.some) return <p>Még kevés a kötés egy valódi áttekintéshez.</p>;
   const s = J.streak(list), out = [`${st.n} lezárt kötésből ${st.wins} nyert, az eredmény ${eur(st.net)}.`];
   if (st.avgWin != null && st.avgLoss != null) out.push(st.avgWin >= -st.avgLoss ? "Az átlagos nyerőd nagyobb, mint az átlagos bukód, ez jó alap." : "Az átlagos bukód nagyobb, mint az átlagos nyerőd. Ezért kell magasabb találati arány.");
   if (st.net - st.fees > 0 && st.net < 0) out.push("Díjak nélkül pluszban lennél: a kötések száma viszi el az eredményt.");
   if (Math.abs(s) >= 3) out.push(s > 0 ? `${s} nyerő jött egymás után. A lot maradjon ugyanakkora.` : `${-s} bukó jött egymás után. Itt szokott elúszni a fegyelem.`);
-  return <>{out.map((x) => <p key={x}>{x}</p>)}{score != null && <div className="rg"><Ring v={score / 100} label="fegyelem" gold /><p className="kp">{Math.round(score)}%<small>fegyelempont</small></p></div>}</>;
+  return <>{out.map((x) => <p key={x}>{x}</p>)}<div className="rg two">{q10 != null && <><Ring v={q10 / 10} label="kereskedési pont" gold /><p className="kp">{num(q10, 1)}<small>kereskedési pont a tízből: a minőség öt tengelyének átlaga</small></p></>}{score != null && <p className="kp">{Math.round(score)}%<small>fegyelem{plan != null ? `, a tervedet ${Math.round(plan * 100)}%-ban követted` : ""}</small></p>}</div></>;
 }
 
-function Mind({ list, own, notes, set, setOpen, save, demo }: P & { save: (id: string, n: object) => Promise<boolean> }) {
+function Mind({ list, own, notes, set, now, setOpen, save, demo }: P & { save: (id: string, n: object) => Promise<boolean> }) {
   const h = J.habits(list, notes, set), d = J.discipline(list, notes, set), st = J.stats(list), s = J.streak(list), last = J.closed(list).slice(-12), hours = J.byHour(list).filter((x) => x.n >= 5), best = [...hours].sort((a, b) => b.net / b.n - a.net / a.n)[0];
   const f0 = J.closed(list)[0], months = f0 ? Math.max(1, (Date.now() - Date.parse(f0.close!)) / 2629800000) : 1, [e, setE] = useState<string | null>(null);
   const feel = J.FEELINGS.map((k) => { const x = J.closed(list).filter((t) => notes[t.id]?.feel === k); return { k, n: x.length, net: x.reduce((a, t) => a + J.net(t), 0) }; }).filter((x) => x.n);
   if (!own.length) return <Rules set={set} save={save} demo={demo} />;
+  const b = J.briefing(list, now), enough = st.n >= J.NEED.some, risk = d ? 1 - d.calm / 100 : 0, lvl = !d || d.calm >= 75 ? "lo" : d.calm >= 55 ? "mid" : "hi";
+  const warn: [string, string][] = [], good: [string, string][] = [];
+  if (enough && b.after && b.after.n >= 3 && b.after.x >= 1.3) warn.push(["Bukó után nő a lot", `Bukó után ugyanazon a piacon a lot átlagosan ${num(b.after.x, 1)}-szerese volt az előzőnek (${b.after.n} eset). Maradjon akkora, amekkorát előre elterveztél.`]);
+  if (enough && b.turned > 0) warn.push(["Pluszos napból mínuszos", `${b.turned} napon voltál pluszban, és mégis mínuszban zártad. A nap csúcsáról ezeken együtt ${abs(b.back)} ment vissza. Jelölj ki egy összeget, ami alá aznap már nem mész vissza.`]);
+  if (enough && s <= -3) warn.push([`${-s} bukó egymás után`, "Itt szokott elúszni a fegyelem. A következő kötés előtt teljen le a türelmi időd."]);
+  if (enough && best && best.net > 0) good.push([`${best.k} óra között vagy a legjobb`, `${best.n} kötés, átlagosan ${eur(best.net / best.n, 1)}. A legjobb helyzeteidet erre az időre tartogasd.`]);
+  if (enough && d && d.score >= 90) good.push(["A szabályaidat tartod", `A fegyelempontod ${Math.round(d.score)}%. Ez nem azt nézi, hogy nyertél-e, hanem azt, hogy rendben volt-e a döntés.`]);
   return (<>
     <Few n={st.n} />
     <div className="g four">
       <Card t="Fegyelempont"><div className="rg"><Ring v={(d?.score ?? 0) / 100} label="" gold /><p className="kp">{d ? `${Math.round(d.score)}%` : "–"}<small>nem nézi, hogy nyert-e</small></p></div></Card>
       <Card t="Szokásaid ára"><p className={`kp ${h.total > 0 ? "dn" : ""}`}>{h.total > 0 ? `−${abs(h.total / months)}` : "0 €"}</p><small>havonta átlagosan, összesen {abs(h.total)}</small></Card>
       <Card t="Sorozat"><p className="kp">{s === 0 ? "–" : s > 0 ? `${s} nyerő` : `${-s} bukó`}</p><div className="stk">{last.map((t) => <i key={t.id} className={tone(J.net(t))} title={eur(J.net(t))} />)}</div></Card>
-      <Card t="Állapotod"><p className="kp">{d && st.n >= J.NEED.some ? d.state : "még nem látszik"}</p><small>az utolsó 20 kötésből, a frissebb többet számít</small></Card>
-      <Card t="Mennyibe kerülnek a szokásaid" sub="a legdrágább elöl" cls="w3"><ul className="hb">{h.list.map((x) => <li key={x.k}><button onClick={() => setE(e === x.k ? null : x.k)} aria-expanded={e === x.k}><b>{J.HABITS[x.k].name}</b><span>{x.n}×</span><em className={x.cost > 0 ? "dn" : ""}>{x.cost > 0 ? `−${abs(x.cost)}` : "nem vitt el pénzt"}</em></button><i style={{ width: `${h.list[0].cost ? (x.cost / h.list[0].cost) * 100 : 0}%` }} /><p>{J.HABITS[x.k].fix}</p>{e === x.k && <div><p>{J.HABITS[x.k].how}</p><p>{x.ids.slice(-6).map((id) => { const t = own.find((y) => y.id === id)!; return <button key={id} className="gh" onClick={() => setOpen(id)}>{at(t.open)} {eur(J.net(t))}</button>; })}</p></div>}</li>)}</ul>{!h.list.length && <p className="few">Eddig egyik szokás sem jelent meg a kötéseidben.</p>}<p className="few">Egy kötés több szokásnál is szerepelhet, az összesítésben csak egyszer számít. Azt mutatja, mi járt együtt a bukással, nem azt, hogy biztosan az okozta.</p></Card>
-      <Card t="Mi megy jól">{best && best.net > 0 ? <p className="big">{best.k} óra között nyitva vagy a legjobb.<small>{best.n} kötés, átlagosan {eur(best.net / best.n, 1)}. Legalább öt kötéses sávokat hasonlítok.</small></p> : <p className="few">Ehhez még több kötés kell egy-egy napszakban.</p>}</Card>
+      <Card t="Mai kötésszám"><p className="kp">{b.today}</p><small>{b.usual != null ? `azokon a napokon, amikor kötsz, átlagosan ${num(b.usual, 1)}` : "még nincs mihez mérni"}</small></Card>
+      <Card t="Eligazítás" sub="a kötéseidből számolva" cls="w4 bf">
+        <div className="bfm"><div className="bfl">
+          {!enough && <p className="few">Még kevés a lezárt kötés ahhoz, hogy mintát mondjak. Öt után jelenik meg itt az első.</p>}
+          {warn.map(([t, x]) => <div key={t} className="nt wa"><b>{t}</b><p>{x}</p></div>)}{good.map(([t, x]) => <div key={t} className="nt ok"><b>{t}</b><p>{x}</p></div>)}
+          {enough && !warn.length && !good.length && <p className="few">Most nincs olyan minta, ami legalább háromszor megjelent.</p>}
+        </div>
+        <div className="bfg"><Gauge v={enough ? risk : 0} tone={lvl} label="kockázati szint" /><b className={lvl}>{!enough ? "még nem látszik" : lvl === "lo" ? "Alacsony kockázat" : lvl === "mid" ? "Közepes kockázat" : "Magas kockázat"}</b><small>{enough && d ? `Állapotod: ${d.state}. Az utolsó 20 kötés szokásaiból, a frissebb többet számít.` : "Az utolsó 20 kötés szokásaiból számolom."}</small></div></div>
+        <div className="tl">
+          <div><small>Utolsó lezárt kötés</small>{b.last ? <button className="ln" onClick={() => setOpen(b.last!.id)}><b className={tone(J.net(b.last))}>{b.last.sym} {eur(J.net(b.last))}</b></button> : <b>–</b>}<small>{b.last ? at(b.last.close!) : "még nincs"}</small></div>
+          <div><small>Legerősebb napszakod</small><b>{b.part ? `${Math.round((b.part.wins / b.part.n) * 100)}% nyerő` : "–"}</b><small>{b.part ? `${b.part.k}, ${b.part.n} kötés` : "napszakonként öt kötés kell hozzá"}</small></div>
+          <div><small>Sebezhető időszakod</small><b className={b.worst && b.worst.net < 0 ? "dn" : ""}>{b.worst && b.worst.net < 0 ? `${eur(b.worst.net / b.worst.n, 1)} kötésenként` : "–"}</b><small>{b.worst && b.worst.net < 0 ? `${b.worst.k} óra között nyitva, ${b.worst.n} kötés` : "eddig nincs mínuszos idősáv"}</small></div>
+        </div>
+      </Card>
+      <Card t="Mennyibe kerülnek a szokásaid" sub="a legdrágább elöl" cls="w4"><ul className="hb">{h.list.map((x) => <li key={x.k}><button onClick={() => setE(e === x.k ? null : x.k)} aria-expanded={e === x.k}><b>{J.HABITS[x.k].name}</b><span>{x.n}×</span><em className={x.cost > 0 ? "dn" : ""}>{x.cost > 0 ? `−${abs(x.cost)}` : "nem vitt el pénzt"}</em></button><i style={{ width: `${h.list[0].cost ? (x.cost / h.list[0].cost) * 100 : 0}%` }} /><p>{J.HABITS[x.k].fix}</p>{e === x.k && <div><p>{J.HABITS[x.k].how}</p><p>{x.ids.slice(-6).map((id) => { const t = own.find((y) => y.id === id)!; return <button key={id} className="gh" onClick={() => setOpen(id)}>{at(t.open)} {eur(J.net(t))}</button>; })}</p></div>}</li>)}</ul>{!h.list.length && <p className="few">Eddig egyik szokás sem jelent meg a kötéseidben.</p>}<p className="few">Egy kötés több szokásnál is szerepelhet, az összesítésben csak egyszer számít. Azt mutatja, mi járt együtt a bukással, nem azt, hogy biztosan az okozta.</p></Card>
       <Card t="Hangulat és eredmény" cls="w2">{feel.length ? <Bars v={feel} /> : <p className="few">Ha kitöltöd, hogyan érezted magad, itt látod, melyik hangulatban megy jól.</p>}</Card>
       <Rules set={set} save={save} demo={demo} cls="w2" />
     </div>
