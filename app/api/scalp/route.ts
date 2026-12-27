@@ -16,7 +16,7 @@ import { fundingRate, okxPositioning, topTrader } from "@/lib/deriv";
 import { bybitOI, bybitRatio } from "@/lib/bybit";
 import { paperCryptoBuy, paperBracket, paperClose, paperFlatten, paperOrder, paperOrders, realExit } from "@/lib/alpaca";
 import { FX, tdSeries } from "@/lib/twelvedata";
-import { FX_PAIRS } from "@/lib/market";
+import { FX_MORE, FX_PAIRS } from "@/lib/market";
 import { CANDLE_RISK, isCandle } from "@/lib/candles";
 import { EARLY, TREND_NAMES, agree, earlyRange, fourTrends } from "@/lib/earlyrange";
 import { CONF, CONF_MARKETS, confluence, trailStop } from "@/lib/confluence";
@@ -171,6 +171,17 @@ export async function GET(req: Request) {
     }
     return Response.json(out);
   }
+  // the journal's extra pairs: ?fxmore=0…3 with &tf=1h or 1d, five pairs a call
+  const fxm = new URL(req.url).searchParams.get("fxmore");
+  if (fxm !== null) {
+    const out: Record<string, unknown> = {}, tf = new URL(req.url).searchParams.get("tf") === "1d" ? "1d" : "1h";
+    for (const x of FX_MORE.slice(+fxm * 5, +fxm * 5 + 5)) {
+      const sym = x.binance.slice(3);
+      try { const rows = await tdSeries(sym, tf, 5000); const { data, error } = await sb.rpc("fx_write", { token, rows }); out[sym] = error ? error.message : { n: data, from: new Date(rows[0].t * 1000).toISOString().slice(0, 10) }; }
+      catch (e) { out[sym] = String(e).slice(0, 120); }
+    }
+    return Response.json(out);
+  }
   // Twelve Data daily history into fx_bars: ?fxfill=0 (first 6 pairs) / ?fxfill=1 (the rest), 8 requests/minute on the free tier
   const fxq = new URL(req.url).searchParams.get("fxfill");
   if (fxq !== null) {
@@ -284,6 +295,9 @@ export async function GET(req: Request) {
     const m = Math.floor((nowS % 3600) / 60), h = Math.floor((nowS % 86400) / 3600);
     const batch = m === 2 ? FX_PAIRS.slice(0, 5) : m === 3 ? FX_PAIRS.slice(5) : [];
     const dbatch = h === 0 && m === 4 ? FX_PAIRS.slice(0, 5) : h === 0 && m === 5 ? FX_PAIRS.slice(5) : [];
+    // the journal's extra pairs at :06–:09, only while forex trades; with the nine above about 675 requests on a full day
+    if (m >= 6 && m <= 9 && marketOpen("EURUSD", nowS - 3600)) batch.push(...FX_MORE.slice((m - 6) * 5, (m - 6) * 5 + 5));
+    if (h === 0 && m >= 10 && m <= 13) dbatch.push(...FX_MORE.slice((m - 10) * 5, (m - 10) * 5 + 5));
     const rows = (await Promise.all([...batch.map((x) => tdSeries(x.binance.slice(3), "1h", 3).catch(() => [])), ...dbatch.map((x) => tdSeries(x.binance.slice(3), "1d", 3).catch(() => []))])).flat();
     if (rows.length) await sb.rpc("fx_write", { token, rows }).then(() => null, () => null);
   }

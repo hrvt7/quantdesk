@@ -32,6 +32,27 @@ export const FX_PAIRS: Instrument[] = [
   { key: "EURJPY", label: "Euró / jen", sub: "EUR/JPY · Twelve Data", binance: "FX:EUR/JPY", digits: 3 },
   { key: "GBPJPY", label: "Font / jen", sub: "GBP/JPY · Twelve Data", binance: "FX:GBP/JPY", digits: 3 },
 ];
+/** More pairs for the journal only: same table, collected separately, so the lab does not start measuring them. */
+export const FX_MORE: Instrument[] = [
+  { key: "EURGBP", label: "Euró / font", sub: "EUR/GBP · Twelve Data", binance: "FX:EUR/GBP", digits: 5 },
+  { key: "EURCHF", label: "Euró / frank", sub: "EUR/CHF · Twelve Data", binance: "FX:EUR/CHF", digits: 5 },
+  { key: "EURAUD", label: "Euró / ausztrál", sub: "EUR/AUD · Twelve Data", binance: "FX:EUR/AUD", digits: 5 },
+  { key: "EURCAD", label: "Euró / kanadai", sub: "EUR/CAD · Twelve Data", binance: "FX:EUR/CAD", digits: 5 },
+  { key: "EURNZD", label: "Euró / új-zélandi", sub: "EUR/NZD · Twelve Data", binance: "FX:EUR/NZD", digits: 5 },
+  { key: "GBPCHF", label: "Font / frank", sub: "GBP/CHF · Twelve Data", binance: "FX:GBP/CHF", digits: 5 },
+  { key: "GBPAUD", label: "Font / ausztrál", sub: "GBP/AUD · Twelve Data", binance: "FX:GBP/AUD", digits: 5 },
+  { key: "GBPCAD", label: "Font / kanadai", sub: "GBP/CAD · Twelve Data", binance: "FX:GBP/CAD", digits: 5 },
+  { key: "GBPNZD", label: "Font / új-zélandi", sub: "GBP/NZD · Twelve Data", binance: "FX:GBP/NZD", digits: 5 },
+  { key: "AUDJPY", label: "Ausztrál / jen", sub: "AUD/JPY · Twelve Data", binance: "FX:AUD/JPY", digits: 3 },
+  { key: "CADJPY", label: "Kanadai / jen", sub: "CAD/JPY · Twelve Data", binance: "FX:CAD/JPY", digits: 3 },
+  { key: "CHFJPY", label: "Frank / jen", sub: "CHF/JPY · Twelve Data", binance: "FX:CHF/JPY", digits: 3 },
+  { key: "NZDJPY", label: "Új-zélandi / jen", sub: "NZD/JPY · Twelve Data", binance: "FX:NZD/JPY", digits: 3 },
+  { key: "AUDCAD", label: "Ausztrál / kanadai", sub: "AUD/CAD · Twelve Data", binance: "FX:AUD/CAD", digits: 5 },
+  { key: "AUDCHF", label: "Ausztrál / frank", sub: "AUD/CHF · Twelve Data", binance: "FX:AUD/CHF", digits: 5 },
+  { key: "AUDNZD", label: "Ausztrál / új-zélandi", sub: "AUD/NZD · Twelve Data", binance: "FX:AUD/NZD", digits: 5 },
+  { key: "NZDCAD", label: "Új-zélandi / kanadai", sub: "NZD/CAD · Twelve Data", binance: "FX:NZD/CAD", digits: 5 },
+  { key: "CADCHF", label: "Kanadai / frank", sub: "CAD/CHF · Twelve Data", binance: "FX:CAD/CHF", digits: 5 },
+];
 export const CHART_INSTRUMENTS: Instrument[] = [...INSTRUMENTS, ...STOCKS, ...FX_PAIRS];
 
 const SB_URL = "https://oqozdfzwddkagwmfheww.supabase.co", SB_KEY = "sb_publishable_M05WpOrOgGyn971AzaMJWw_TXRbMKWt";

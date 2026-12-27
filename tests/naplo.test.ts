@@ -57,7 +57,7 @@ test("sessions stay shut at the weekend and count down to the real opening", () 
 });
 test("average and market of a symbol", () => {
   assert.deepEqual(J.average([1, 2, 3, 6].map((close, time) => ({ close, time })), 3), [{ time: 2, value: 2 }, { time: 3, value: 11 / 3 }]);
-  assert.equal(J.marketOf("XAUUSD.x"), "GOLD"); assert.equal(J.marketOf("US100"), null);
+  assert.equal(J.marketOf("XAUUSD.x"), "GOLD"); assert.equal(J.marketOf("GER40"), null);
 });
 
 const at = (i: number, pnl: number, o: Partial<J.Trade> = {}): J.Trade => { const d = new Date(Date.parse("2027-01-04T09:00:00Z") + i * 7200e3); return { id: String(i), sym: "BTCUSD", side: "buy", lots: 1, open: d.toISOString(), close: new Date(+d + 600e3).toISOString(), in: 100, sl: 90, pnl, ...o }; };

@@ -7,7 +7,7 @@ export const realRules = (openedAt: string | undefined | null) => !!openedAt && 
 
 type Kind = "crypto" | "metal" | "fx" | "stock";
 const CRYPTO = new Set(["BTC", "ETH", "BNB", "XRP", "LTC", "ADA", "SOL"]);
-export const kindOf = (key: string): Kind => (CRYPTO.has(key) ? "crypto" : key === "GOLD" || key === "SILVER" ? "metal" : /^[A-Z]{6}$/.test(key) ? "fx" : "stock");
+export const kindOf = (key: string): Kind => (key[1] === ":" ? (key[0] === "s" ? "stock" : key[0] === "i" ? "metal" : "crypto") : CRYPTO.has(key) ? "crypto" : key === "GOLD" || key === "SILVER" ? "metal" : /^[A-Z]{6}$/.test(key) ? "fx" : "stock");
 
 // NYSE full holidays and early closes (13:00); metals and forex: Christmas and New Year's Day, metals also Good Friday
 const NYSE = new Set(["2026-12-25", "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24"]);

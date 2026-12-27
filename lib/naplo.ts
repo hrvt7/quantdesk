@@ -1,3 +1,4 @@
+import { fromBroker } from "./piacok";
 /** Private journal of trades made by hand (/naplo). Pure arithmetic: every number on the page comes from here and is explained there. */
 export type Trade = { id: string; sym: string; side: "buy" | "sell"; lots: number; open: string; close?: string; in: number; out?: number; sl?: number; tp?: number; pnl?: number; fee?: number; swap?: number; magic?: number; src?: string };
 export type Feeling = "nyugodt" | "feszült" | "ideges" | "unott" | "eufórikus";
@@ -182,7 +183,7 @@ export function weeks(ts: Trade[], notes: Record<string, Note>, s: Settings) {
 /** Moving average of the closes, from the first candle that has a full window. */
 export function average(b: { time: number; close: number }[], n: number) { const out: { time: number; value: number }[] = []; let a = 0; for (let i = 0; i < b.length; i++) { a += b[i].close; if (i >= n) a -= b[i - n].close; if (i >= n - 1) out.push({ time: b[i].time, value: a / n }); } return out; }
 /** Which chart a broker symbol belongs to. */
-export const marketOf = (sym: string) => ([["BTCUSD", "BTC"], ["ETHUSD", "ETH"], ["XAUUSD", "GOLD"], ["XAGUSD", "SILVER"], ["EURUSD", "EURUSD"]] as const).find(([a]) => sym.toUpperCase().startsWith(a))?.[1] ?? null;
+export const marketOf = fromBroker;
 
 type B = { time: number; close: number };
 const sma = (b: B[], n: number, i: number) => { if (i + 1 < n) return null; let a = 0; for (let j = i - n + 1; j <= i; j++) a += b[j].close; return a / n; };

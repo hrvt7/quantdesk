@@ -2,7 +2,9 @@
 import Brand from "./Brand";
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { MACRO, fmtHu } from "@/lib/macro";
-import { CHART_INSTRUMENTS, loadBars, type Bar } from "@/lib/market";
+import { loadBars, type Bar, type TF } from "@/lib/market";
+import * as P from "@/lib/piacok";
+import Picker from "./Picker";
 import { marketOpen } from "@/lib/hours";
 import { supabase } from "@/lib/supabase";
 import * as J from "@/lib/naplo";
@@ -24,7 +26,6 @@ const NAV: [View, string, string][] = [
   ["naptar", "Naptár", "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"],
   ["riport", "Riport", "M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"],
 ];
-const FOLLOW = ["BTC", "GOLD", "ETH", "SILVER", "EURUSD"];
 const eur = (x: number, d = 0) => `${x < 0 ? "−" : x > 0 ? "+" : ""}${Math.abs(x).toLocaleString("hu-HU", { maximumFractionDigits: d, minimumFractionDigits: d })} ${J.unit.s}`;
 const abs = (x: number) => `${Math.abs(x).toLocaleString("hu-HU", { maximumFractionDigits: 0 })} ${J.unit.s}`;
 const num = (x: number, d: number) => x.toLocaleString("hu-HU", { maximumFractionDigits: d, minimumFractionDigits: d });
@@ -36,23 +37,33 @@ const clock = (t: number) => new Date(Math.round(t / 60000) * 60000).toLocaleTim
 const dayName = (now: number, t: number) => { const d = (x: number) => J.dayOf(new Date(x).toISOString()); return d(t) === d(now) ? "ma" : d(t) === d(now + 864e5) ? "holnap" : new Date(t).toLocaleDateString("hu-HU", { timeZone: "Europe/Budapest", weekday: "long" }); };
 const store = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string | null) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* private mode */ } } };
 
+const NONE: P.Pick[] = [];
 type Mk = { key: string; label: string; digits: number; px: number; ch: number; spark: number[]; tr: number[]; rec: { n: number; ok: number }; move: ReturnType<typeof J.movement>; typ: number; shut: boolean };
-function useMarkets() {
-  const [m, setM] = useState<Mk[]>([]), [err, setErr] = useState(false);
+const seen = new Map<string, Bar[]>();   // candles already here: only the newest ones are asked for again
+async function bars(i: { key: string; binance: string }, tf: TF, n: number): Promise<Bar[]> {
+  const id = `${i.key}|${tf}`, old = seen.get(id), ask = async (k: number) => { try { return await loadBars(i.binance, tf, k); } catch { await new Promise((r) => setTimeout(r, 1500)); return loadBars(i.binance, tf, k); } };
+  if (old) { const x = (await ask(6)).slice(1); if (x.length && old[old.length - 1].time >= x[0].time) { const v = [...old.filter((b) => b.time < x[0].time), ...x].slice(-n); seen.set(id, v); return v; } }
+  const v = await ask(n); if (!v.length) throw new Error("nincs ár"); seen.set(id, v); return v;
+}
+/** Live state of the followed markets, in the trader's order. OKX is asked for one thing at a time, it refuses a crowd. */
+function useMarkets(list: P.Pick[]) {
+  const [m, setM] = useState<Record<string, Mk>>({}), [no, setNo] = useState<string[]>([]), ids = list.map(([k]) => k).join();
   useEffect(() => {
-    let stop = false;
-    const one = async (key: string): Promise<Mk | null> => {
-      const i = CHART_INSTRUMENTS.find((x) => x.key === key)!;
+    let stop = false, busy = false; const keys = ids.split(",").filter(Boolean);
+    const one = async (key: string) => {
+      const i = P.inst(key); if (!i) return;
       try {
-        const [h1, h4, d1] = await Promise.all([loadBars(i.binance, "1h", 1000), loadBars(i.binance, "4h", 600), loadBars(i.binance, "1d", 230)]);
-        const now = Date.now() / 1000, done = (b: Bar[], s: number) => b.filter((x) => x.time + s <= now), a = done(h1, 3600), b = done(h4, 14400), px = h1[h1.length - 1].close, ref = h1.filter((x) => x.time <= now - 86400).pop()?.close ?? h1[0].close;
-        return { key, label: i.label, digits: i.digits, px, ch: (px / ref - 1) * 100, spark: h1.slice(-48).map((x) => x.close), tr: [J.trend(a), J.trend(b), J.trend(done(d1, 86400))], rec: J.trendRecord(b), move: J.movement(a, (t) => marketOpen(key, t)), typ: J.typicalDay(a.filter((x) => marketOpen(key, x.time) && marketOpen(key, x.time - 86400))), shut: !marketOpen(key, now) };
-      } catch { return null; }
+        const okx = i.binance.startsWith("OKX:"), get = [() => bars(i, "1h", 1000), () => bars(i, "4h", 600), () => bars(i, "1d", 230)], r: Bar[][] = []; if (okx) for (const g of get) { if (stop) return; r.push(await g()); } else r.push(...(await Promise.all(get.map((g) => g()))));
+        const [h1, h4, d1] = r, now = Date.now() / 1000, done = (b: Bar[], s: number) => b.filter((x) => x.time + s <= now), a = done(h1, 3600), b = done(h4, 14400), px = h1[h1.length - 1].close, ref = h1.filter((x) => x.time <= now - 86400).pop()?.close ?? h1[0].close;
+        const v: Mk = { key, label: i.label, digits: i.digits, px, ch: (px / ref - 1) * 100, spark: h1.slice(-48).map((x) => x.close), tr: [J.trend(a), J.trend(b), J.trend(done(d1, 86400))], rec: J.trendRecord(b), move: J.movement(a, (t) => marketOpen(key, t)), typ: J.typicalDay(a.filter((x) => marketOpen(key, x.time) && marketOpen(key, x.time - 86400))), shut: !marketOpen(key, now) };
+        if (!stop) { setM((x) => ({ ...x, [key]: v })); setNo((x) => (x.includes(key) ? x.filter((k) => k !== key) : x)); }
+      } catch { if (!stop) setNo((x) => (x.includes(key) ? x : [...x, key])); }
     };
-    const all = async () => { const x = (await Promise.all(FOLLOW.map(one))).filter((v): v is Mk => !!v); if (stop) return; if (x.length) setM(x); setErr(!x.length); };
-    all(); const t = setInterval(all, 60000); return () => { stop = true; clearInterval(t); };
-  }, []);
-  return { m, err };
+    const all = async () => { if (busy) return; busy = true; const okx = keys.filter((k) => P.inst(k)?.binance.startsWith("OKX:")); await Promise.all([...keys.filter((k) => !okx.includes(k)).map(one), (async () => { for (const k of okx) { if (stop) return; await one(k); } })()]); busy = false; };
+    setNo([]); all(); const t = setInterval(all, 60000); return () => { stop = true; clearInterval(t); };
+  }, [ids]);
+  const keys = ids.split(","), v = keys.map((k) => m[k]).filter((x): x is Mk => !!x), out = no.filter((k) => keys.includes(k) && !m[k]);
+  return { m: v, out, err: !v.length && out.length === keys.length };
 }
 
 type Data = { trades: J.Trade[]; notes: Record<string, J.Note>; sync: { at: string; balance: number; equity: number } | null };
@@ -108,14 +119,20 @@ function App({ data, bad, save, leave, guest }: { guest?: boolean; data: Data | 
   const [view, setV] = useState<View>("iranyito"), [now, setNow] = useState(() => Date.now()), [days, setDays] = useState(0), [open, setOpen] = useState<string | null>(null), [who, setWho] = useState("mind"), [pick, setPick] = useState<string>();
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000), rd = () => { const h = window.location.hash.slice(1) as View; if (NAV.some(([k]) => k === h)) setV(h); }; rd(); window.addEventListener("hashchange", rd); return () => { clearInterval(t); window.removeEventListener("hashchange", rd); }; }, []);
   const go = (v: View) => { setV(v); history.replaceState(null, "", `#${v}`); window.scrollTo({ top: 0 }); };
-  const mk = useMarkets();
   const notes = useMemo(() => data?.notes ?? {}, [data]);
+  // the followed markets: what was chosen here or on another device, the newer wins; without a choice the trader's own markets
+  const [mine, setMine] = useState<{ at: number; v: unknown } | null>(null), [pickers, setPickers] = useState(false), n16 = notes["16"] as unknown as { at?: number; v?: unknown } | undefined;
+  const f16 = JSON.stringify((mine && mine.at > (n16?.at ?? 0) ? mine.v : n16?.v) ?? null), syms = useMemo(() => (data?.trades ?? []).slice(-300).map((t) => t.sym).join(), [data]);
+  const fo = useMemo(() => P.follow(JSON.parse(f16)) ?? (data ? P.withSlots(P.suggest(syms.split(",")), {}) : null), [f16, syms, !data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const putFo = (l: P.Pick[]) => { const x = { at: Date.now(), v: P.withSlots(l, fo?.slots ?? {}) }; setMine(x); save("16", x).catch(() => {}); };
+  const loose = !!fo && !P.follow(JSON.parse(f16)) && fo.list.some(([k]) => !P.START.includes(k)); useEffect(() => { if (loose) putFo(fo!.list); }, [loose]); // eslint-disable-line react-hooks/exhaustive-deps -- the suggested list is kept, so drawings stay with their market
+  const mk = useMarkets(fo?.list ?? NONE), choose = () => setPickers(true);
   const set: J.Settings = useMemo(() => ({ ...J.DEFAULTS, ...((notes["0"] ?? {}) as Partial<J.Settings>) }), [notes]);
   const all = useMemo(() => (guest ? data?.trades ?? [] : J.fromStart(data?.trades ?? [])), [data, guest]), own = useMemo(() => (view !== "naplo" || who === "mind" ? all : who === "kezi" ? J.hand(all) : all.filter((t) => t.magic)), [all, who, view]);
   const minute = Math.floor(now / 60000);
   const list = useMemo(() => (days ? own.filter((t) => Date.parse(t.close ?? t.open) >= minute * 60000 - days * 864e5) : own), [own, days, minute]);
   const chart = (k: string) => { setPick(k); go("chart"); };
-  const p = { sync: data?.sync ?? null, chart, list, own, notes, set, now, mk: mk.m, go, setOpen };
+  const p = { choose, sync: data?.sync ?? null, chart, list, own, notes, set, now, mk: mk.m, go, setOpen };
   const sel = own.find((t) => t.id === open);
   return (
     <div className="nj">
@@ -129,15 +146,16 @@ function App({ data, bad, save, leave, guest }: { guest?: boolean; data: Data | 
             <div className="clk"><time>{new Date(now).toLocaleTimeString("hu-HU", { timeZone: "Europe/Budapest" })}</time></div>
           </div></div>
         {guest ? <p className="few">Próbanézet: a kötéseid csak ebben a böngészőlapban vannak, ha bezárod, eltűnnek.</p> : <Sync s={data?.sync ?? null} now={now} quiet />}
-        {!data ? <p className="few">Betöltés…</p> : view === "iranyito" ? <Home {...p} err={mk.err} /> : view === "chart" ? <Live trades={all} now={now} first={pick} notes={notes as Record<string, unknown>} save={save} risk={set.limit} /> : view === "piacok" ? <Markets chart={chart} mk={mk.m} err={mk.err} /> : view === "naplo" ? <Journal {...p} /> : view === "szokasok" ? <Mind {...p} own={J.hand(own)} list={J.hand(list)} save={save} /> : view === "szamla" ? <Accounts sync={data.sync} all={all} set={set} save={save} now={now} /> : view === "naptar" ? <Cal now={now} /> : <Report {...p} />}
+        {!data ? <p className="few">Betöltés…</p> : view === "iranyito" ? <Home {...p} err={mk.err} /> : view === "chart" ? <Live fo={fo!} choose={choose} trades={all} now={now} first={pick} notes={notes as Record<string, unknown>} save={save} risk={set.limit} /> : view === "piacok" ? <Markets chart={chart} choose={choose} mk={mk.m} out={mk.out} err={mk.err} /> : view === "naplo" ? <Journal {...p} /> : view === "szokasok" ? <Mind {...p} own={J.hand(own)} list={J.hand(list)} save={save} /> : view === "szamla" ? <Accounts sync={data.sync} all={all} set={set} save={save} now={now} /> : view === "naptar" ? <Cal now={now} /> : <Report {...p} />}
         {data && !own.length && ["naplo", "szokasok", "riport"].includes(view) && <Card cls="em"><h2>Tiszta lap</h2><p>A napló a december 27-től nyitott kötéseidet gyűjti, a kézieket és a robotét is. A korábbiakból nem von le semmit.</p><p>A kötések az MT5-ből jönnek, ha a HRVT Follow fent van egy charton. A szokásokat és a fegyelmet csak a kézi kötésekből számolom.</p></Card>}
+        {pickers && fo && <Picker list={fo.list} put={putFo} close={() => setPickers(false)} />}
         <footer>{!guest && <Sync s={data?.sync ?? null} now={now} />}Tanulási célú napló. Nem befektetési tanács.<button onClick={leave}>{guest ? "Másik fájl" : "Kilépés"}</button></footer>
       </main>
       {sel && <Detail key={sel.id} t={sel} {...p} save={save} close={() => setOpen(null)} />}
     </div>
   );
 }
-type P = { sync: Data["sync"]; chart: (k: string) => void; list: J.Trade[]; own: J.Trade[]; notes: Record<string, J.Note>; set: J.Settings; now: number; mk: Mk[]; go: (v: View) => void; setOpen: (id: string | null) => void };
+type Pr = { choose: () => void; sync: Data["sync"]; chart: (k: string) => void; list: J.Trade[]; own: J.Trade[]; notes: Record<string, J.Note>; set: J.Settings; now: number; mk: Mk[]; go: (v: View) => void; setOpen: (id: string | null) => void };
 const hello = (t: number, guest?: boolean) => { const h = J.hourOf(new Date(t).toISOString()); return `${h < 5 ? "Jó éjt" : h < 10 ? "Jó reggelt" : h < 18 ? "Szia" : "Jó estét"}${guest ? "" : ", Ádám"}!`; };
 /** quiet: says something only when the connection is not fine */
 function Sync({ s, now, quiet }: { s: Data["sync"]; now: number; quiet?: boolean }) {
@@ -159,14 +177,14 @@ function Belt({ sess, now }: { sess: ReturnType<typeof J.sessions>; now: number 
   const round = (copy: boolean) => <ul aria-hidden={copy || undefined}>{sess.map((x) => { const t = now + x.left * 1000; return <li key={x.name} className={x.on ? "on" : ""}><i /><b>{x.name}</b><span>{x.on ? `nyitva ${clock(t)}-ig` : `${dayName(now, t)} ${clock(t)}`}</span></li>; })}</ul>;
   return <div className="belt" aria-label="Mikor nyitnak a piacok, magyar idő szerint"><div>{round(false)}{round(true)}</div></div>;
 }
-function Home({ sync, chart, own, notes, set, now, mk, go, setOpen, err }: P & { err: boolean }) {
+function Home({ choose, sync, chart, own, notes, set, now, mk, go, setOpen, err }: Pr & { err: boolean }) {
   const st = J.stats(own), h = J.habits(own, notes, set), d = J.discipline(own, notes, set), today = J.byDay(own).get(J.dayOf(new Date(now).toISOString())), op = own.filter((t) => !t.close), ev = MACRO.filter((e) => Date.parse(e.at) > now).slice(0, 3), wait = J.closed(own).filter((t) => !notes[t.id]?.plan).length, sess = J.sessions(now), top = h.list.find((x) => x.cost > 0 && x.n >= 3);
   const gd = sync && set.prop ? guard(set.prop, sync, own, now) : null;
   return (<>
     <Belt sess={sess} now={now} />
     <div className="g home">
-      <Card t="Figyelt piacok" sub={<button className="ln" onClick={() => go("piacok")}>Mind</button>} cls="w2 r2">{mk.length ? <div className="mks">{mk.slice(0, 4).map((m) => <Mini key={m.key} m={m} chart={chart} />)}</div> : <p className="few">{err ? "Az árak most nem érhetők el." : "Árak betöltése…"}</p>}</Card>
-      <Card t="Pénzmozgás" sub="24 óra alatt"><Flow rows={[...mk].sort((a, b) => b.ch - a.ch).map((m) => ({ k: m.label, v: m.shut ? null : m.ch }))} /></Card>
+      <Card t="Figyelt piacok" sub={<span className="two"><button className="ln" onClick={choose}>Beállítom</button><button className="ln" onClick={() => go("piacok")}>Mind</button></span>} cls="w2 r2">{mk.length ? <div className="mks">{mk.slice(0, 4).map((m) => <Mini key={m.key} m={m} chart={chart} />)}</div> : <p className="few">{err ? "Az árak most nem érhetők el." : "Árak betöltése…"}</p>}</Card>
+      <Card t="Pénzmozgás" sub="24 óra alatt"><Flow rows={[...mk].slice(0, 6).sort((a, b) => b.ch - a.ch).map((m) => ({ k: m.label, v: m.shut ? null : m.ch }))} /></Card>
       <Card t="Mai állapotod" sub={<button className="ln" onClick={() => go("naplo")}>Napló</button>}>
         <dl className="kv"><div><dt>Ma</dt><dd className={tone(today?.net ?? 0)}>{today ? eur(today.net) : "nincs lezárt kötés"}</dd></div><div><dt>Összesen</dt><dd className={tone(st.net)}>{st.n ? eur(st.net) : "–"}</dd></div><div><dt>Nyitva</dt><dd>{op.length ? op.map((t) => <button key={t.id} className="ln" onClick={() => setOpen(t.id)}>{t.sym} {t.side === "buy" ? "vétel" : "eladás"} {num(t.lots, 2)}</button>) : "nincs"}</dd></div></dl>
       </Card>
@@ -193,10 +211,11 @@ const Dir = ({ tr }: { tr: number[] }) => <span className="dir" role="img" aria-
 const Dots = ({ tr }: { tr: number[] }) => <span className="dots" aria-hidden="true"><span className={way(tr[0])}><i />1 óra</span><span className={way(tr[2])}><i />1 nap</span></span>;
 const Mini = ({ m, chart }: { m: Mk; chart: (k: string) => void }) => <div className="mk"><header><button className="mkb" onClick={() => chart(m.key)} title="Megnyitás a charton">{m.label}</button><Tip label="Mit jelent a nyíl?" text="A nyíl a négyórás irány, a két pötty az egyórás és a napi. Zöld: fölfelé, piros: lefelé. A 20-as és a 200-as átlag állásából jön. Háttér, nem belépőjel."><Dir tr={m.tr} /></Tip></header><p><strong>{num(m.px, m.digits > 3 ? 4 : m.digits)}</strong>{m.shut ? <span className="few">zárva</span> : <span className={tone(m.ch)}>{pct(m.ch)}</span>}<Dots tr={m.tr} /></p><Spark v={m.spark} up={m.ch >= 0} label={`${m.label}, utolsó két nap`} /></div>;
 
-function Markets({ mk, err, chart }: { mk: Mk[]; err: boolean; chart: (k: string) => void }) {
+function Markets({ mk, out, err, chart, choose }: { mk: Mk[]; out: string[]; err: boolean; chart: (k: string) => void; choose: () => void }) {
   const T = ["1 óra", "4 óra", "1 nap"], anti = mk.filter((m) => !m.shut && m.tr[1] * m.ch < 0 && Math.abs(m.ch) >= m.typ / 2);
   if (!mk.length) return <p className="few">{err ? "Az árak most nem érhetők el, percenként újra próbálom." : "Árak betöltése…"}</p>;
   return (<>
+    <div className="mkh"><p className="few">{out.length ? `Most nem jön ár: ${out.map((k) => P.inst(k)?.label).join(", ")}. Percenként újra próbálom.` : ""}</p><button className="gh" onClick={choose}>Piacok beállítása</button></div>
     <section className="cd strip"><h2>24 óra alatt</h2><Flow rows={[...mk].sort((a, b) => Number(a.shut) - Number(b.shut) || Math.abs(b.ch) - Math.abs(a.ch)).map((m) => ({ k: m.label, v: m.shut ? null : m.ch }))} /></section>
     <section className={`cd strip ${anti.length ? "warn" : ""}`}><h2><Tip label="Mit jelent ez?" text="A négyórás irány még az egyik felé mutat, de az ár 24 óra alatt a másik felé ment, érezhetően. Lehet visszahúzódás, lehet a fordulat eleje. Csak szól, hogy nézd meg a chartot."><u>Az irányával szemben</u></Tip></h2>{anti.length ? <ul className="at">{anti.map((m) => <li key={m.key}><button className="ln" onClick={() => chart(m.key)}>{m.label}</button><span>négy órán {m.tr[1] > 0 ? "fölfelé" : "lefelé"}, mégis</span><em className={tone(m.ch)}>{pct(m.ch)}</em></li>)}</ul> : <p className="few">Most egyik piac sem.</p>}</section>
     <div className="g mkg">{mk.map((m) => <Card key={m.key} cls="mkc">
@@ -208,7 +227,7 @@ function Markets({ mk, err, chart }: { mk: Mk[]; err: boolean; chart: (k: string
   </>);
 }
 
-function Journal({ list, own, notes, set, now, setOpen }: P) {
+function Journal({ list, own, notes, set, now, setOpen }: Pr) {
   const st = J.stats(list), d = J.discipline(list, notes, set), rows = [...list].sort((a, b) => b.open.localeCompare(a.open)), [all, setAll] = useState(false);
   if (!own.length) return null;
   const c = J.closed(list), nt = c.map((t) => notes[t.id]).filter(Boolean), av = (f: (n: J.Note) => number | undefined) => { const v = nt.map(f).filter((x): x is number => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length / 5 : null; };
@@ -241,7 +260,7 @@ function Brief({ st, score, list, q10, plan }: { st: ReturnType<typeof J.stats>;
   return <>{out.map((x) => <p key={x}>{x}</p>)}<div className="rg two">{q10 != null && <><Ring v={q10 / 10} label="kereskedési pont" gold /><p className="kp">{num(q10, 1)}<small>kereskedési pont a tízből: a minőség öt tengelyének átlaga</small></p></>}{score != null && <p className="kp">{Math.round(score)}%<small>fegyelem{plan != null ? `, a tervedet ${Math.round(plan * 100)}%-ban követted` : ""}</small></p>}</div></>;
 }
 
-function Mind({ list, own, notes, set, now, setOpen, save }: P & { save: (id: string, n: object) => Promise<boolean> }) {
+function Mind({ list, own, notes, set, now, setOpen, save }: Pr & { save: (id: string, n: object) => Promise<boolean> }) {
   const min = Math.floor(now / 60000), { h, d, st, b } = useMemo(() => ({ h: J.habits(list, notes, set), d: J.discipline(list, notes, set), st: J.stats(list), b: J.briefing(list, min * 60000) }), [list, notes, set, min]);
   const s = J.streak(list), last = J.closed(list).slice(-12), hours = J.byHour(list).filter((x) => x.n >= 5), best = [...hours].sort((a, b) => b.net / b.n - a.net / a.n)[0];
   const feel = J.FEELINGS.map((k) => { const x = J.closed(list).filter((t) => notes[t.id]?.feel === k); return { k, n: x.length, net: x.reduce((a, t) => a + J.net(t), 0) }; }).filter((x) => x.n);
@@ -357,12 +376,12 @@ function Cal({ now }: { now: number }) {
   const [hi, setHi] = useState(false), ev = MACRO.filter((e) => Date.parse(e.at) > now - 3600e3 && (!hi || e.impact === "magas"));
   return <Card t="Fontos adatok és döntések" sub={<label className="ck"><input type="checkbox" checked={hi} onChange={(e) => setHi(e.target.checked)} /> csak a nagyok</label>}><ul className="ev big2">{ev.map((e) => { const s = (Date.parse(e.at) - now) / 1000; return <li key={e.key}><b>{e.name}</b><span>{fmtHu(e.at)}</span><i className={e.impact === "magas" ? "hi" : ""}>{e.impact === "magas" ? "nagy hatás" : "közepes hatás"}</i><em>{s > 0 ? span(s) : "most jött ki"}</em></li>; })}</ul><p className="few">Két órával előtte és egy órával utána a robotok sem nyitnak. Az idők magyar idő szerint vannak.</p></Card>;
 }
-function Report({ own, notes, set }: P) {
+function Report({ own, notes, set }: Pr) {
   const w = J.weeks(own, notes, set); if (!own.length) return null;
   return <>{w.map((x) => <Card key={x.week} t={`${new Date(`${x.week}T12:00:00Z`).toLocaleDateString("hu-HU", { month: "long", day: "numeric" })} hete`} sub={`${x.st.n} lezárt kötés`} cls="wk"><p className={`kp ${tone(x.st.net)}`}>{eur(x.st.net)}</p><p>{x.st.wins} nyerő, {x.st.losses} bukó, díj {eur(x.st.fees)}. Fegyelem: {x.disc != null ? `${Math.round(x.disc)}%` : "–"}.</p><p>{x.top ? <>A legtöbbet ez vitte el: <b>{J.HABITS[x.top.k].name.toLowerCase()}</b>, {x.top.n} kötés, {abs(x.top.cost)}. {J.HABITS[x.top.k].fix}</> : "Ezen a héten egyik szokás sem vitt el pénzt."}</p></Card>)}{!w.length && <p className="few">Az első lezárt kötés után jelenik meg itt a heti összefoglaló.</p>}</>;
 }
 
-function Detail({ t, own, notes, set, save, close }: P & { t: J.Trade; save: (id: string, n: object) => Promise<boolean>; close: () => void }) {
+function Detail({ t, own, notes, set, save, close }: Pr & { t: J.Trade; save: (id: string, n: object) => Promise<boolean>; close: () => void }) {
   const [n, setN] = useState<J.Note>(notes[t.id] ?? {}), [m, setM] = useState(""), c = J.coach(t, own, notes, set), dg = t.in > 500 ? 2 : t.in > 20 ? 3 : 5;
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && close(); window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [close]);
   const st = (k: "setup" | "exec", l: string) => <fieldset><legend>{l}</legend><div className="pk">{[1, 2, 3, 4, 5].map((v) => <button type="button" key={v} aria-pressed={n[k] === v} onClick={() => setN({ ...n, [k]: v })}>{v}</button>)}</div></fieldset>;

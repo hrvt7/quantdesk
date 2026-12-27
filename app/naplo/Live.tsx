@@ -1,15 +1,16 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createChart, CrosshairMode, LineStyle, type IChartApi, type IPriceLine, type ISeriesApi, type SeriesMarker, type Time, type UTCTimestamp } from "lightweight-charts";
-import { CHART_INSTRUMENTS, loadBars, loadBetween, streamInst, type Bar, type TF } from "@/lib/market";
+import { loadBars, loadBetween, streamInst, type Bar, type TF } from "@/lib/market";
 import { marketOpen } from "@/lib/hours";
 import * as J from "@/lib/naplo";
+import * as P from "@/lib/piacok";
 import { worth } from "@/lib/prop";
 import * as I from "@/lib/mutatok";
 import { Board, clean, COLORS, type Draw, type Kind, type Tool } from "./board";
 import { HrvtCandles } from "./candles";
 
-const KEYS = ["BTC", "GOLD", "ETH", "SILVER", "EURUSD"], TFS = [["1m", "1p", 60], ["5m", "5p", 300], ["15m", "15p", 900], ["1h", "1ó", 3600], ["4h", "4ó", 14400], ["1d", "Nap", 86400]] as const;
+const TFS = [["1m", "1p", 60], ["5m", "5p", 300], ["15m", "15p", 900], ["1h", "1ó", 3600], ["4h", "4ó", 14400], ["1d", "Nap", 86400]] as const;
 type Key = I.IndKey;
 type Prefs = { on: Key[]; len: Partial<Record<Key, number>>; view: "gyertya" | "heikin" | "vonal" };
 const START: Prefs = { on: ["f", "s", "v", "d", "k", "t"], len: {}, view: "gyertya" }, LOWER: Key[] = ["r", "m", "x", "a"];
@@ -19,7 +20,9 @@ const read = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(
 const eur = (x: number) => `${x < 0 ? "−" : "+"}${Math.abs(Math.round(x)).toLocaleString("hu-HU")} ${J.unit.s}`;
 
 /** A value that follows the user: kept in the browser at once, sent to the journal a moment later; the newer of the two wins. */
-const base = (k: Key) => (I.LIST.find((l) => l.k === k) as { len?: number }).len ?? 0, noteOf = (k: string) => String(11 + Math.max(0, KEYS.indexOf(k)));
+const base = (k: Key) => (I.LIST.find((l) => l.k === k) as { len?: number }).len ?? 0;
+/** Forex pairs from the hourly table have nothing under an hour. */
+const can = (k: string, tf: string) => !["1m", "5m", "15m"].includes(tf) || !P.isFx(P.inst(k)!);
 const fresher = new Map<string, number>();   // when this page last changed a note, for browsers that keep nothing
 const later = new Map<string, ReturnType<typeof setTimeout>>();
 type Stamped = { at: number; v: unknown };
@@ -48,12 +51,12 @@ const Act = ({ n, d, on, off, go }: { n: string; d: string; on?: boolean; off?: 
 /** Time left of the running candle. */
 export const left = (s: number) => { const x = Math.max(0, Math.ceil(s)), h = Math.floor(x / 3600), two = (n: number) => String(n).padStart(2, "0"); return h ? `${h}:${two(Math.floor(x / 60) % 60)}:${two(x % 60)}` : `${Math.floor(x / 60)}:${two(x % 60)}`; };
 
-type PaneP = { bd: Board; solo: boolean; active: boolean; k: string; tf: string; setTf: (t: string) => void; act: () => void; vals: (v: Record<string, number | null>) => void; pf: Prefs; trades: J.Trade[]; now: number; notes: Notes; save: Save; risk: number; pick: (t: Tool) => void };
+type PaneP = { did: string; bd: Board; solo: boolean; active: boolean; k: string; tf: string; setTf: (t: string) => void; act: () => void; vals: (v: Record<string, number | null>) => void; pf: Prefs; trades: J.Trade[]; now: number; notes: Notes; save: Save; risk: number; pick: (t: Tool) => void };
 /** One window: its own market, candle length, countdown and drawings layer. */
-function Pane({ bd, solo, active, k: key, tf, setTf, act, vals, pf, trades, now, notes, save, risk, pick }: PaneP) {
+function Pane({ did, bd, solo, active, k: key, tf: want, setTf, act, vals, pf, trades, now, notes, save, risk, pick }: PaneP) {
   const [bars, setBars] = useState<Bar[]>([]), [err, setErr] = useState(false), [seen, setSeen] = useState(0), [hov, setHov] = useState<Bar | null>(null), [yd, setYd] = useState<{ h: number; l: number } | null>(null), [text, setText] = useState(""), [early, setEarly] = useState<Bar[]>([]);
-  const on = useMemo(() => Object.fromEntries(pf.on.map((k) => [k, true])) as Partial<Record<Key, true>>, [pf.on]), len = (k: Key) => pf.len[k] ?? base(k), low = LOWER.filter((k) => on[k]), did = noteOf(key);
-  const inst = CHART_INSTRUMENTS.find((x) => x.key === key)!, sec = TFS.find(([k]) => k === tf)![2], dig = inst.digits, num = (x: number) => x.toLocaleString("hu-HU", { minimumFractionDigits: dig, maximumFractionDigits: dig });
+  const on = useMemo(() => Object.fromEntries(pf.on.map((k) => [k, true])) as Partial<Record<Key, true>>, [pf.on]), len = (k: Key) => pf.len[k] ?? base(k), low = LOWER.filter((k) => on[k]), tf = can(key, want) ? want : "1h";
+  const inst = P.inst(key)!, sec = TFS.find(([k]) => k === tf)![2], dig = inst.digits, num = (x: number) => x.toLocaleString("hu-HU", { minimumFractionDigits: dig, maximumFractionDigits: dig });
   const box = useRef<HTMLDivElement>(null), ch = useRef<IChartApi | null>(null), c = useRef<ISeriesApi<"Custom"> | null>(null), cv = useRef<HrvtCandles | null>(null), extra = useRef(new Map<string, ISeriesApi<"Line"> | ISeriesApi<"Histogram">>()), lines = useRef<IPriceLine[]>([]), fit = useRef(""), map = useRef(new Map<number, Bar>()), take = useRef(act); take.current = act;
 
   useEffect(() => {
@@ -175,13 +178,13 @@ function Pane({ bd, solo, active, k: key, tf, setTf, act, vals, pf, trades, now,
   const axis = ch.current?.priceScale("right").width() ?? 60;
   const nums = JSON.stringify(Object.fromEntries(["f", "s", "e", "w", "p"].map((k) => [k, val(k)])));
   useEffect(() => { if (active) vals(JSON.parse(nums)); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [nums, active]);
-  const last = bars[bars.length - 1], b = hov ?? last, shut = !marketOpen(key, now / 1000), fresh = seen > 0 && now - seen < (inst.binance.startsWith("OKX:") ? 20000 : 15000), rest = last ? last.time + sec - now / 1000 : 0, red = last ? last.close < last.open : false, tool = TOOLS.find((t) => t.k === bd.tool)!, sel = bd.chosen;
+  const last = bars[bars.length - 1], b = hov ?? last, shut = !marketOpen(key, now / 1000), fresh = seen > 0 && now - seen < (P.isFx(inst) ? 100000 : inst.binance.startsWith("OKX:") ? 20000 : 15000), rest = last ? last.time + sec - now / 1000 : 0, red = last ? last.close < last.open : false, tool = TOOLS.find((t) => t.k === bd.tool)!, sel = bd.chosen;
   return (
     <div className={`cw ${solo ? "" : "sm"} ${active && !solo ? "cur" : ""}`}>
       <div className="ph">
         {!solo && <b className="pn">{inst.label}</b>}
-        <div className="sg tf" role="group" aria-label={`${inst.label}, gyertya hossza`}>{TFS.map(([k, l]) => <button key={k} aria-pressed={k === tf} className={k === tf && last && !shut ? (red ? "red" : "grn") : ""} onClick={() => { act(); setTf(k); }}>{l}{k === tf && <small title="Ennyi van hátra a mostani gyertyából">{!last ? "…" : shut ? "zárva" : left(rest)}</small>}</button>)}</div>
-        <div className="lvh"><strong>{last ? num(last.close) : "–"}</strong><span className={`sy ${fresh && !shut ? "ok" : ""}`} title={err ? "Az árak most nem érhetők el" : undefined}><i />{err ? (solo ? "Az árak most nem érhetők el" : "nincs ár") : shut ? (solo ? "A piac zárva" : "zárva") : fresh ? "élő" : bars.length ? "vár az új árra" : "betöltés"}</span>
+        <div className="sg tf" role="group" aria-label={`${inst.label}, gyertya hossza`}>{TFS.map(([k, l]) => <button key={k} aria-pressed={k === tf} disabled={!can(key, k)} title={can(key, k) ? undefined : "Ehhez a devizapárhoz csak órás árunk van"} className={k === tf && last && !shut ? (red ? "red" : "grn") : ""} onClick={() => { act(); setTf(k); }}>{l}{k === tf && <small title="Ennyi van hátra a mostani gyertyából">{!last ? "…" : shut ? "zárva" : left(rest)}</small>}</button>)}</div>
+        <div className="lvh"><strong>{last ? num(last.close) : "–"}</strong><span className={`sy ${fresh && !shut ? "ok" : ""}`} title={err ? "Az árak most nem érhetők el" : undefined}><i />{err ? (solo ? "Az árak most nem érhetők el" : "nincs ár") : shut ? (solo ? "A piac zárva" : "zárva") : fresh ? (P.isFx(inst) ? "óránként frissül" : "élő") : bars.length ? "vár az új árra" : "betöltés"}</span>
           {solo && b && <dl><div><dt>Nyitó</dt><dd>{num(b.open)}</dd></div><div><dt>Csúcs</dt><dd>{num(b.high)}</dd></div><div><dt>Mély</dt><dd>{num(b.low)}</dd></div><div><dt>Záró</dt><dd className={b.close >= b.open ? "up" : "dn"}>{num(b.close)}</dd></div></dl>}</div>
       </div>
       <div className="lvw">
@@ -197,11 +200,13 @@ function Pane({ bd, solo, active, k: key, tf, setTf, act, vals, pf, trades, now,
 }
 
 type Win = { k: string; tf: string };
-const wins = (first?: string): Win[] => { const v = read<Win[]>("naplo.ch.wins", []), k0 = first ?? v[0]?.k ?? read("naplo.ch.k", "BTC"), ok = (w?: Win) => !!w && KEYS.includes(w.k) && TFS.some(([t]) => t === w.tf); return ["15m", "1h", "4h", "1d"].map((tf, i) => (i === 0 ? { k: KEYS.includes(k0) ? k0 : "BTC", tf: ok(v[0]) ? v[0].tf : tf } : ok(v[i]) ? v[i] : { k: k0, tf })); };
-export default function Live({ trades, now, first, notes, save, risk }: { trades: J.Trade[]; now: number; first?: string; notes: Notes; save: Save; risk: number }) {
-  const [win, setWin] = useState(() => { const w = wins(first); return first && read("naplo.ch.one", true) ? w.map((x) => ({ ...x, k: first })) : w; }), [count, setCount] = useState<1 | 2 | 4>(() => { const n: number = read<number>("naplo.ch.count", 1); return n === 2 || n === 4 ? n : 1; }), [one, setOne] = useState<boolean>(() => read("naplo.ch.one", true)), [cur, setCur] = useState(0);
+const wins = (KEYS: string[], first?: string): Win[] => { const v = read<Win[]>("naplo.ch.wins", []), k0 = first ?? v[0]?.k ?? read("naplo.ch.k", KEYS[0]), ok = (w?: Win) => !!w && KEYS.includes(w.k) && TFS.some(([t]) => t === w.tf); return ["15m", "1h", "4h", "1d"].map((tf, i) => (i === 0 ? { k: KEYS.includes(k0) ? k0 : KEYS[0], tf: ok(v[0]) ? v[0].tf : tf } : ok(v[i]) ? v[i] : { k: KEYS.includes(k0) ? k0 : KEYS[0], tf })); };
+export default function Live({ fo, choose, trades, now, first, notes, save, risk }: { fo: P.Follow; choose: () => void; trades: J.Trade[]; now: number; first?: string; notes: Notes; save: Save; risk: number }) {
+  const KEYS = fo.list.map(([k]) => k), noteOf = (k: string) => P.noteOf(k, fo.slots) ?? "99";
+  const [win0, setWin] = useState(() => { const w = wins(KEYS, first); return first && read("naplo.ch.one", true) ? w.map((x) => ({ ...x, k: first })) : w; }), [count, setCount] = useState<1 | 2 | 4>(() => { const n: number = read<number>("naplo.ch.count", 1); return n === 2 || n === 4 ? n : 1; }), [one, setOne] = useState<boolean>(() => read("naplo.ch.one", true)), [cur, setCur] = useState(0);
   const [pf, setPf] = useState<Prefs>(() => prefs(newest("10", notes)?.v ?? START)), [menu, setMenu] = useState(false), [full, setFull] = useState(false), [, bump] = useState(0), [vals, setVals] = useState<Record<string, number | null>>({});
-  const set = useRef<Board[]>([]); if (!set.current.length) set.current = [0, 1, 2, 3].map(() => new Board()); const boards = set.current, at = cur < count ? cur : 0, bd = boards[at], key = win[at].k, inst = CHART_INSTRUMENTS.find((x) => x.key === key)!, sec = TFS.find(([k]) => k === win[at].tf)![2];
+  const win = win0.map((w) => (KEYS.includes(w.k) ? w : { ...w, k: KEYS[0] }));   // a market taken off the list leaves the windows too
+  const set = useRef<Board[]>([]); if (!set.current.length) set.current = [0, 1, 2, 3].map(() => new Board()); const boards = set.current, at = cur < count ? cur : 0, bd = boards[at], key = win[at].k, inst = P.inst(key)!, sec = TFS.find(([k]) => k === (can(key, win[at].tf) ? win[at].tf : "1h"))![2];
   const on = useMemo(() => Object.fromEntries(pf.on.map((k) => [k, true])) as Partial<Record<Key, true>>, [pf.on]), len = (k: Key) => pf.len[k] ?? base(k), num = (x: number) => x.toLocaleString("hu-HU", { minimumFractionDigits: inst.digits, maximumFractionDigits: inst.digits });
   useEffect(() => keep("naplo.ch.wins", win), [win]); useEffect(() => keep("naplo.ch.count", count), [count]); useEffect(() => keep("naplo.ch.one", one), [one]);
   useEffect(() => { const n = notes["10"] as Stamped | undefined; if (!n?.at || later.has("10") || n.at <= (fresher.get("10") ?? read<Stamped | null>("naplo.n10", null)?.at ?? 0)) return; keep("naplo.n10", n); setPf(prefs(n.v)); }, [notes]);
@@ -221,7 +226,7 @@ export default function Live({ trades, now, first, notes, save, risk }: { trades
   return (
     <section className={`cd lv n${count} ${full ? "full" : ""}`}>
       <div className="lvt">
-        <div className="sg" role="group" aria-label="Piac">{KEYS.map((k) => <button key={k} aria-pressed={k === key} onClick={() => market(k)}>{CHART_INSTRUMENTS.find((x) => x.key === k)!.label}</button>)}</div>
+        <div className="sg mkts" role="group" aria-label="Piac">{KEYS.map((k) => <button key={k} aria-pressed={k === key} onClick={() => market(k)}>{P.inst(k)!.label}</button>)}<button className="more" onClick={choose}>+ Piac</button></div>
         {count > 1 && <label className="ck"><input type="checkbox" checked={one} onChange={(e) => { setOne(e.target.checked); if (e.target.checked) setWin((w) => w.map((x) => ({ ...x, k: key }))); }} />Mindenhol ugyanaz a piac</label>}
         <div className="acts"><div className="sg lay" role="group" aria-label="Hány chart">{([[1, "Egy chart", "M4 5h16v14H4z"], [2, "Két chart", "M4 5h16v14H4zM12 5v14"], [4, "Négy chart", "M4 5h16v14H4zM12 5v14M4 12h16"]] as const).map(([n, l, d]) => <button key={n} aria-label={l} title={l} aria-pressed={count === n} onClick={() => { boards.forEach((b) => b.rest()); setCount(n); setCur(0); }}><Ic d={d} /></button>)}</div><button className="gh" aria-expanded={menu} onClick={() => setMenu(!menu)}>Indikátorok</button><Act n={full ? "Kicsinyít" : "Teljes képernyő"} d={full ? "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" : "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"} go={() => setFull(!full)} /></div>
       </div>
@@ -234,10 +239,10 @@ export default function Live({ trades, now, first, notes, save, risk }: { trades
         <div className="tb" role="toolbar" aria-label="Rajzeszközök">{TOOLS.map((t) => <button key={t.k} type="button" className="ib" data-tip={t.n} aria-label={t.n} aria-pressed={bd.tool === t.k} onClick={() => pick(t.k)}><Ic d={t.d} /></button>)}<hr />
           <Act n="Mágnes: a gyertya széléhez ugrik" d="M6 4v8a6 6 0 0012 0V4h-4v8a2 2 0 01-4 0V4zM6 8h4M14 8h4" on={bd.magnet} go={() => all("magnet")} /><Act n="Rajzok zárolása" d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 017 0v3" on={bd.locked} go={() => all("locked")} /><Act n="Rajzok elrejtése" d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM4 20L20 4" on={bd.hidden} go={() => all("hidden")} />
           <Act n="Visszavonás" d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-3" off={!bd.can.undo} go={() => bd.undo()} /><Act n="Mégis" d="M16 5l4 4-4 4M20 9H10a5 5 0 000 10h3" off={!bd.can.redo} go={() => bd.redo()} /><Act n="Minden rajz törlése" d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" off={!bd.list.length} go={() => bd.clear()} /><Act n="Kép mentése" d="M4 8h4l1.5-3h5L16 8h4v11H4zM12 13m-3 0a3 3 0 106 0 3 3 0 10-6 0" go={shot} /></div>
-        <div className="panes">{win.slice(0, count).map((w, i) => <Pane key={i} bd={boards[i]} solo={count === 1} active={i === at} k={w.k} tf={w.tf} setTf={(tf) => setWin((x) => x.map((y, j) => (j === i ? { ...y, tf } : y)))} act={() => setCur(i)} vals={setVals} pf={pf} trades={trades} now={now} notes={notes} save={save} risk={risk} pick={pick} />)}</div>
+        <div className="panes">{win.slice(0, count).map((w, i) => <Pane key={i} did={noteOf(w.k)} bd={boards[i]} solo={count === 1} active={i === at} k={w.k} tf={w.tf} setTf={(tf) => setWin((x) => x.map((y, j) => (j === i ? { ...y, tf } : y)))} act={() => setCur(i)} vals={setVals} pf={pf} trades={trades} now={now} notes={notes} save={save} risk={risk} pick={pick} />)}</div>
       </div>
       <div className="lvl" role="group" aria-label="Bekapcsolt indikátorok">{I.LIST.filter((l) => on[l.k]).map((l) => { const a = vals[l.k]; return <button key={l.k} aria-label={`${l.n} kikapcsolása`} onClick={() => flip(l.k)}><i style={{ background: l.col }} />{l.n}{"len" in l ? `, ${len(l.k)}` : ""}{a != null ? <em>{num(a)}</em> : null}<span aria-hidden="true">×</span></button>; })}<button className="add" onClick={() => setMenu(true)}>+ Indikátor</button></div>
-      <p className="few">{F && S ? <>A gyors átlag a lassú <b>{F > S ? "fölött" : "alatt"}</b> van ezen az idősíkon. </> : null}{on.w && sec >= 86400 ? "A VWAP egy napon belül számol, a napi gyertyákon nincs értelme. " : ""}{open ? `${open} nyitott kötésed van ezen a piacon. ` : ""}Az ár {okx ? "az OKX-ről jön, öt másodpercenként frissül" : "a Binance-ről jön, élőben"}. Az FTMO ára ettől kicsit eltér, és ott a négyórás gyertya is máskor zár.</p>
+      <p className="few">{F && S ? <>A gyors átlag a lassú <b>{F > S ? "fölött" : "alatt"}</b> van ezen az idősíkon. </> : null}{on.w && sec >= 86400 ? "A VWAP egy napon belül számol, a napi gyertyákon nincs értelme. " : ""}{open ? `${open} nyitott kötésed van ezen a piacon. ` : ""}Az ár {P.isFx(inst) ? "a Twelve Data-tól jön, óránként frissül" : okx ? "az OKX-ről jön, öt másodpercenként frissül" : "a Binance-ről jön, élőben"}. A brókered ára ettől kicsit eltér, és ott a négyórás gyertya is máskor zárhat.</p>
     </section>
   );
 }
