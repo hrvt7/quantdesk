@@ -9,3 +9,8 @@ SZERKEZET (a videóban: „reclaim candle, breaking above this structure"): a je
 VÁLTOZATOK: G, Z, A; mindegyik + szerkezet; G csak hír; G csak nyitás; G + szerkezet csak hír; G ellen. KONTROLL: véletlen perc, amikor a három ugyanígy egyezik, ugyanakkora stop és cél (10x).
 ÁTMENT: > +0,05R, >= 100 kötés, mindkét félidő +, naponként összevont t >= 2,5 (fő próba) / 3 (a többi), és veri a kontrollt.
 A hírekből számolt 71 % (a programja) visszamenőleg nem mérhető, az nincs benne.
+
+## Kiegészítés Ádám képe alapján (17:35, az eredmények megnézése ELŐTT; Gx1rxGV7tH4 0:39, MNQ 1 perc)
+A képen két vétel látszik a New York-i nyitóár alatt. Az első elnyelő gyertya után, következő nyitón, cél 1,5R. A második jele egy nagy testű zöld gyertya, ami a legutóbbi csúcson is túl zár; előtte is zöld gyertya van, tehát NEM elnyelő. Két piros gyertyával később vesz, a nagy gyertya testének kb. 26%-ánál visszább; stop a test kb. 73%-ánál (25 pont, 500 $), cél a nyitóár (36 pont, 725 $, 1,45R).
+**K jel:** a gyertya teste >= 1,5 ATR14, a szint felé, és a legutóbbi 2-2-vel megerősített csúcson / mélyen túl zár, de még a szint innenső oldalán. Limit a test 25%-os visszahúzódásánál, 5 gyertyáig él, törlődik, ha előbb eléri a szintet. Stop a test 75%-ánál. Cél a szint, ha legalább 1,25R. A többi (idő, napi 5, díj) változatlan. A belépő gyertyán cél nem teljesülhet.
+Cellák: K; K+G; K+Z; K+A; K+G csak nyitás; K+G csak hír; K+G fix 1,5R. Mérce: t >= 3. Az arányok egyetlen képből valók.

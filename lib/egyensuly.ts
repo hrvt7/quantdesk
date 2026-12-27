@@ -2,13 +2,13 @@
 // Rule, written before the run: research/2026-12-27/dovy-egyensuly-1p/RULES.md. Sells described, buys are the mirror.
 import type { Bar } from "./market"; import { cell, type Cell, type Trade } from "./ketindex";
 
-type Opt = { news: boolean; open: boolean; touch: boolean; max: number; fix: number; last: number; bias: 0 | 1 | -1; cost: number; three?: "G" | "Z" | "A"; against?: boolean; str?: boolean };
+type Opt = { news: boolean; open: boolean; touch: boolean; max: number; fix: number; last: number; bias: 0 | 1 | -1; cost: number; three?: "G" | "Z" | "A"; against?: boolean; str?: boolean; pic?: boolean };
 export type EqTrade = Trade & { side: 1 | -1; level: "H" | "NY"; px: number; stop: number; goal: number; rel: number; tg: number; min: number };
 export type Clock = (t: number) => { day: string; min: number };
 export const EQ: Opt = { news: true, open: true, touch: false, max: 1e9, fix: 0, last: 720, bias: 0, cost: 0.000041 };
 export const EQ_IDEAS: [string, Partial<Opt>][] = [["fo", {}], ["csak hir", { open: false }], ["csak nyitas", { news: false }], ["nyitas, erintes utan", { news: false, touch: true }], ["cel 1.25-2R", { max: 2 }], ["fix 1.5R", { fix: 1.5 }], ["10:30-ig", { last: 630 }], ["irannyal", { bias: 1 }], ["irany ellen", { bias: -1 }]];
 /** Second question (research/2026-12-27/dovy-harom-idosik/RULES.md): only when the 4h, 1h and 15m candles all point the way of the trade. */
-export const EQ3: [string, Partial<Opt>][] = [["G", { three: "G" }], ["Z", { three: "Z" }], ["A", { three: "A" }], ["G+szerk", { three: "G", str: true }], ["Z+szerk", { three: "Z", str: true }], ["A+szerk", { three: "A", str: true }], ["szerk", { str: true }], ["G hir", { three: "G", open: false }], ["G nyitas", { three: "G", news: false }], ["G+szerk hir", { three: "G", str: true, open: false }], ["G ellen", { three: "G", against: true }]];
+export const EQ3: [string, Partial<Opt>][] = [["G", { three: "G" }], ["Z", { three: "Z" }], ["A", { three: "A" }], ["G+szerk", { three: "G", str: true }], ["Z+szerk", { three: "Z", str: true }], ["A+szerk", { three: "A", str: true }], ["szerk", { str: true }], ["G hir", { three: "G", open: false }], ["G nyitas", { three: "G", news: false }], ["G+szerk hir", { three: "G", str: true, open: false }], ["G ellen", { three: "G", against: true }], ["K", { pic: true, str: true }], ["K+G", { pic: true, str: true, three: "G" }], ["K+Z", { pic: true, str: true, three: "Z" }], ["K+A", { pic: true, str: true, three: "A" }], ["K+G nyitas", { pic: true, str: true, three: "G", news: false }], ["K+G hir", { pic: true, str: true, three: "G", open: false }], ["K+G fix 1.5R", { pic: true, str: true, three: "G", fix: 1.5 }]];
 
 /** Last finished 4h and 1h candle on the same side of their own 20-candle average: 1, -1, or 0 when they disagree. */
 export function lean(b: Bar[]): Int8Array {
@@ -45,11 +45,17 @@ export function eqReplay(b: Bar[], clock: Clock, L: Int8Array, opt: Partial<Opt>
       const e = k + 1; if (N[e].min < 575 || N[e].min >= o.last || cnt >= 5 || e < busy) continue;
       for (let q = 0; q < levels.length; q++) {
         const v = levels[q]; if (v.need && !hit[q]) continue; const side: 1 | -1 = b[k].close > v.p ? -1 : 1, w = view(b, side), E = -side * v.p;
-        if (!(w.c(k - 1) > w.o(k - 1) && w.c(k) < w.o(k) && w.c(k) < w.o(k - 1) && w.c(k) > E)) continue;
+        if (o.pic ? !(w.c(k) > E && w.c(k) < w.o(k)) : !(w.c(k - 1) > w.o(k - 1) && w.c(k) < w.o(k) && w.c(k) < w.o(k - 1) && w.c(k) > E)) continue;
         if (o.bias && L[k] * side * o.bias <= 0) continue;
         if (o.three && T3 && T3[o.three][k] * side * (o.against ? -1 : 1) <= 0) continue;
         if (o.str) { let p = -1; for (let i = k - 3; i > a + 1; i--) if (w.l(i) <= w.l(i - 1) && w.l(i) <= w.l(i - 2) && w.l(i) < w.l(i + 1) && w.l(i) < w.l(i + 2)) { p = i; break; } if (p < 0 || w.c(k) >= w.l(p)) continue; }
         let atr = 0, top = -Infinity; for (let i = k - 13; i <= k; i++) atr += tr[i] / 14; for (let i = k - 4; i <= k; i++) top = Math.max(top, w.h(i));
+        if (o.pic) {   // a big candle through the structure, entered on its pullback (Ádám's picture of Dec 27, 17:35)
+          const body = w.o(k) - w.c(k); if (body < 1.5 * atr) continue; const px0 = w.c(k) + 0.25 * body, st0 = w.c(k) + 0.75 * body; let f = -1; for (let i = e; i < Math.min(e + 5, end - 1); i++) { if (w.h(i) >= px0) { f = i; break; } if (w.l(i) <= E) break; }
+          if (f < 0 || N[f].min >= o.last) continue; const pf = Math.max(px0, w.o(f)), Rf = st0 - pf, cf = o.cost * Math.abs(pf), go = (pf - E) / Rf; if (!(Rf > 0) || Rf < 3 * cf || go < Math.max(1.25, o.fix) || go > o.max) continue;
+          const t2 = o.fix || go, y = w.h(f) >= st0 ? { v: pf - st0, i: f + 1 } : exitAt(w.h, w.l, w.o, w.c, f + 1, end, pf, st0, pf - t2 * Rf);
+          out.push({ t: b[f].time, r: (y.v - cf) / Rf, g: y.v / Rf, div: true, side, level: v.k, px: -side * pf, stop: -side * st0, goal: v.p, rel: Rf / Math.abs(pf), tg: t2, min: N[f].min }); busy = y.i; cnt++; break;
+        }
         const px = w.o(e), st = top + 0.05 * atr, R = st - px, co = o.cost * Math.abs(px), far = (px - E) / R; if (!(R > 0) || R < 3 * co || far < Math.max(1.25, o.fix) || far > o.max) continue;
         const tg = o.fix || far, x = exitAt(w.h, w.l, w.o, w.c, e, end, px, st, px - tg * R);
         out.push({ t: b[e].time, r: (x.v - co) / R, g: x.v / R, div: true, side, level: v.k, px: b[e].open, stop: -side * st, goal: v.p, rel: R / Math.abs(px), tg, min: N[e].min }); busy = x.i; cnt++; break;
