@@ -17,3 +17,5 @@ double NextStop(int side,double entry,double r,double best,double price,double c
    if(cur>0 && side*(want-cur)<=0) return 0;                     // never backwards
    return want;
   }
+//--- a stop he moves further away than the risk counted so far is the new risk; a closer one never shrinks it (more room, not less)
+bool NewRisk(double r,double own) { return own>r*1.000001; }

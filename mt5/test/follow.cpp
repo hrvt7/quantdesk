@@ -11,6 +11,8 @@ int main(int c, char **v) {
   ok(NextStop(-1, 49062, 350, 48700, 48700, 0, 40, 1, 2, 2) == 49022, "costs covered"); ok(NextStop(-1, 49062, 350, 48700, 48700, 49500, 40, 1, 2, 2) == 49022, "from his own stop");
   ok(NextStop(-1, 49062, 350, 48700, 48700, 49000, 40, 1, 2, 2) == 0, "his own closer stop stays"); ok(NextStop(-1, 49062, 350, 48000, 48050, 49022, 40, 1, 2, 2) == 48700, "follows");
   ok(NextStop(-1, 49062, 350, 48700, 49021, 0, 40, 1, 2, 2) == 0, "price already back"); ok(NextStop(1, 100, 10, 145, 144, 120, 1, 1, 2, .1) == 125, "a buy");
+  // Dec 27: a tight first stop, then moved further away: the wide one counts; a stop pulled closer or into profit does not shrink the risk
+  ok(NewRisk(126.41, 267), "wider stop is the new risk"); ok(!NewRisk(267, 126), "closer stop"); ok(!NewRisk(267, -40), "stop in profit"); ok(!NewRisk(579, 232), "closer than the market distance"); ok(!NewRisk(267, 0), "no stop");
   std::vector<double> o, h, l, cl; FILE *f = fopen(v[1], "r"); double t, a, b, d, e; while (fscanf(f, "%lf,%lf,%lf,%lf,%lf%*[^\n]", &t, &a, &b, &d, &e) == 5) { o.push_back(a); h.push_back(b); l.push_back(d); cl.push_back(e); }
   srand(7); long moves = 0, trades = 0, days = 0, most = 0, be0 = 0, fail = 0;
   for (size_t i = 100; i + 3000 < o.size(); i += 1200) for (int s = -1; s <= 1; s += 2) {

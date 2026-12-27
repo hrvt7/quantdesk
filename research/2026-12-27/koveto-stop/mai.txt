@@ -1,0 +1,38 @@
+gyertyak 1543 utolso 2026-12-27 21:42:00+00:00 49558.38
+34 lezart, valodi eredmeny -3756
+nincs húzás              stop 100 $:   -6602 EUR | stop 3 ATR:   -6983 EUR
+indul 1, mögötte -       stop 100 $:   -3411 EUR | stop 3 ATR:   -6069 EUR
+indul 1, mögötte 1       stop 100 $:   -2875 EUR | stop 3 ATR:   -5366 EUR
+indul 1, mögötte 2       stop 100 $:   -2783 EUR | stop 3 ATR:   -5559 EUR
+indul 1, mögötte 3       stop 100 $:   -3077 EUR | stop 3 ATR:   -5910 EUR
+indul 1.5, mögötte -     stop 100 $:   -4216 EUR | stop 3 ATR:   -6731 EUR
+indul 1.5, mögötte 1     stop 100 $:   -1299 EUR | stop 3 ATR:   -5766 EUR
+indul 1.5, mögötte 2     stop 100 $:   -1680 EUR | stop 3 ATR:   -6093 EUR
+indul 1.5, mögötte 3     stop 100 $:   -2728 EUR | stop 3 ATR:   -6572 EUR
+indul 2, mögötte -       stop 100 $:   -4765 EUR | stop 3 ATR:   -6731 EUR
+indul 2, mögötte 1       stop 100 $:   -1518 EUR | stop 3 ATR:   -5766 EUR
+indul 2, mögötte 2       stop 100 $:   -1730 EUR | stop 3 ATR:   -6093 EUR
+indul 2, mögötte 3       stop 100 $:   -2928 EUR | stop 3 ATR:   -6572 EUR
+indul 3, mögötte -       stop 100 $:   -4969 EUR | stop 3 ATR:   -7187 EUR
+indul 3, mögötte 1       stop 100 $:   -1016 EUR | stop 3 ATR:   -6326 EUR
+indul 3, mögötte 2       stop 100 $:   -2003 EUR | stop 3 ATR:   -6677 EUR
+indul 3, mögötte 3       stop 100 $:   -3132 EUR | stop 3 ATR:   -7028 EUR
+
+az 50 182-es eladas, stop 50 449, cel 49 810; valodi 0.5499999999999972
+nincs húzás               +480 EUR
+indul 1, mögötte -        +480 EUR
+indul 1, mögötte 1        +480 EUR
+indul 1, mögötte 2        +480 EUR
+indul 1, mögötte 3        +480 EUR
+indul 1.5, mögötte -      +480 EUR
+indul 1.5, mögötte 1      +480 EUR
+indul 1.5, mögötte 2      +480 EUR
+indul 1.5, mögötte 3      +480 EUR
+indul 2, mögötte -        +480 EUR
+indul 2, mögötte 1        +480 EUR
+indul 2, mögötte 2        +480 EUR
+indul 2, mögötte 3        +480 EUR
+indul 3, mögötte -        +480 EUR
+indul 3, mögötte 1        +480 EUR
+indul 3, mögötte 2        +480 EUR
+indul 3, mögötte 3        +480 EUR

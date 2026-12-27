@@ -1,0 +1,23 @@
+import json,urllib.request,datetime as D,numpy as np
+from t import run,CF,F
+P=lambda s:int(D.datetime.fromisoformat(s).timestamp())
+T=json.load(open('/tmp/mai.json'));s0=P('2026-12-26T20:00:00+00:00');K=[]
+while True:
+    z=json.load(urllib.request.urlopen(f'https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1m&startTime={(s0+60*len(K))*1000}&limit=1000'));K+=z
+    if len(z)<1000: break
+a=np.array([[float(x) for x in k[:5]] for k in K]);t=a[:,0]/1000;print('gyertyak',len(a),'utolso',D.datetime.fromtimestamp(t[-1],D.UTC),a[-1,4])
+R15=a[:len(a)//15*15].reshape(-1,15,5);h=R15[:,:,2].max(1);l=R15[:,:,3].min(1);c=R15[:,-1,4];pc=np.r_[c[0],c[:-1]];A=np.convolve(np.maximum(h,pc)-np.minimum(l,pc),np.ones(14)/14)[:len(c)]
+def sim(rows,Rf,tp=0.):
+    res={}
+    for lab,x,y in CF:
+        tot=0
+        for s,lot,op,cl,pin,pout,sl,tpx,pnl,fee,R in rows:
+            i=int((P(op)-t[0])//60)+1;q=a[i:].copy();off=pin-q[0,1];q[:,1:]+=off;q[0,1]=pin;sd=1 if s=='buy' else -1;r=Rf(i,R);tt=abs(tpx-pin)/r if tp and tpx else 0.
+            v=run(q[:,1].copy(),q[:,2].copy(),q[:,3].copy(),q[:,4].copy(),np.array([0]),np.array([sd]),np.array([float(r)]),float(x),float(y),tt,1.,1440,F)[0];tot+=v*r*lot*.941
+        res[lab]=tot
+    return res
+rows=[r+[None] for r in T if r[3]];act=sum(r[8]+r[9] for r in rows);print(len(rows),'lezart, valodi eredmeny',round(act))
+x=sim(rows,lambda i,R:100.);y=sim(rows,lambda i,R:3*A[max(14,i//15-1)])
+for k in x: print(f'{k:24} stop 100 $: {x[k]:+7.0f} EUR | stop 3 ATR: {y[k]:+7.0f} EUR')
+one=[r[:-1]+[267.] for r in rows if abs(r[4]-50182.3)<.1];print('\naz 50 182-es eladas, stop 50 449, cel 49 810; valodi',one[0][8]+one[0][9])
+for k,v in sim(one,lambda i,R:R,1).items(): print(f'{k:24}{v:+6.0f} EUR')

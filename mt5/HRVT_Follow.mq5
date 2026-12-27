@@ -8,7 +8,7 @@
 //| Needs a chart of its own: one chart holds one Expert Advisor.    |
 //+------------------------------------------------------------------+
 #property copyright "HRVT Trading"
-#property version   "1.13"
+#property version   "1.14"
 #property description "Moves the stop of trades opened by hand: first to the entry plus costs, then behind the price. Never opens or closes a trade. Put it on a chart of its own."
 #include <Trade\Trade.mqh>
 #include "HRVT_Follow.mqh"
@@ -68,12 +68,15 @@ void Look()
       double entry=PositionGetDouble(POSITION_PRICE_OPEN),sl=PositionGetDouble(POSITION_SL),tp=PositionGetDouble(POSITION_TP),lots=PositionGetDouble(POSITION_VOLUME);
       double bid=SymbolInfoDouble(sym,SYMBOL_BID),ask=SymbolInfoDouble(sym,SYMBOL_ASK),price=side>0 ? bid : ask; if(bid<=0 || ask<bid) continue;
       if(!MQLInfoInteger(MQL_TESTER) && (long)TimeTradeServer()-(long)SymbolInfoInteger(sym,SYMBOL_TIME)>60) { text+="\n"+sym+": the quote is old, waiting"; continue; }
-      //--- the risk is fixed once: the stop he set, or a distance from the market when there is none on the losing side
+      //--- the first risk: the stop he set, or a distance from the market when there is none on the losing side
       if(!GlobalVariableCheck(Key(tk,"r")))
         {
          double a=InpAtr*Atr15(sym),d=sl>0 && side*(entry-sl)>0 ? MathAbs(entry-sl) : a; if(d<=0) { text+="\n"+sym+": no candles yet"; continue; }
          GlobalVariableSet(Key(tk,"r"),d); GlobalVariableSet(Key(tk,"best"),price); Print(sym," #",tk,": risk ",DoubleToString(d,dig),sl>0 ? " (your stop)" : " (from the market)");
         }
+      //--- a stop he sets or moves further away later is his new risk (Dec 27: a sell was taken out because the first, tight stop still counted)
+      double own=sl>0 ? side*(entry-sl) : 0; if(NewRisk(GlobalVariableGet(Key(tk,"r")),own))
+        { GlobalVariableSet(Key(tk,"r"),own); Print(sym," #",tk,": risk ",DoubleToString(own,dig)," (your new stop)"); }
       double r=GlobalVariableGet(Key(tk,"r")),best=GlobalVariableGet(Key(tk,"best"));
       if(best<=0 || side*(price-best)>0) { best=price; GlobalVariableSet(Key(tk,"best"),best); }
       double tick=SymbolInfoDouble(sym,SYMBOL_TRADE_TICK_SIZE),pt=SymbolInfoDouble(sym,SYMBOL_POINT); if(tick<=0) tick=pt;
