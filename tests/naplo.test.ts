@@ -89,3 +89,8 @@ test("the leak is the kind that does worse than the rest, not the commonest one;
   assert.equal(J.leak(x)!.k, "Eladás"); assert.equal(J.leak(Array.from({ length: 30 }, (_, i) => at(i, -10, { sym: i % 2 ? "A" : "B" }))), null, "all alike: nothing to single out");
   const h = J.habits([...Array.from({ length: 6 }, (_, i) => at(i, -60)), at(10, -300, { sl: undefined }), at(12, 260, { sl: undefined })], {}, S); assert.ok(h.total >= Math.max(...h.list.map((y) => y.cost)));
 });
+test("movement: against the same hours of the same market, only while it was open", () => {
+  const h = Array.from({ length: 24 * 31 }, (_, i) => ({ time: i * 3600, high: 100 + (i % 24 < 12 ? 1 : 3), low: 100, close: 100 })), all = () => true, end = h.length - 1, quiet = h.map((x, i) => (i > end - 4 ? { ...x, high: 101.5 } : x)), wild = h.map((x, i) => (i > end - 4 ? { ...x, high: 109 } : x));
+  assert.equal(J.moveWord(J.movement(quiet, all)), "átlag alatt"); const w = J.movement(wild, all)!; assert.equal(J.moveWord(w), "átlag fölött"); assert.ok(Math.abs(w.ratio - 3) < 1e-9); assert.equal(w.days, 30);
+  assert.equal(J.movement(quiet, (t) => t < (end - 1) * 3600), null); assert.equal(J.movement(h.slice(-24 * 10), all), null); assert.ok(Math.abs(J.typicalDay([{ time: 0, high: 1, low: 1, close: 100 }, { time: 86400, high: 1, low: 1, close: 102 }]) - 2) < 1e-9);
+});

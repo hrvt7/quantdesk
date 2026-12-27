@@ -192,6 +192,18 @@ export function trend(b: B[], i = b.length - 1) { const f = sma(b, 20, i), s = s
 export function trendRecord(b: B[], ahead = 6) { let n = 0, ok = 0; for (let i = 199; i + ahead < b.length; i += ahead) { const d = trend(b, i), m = b[i + ahead].close - b[i].close; if (!d || !m) continue; n++; if (d * m > 0) ok++; } return { n, ok }; }
 export const lean = (ts: number[]) => { const v = sum(ts); return v >= 3 ? "Fölfelé" : v > 0 ? "Inkább föl" : v <= -3 ? "Lefelé" : v < 0 ? "Inkább le" : "Vegyes"; };
 
+type HB = { time: number; high: number; low: number; close: number };
+/** How lively a market is: its average true range over the last four closed hours, set against the same four hours of the past days of the same market. share: how many of those days were quieter (0–1); ratio: against their average. null: the market was not open all along, or there are fewer than twenty days. */
+export function movement(h: HB[], open: (t: number) => boolean) {
+  const at = new Map<number, number>(); for (let i = 1; i < h.length; i++) at.set(h[i].time, (Math.max(h[i].high, h[i - 1].close) - Math.min(h[i].low, h[i - 1].close)) / h[i - 1].close);
+  const end = h[h.length - 1]?.time, win = (t: number) => { let a = 0; for (let k = 0; k < 4; k++) { const x = at.get(t - k * 3600); if (x == null || !open(t - k * 3600)) return null; a += x; } return a / 4; }; if (!end) return null;
+  const x = win(end), past: number[] = []; for (let d = 1; end - d * 86400 >= h[0].time; d++) { const y = win(end - d * 86400); if (y != null) past.push(y); }
+  return x == null || past.length < 20 ? null : { share: past.filter((y) => y < x).length / past.length, ratio: x / (sum(past) / past.length), days: past.length };
+}
+export const moveWord = (m: { share: number } | null) => (!m ? null : m.share < 1 / 3 ? "átlag alatt" : m.share > 2 / 3 ? "átlag fölött" : "átlagos");
+/** The middle size of a 24-hour change on this market, in per cent. */
+export function typicalDay(h: HB[]) { const c = new Map(h.map((x) => [x.time, x.close])), v = h.flatMap((x) => { const y = c.get(x.time - 86400); return y ? [Math.abs(x.close / y - 1) * 100] : []; }).sort((a, b) => a - b); return v.length ? v[v.length >> 1] : 0; }
+
 /** Session clock in New York time, the same hours as the TradingView indicator. */
 export const SESS = [["Ázsia", 20 * 60, 24 * 60], ["London", 2 * 60, 5 * 60], ["New York de.", 9 * 60 + 30, 12 * 60], ["New York du.", 13 * 60 + 30, 16 * 60]] as const;
 /** Asia opens Sunday to Thursday evening in New York, the others Monday to Friday; outside that it counts down to the next real opening. */

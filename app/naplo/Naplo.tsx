@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { MACRO, fmtHu } from "@/lib/macro";
 import { CHART_INSTRUMENTS, loadBars, type Bar } from "@/lib/market";
 import { marketOpen } from "@/lib/hours";
@@ -33,7 +33,7 @@ const clock = (t: number) => new Date(Math.round(t / 60000) * 60000).toLocaleTim
 const dayName = (now: number, t: number) => { const d = (x: number) => J.dayOf(new Date(x).toISOString()); return d(t) === d(now) ? "ma" : d(t) === d(now + 864e5) ? "holnap" : new Date(t).toLocaleDateString("hu-HU", { timeZone: "Europe/Budapest", weekday: "long" }); };
 const store = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string | null) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* private mode */ } } };
 
-type Mk = { key: string; label: string; digits: number; px: number; ch: number; spark: number[]; tr: number[]; rec: { n: number; ok: number }; pulse: number; shut: boolean };
+type Mk = { key: string; label: string; digits: number; px: number; ch: number; spark: number[]; tr: number[]; rec: { n: number; ok: number }; move: ReturnType<typeof J.movement>; typ: number; shut: boolean };
 function useMarkets() {
   const [m, setM] = useState<Mk[]>([]), [err, setErr] = useState(false);
   useEffect(() => {
@@ -41,10 +41,9 @@ function useMarkets() {
     const one = async (key: string): Promise<Mk | null> => {
       const i = CHART_INSTRUMENTS.find((x) => x.key === key)!;
       try {
-        const [h1, h4, d1] = await Promise.all([loadBars(i.binance, "1h", 300), loadBars(i.binance, "4h", 600), loadBars(i.binance, "1d", 230)]);
+        const [h1, h4, d1] = await Promise.all([loadBars(i.binance, "1h", 1000), loadBars(i.binance, "4h", 600), loadBars(i.binance, "1d", 230)]);
         const now = Date.now() / 1000, done = (b: Bar[], s: number) => b.filter((x) => x.time + s <= now), a = done(h1, 3600), b = done(h4, 14400), px = h1[h1.length - 1].close, ref = h1.filter((x) => x.time <= now - 86400).pop()?.close ?? h1[0].close;
-        const r = a.slice(-14).map((x) => x.high - x.low), base = a.slice(-120).map((x) => x.high - x.low), avg = (v: number[]) => v.reduce((p, q) => p + q, 0) / (v.length || 1);
-        return { key, label: i.label, digits: i.digits, px, ch: (px / ref - 1) * 100, spark: h1.slice(-48).map((x) => x.close), tr: [J.trend(a), J.trend(b), J.trend(done(d1, 86400))], rec: J.trendRecord(b), pulse: avg(r) / (avg(base) || 1), shut: !marketOpen(key, now) };
+        return { key, label: i.label, digits: i.digits, px, ch: (px / ref - 1) * 100, spark: h1.slice(-48).map((x) => x.close), tr: [J.trend(a), J.trend(b), J.trend(done(d1, 86400))], rec: J.trendRecord(b), move: J.movement(a, (t) => marketOpen(key, t)), typ: J.typicalDay(a.filter((x) => marketOpen(key, x.time) && marketOpen(key, x.time - 86400))), shut: !marketOpen(key, now) };
       } catch { return null; }
     };
     const all = async () => { const x = (await Promise.all(FOLLOW.map(one))).filter((v): v is Mk => !!v); if (stop) return; if (x.length) setM(x); setErr(!x.length); };
@@ -179,23 +178,28 @@ function Home({ sync, chart, own, notes, set, now, mk, go, setOpen, err }: P & {
 }
 const way = (x: number) => (x > 0 ? "up" : x < 0 ? "dn" : ""), word = (x: number) => (x > 0 ? "fölfelé" : x < 0 ? "lefelé" : "kevés adat");
 /** The 4h direction as a curved arrow; the 1h and the daily one as dots beside it. */
+/** A small window with a short explanation; opens where it was asked for, closes on a tap anywhere else. */
+function Tip({ label, text, children }: { label: string; text: string; children: React.ReactNode }) {
+  const [on, setOn] = useState(false), r = useRef<HTMLSpanElement>(null);
+  useEffect(() => { if (!on) return; const out = (e: Event) => { if (!r.current?.contains(e.target as Node)) setOn(false); }, esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOn(false); }; document.addEventListener("pointerdown", out); document.addEventListener("keydown", esc); return () => { document.removeEventListener("pointerdown", out); document.removeEventListener("keydown", esc); }; }, [on]);
+  return <span className="tp" ref={r}><button type="button" aria-expanded={on} aria-label={label} onClick={() => setOn(!on)}>{children}</button>{on && <span className="tpw" role="status">{text}</span>}</span>;
+}
 const Dir = ({ tr }: { tr: number[] }) => <span className="dir" role="img" aria-label={`Irány négy órán ${word(tr[1])}, egy órán ${word(tr[0])}, napin ${word(tr[2])}`}>
   <span className={`h4 ${way(tr[1])}`}>{tr[1] ? <svg viewBox="0 0 34 20" width="34" height="20" aria-hidden="true"><path d={tr[1] > 0 ? "M2 17C14 17 23 13 30 4M23 4.5L30.5 3.5L31 11" : "M2 3C14 3 23 7 30 16M23 15.5L30.5 16.5L31 9"} /></svg> : "–"}<small>4 óra</small></span>
 </span>;
 const Dots = ({ tr }: { tr: number[] }) => <span className="dots" aria-hidden="true"><span className={way(tr[0])}><i />1 óra</span><span className={way(tr[2])}><i />1 nap</span></span>;
-const Mini = ({ m, chart }: { m: Mk; chart: (k: string) => void }) => <div className="mk"><header><button className="mkb" onClick={() => chart(m.key)} title="Megnyitás a charton">{m.label}</button><Dir tr={m.tr} /></header><p><strong>{num(m.px, m.digits > 3 ? 4 : m.digits)}</strong>{m.shut ? <span className="few">zárva</span> : <span className={tone(m.ch)}>{pct(m.ch)}</span>}<Dots tr={m.tr} /></p><Spark v={m.spark} up={m.ch >= 0} label={`${m.label}, utolsó két nap`} /></div>;
+const Mini = ({ m, chart }: { m: Mk; chart: (k: string) => void }) => <div className="mk"><header><button className="mkb" onClick={() => chart(m.key)} title="Megnyitás a charton">{m.label}</button><Tip label="Mit jelent a nyíl?" text="A nyíl a négyórás irány, a két pötty az egyórás és a napi. Zöld: fölfelé, piros: lefelé. A 20-as és a 200-as átlag állásából jön. Háttér, nem belépőjel."><Dir tr={m.tr} /></Tip></header><p><strong>{num(m.px, m.digits > 3 ? 4 : m.digits)}</strong>{m.shut ? <span className="few">zárva</span> : <span className={tone(m.ch)}>{pct(m.ch)}</span>}<Dots tr={m.tr} /></p><Spark v={m.spark} up={m.ch >= 0} label={`${m.label}, utolsó két nap`} /></div>;
 
 function Markets({ mk, err, chart }: { mk: Mk[]; err: boolean; chart: (k: string) => void }) {
-  const T = ["1 óra", "4 óra", "1 nap"], anti = mk.filter((m) => { const s = m.tr[0] + m.tr[1] + m.tr[2]; return !m.shut && Math.abs(s) === 3 && s * m.ch < 0; });
+  const T = ["1 óra", "4 óra", "1 nap"], anti = mk.filter((m) => !m.shut && m.tr[1] * m.ch < 0 && Math.abs(m.ch) >= m.typ / 2);
   if (!mk.length) return <p className="few">{err ? "Az árak most nem érhetők el, percenként újra próbálom." : "Árak betöltése…"}</p>;
   return (<>
-    <div className="g three"><Card t="Ma a legtöbbet mozgott"><Flow rows={[...mk].sort((a, b) => Math.abs(b.ch) - Math.abs(a.ch)).slice(0, 4).map((m) => ({ k: m.label, v: m.shut ? null : m.ch }))} /></Card>
-      <Card t="Az irányával szemben megy">{anti.length ? <ul className="ev">{anti.map((m) => <li key={m.key}><b>{m.label}</b><span>Az iránya {J.lean(m.tr).toLowerCase()}, ma mégis</span><em className={tone(m.ch)}>{pct(m.ch)}</em></li>)}</ul> : <p className="few">Most egyik sem.</p>}</Card>
-      <Card t="Honnan jön az irány"><p className="few">A nyíl a négyórás irány, a két pötty az egyórás és a napi: zöld fölfelé, piros lefelé. Lezárt gyertyákból jön, a 20-as és a 200-as átlag állásából. A hírek és a közösségi hangulat nincs benne. Ez háttér, nem belépőjel.</p></Card></div>
+    <section className="cd strip"><h2>24 óra alatt</h2><Flow rows={[...mk].sort((a, b) => Number(a.shut) - Number(b.shut) || Math.abs(b.ch) - Math.abs(a.ch)).map((m) => ({ k: m.label, v: m.shut ? null : m.ch }))} /></section>
+    <section className={`cd strip ${anti.length ? "warn" : ""}`}><h2><Tip label="Mit jelent ez?" text="A négyórás irány még az egyik felé mutat, de az ár 24 óra alatt a másik felé ment, érezhetően. Lehet visszahúzódás, lehet a fordulat eleje. Csak szól, hogy nézd meg a chartot."><u>Az irányával szemben</u></Tip></h2>{anti.length ? <ul className="at">{anti.map((m) => <li key={m.key}><button className="ln" onClick={() => chart(m.key)}>{m.label}</button><span>négy órán {m.tr[1] > 0 ? "fölfelé" : "lefelé"}, mégis</span><em className={tone(m.ch)}>{pct(m.ch)}</em></li>)}</ul> : <p className="few">Most egyik piac sem.</p>}</section>
     <div className="g mkg">{mk.map((m) => <Card key={m.key} cls="mkc">
       <Mini m={m} chart={chart} />
       <div className="tfs">{T.map((t, i) => <span key={t} className={m.tr[i] > 0 ? "up" : m.tr[i] < 0 ? "dn" : ""}>{t}<b>{m.tr[i] > 0 ? "föl" : m.tr[i] < 0 ? "le" : "kevés adat"}</b></span>)}</div>
-      <dl className="kv"><div><dt>Lendület</dt><dd>{m.pulse > 1.25 ? "élénk" : m.pulse < 0.8 ? "csendes" : "szokásos"}</dd></div><div><dt>Hányszor volt igaza</dt><dd>{m.rec.n ? `${Math.round((m.rec.ok / m.rec.n) * 100)}% (${m.rec.n} mérés)` : "kevés adat"}</dd></div></dl>
+      <dl className="kv"><div><dt><Tip label="Mit jelent a mozgás?" text="Mekkorát mozog óránként az utolsó négy órában. Ugyanennek a piacnak az elmúlt hetekben, ugyanezekben az órákban mért mozgásához hasonlítom."><u>Mozgás</u></Tip></dt><dd>{m.shut ? "zárva" : m.move ? <>{J.moveWord(m.move)}<small> a szokásos {Math.round(m.move.ratio * 100)}%-a</small></> : "nyitás után pár órával"}</dd></div><div><dt>Hányszor volt igaza</dt><dd>{m.rec.n ? `${Math.round((m.rec.ok / m.rec.n) * 100)}% (${m.rec.n} mérés)` : "kevés adat"}</dd></div></dl>
       <p className="few">{m.rec.n ? `A négyórás irány 24 órával később ennyiszer volt jó. Fej vagy írás az 50%.` : "Még nincs elég gyertya a méréshez."}</p>
     </Card>)}</div>
   </>);
