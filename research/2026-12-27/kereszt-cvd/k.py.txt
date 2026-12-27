@@ -1,0 +1,37 @@
+import glob,numpy as np,pandas as pd
+def load(s):
+    z=[]
+    for f in sorted(glob.glob(f'/home/claude/cvd/{s}USDT-4h-*.zip')):
+        x=pd.read_csv(f,header=None,usecols=[0,1,2,3,4,5,9]);x=x[pd.to_numeric(x[0],errors='coerce').notna()].astype(float);x[0]=np.where(x[0]>1e14,x[0]/1000,x[0]);z.append(x)
+    x=pd.concat(z);x.columns=list('tohlcvb');x.index=pd.to_datetime(x.t,unit='ms',utc=True);return x[~x.index.duplicated()].sort_index()
+def trades(b,cost):
+    o,h,l,c=[b[k].values for k in'ohlc'];d=(2*b.b-b.v);v=b.v;f=b.c.rolling(20).mean();s=b.c.rolling(200).mean();up=(f>s).values
+    pc=np.r_[c[0],c[:-1]];A=pd.Series(np.maximum(h,pc)-np.minimum(l,pc)).rolling(14).mean().values
+    r20=(d.rolling(20).sum()/v.rolling(20).sum()).values;r200=(d.rolling(200).sum()/v.rolling(200).sum()).values
+    adj=d-v*pd.Series(r200,index=b.index).shift(1);cv=adj.fillna(0).cumsum();cf=(cv.rolling(20).mean()>cv.rolling(200).mean()).values;cv=cv.values;r1=(d/v).values
+    X=[i for i in range(201,len(c)-1) if up[i]!=up[i-1]];z=[]
+    for q,i in enumerate(X):
+        g=1 if up[i] else -1;e=i+1;end=X[q+1]+1 if q+1<len(X) else len(c)-1;px=o[e];R=3*A[i];st=px-g*R;y=None
+        for x in range(e,end):
+            if (l[x]<=st if g>0 else h[x]>=st):y=(min(st,o[x]) if g>0 else max(st,o[x])) if x>e else st;break
+        if y is None:y=o[end]
+        w=slice(max(0,i-59),i+1);pe=(h if g>0 else -l)[w];ce=(cv*g)[w];k=len(pe)-20;div=pe[k:].max()>pe[:k].max() and not ce[k:].max()>ce[:k].max()
+        z.append((b.index[e],g,(g*(y-px)-cost*px)/R,(r20[i]-r200[i])*g>0,cf[i]==up[i],not div,(r1[i]-r200[i])*g>0,(r20[i]-r200[i])*g))
+    return pd.DataFrame(z,columns=['t','g','R','F1','F2','F3','F4','x'])
+rg=np.random.default_rng(5)
+def perm(R,k,n=10000):
+    a=R[k].mean();m=k.sum();return np.mean([rg.permutation(R)[:m].mean()>=a for _ in range(n)])
+def line(n,z):
+    m=z.t.min()+(z.t.max()-z.t.min())/2;print(f"{n}: {len(z)} kotes {1000*z.R.mean():+.0f} EUR t {z.R.mean()/z.R.std()*len(z)**.5:.1f} nyero {100*(z.R>0).mean():.0f}% felek {1000*z.R[z.t<m].mean():+.0f}/{1000*z.R[z.t>=m].mean():+.0f} legjobb 5 nelkul {1000*z.R.sort_values()[:-5].mean():+.0f}")
+A={}
+for s in 'BTC ETH BNB XRP LTC ADA SOL'.split():
+    b=load(s);A[s]=trades(b,.0008 if s=='BTC' else .001);print(s,b.index[0].date(),b.index[-1].date(),len(b),end=' | ');line('minden',A[s])
+B=A['BTC'];print('\nBTC')
+for f in('F1','F2','F3','F4'):
+    k=B[f].values.astype(bool);line(f' {f} megtartva',B[k]);line(f' {f} kihagyva ',B[~k]);print(f"    veletlen esely {100*perm(B.R.values,k):.1f}%")
+print('\nHAT ERME')
+for f in('F1','F2','F3','F4'):
+    o=[];R=[];K=[]
+    for s in list(A)[1:]:
+        z=A[s];k=z[f].values.astype(bool);o.append((s,int(k.sum()),round(1000*z.R[k].mean()),int((~k).sum()),round(1000*z.R[~k].mean())));R.append(z.R.values);K.append(k)
+    R=np.concatenate(R);K=np.concatenate(K);print(f,'jobb',sum(x[2]>x[4] for x in o),'/6 | egyutt megtartva',K.sum(),round(1000*R[K].mean()),'kihagyva',(~K).sum(),round(1000*R[~K].mean()),f"veletlen esely {100*perm(R,K):.1f}%",o)

@@ -1,0 +1,27 @@
+BTC 2018-01-01 2026-11-30 19520 | minden: 158 kotes +1770 EUR t 2.3 nyero 30% felek +2531/+1064 legjobb 5 nelkul +471
+ETH 2018-01-01 2026-11-30 19520 | minden: 140 kotes +1361 EUR t 2.6 nyero 32% felek +1934/+906 legjobb 5 nelkul +583
+BNB 2018-01-01 2026-11-30 19520 | minden: 170 kotes +1413 EUR t 1.5 nyero 25% felek +2903/+468 legjobb 5 nelkul -118
+XRP 2018-05-04 2026-11-30 18787 | minden: 160 kotes +174 EUR t 0.6 nyero 24% felek +86/+252 legjobb 5 nelkul -273
+LTC 2018-01-01 2026-11-30 19520 | minden: 160 kotes +221 EUR t 1.2 nyero 25% felek +715/-125 legjobb 5 nelkul -58
+ADA 2018-04-17 2026-11-30 18890 | minden: 148 kotes +660 EUR t 1.8 nyero 30% felek +923/+448 legjobb 5 nelkul -48
+SOL 2020-08-11 2026-11-30 13817 | minden: 116 kotes +1317 EUR t 1.7 nyero 30% felek +1881/+546 legjobb 5 nelkul -19
+
+BTC
+ F1 megtartva: 133 kotes +1852 EUR t 2.1 nyero 32% felek +2758/+903 legjobb 5 nelkul +303
+ F1 kihagyva : 25 kotes +1334 EUR t 1.2 nyero 16% felek +595/+1682 legjobb 5 nelkul -767
+    veletlen esely 53.7%
+ F2 megtartva: 85 kotes +2741 EUR t 2.0 nyero 32% felek +3763/+1694 legjobb 5 nelkul +425
+ F2 kihagyva : 73 kotes +639 EUR t 1.4 nyero 27% felek +752/+550 legjobb 5 nelkul -183
+    veletlen esely 7.9%
+ F3 megtartva: 130 kotes +1935 EUR t 2.1 nyero 31% felek +2750/+1094 legjobb 5 nelkul +352
+ F3 kihagyva : 28 kotes +1003 EUR t 1.2 nyero 25% felek +1258/+882 legjobb 5 nelkul -686
+    veletlen esely 40.2%
+ F4 megtartva: 94 kotes +1010 EUR t 2.1 nyero 32% felek +1284/+798 legjobb 5 nelkul +87
+ F4 kihagyva : 64 kotes +2885 EUR t 1.6 nyero 27% felek +4122/+1484 legjobb 5 nelkul +20
+    veletlen esely 84.1%
+
+HAT ERME
+F1 jobb 4 /6 | egyutt megtartva 692 731 kihagyva 202 1182 veletlen esely 78.2% [('ETH', 111, 1610, 29, 408), ('BNB', 140, 654, 30, 4957), ('XRP', 108, 295, 52, -77), ('LTC', 124, 408, 36, -420), ('ADA', 118, 690, 30, 540), ('SOL', 91, 787, 25, 3246)]
+F2 jobb 2 /6 | egyutt megtartva 519 656 kihagyva 375 1077 veletlen esely 78.6% [('ETH', 83, 1641, 57, 954), ('BNB', 98, 794, 72, 2255), ('XRP', 93, -20, 67, 443), ('LTC', 89, 115, 71, 355), ('ADA', 87, 703, 61, 597), ('SOL', 69, 824, 47, 2041)]
+F3 jobb 2 /6 | egyutt megtartva 701 661 kihagyva 193 1459 veletlen esely 89.6% [('ETH', 117, 1332, 23, 1509), ('BNB', 133, 579, 37, 4413), ('XRP', 114, -30, 46, 680), ('LTC', 119, 233, 41, 188), ('ADA', 122, 604, 26, 921), ('SOL', 96, 1377, 20, 1029)]
+F4 jobb 4 /6 | egyutt megtartva 500 740 kihagyva 394 951 veletlen esely 66.3% [('ETH', 75, 2015, 65, 607), ('BNB', 105, 481, 65, 2918), ('XRP', 81, 195, 79, 153), ('LTC', 93, 223, 67, 219), ('ADA', 83, 951, 65, 288), ('SOL', 63, 838, 53, 1887)]
