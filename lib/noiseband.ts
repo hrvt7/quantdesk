@@ -1,4 +1,5 @@
-// Research only (research/2026-12-26/elszalado-nap): days on which the price runs away from its open and does not come back. It opens nothing.
+// Days on which the price runs away from its open and does not come back (research/2026-12-26/elszalado-nap). noiseReplay is the measurement;
+// noiseNow is the same decision for the lab, LAB ONLY since Dec 27 (Ádám: "Beteheted"), idea O1, a tenth of the usual lab risk.
 // Usual move = the average distance from the open at the same minute over the last 14 days. A close outside it (and on the right side of the
 // day's volume-weighted price) is a trend day in the making: go with it, leave when the price is back inside, otherwise at the close.
 import { nyOf, type Side } from "./dovy";
@@ -36,4 +37,26 @@ export function noiseReplay(bars: Bar[], q: NOpt): NT[] {
     if (pos) close(d.b[d.b.length - 1].close, d.b[d.b.length - 1].time);
   }
   return out;
+}
+
+/** The lab's copy of O1. cost = a round trip in micro Nasdaq futures (research/2026-12-27/hataridos-dij): commission, one tick of spread, one of slippage.
+ *  Test at 0.01 %: +0.12R, 2091 trades 2016 to June 2025, t 4.2; candles never seen before, June 2025 to Dec 2026: +0.06R, 339 trades, t 0.8. NOT proven. Review after 40 closed trades. */
+export const NOISE = { key: "noise_band", risk: 0.1, stop: 0.25, cost: 0.000041, exit: "visszajött a szokásos sávba" };
+/** What O1 sees when the last candle of `bars` (5m, regular session is enough) has just closed; null when it is not a half hour between 10:00 and 15:30 or days are missing. */
+export function noiseNow(bars: Bar[]): { sig: Side | 0; up: number; dn: number; vw: number; dist: number; leave: (side: Side) => boolean } | null {
+  const days: { day: string; b: (Bar & { min: number })[] }[] = [];
+  for (const x of bars) { const n = nyOf(x.time); if (n.min < 570 || n.min >= 960) continue; if (days.at(-1)?.day !== n.day) days.push({ day: n.day, b: [] }); days[days.length - 1].b.push({ ...x, min: n.min }); }
+  const i = days.length - 1; if (i < 15) return null;
+  const d = days[i].b, x = d[d.length - 1], prev = days.slice(i - 14, i); if (d[0].min !== 570 || (x.min + 5) % 30 !== 0 || x.min + 5 < 600 || x.min + 5 >= 960) return null;
+  const last = (k: number) => days[k].b[days[k].b.length - 1].close, atr = prev.reduce((s, q, j) => { const pc = last(i - 15 + j); return s + Math.max(...q.b.map((e) => e.high), pc) - Math.min(...q.b.map((e) => e.low), pc); }, 0) / 14;
+  const dev = prev.map((q) => { const e = q.b.find((c) => c.min === x.min); return e ? Math.abs(e.close / q.b[0].open - 1) : NaN; }).filter((q) => !Number.isNaN(q)); if (dev.length < 10) return null;
+  const s = dev.reduce((a, q) => a + q, 0) / dev.length; if (!(s > 0)) return null;
+  let pv = 0, vv = 0; for (const c of d) { const v = c.volume || 1; pv += ((c.high + c.low + c.close) / 3) * v; vv += v; }
+  const vw = pv / vv, yc = last(i - 1), o = d[0].open, up = Math.max(o, yc) * (1 + s), dn = Math.min(o, yc) * (1 - s);
+  return { sig: x.close > up && x.close > vw ? 1 : x.close < dn && x.close < vw ? -1 : 0, up, dn, vw, dist: NOISE.stop * atr, leave: (side) => (side > 0 ? x.close < Math.max(up, vw) : x.close > Math.min(dn, vw)) };
+}
+/** Today's freshest candles come from one exchange: bring their volume to the size of all exchanges, so that they weigh the same in the day's average price. */
+export function sameVolume(all: Bar[], one: Bar[], cut: number): Bar[] {
+  const by = new Map(all.map((q) => [q.time, q.volume])); let a = 0, b = 0; for (const q of one) { const v = by.get(q.time); if (q.time < cut && v !== undefined) { a += v; b += q.volume; } }
+  const k = a > 0 && b > 0 ? a / b : 1; return [...all.filter((q) => q.time < cut), ...one.filter((q) => q.time >= cut).map((q) => ({ ...q, volume: q.volume * k }))];
 }

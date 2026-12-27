@@ -13,7 +13,7 @@ import { stockBars, stockRange } from "@/lib/stocks";
 import { eqTable } from "@/lib/egyensuly";
 import { ketTable } from "@/lib/ketindex";
 import { DOVY, directions, nyOf, replay, waiting } from "@/lib/dovy";
-import { IDEAS, noiseReplay } from "@/lib/noiseband";
+import { IDEAS, noiseReplay, NOISE, noiseNow, sameVolume } from "@/lib/noiseband";
 import { VARIANTS, tightTable, wickReplay } from "@/lib/wicktheory";
 import { LIQ, latestLiq } from "@/lib/liq";
 import { fundingRate, okxPositioning, topTrader } from "@/lib/deriv";
@@ -117,6 +117,8 @@ const FUNDING = [
 ];
 // eur500x strategy trades opened after the switch close 1/4 at the first target and 3/8 at each of the next two; everything else in equal parts
 const X_SPLIT_FROM = Date.parse("2026-12-21T16:45:00Z");
+// this lab rule is priced as micro Nasdaq futures, not as a share CFD (research/2026-12-27/hataridos-dij)
+const asFuture = (o: { strategy: string }) => o.strategy === NOISE.key;
 const openT = (o: { opened_at?: string; entry_bar: number }) => (o.opened_at ? Math.floor(Date.parse(o.opened_at) / 1000) : Number(o.entry_bar));
 const splitOf = (o: { id: string; account: string; opened_at?: string }, parts: number) =>
   o.account === "eur500x" && parts === 3 && o.id.startsWith("E5X-") && !o.id.startsWith("E5X-FR-") && !o.id.startsWith("E5X-TT-") && Date.parse(String(o.opened_at ?? 0)) >= X_SPLIT_FROM
@@ -391,12 +393,12 @@ export async function GET(req: Request) {
       if (exit === null && b.time + 60 + (real1 && SYMS.find((x) => x.key === o.symbol)?.stock ? 180 : 0) >= tradeLimit(o, sec)) { exit = b.close; why = parts ? `időkorlát (${hit}/${parts} cél)` : "időkorlát"; }
       if (exit === null) {
         // live mark (unrealized result incl. estimated costs) so open positions are visible in the database
-        const up = real + cv * (side * (b.close - entry) * qty * Math.max(rem, 0) - tradeCost(o.symbol, entry, qty, openT(o), b.time + 60, side, o.account === "alpaca" ? "alpaca" : "ic").total - slip(o, 1 + Math.max(rem, 0)));
+        const up = real + cv * (side * (b.close - entry) * qty * Math.max(rem, 0) - (asFuture(o) ? NOISE.cost * entry * qty : tradeCost(o.symbol, entry, qty, openT(o), b.time + 60, side, o.account === "alpaca" ? "alpaca" : "ic").total + slip(o, 1 + Math.max(rem, 0))));
         marks.push({ id: o.id, mark: +b.close.toFixed(d), upnl: +up.toFixed(2), upnl_r: +(up / (risk * qty * cv)).toFixed(3), ...wayOf(b, side, entry, risk, o.opened_at) });
         if (hit !== Number(o.tp_hit ?? 0)) progress.push({ id: o.id, stop: +stop.toFixed(d), tp_hit: hit, remaining: +rem.toFixed(4), realized: +real.toFixed(2) });
         continue;
       }
-      const gross = real + cv * side * (exit - entry) * qty * Math.max(rem, 0), fee = cv * (tradeCost(o.symbol, entry, qty, openT(o), b.time + 60, side, o.account === "alpaca" ? "alpaca" : "ic").total + slip(o, 1 + (/^(cél|mind a)/.test(why) ? 0 : Math.max(rem, 0)))), pnl = gross - fee;
+      const gross = real + cv * side * (exit - entry) * qty * Math.max(rem, 0), fee = cv * (asFuture(o) ? NOISE.cost * entry * qty : tradeCost(o.symbol, entry, qty, openT(o), b.time + 60, side, o.account === "alpaca" ? "alpaca" : "ic").total + slip(o, 1 + (/^(cél|mind a)/.test(why) ? 0 : Math.max(rem, 0)))), pnl = gross - fee;
       closes.push({ id: o.id, exit: +exit.toFixed(d), gross: +gross.toFixed(2), fee: +fee.toFixed(2), pnl: +pnl.toFixed(2), r: +(pnl / (risk * qty * cv)).toFixed(3), exit_reason: why, ...(parts ? { tp_hit: hit } : {}) });
     }
     // Alpaca rows: show the broker's own live price and P/L (24/5 overnight quotes), not our IEX bars, which stand still outside market hours
@@ -653,6 +655,28 @@ export async function GET(req: Request) {
       }
     }
   } catch (e) { no(`lab:dovy ${String(e).slice(0, 80)}`); }
+  // "Nasdaq zajsáv" on QQQ (lib/noiseband.ts, idea O1), lab only, a tenth of the risk: every half hour from 10:00 to 15:30 New York, at the open of the next minute as in the test;
+  // a second look one minute later in case a run was missed. The stop and the close of the session are watched every minute above.
+  try {
+    const slot = Math.floor(nowS / 60) * 60 - 60, c = slot - (nyOf(slot).min % 30) * 60, n = nyOf(c);
+    if (slot - c <= 60 && n.min >= 600 && n.min <= 930 && n.min < stockCloseMin(n.day) && marketOpen("QQQ", c)) {
+      const cut = Math.floor((nowS - 960) / 300) * 300, [old, today, m1] = await Promise.all([stockRange("QQQ", "5m", c - 32 * 86400, cut, "sip"), stockRange("QQQ", "5m", c - (n.min - 570) * 60, c, "iex"), stockRange("QQQ", "1m", c, c + 60, "iex")]);
+      const b5 = sameVolume(old, today, cut), m = m1.find((x) => x.time === c), w = b5.at(-1)?.time === c - 300 && m ? noiseNow(b5) : null;
+      if (!w || !m) no("lab:noise_no_data");
+      else {
+        const px = m.open, mine = ((open ?? []) as Open[]).find((o) => (o.strategy as string) === NOISE.key && !closes.some((x) => x.id === o.id)); let held = !!mine;
+        if (mine && Number(mine.entry_bar) < c - 300 && w.leave(mine.side === "buy" ? 1 : -1)) {
+          const side = mine.side === "buy" ? 1 : -1, qty = Number(mine.qty), e0 = Number(mine.entry), k = Math.abs(e0 - Number(mine.init_stop ?? mine.stop)), gross = side * (px - e0) * qty, fee = NOISE.cost * e0 * qty, pnl = gross - fee;
+          closes.push({ id: mine.id, exit: +px.toFixed(2), gross: +gross.toFixed(2), fee: +fee.toFixed(2), pnl: +pnl.toFixed(2), r: +(pnl / (k * qty)).toFixed(3), exit_reason: NOISE.exit }); held = false;
+        }
+        if (!held && w.sig) {
+          const id = `NOISE-QQQ-${c}`, { data: was, error: e } = await sb.from("scalp_trades").select("id").eq("id", id); if (e) throw e;
+          if (!was!.length) opens.push({ id, strategy: NOISE.key, symbol: "QQQ", timeframe: "5m", side: w.sig > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK * NOISE.risk) / w.dist, freeQty("QQQ", bal, px, 0)).toFixed(4), entry: +px.toFixed(2), stop: +(px - w.sig * w.dist).toFixed(2), target: +Math.max(0.01, px + w.sig * 200 * w.dist).toFixed(2),
+            max_bars: Math.max(1, Math.round((stockCloseMin(n.day) - nyOf(c - 300).min) / 5) - 1), entry_bar: c - 300, account: "lab", regime: `${w.sig > 0 ? "a szokásos sáv fölött" : "a szokásos sáv alatt"} (${w.dn.toFixed(2)}–${w.up.toFixed(2)}), a nap átlagára ${w.vw.toFixed(2)}; határidős díjjal számolva` });
+        }
+      }
+    }
+  } catch (e) { no(`lab:noise ${String(e).slice(0, 80)}`); }
   // two lab-only measurements on gold (Dec 23, Ádám): entries just before the level, and the gold rules with far targets (lib/frontrun.ts)
   if (!goldClosed() && !offHours("GOLD")) try {
     const g = SYMS.find((x) => x.key === "GOLD")!, slot = Math.floor(nowS / 60) * 60 - 60, c = Math.floor(slot / 900) * 900;   // the minute that has just closed, and the candle it belongs to
