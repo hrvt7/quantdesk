@@ -8,7 +8,7 @@
 //| Needs a chart of its own: one chart holds one Expert Advisor.    |
 //+------------------------------------------------------------------+
 #property copyright "HRVT Trading"
-#property version   "1.12"
+#property version   "1.13"
 #property description "Moves the stop of trades opened by hand: first to the entry plus costs, then behind the price. Never opens or closes a trade. Put it on a chart of its own."
 #include <Trade\Trade.mqh>
 #include "HRVT_Follow.mqh"
@@ -135,7 +135,7 @@ void Journal()
       int k=Known(a[i].id); if(k>=0 && gSent[k]==r) continue;
       ArrayResize(ids,c+1); ArrayResize(now,c+1); ids[c]=a[i].id; now[c]=r; rows+=(c>0 ? "," : "")+r; c++;
      }
-   if(c==0 && gBeat>0 && GetTickCount64()-gBeat<300000) return;                 // nothing new: one sign of life every five minutes
+   if(c==0 && gBeat>0 && GetTickCount64()-gBeat<(ulong)(PositionsTotal()>0 ? 20000 : 300000)) return;   // nothing new: a sign of life every five minutes, every 20 seconds while a trade is open (the exam guard lives on the equity)
    string j="{\"p\":{\"login\":"+IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN))+",\"cur\":\""+AccountInfoString(ACCOUNT_CURRENCY)+"\",\"balance\":"+Num(AccountInfoDouble(ACCOUNT_BALANCE),2)+",\"equity\":"+Num(AccountInfoDouble(ACCOUNT_EQUITY),2)+",\"rows\":["+rows+"]}}";
    char post[],res[]; string head; int len=StringToCharArray(j,post,0,WHOLE_ARRAY,CP_UTF8); if(len>0) ArrayResize(post,len-1);
    ResetLastError(); int code=WebRequest("POST",SYNC_URL,"apikey: "+SYNC_KEY+"\r\nContent-Type: application/json\r\n",3000,post,res,head); int e=GetLastError(); string back=CharArrayToString(res);
@@ -162,4 +162,4 @@ int OnInit()
   }
 void OnDeinit(const int reason) { EventKillTimer(); Comment(""); }
 void OnTick() { Look(); }
-void OnTimer() { Look(); Journal(); Comment("HRVT Follow 1.12: ",gNote,"\n",gSync); }
+void OnTimer() { Look(); Journal(); Comment("HRVT Follow 1.13: ",gNote,"\n",gSync); }

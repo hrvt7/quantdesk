@@ -1,5 +1,7 @@
 // Micro-trading lab, every minute (pg_cron): manages and opens scalps for 6 strategies on BTC/ETH 1m and 5m,
 // on a separate virtual 100k account. Fees are booked per trade. Also runs the price-alert check.
+import { alarm, guard, type Prop, type Sync } from "@/lib/prop";
+import type { Trade } from "@/lib/naplo";
 import { AI2K, ai2kSignals } from "@/lib/ai2k";
 import { goldGap } from "@/lib/elo/spot";
 import { createClient } from "@supabase/supabase-js";
@@ -208,6 +210,11 @@ export async function GET(req: Request) {
   // what the FTMO robot on his Mac has done since the last minute, to his private chat
   { const { data: ev } = await sb.rpc("robot_events_take", { token }); for (const e of (ev ?? []) as RobotEvent[]) await telegram(robotMsg(e)).catch(() => false); }
   // the ten-coin rebound portfolio (virtual), on its own: a fault here must not stop the rest
+  // exam guard: warns in his private chat before a loss limit of the prop account is reached; silent when the terminal has not reported for ten minutes
+  try {
+    const { data: ps } = await sb.rpc("prop_state", { token }), s = ps as { trades: Trade[]; set: { prop?: Prop } | null; sync: (Sync & { cur?: string }) | null; sent: string | null } | null, p = s?.set?.prop;
+    if (s?.sync && p?.tell && p.start > 0 && Date.now() - Date.parse(s.sync.at) < 600e3) { const a = alarm(guard(p, s.sync, s.trades, Date.now()), s.sent, Date.now(), s.sync.cur === "EUR" || !s.sync.cur ? "€" : s.sync.cur); if (a.text && (await telegram(a.text).catch(() => false))) await sb.rpc("prop_state", { token, mark: a.mark }); }
+  } catch { /* the scan goes on without it */ }
   const rebound = await runRebound(sb, token, telegram).catch((e) => ({ error: String(e).slice(0, 200) }));
   // macro heads-up on Telegram, once, 60 minutes before each event (this route runs every minute)
   for (const e of MACRO) {

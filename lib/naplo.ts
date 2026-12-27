@@ -2,7 +2,7 @@
 export type Trade = { id: string; sym: string; side: "buy" | "sell"; lots: number; open: string; close?: string; in: number; out?: number; sl?: number; tp?: number; pnl?: number; fee?: number; swap?: number; magic?: number; src?: string };
 export type Feeling = "nyugodt" | "feszült" | "ideges" | "unott" | "eufórikus";
 export type Note = { setup?: number; exec?: number; plan?: "igen" | "részben" | "nem"; feel?: Feeling; text?: string; tags?: string };
-export type Settings = { limit: number; cool: number; noStops?: boolean };   // noStops: the source did not say whether there was a stop
+export type Settings = { limit: number; cool: number; noStops?: boolean; prop?: { start: number; day: number; max: number; tell?: boolean } };   // noStops: the source did not say whether there was a stop
 /** The currency sign of the account being looked at. */
 export const unit = { s: "€" };
 export const DEFAULTS: Settings = { limit: 200, cool: 30 };   // € per trade; minutes to wait after a loss
