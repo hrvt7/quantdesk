@@ -22,3 +22,10 @@ QQQ NY 9:30-12: 117 kötés, 39 % nyerő, +0,411R (nem 104 / +0,468R), t 2,3, f�
 LABOR (Ádám: „Tedd be a laborba"): lib/dovy.ts, dovy_list, tizedkockázat; az élő kód = kutatás, 117 / 117. Áttekintés 20 lezárt kötésnél.
 
 FRISS ADAT (2025-06-18 → 2026-12-26, addig nem látott, az élő kóddal, SIP 5p): 23 kötés, 5 nyerő, -0,300R átlag, összesen -6,9R (t -1,1). Az átfedő 2024-08 → 2025-03 időszak 13 kötése mind egyezik a régi adattal. Mind a 140 kötés együtt +0,294R. A különpróbán NEM igazolódott; a laborban mérésként marad, robotra nem javasolt.
+
+MIÉRT LETT MÍNUSZ A FRISS IDŐSZAK (2026-12-27, utólagos nézelődés, szabály nem lesz belőle; piac.py.txt):
+Piac 2025-06-18 → 2026-12-24: QQQ +28,7 %, közben -19,7 % a legnagyobb esés, napi kilengés 1,65 % (régen 1,69 %). Nem eső piac. 2026 első negyedéve viszont oldalazás: -5,9 %, iránytartás 0,12 (átlag 0,25).
+Kötések: 2025-12-10 és 2026-03-12 között 7 kötés, mind a 7 stop (-7,5R), ez több, mint az egész időszak vesztesége (-6,9R). 2026 decemberében még 3 vétel, mind stop, eső piacon.
+A nap a kötés irányába zárt: friss 5/23 (22 %), régi 49/117 (42 %). 4R cél: friss 1/23, régi 21/117.
+DE: a régi 117 kötésen az oldalazó (ER < 0,25) és az iránytartó időszak ugyanolyan jó (+0,396R / +0,437R), tehát „oldalazásban ne kösd" szűrőt az adat nem támaszt alá.
+Véletlen esélye: a régi kötésekből húzott 23-as csomagok 3,5 %-a ilyen rossz; a régi leggyengébb egymás utáni 23 kötés -0,22R volt.

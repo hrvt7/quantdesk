@@ -1,0 +1,30 @@
+import json,numpy as np,pandas as pd
+old=pd.read_pickle('old.pkl');old['d']=old.t.dt.tz_convert('America/New_York').dt.strftime('%Y-%m-%d');old=old[['d','s','R']]
+raw=[["2025-07-08",1,-0.12],["2025-08-15",1,0.04],["2025-08-29",1,-1.04],["2025-09-03",-1,-1.05],["2025-10-21",1,1.15],["2025-12-10",1,-1.04],["2025-12-24",-1,-1.15],["2026-01-05",-1,-1.09],["2026-01-06",-1,-1.05],["2026-01-26",-1,-1.1],["2026-01-30",1,-1.03],["2026-03-12",1,-1.03],["2026-03-16",1,0.02],["2026-04-10",1,-1.06],["2026-04-22",1,3.95],["2026-06-17",1,-1.03],["2026-09-04",-1,1.52],["2026-10-01",1,-1.03],["2026-10-01",1,1.51],["2026-10-09",1,0.8],["2026-12-04",1,-1.02],["2026-12-15",1,-1.02],["2026-12-22",1,-1.03]]
+new=pd.DataFrame(raw,columns=['d','s','R']);print(len(new),new.R.mean(),new.R.sum())
+D=pd.read_pickle('oldd.pkl');x=pd.DataFrame(json.load(open('/tmp/qd.json')));x['d']=pd.to_datetime(x.time,unit='s',utc=True).dt.tz_convert('America/New_York').dt.strftime('%Y-%m-%d');x=x.set_index('d').rename(columns=dict(open='o',high='h',low='l',close='c'))[['o','h','l','c']]
+ov=D.index.intersection(x.index);print('atfedes arany',(D.c[ov]/x.c[ov]).describe()[['min','mean','max']].round(4).to_dict())
+k=(D.c[ov]/x.c[ov]).iloc[-20:].mean();D=pd.concat([D[~D.index.isin(x.index)],x*1.0]) if abs(k-1)<.03 else None
+D=D.sort_index();c=D.c;pc=c.shift(1);D['tr']=(np.maximum(D.h,pc)-np.minimum(D.l,pc))/pc*100
+D['atr']=D.tr.rolling(20).mean();D['er']=(c-c.shift(20)).abs()/c.diff().abs().rolling(20).sum();D['up']=c.rolling(20).mean()>c.rolling(200).mean();D['a50']=c>c.rolling(50).mean();D['r20']=(c/c.shift(20)-1)*100
+D['body']=(D.c-D.o).abs()/(D.h-D.l);D['trendday']=D.body>=.6;D['mv']=(D.c/D.o-1)*100
+P=D[['atr','er','up','a50','r20']].shift(1).add_prefix('p_')
+w=pd.PeriodIndex(D.index,freq='W-FRI');W=D.groupby(w).agg(o=('o','first'),c=('c','last'),h=('h','max'),l=('l','min'));b=(W.c-W.o)/(W.h-W.l);sg=np.where(b.abs()>=.5,np.sign(b),0);foll=pd.Series(np.where(np.r_[0,sg[:-1]]!=0,np.r_[0,sg[:-1]]*np.sign(W.c-W.o),np.nan),index=W.index)
+print('--- piac');
+def reg(a,z,n):
+    d=D[(D.index>=a)&(D.index<=z)];f=foll[(foll.index>=pd.Period(a,'W-FRI'))&(foll.index<=pd.Period(z,'W-FRI'))].dropna();dd=(d.c/d.c.cummax()-1).min()*100
+    print(f"{n:16s} napok {len(d):4d} valtozas {100*(d.c.iloc[-1]/d.c.iloc[0]-1):+6.1f}% legnagyobb eses {dd:5.1f}% | napi kilenges {d.tr.mean():.2f}% | iranytartas(20n) {d.er.mean():.2f} | emelkedo trend napok {100*d.up.mean():3.0f}% | egyiranyu napok {100*d.trendday.mean():3.0f}% | a het koveti az elozot {100*(f>0).mean():3.0f}% ({len(f)})")
+for y in range(2016,2026):reg(f'{y}-01-01',f'{y}-12-31',str(y))
+reg('2016-01-01','2025-06-17','REGI');reg('2025-06-18','2026-12-31','UJ')
+for a,z in(('2025-06-18','2025-12-31'),('2026-01-01','2026-03-31'),('2026-04-01','2026-06-30'),('2026-07-01','2026-09-30'),('2026-10-01','2026-12-31')):reg(a,z,a[:7]+'..'+z[5:7])
+def join(t):
+    t=t.join(D[['o','h','l','c','mv','body','tr']],on='d').join(P,on='d');t['dayR']=np.sign(t.mv)*t.s;t['withtrend']=np.where(t.p_up,1,-1)*t.s;return t
+O=join(old);N=join(new);pd.set_option('display.width',220)
+print(N[['d','s','R','mv','body','p_er','p_atr','p_r20','withtrend']].round(2).to_string())
+def g(n,t,m):
+    a,b=t[m],t[~m];print(f"{n:34s} igen {len(a):3d} {1000*a.R.mean():+5.0f} | nem {len(b):3d} {1000*b.R.mean():+5.0f}")
+for n,t in(('REGI',O),('UJ',N)):
+    print(n);g('a nap vegul a kotes iranyaba zart',t,t.dayR>0);g('nagy trenddel egyezik',t,t.withtrend>0);g('vetel',t,t.s>0);g('iranytarto 20 nap (er>=.25)',t,t.p_er>=.25);g('mozgekony (atr>=1.5%)',t,t.p_atr>=1.5);g('egyiranyu nap',t,t.body>=.6)
+r=old.R.values;rng=np.random.default_rng(1);m=rng.choice(r,(200000,23)).mean(1);print('esely 23-bol <= -0.30:',(m<=new.R.mean()).mean());ro=pd.Series(r).rolling(23).mean();print('legrosszabb 23-as sorozat a regiben',ro.min().round(2),'<=-.3 arany',(ro.dropna()<=-.3).mean().round(3))
+al=np.r_[r,new.R];print('perm p',np.mean([ (lambda v:v[:23].mean()-v[23:].mean())(rng.permutation(al))<=new.R.mean()-r.mean() for _ in range(50000)]))
+print('cel',(r>3.5).mean(),(new.R>3.5).mean(),'nyero',(r>0).mean(),(new.R>0).mean(),'cel nelkul',r[r<3.5].mean(),new.R[new.R<3.5].mean(), 'P(<=1 cel 23-bol)',(rng.binomial(23,(r>3.5).mean(),200000)<=1).mean())
