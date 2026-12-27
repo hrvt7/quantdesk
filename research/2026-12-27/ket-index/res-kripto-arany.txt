@@ -1,0 +1,12 @@
+## BTC ETH
+fo 3R        ELTERES n 6235 nyero 26% dij nelkul -39 netto -261 t -13.0 | egyutt n 12522 nyero 29% dij nelkul 50 netto -151 t -9.9
+gyengebbik   ELTERES n 9209 nyero 27% dij nelkul -9 netto -219 t -13.2 | egyutt n 12725 nyero 29% dij nelkul 28 netto -172 t -11.1
+2R           ELTERES n 6287 nyero 32% dij nelkul -43 netto -265 t -15.7 | egyutt n 12787 nyero 35% dij nelkul 24 netto -177 t -13.8
+12:00-ig     ELTERES n 6235 nyero 26% dij nelkul -39 netto -261 t -13.0 | egyutt n 12522 nyero 29% dij nelkul 50 netto -151 t -9.9
+15 perc      ELTERES n 4499 nyero 25% dij nelkul -23 netto -214 t -8.7 | egyutt n 7751 nyero 28% dij nelkul 48 netto -120 t -6.2
+## XAU XAG
+fo 3R        ELTERES n 2246 nyero 26% dij nelkul 17 netto -142 t -4.1 | egyutt n 2840 nyero 25% dij nelkul -64 netto -199 t -6.0
+gyengebbik   ELTERES n 2378 nyero 25% dij nelkul -69 netto -196 t -6.6 | egyutt n 2752 nyero 24% dij nelkul -94 netto -229 t -6.5
+2R           ELTERES n 2273 nyero 34% dij nelkul 11 netto -148 t -5.1 | egyutt n 2906 nyero 32% dij nelkul -72 netto -208 t -8.0
+12:00-ig     ELTERES n 2246 nyero 26% dij nelkul 17 netto -142 t -4.1 | egyutt n 2840 nyero 25% dij nelkul -64 netto -199 t -6.0
+15 perc      ELTERES n 905 nyero 28% dij nelkul 85 netto -32 t -0.6 | egyutt n 1181 nyero 26% dij nelkul -17 netto -111 t -2.3
