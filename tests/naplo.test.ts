@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as J from "../lib/naplo";
+import { letters } from "../app/naplo/candles";
 const t = (id: string, open: string, close: string | undefined, pnl: number, o: Partial<J.Trade> = {}): J.Trade => ({ id, sym: "BTCUSD", side: "buy", lots: 0.5, open: `2026-12-28T${open}:00Z`, close: close && `2026-12-28T${close}:00Z`, in: 100, sl: 90, pnl, fee: -10, ...o });
 const S = J.DEFAULTS;
 test("journal: only hand trades opened after the start count", () => {
@@ -48,4 +49,17 @@ test("journal: robot trades are listed but have no habits", () => {
   const f = J.flags(ts, {}, S); assert.equal(f.get("1"), undefined); assert.equal(f.get("2"), undefined);   // no revenge, no missing stop for the robot
   assert.equal(J.habits(ts, {}, S).list.every((h) => h.ids.every((id) => id === "3")), true);
   assert.equal(J.stats(ts).n, 3); assert.equal(J.discipline(ts, {}, S)?.n, 1);
+});
+
+test("sessions stay shut at the weekend and count down to the real opening", () => {
+  const sun = J.sessions(Date.parse("2026-12-27T08:00:00Z")), h = 3600; assert.deepEqual(sun.map((x) => x.on), [false, false, false, false]);
+  assert.deepEqual(sun.map((x) => x.left), [17 * h, 23 * h, 30.5 * h, 34.5 * h]);
+  assert.equal(J.sessions(Date.parse("2026-12-26T02:00:00Z"))[0].on, false);
+});
+test("average and market of a symbol", () => {
+  assert.deepEqual(J.average([1, 2, 3, 6].map((close, time) => ({ close, time })), 3), [{ time: 2, value: 2 }, { time: 3, value: 11 / 3 }]);
+  assert.equal(J.marketOf("XAUUSD.x"), "GOLD"); assert.equal(J.marketOf("US100"), null);
+});
+test("letters in a candle body: one in a short one, four in a long one, never more", () => {
+  assert.deepEqual([5, 14, 24, 200].map((h) => letters(h, 10).full), [0, 1, 2, 4]);
 });

@@ -126,6 +126,11 @@ export function weeks(ts: Trade[], notes: Record<string, Note>, s: Settings) {
   return [...m].sort((a, b) => b[0].localeCompare(a[0])).map(([week, x]) => ({ week, st: stats(x), top: habits(x, notes, s).list.find((h) => h.cost > 0) ?? null, disc: discipline(x, notes, s)?.score ?? null }));
 }
 
+/** Moving average of the closes, from the first candle that has a full window. */
+export function average(b: { time: number; close: number }[], n: number) { const out: { time: number; value: number }[] = []; let a = 0; for (let i = 0; i < b.length; i++) { a += b[i].close; if (i >= n) a -= b[i - n].close; if (i >= n - 1) out.push({ time: b[i].time, value: a / n }); } return out; }
+/** Which chart a broker symbol belongs to. */
+export const marketOf = (sym: string) => ([["BTCUSD", "BTC"], ["ETHUSD", "ETH"], ["XAUUSD", "GOLD"], ["XAGUSD", "SILVER"], ["EURUSD", "EURUSD"]] as const).find(([a]) => sym.toUpperCase().startsWith(a))?.[1] ?? null;
+
 type B = { time: number; close: number };
 const sma = (b: B[], n: number, i: number) => { if (i + 1 < n) return null; let a = 0; for (let j = i - n + 1; j <= i; j++) a += b[j].close; return a / n; };
 /** 1 when the 20 average is above the 200 average on the last closed candle, -1 below, 0 without enough data */
@@ -136,7 +141,12 @@ export const lean = (ts: number[]) => { const v = sum(ts); return v >= 3 ? "Föl
 
 /** Session clock in New York time, the same hours as the TradingView indicator. */
 export const SESS = [["Ázsia", 20 * 60, 24 * 60], ["London", 2 * 60, 5 * 60], ["New York de.", 9 * 60 + 30, 12 * 60], ["New York du.", 13 * 60 + 30, 16 * 60]] as const;
+/** Asia opens Sunday to Thursday evening in New York, the others Monday to Friday; outside that it counts down to the next real opening. */
 export function sessions(now: number) {
-  const [h, m, sec] = new Date(now).toLocaleTimeString("en-GB", { timeZone: "America/New_York" }).split(":").map(Number), q = h * 60 + m;
-  return SESS.map(([name, a, b]) => { const on = q >= a && q < b, left = (((on ? b : a) - q + 1440) % 1440 || 1440) * 60 - sec; return { name, on, left }; });
+  const ny = new Date(now), [h, m, sec] = ny.toLocaleTimeString("en-GB", { timeZone: "America/New_York" }).split(":").map(Number), q = h * 60 + m, wd = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(ny.toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short" }));
+  return SESS.map(([name, a, b], i) => {
+    const day = (d: number) => { const x = (wd + d) % 7; return i ? x >= 1 && x <= 5 : x <= 4; }, on = day(0) && q >= a && q < b;
+    let d = 0; if (!on) while (!day(d) || (d === 0 && q >= a)) d++;
+    return { name, on, left: ((on ? b : a + d * 1440) - q) * 60 - sec };
+  });
 }
