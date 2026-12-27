@@ -144,8 +144,13 @@ function Home({ own, notes, set, now, mk, go, setOpen, err }: P & { err: boolean
     </div>
   </>);
 }
-const Lean = ({ tr }: { tr: number[] }) => { const l = J.lean(tr); return <span className={`lean ${/föl/i.test(l) ? "up" : /le/i.test(l) ? "dn" : ""}`}>{l}</span>; };
-const Mini = ({ m }: { m: Mk }) => <div className="mk"><header><b>{m.label}</b><Lean tr={m.tr} /></header><p><strong>{num(m.px, m.digits > 3 ? 4 : m.digits)}</strong>{m.shut ? <span className="few">zárva</span> : <span className={tone(m.ch)}>{pct(m.ch)}</span>}</p><Spark v={m.spark} up={m.ch >= 0} label={`${m.label}, utolsó két nap`} /></div>;
+const way = (x: number) => (x > 0 ? "up" : x < 0 ? "dn" : ""), word = (x: number) => (x > 0 ? "fölfelé" : x < 0 ? "lefelé" : "kevés adat");
+/** The 4h direction as a curved arrow; the 1h and the daily one as dots beside it. */
+const Dir = ({ tr }: { tr: number[] }) => <span className="dir" role="img" aria-label={`Irány négy órán ${word(tr[1])}, egy órán ${word(tr[0])}, napin ${word(tr[2])}`}>
+  <span className={`h4 ${way(tr[1])}`}>{tr[1] ? <svg viewBox="0 0 34 20" width="34" height="20" aria-hidden="true"><path d={tr[1] > 0 ? "M2 17C14 17 23 13 30 4M23 4.5L30.5 3.5L31 11" : "M2 3C14 3 23 7 30 16M23 15.5L30.5 16.5L31 9"} /></svg> : "–"}<small>4 óra</small></span>
+</span>;
+const Dots = ({ tr }: { tr: number[] }) => <span className="dots" aria-hidden="true"><span className={way(tr[0])}><i />1 óra</span><span className={way(tr[2])}><i />1 nap</span></span>;
+const Mini = ({ m }: { m: Mk }) => <div className="mk"><header><b>{m.label}</b><Dir tr={m.tr} /></header><p><strong>{num(m.px, m.digits > 3 ? 4 : m.digits)}</strong>{m.shut ? <span className="few">zárva</span> : <span className={tone(m.ch)}>{pct(m.ch)}</span>}<Dots tr={m.tr} /></p><Spark v={m.spark} up={m.ch >= 0} label={`${m.label}, utolsó két nap`} /></div>;
 
 function Markets({ mk, err }: { mk: Mk[]; err: boolean }) {
   const T = ["1 óra", "4 óra", "1 nap"], anti = mk.filter((m) => { const s = m.tr[0] + m.tr[1] + m.tr[2]; return !m.shut && Math.abs(s) === 3 && s * m.ch < 0; });
@@ -153,7 +158,7 @@ function Markets({ mk, err }: { mk: Mk[]; err: boolean }) {
   return (<>
     <div className="g three"><Card t="Ma a legtöbbet mozgott"><Flow rows={[...mk].sort((a, b) => Math.abs(b.ch) - Math.abs(a.ch)).slice(0, 4).map((m) => ({ k: m.label, v: m.shut ? null : m.ch }))} /></Card>
       <Card t="Az irányával szemben megy">{anti.length ? <ul className="ev">{anti.map((m) => <li key={m.key}><b>{m.label}</b><span>Az iránya {J.lean(m.tr).toLowerCase()}, ma mégis</span><em className={tone(m.ch)}>{pct(m.ch)}</em></li>)}</ul> : <p className="few">Most egyik sem.</p>}</Card>
-      <Card t="Honnan jön az irány"><p className="few">A 20-as és a 200-as átlag állása lezárt gyertyákon, három idősíkon. A hírek és a közösségi hangulat nincs benne. Ez háttér, nem belépőjel.</p></Card></div>
+      <Card t="Honnan jön az irány"><p className="few">A nyíl a négyórás irány, a két pötty az egyórás és a napi: zöld fölfelé, piros lefelé. Lezárt gyertyákból jön, a 20-as és a 200-as átlag állásából. A hírek és a közösségi hangulat nincs benne. Ez háttér, nem belépőjel.</p></Card></div>
     <div className="g mkg">{mk.map((m) => <Card key={m.key} cls="mkc">
       <Mini m={m} />
       <div className="tfs">{T.map((t, i) => <span key={t} className={m.tr[i] > 0 ? "up" : m.tr[i] < 0 ? "dn" : ""}>{t}<b>{m.tr[i] > 0 ? "föl" : m.tr[i] < 0 ? "le" : "kevés adat"}</b></span>)}</div>
