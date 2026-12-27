@@ -79,3 +79,30 @@ export function eq3Table(b: Bar[], clock: Clock, from: number): { v: Record<stri
   const T = three(b, clock), L = new Int8Array(b.length), z = EQ3.map(([n, o]) => [n, eqReplay(b, clock, L, o, T).filter((x) => x.t >= from)] as const), k = b.findIndex((x) => x.time >= from);
   return { v: Object.fromEntries(z.map(([n, x]) => [n, cell(x)])), rnd: cell(eqRandom(b.slice(k), clock, z[0][1], 10, EQ.cost, T.G.slice(k))), all: z[0][1] };
 }
+
+/** Third question (research/2026-12-27/dovy-hir-tamasz/RULES.md): the news price as support, traded away from it towards the 9:30 open. */
+type Sup = { goal?: boolean; pct?: number; three?: "G" | "A"; quiet?: boolean };
+export const SUP: [string, Sup][] = [["fo", {}], ["cel a nyito", { goal: true }], ["fix stop", { pct: 0.00083 }], ["G", { three: "G" }], ["A", { three: "A" }], ["nem hirnap", { quiet: true }]];
+export function supReplay(b: Bar[], clock: Clock, T3: ReturnType<typeof three>, opt: Sup = {}, random = 0): EqTrade[] {
+  const out: EqTrade[] = [], N = b.map((x) => clock(x.time)); let s = 777; const rnd = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
+  for (let a = 0, z = 0; a < b.length; a = z) {
+    z = a; while (z < b.length && N[z].day === N[a].day) z++;
+    let i0 = -1, i8 = -1, end = z; for (let i = a; i < z; i++) { if (N[i].min === 510) i8 = i; if (N[i].min === 570) i0 = i; if (i0 >= 0 && N[i].min >= 960 && end === z) end = i; }
+    if (i0 < a + 14 || i8 < 0) continue; let q = 0, n = 0; for (let i = a; i < i8; i++) if (N[i].min >= 450 && N[i].min < 510) { q += b[i].high - b[i].low; n++; }
+    if (n < 20 || (b[i8].high - b[i8].low >= 5 * (q / n)) === !!opt.quiet) continue;
+    const H = b[i8].open, O = b[i0].open, side: 1 | -1 = O > H ? 1 : -1, w = view(b, side === 1 ? -1 : 1), h = side * H, goal = side * O; if (H === O) continue; // w is written for sells: seen with the opposite side, prices rise the way of the trade
+    let busy = 0, cnt = 0;
+    for (let k = i0 + 1; k < end - 1; k++) { const e = k + 1; if (N[e].min < 575 || N[e].min >= 720 || e < busy || cnt >= 5) continue;
+      if (!(w.c(k) > h && w.c(k) > w.o(k) && w.c(k - 1) <= h)) continue; if (opt.three && T3[opt.three][k] * side <= 0) continue;
+      let lo = Infinity, atr = 0; for (let i = Math.max(i0, k - 9); i <= k; i++) lo = Math.min(lo, w.l(i)); if (!(lo < h)) continue; for (let i = k - 13; i <= k; i++) atr += Math.max(b[i].high, b[i - 1].close) - Math.min(b[i].low, b[i - 1].close);
+      const px = w.o(e), R = opt.pct ? opt.pct * Math.abs(px) : px - (lo - 0.05 * (atr / 14)), co = EQ.cost * Math.abs(px), far = (goal - px) / R; if (!(R > 0) || R < 3 * co || far < (opt.goal ? 1.25 : 1)) continue; const tg = opt.goal ? far : 1.5;
+      const go = (i: number, p: number, r: number) => { const v = view(b, side); return exitAt(v.h, v.l, v.o, v.c, i, end, -p, -(p - r), -(p + tg * r)); }, x = go(e, px, R); busy = x.i; cnt++;
+      const row = (i: number, p: number, r: number, v: number): EqTrade => ({ t: b[i].time, r: (v - EQ.cost * Math.abs(p)) / r, g: v / r, div: true, side, level: "H", px: b[i].open, stop: side * (p - r), goal: O, rel: r / Math.abs(p), tg, min: N[i].min });
+      if (!random) out.push(row(e, px, R, x.v)); else { const pool: number[] = []; for (let i = i0; i < end - 1; i++) if (N[i].min >= 575 && N[i].min < 720) pool.push(i); for (let m = 0; m < random; m++) { const i = pool[Math.floor(rnd() * pool.length)], p = w.o(i), r = (R / Math.abs(px)) * Math.abs(p); out.push(row(i, p, r, go(i, p, r).v)); } } }
+  }
+  return out;
+}
+export function supTable(b: Bar[], clock: Clock, from: number): { v: Record<string, Cell>; rnd: Cell; all: EqTrade[] } {
+  const T = three(b, clock), f = (x: EqTrade[]) => x.filter((q) => q.t >= from), z = SUP.map(([n, o]) => [n, f(supReplay(b, clock, T, o))] as const);
+  return { v: Object.fromEntries(z.map(([n, x]) => [n, cell(x)])), rnd: cell(f(supReplay(b, clock, T, {}, 10))), all: z[0][1] };
+}
