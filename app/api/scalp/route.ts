@@ -10,6 +10,7 @@ import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
 import { loadBars, type Bar, type TF } from "@/lib/market";
 import { stockBars, stockRange } from "@/lib/stocks";
+import { eqTable } from "@/lib/egyensuly";
 import { ketTable } from "@/lib/ketindex";
 import { DOVY, directions, nyOf, replay, waiting } from "@/lib/dovy";
 import { IDEAS, noiseReplay } from "@/lib/noiseband";
@@ -135,6 +136,11 @@ export async function GET(req: Request) {
     const b = await stockRange("QQQ", "5m", from - 200 * 86400, to, "sip").catch((e) => String(e)); if (typeof b === "string") return Response.json({ error: b });
     const opens = new Map<string, number>(); for (const c of b) { const n = nyOf(c.time); if (n.min === 570) opens.set(new Date(c.time * 1000).toISOString().slice(0, 10), c.open); }
     return Response.json({ bars: b.length, first: b[0]?.time, trades: replay(b, directions(b)).filter((x) => x.time >= from).map((x) => [new Date(x.time * 1000).toISOString().slice(0, 16), x.side, +x.r.toFixed(2), x.poc ? 1 : 0, +x.entry.toFixed(2), opens.get(new Date(x.time * 1000).toISOString().slice(0, 10)) ?? null]) }); } }
+  // back to the news price or the open, QQQ 1m (lib/egyensuly.ts), a quarter at a time: ?eq=2016-01 -> sums per variant, &day=2026-08-12 -> that day's trades; nothing is opened
+  { const w = new URL(req.url).searchParams.get("eq"), one = new URL(req.url).searchParams.get("day"); if (w) { const from = Date.parse(`${w}-01`) / 1000, d = new Date(from * 1000); d.setUTCMonth(d.getUTCMonth() + 3); const to = Math.min(d.getTime() / 1000, Math.floor(t0 / 60000) * 60 - 1200);
+    const b = await stockRange("QQQ", "1m", from - 30 * 86400, to, "sip").catch((e) => String(e)); if (typeof b === "string") return Response.json({ error: b });
+    const r = eqTable(b, nyOf, from), f = (q: object) => Object.values(q).map((e) => +(e as number).toFixed(3));
+    return Response.json({ eq: w, bars: b.length, last: b.at(-1)?.time, v: { ...Object.fromEntries(Object.entries(r.v).map(([k, c]) => [k, f(c)])), veletlen: f(r.rnd) }, day: one ? r.all.filter((x) => new Date(x.t * 1000).toISOString().startsWith(one)) : undefined }); } }
   // two indices that disagree at a new extreme (lib/ketindex.ts), half a year at a time: ?ket=2016-01&with=DIA -> sums per variant, nothing is opened
   { const w = new URL(req.url).searchParams.get("ket"), y = new URL(req.url).searchParams.get("with") ?? "DIA"; if (w && /^[A-Z]{1,5}$/.test(y)) { const from = Date.parse(`${w}-01`) / 1000, d = new Date(from * 1000); d.setUTCMonth(d.getUTCMonth() + 6); const to = Math.min(d.getTime() / 1000, Math.floor(t0 / 300000) * 300 - 1200);
     const b = await Promise.all(["QQQ", y].map((q) => stockRange(q, "5m", from, to, "sip"))).catch((e) => String(e)); if (typeof b === "string") return Response.json({ error: b });
