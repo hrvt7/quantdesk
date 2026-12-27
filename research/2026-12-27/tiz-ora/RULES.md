@@ -12,3 +12,7 @@ Adat: QQQ 5p 2016–2026 (ő Nasdaq határidőst köt), arany 1p 2009–2026, BT
 FIB: csak azok a 10 órás kötések, ahol betöltéskor O a láb (manipuláció csúcsától az azóta elért mélypontig) 0,5–1 része között van; FIB62: 0,62–0,9. Ugyanaz a 7 kilépés.
 MÁGNES: „ha alig volt kanóc a nyitóár túloldalán, az ár visszajön érte.” Éjféli nyitó 9:30-kor nézve, 10 órás nyitó 11:00-kor nézve. Távolság d = |ár − nyitó| >= 1 ATR14(5p). Nincs kanóc: a túloldali kilengés <= 0,1 d. Melyiket éri el előbb 16:00-ig: a nyitóárat, vagy ugyanekkora távot az ellenkező irányba. Érme = 50 %. Kontroll: ugyanez kanóccal. Átment: >= 100 eset, >= 55 %, mindkét félidő > 50 %, z >= 3.
 Megjegyzés: a QQQ-adat 2025-06-ig tart, nem 2026-ig.
+
+## 3. kör — rögzítve futtatás előtt, 22:50: éjféli nyitó a Nasdaqon (CFD, 15p, 2013-09 – 2023-09; csak napok éjféli gyertyával)
+Mint a MÁGNES, éjféli nyitó 9:30-kor nézve; d >= 2 átlagos 15p gyertya (reggel 4–9:30). Nincs kanóc: <= 0,1 d; kicsi kanóc: <= 0,25 d. NAGY: d nagyobb az előző 20 nap medián d-jénél („nagyot futott”).
+Kérdés 1: előbb a nyitóár vagy ugyanekkora táv tovább, 16:00-ig. Kérdés 2: kötés a nyitó felé 9:30-kor, cél a nyitó, stop ugyanekkora, 16:00-kor zár, díj 0,01 %. Átment: >= 100 eset, >= 55 %, félidők > 50 %, z >= 3. Azonos gyertyán a stop előbb.

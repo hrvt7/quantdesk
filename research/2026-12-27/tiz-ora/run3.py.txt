@@ -1,0 +1,19 @@
+import pandas as pd,numpy as np
+d=pd.read_csv('/tmp/mk/NAS_15m.csv',header=None);ix=pd.to_datetime(d[0],unit='s',utc=True).dt.tz_convert('America/New_York')
+M=(ix.dt.hour*60+ix.dt.minute).values;day=ix.dt.date.values;wd=ix.dt.dayofweek.values;A=d.iloc[:,1:5].values;R=[];hist=[]
+for D_,i in pd.Series(range(len(d))).groupby(day).groups.items():
+    i=np.asarray(i);m=M[i];X=A[i]
+    if wd[i[0]]>4 or m[0]!=0 or 570 not in m or (m<570).sum()<34: continue
+    j=np.searchsorted(m,570);E=np.searchsorted(m,960);O=X[0,0];P=X[j,0];g=X[(m>=240)&(m<570)];rng=(g[:,1]-g[:,2]).mean();D=abs(P-O);med=np.median(hist[-20:]) if len(hist)>=20 else np.nan;hist.append(D)
+    if D<2*rng: continue
+    up=P>O;wk=((O-X[:j,2].min()) if up else (X[:j,1].max()-O))/D;res=0;pl=None
+    for k in range(j,E):
+        far=X[k,1]>=P+D if up else X[k,2]<=P-D;near=X[k,2]<=O if up else X[k,1]>=O
+        if far: res,pl=-1,-1.;break
+        if near: res,pl=1,1.;break
+    if pl is None: pl=((P-X[E-1,3]) if up else (X[E-1,3]-P))/D
+    R.append((wk,res,pl-.0001*P/D,D>med,up))
+print('napok',len(R))
+for n,f in (('mind',lambda r:True),('nincs kanoc',lambda r:r[0]<=.1),('kicsi kanoc',lambda r:r[0]<=.25),('nincs kanoc, NAGY',lambda r:r[0]<=.1 and r[3]),('kicsi kanoc, NAGY',lambda r:r[0]<=.25 and r[3]),('volt kanoc',lambda r:r[0]>.25)):
+    v=[r for r in R if f(r)];w=np.array([r[1] for r in v if r[1]]);p=(w>0).mean();k=len(w)//2;y=np.array([r[2] for r in v])
+    print(f'{n:20} n {len(v)} eldolt {len(w)} nyitohoz elobb {p*100:.1f}% ({(w[:k]>0).mean()*100:.0f}/{(w[k:]>0).mean()*100:.0f}) z {(p-.5)*2*len(w)**.5:+.1f} | eleri 16:00-ig {np.mean([r[1]==1 for r in v])*100:.0f}% | kotes {y.mean()*1000:+.0f} EUR t {y.mean()/(y.std()/len(y)**.5):+.1f}')

@@ -1,0 +1,7 @@
+napok 1030
+mind                 n 1030 eldolt 881 nyitohoz elobb 51.9% (51/53) z +1.1 | eleri 16:00-ig 44% | kotes -4 EUR t -0.1
+nincs kanoc          n 272 eldolt 194 nyitohoz elobb 51.0% (49/53) z +0.3 | eleri 16:00-ig 36% | kotes -30 EUR t -0.6
+kicsi kanoc          n 540 eldolt 419 nyitohoz elobb 49.9% (49/50) z -0.0 | eleri 16:00-ig 39% | kotes -32 EUR t -0.8
+nincs kanoc, NAGY    n 248 eldolt 173 nyitohoz elobb 50.3% (48/53) z +0.1 | eleri 16:00-ig 35% | kotes -43 EUR t -0.8
+kicsi kanoc, NAGY    n 477 eldolt 361 nyitohoz elobb 51.5% (52/51) z +0.6 | eleri 16:00-ig 39% | kotes -9 EUR t -0.2
+volt kanoc           n 490 eldolt 462 nyitohoz elobb 53.7% (52/56) z +1.6 | eleri 16:00-ig 51% | kotes +26 EUR t +0.6
