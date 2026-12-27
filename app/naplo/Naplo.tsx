@@ -6,6 +6,7 @@ import { marketOpen } from "@/lib/hours";
 import { supabase } from "@/lib/supabase";
 import * as J from "@/lib/naplo";
 import Live from "./Live";
+import Exits from "./Exits";
 import { Gauge, Bars, Curve, Flow, Heat, Radar, Ring, Spark } from "./charts";
 
 type View = "iranyito" | "chart" | "piacok" | "naplo" | "szokasok" | "naptar" | "riport";
@@ -209,6 +210,7 @@ function Mind({ list, own, notes, set, now, setOpen, save }: P & { save: (id: st
   const feel = J.FEELINGS.map((k) => { const x = J.closed(list).filter((t) => notes[t.id]?.feel === k); return { k, n: x.length, net: x.reduce((a, t) => a + J.net(t), 0) }; }).filter((x) => x.n);
   if (!own.length) return <Rules set={set} save={save} />;
   const b = J.briefing(list, now), enough = st.n >= J.NEED.some, risk = d ? 1 - d.calm / 100 : 0, lvl = !d || d.calm >= 75 ? "lo" : d.calm >= 55 ? "mid" : "hi";
+  const [tab, setTab] = useState("ar");
   const warn: [string, string][] = [], good: [string, string][] = [];
   if (enough && b.after && b.after.n >= 3 && b.after.x >= 1.3) warn.push(["Bukó után nő a lot", `Bukó után ugyanazon a piacon a lot átlagosan ${num(b.after.x, 1)}-szerese volt az előzőnek (${b.after.n} eset). Maradjon akkora, amekkorát előre elterveztél.`]);
   if (enough && b.turned > 0) warn.push(["Pluszos napból mínuszos", `${b.turned} napon voltál pluszban, és mégis mínuszban zártad. A nap csúcsáról ezeken együtt ${abs(b.back)} ment vissza. Jelölj ki egy összeget, ami alá aznap már nem mész vissza.`]);
@@ -217,9 +219,11 @@ function Mind({ list, own, notes, set, now, setOpen, save }: P & { save: (id: st
   if (enough && d && d.score >= 90) good.push(["A szabályaidat tartod", `A fegyelempontod ${Math.round(d.score)}%. Ez nem azt nézi, hogy nyertél-e, hanem azt, hogy rendben volt-e a döntés.`]);
   return (<>
     <Few n={st.n} />
-    <Cost h={h} own={own} setOpen={setOpen} />
-    <Where list={list} />
-    <div className="g four">
+    <div className="sg tabs" role="tablist" aria-label="Szokások">{[["ar", "Szokásaid ára"], ["ki", "Kiszállás"], ["hol", "Mi hoz, mi visz"], ["all", "Állapotod"]].map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div>
+    {tab === "ar" && <Cost h={h} own={own} setOpen={setOpen} />}
+    {tab === "ki" && <Exits list={list} minute={Math.floor(now / 60000)} setOpen={setOpen} />}
+    {tab === "hol" && <Where list={list} />}
+    {tab === "all" && <div className="g four">
       <Card t="Fegyelempont"><div className="rg"><Ring v={(d?.score ?? 0) / 100} label="" gold /><p className="kp">{d ? `${Math.round(d.score)}%` : "–"}<small>nem nézi, hogy nyert-e</small></p></div></Card>
       <Card t="Egy kötés átlaga"><p className={`kp ${tone(st.exp ?? 0)}`}>{st.exp != null ? eur(st.exp) : "–"}</p><small>díjak után, {st.n} lezárt kötésből</small></Card>
       <Card t="Sorozat"><p className="kp">{s === 0 ? "–" : s > 0 ? `${s} nyerő` : `${-s} bukó`}</p><div className="stk">{last.map((t) => <i key={t.id} className={tone(J.net(t))} title={eur(J.net(t))} />)}</div></Card>
@@ -239,7 +243,7 @@ function Mind({ list, own, notes, set, now, setOpen, save }: P & { save: (id: st
       </Card>
       <Card t="Hangulat és eredmény" cls="w2">{feel.length ? <Bars v={feel} /> : <p className="few">Ha kitöltöd, hogyan érezted magad, itt látod, melyik hangulatban megy jól.</p>}</Card>
       <Rules set={set} save={save} cls="w2" />
-    </div>
+    </div>}
   </>);
 }
 /** The headline of the page: what each habit cost, and against what it was measured. */

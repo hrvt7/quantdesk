@@ -77,3 +77,13 @@ test("where the money goes: slices add up, the leak needs 20 trades and both hal
   const k = J.leak([...good, ...bad])!; assert.equal(k.k, "Eladás"); assert.equal(k.all, 40); assert.equal(k.without, 280);
   assert.equal(J.leak(bad), null); assert.equal(J.leak([...good, ...bad.map((t, i) => (i < 3 ? t : { ...t, pnl: 10 }))])?.k, undefined);
 });
+
+test("leaving by hand against the own stop and target", () => {
+  const x = (o: Partial<J.Trade> = {}): J.Trade => ({ id: "1", sym: "BTCUSD", side: "buy", lots: 1, open: "2027-01-04T09:00:00Z", close: "2027-01-04T10:00:30Z", in: 100, out: 110, sl: 95, tp: 130, pnl: 20, ...o }), z = Date.parse("2027-01-04T10:00:00Z") / 1000;
+  const b = (i: number, low: number, high: number, close = high) => ({ time: z + i * 60, open: 108, high, low, close }), at0 = { time: z, open: 108, high: 108, low: 108, close: 108 }, now = (z + 3600) * 1000;   // the other venue is 2 lower
+  assert.deepEqual(J.whatIf(x(), [at0, b(1, 105, 120), b(2, 115, 128)], now), { diff: 40, end: "cél", at: z + 120 });   // 2 € a point, 20 points more
+  assert.deepEqual(J.whatIf(x(), [at0, b(1, 93, 129)], now), { diff: -30, end: "stop", at: z + 60 }, "both in one candle: the stop");
+  assert.deepEqual(J.whatIf(x(), [at0, b(1, 105, 113)], now), { diff: 10, end: "fut", at: z + 60 }); assert.equal(J.whatIf(x(), [at0, b(1, 105, 113)], (z + 90000) * 1000)!.end, "idő");
+  const s = x({ side: "sell", out: 90, sl: 105, tp: 70 }); assert.deepEqual(J.whatIf(s, [{ ...at0, open: 88, close: 88 }, { ...b(1, 60, 80) }], now), { diff: 40, end: "cél", at: z + 60 });
+  assert.equal(J.exitKind(x({ sl: undefined })), "terv nélkül"); assert.equal(J.exitKind(x({ out: 94.9 })), "stop"); assert.equal(J.exitKind(x({ out: 130 })), "cél"); assert.equal(J.exitKind(x({ close: undefined })), "nyitott");
+});

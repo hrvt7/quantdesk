@@ -115,6 +115,27 @@ export function leak(ts: Trade[]) {
   const x = slices(ts).flatMap((d) => d.rows.map((r) => ({ ...r, t: d.t }))).filter((r) => r.net < 0 && r.both && r.n >= NEED.some && c.length - r.n >= NEED.some).sort((a, b) => a.net - b.net)[0];
   return x ? { ...x, all: sum(c.map(net)), without: sum(c.map(net)) - x.net } : null;
 }
+/** Did the trade leave by its own stop or target, or by hand before either? Without both of them there is no plan to measure against. */
+export function exitKind(t: Trade): "nyitott" | "terv nélkül" | "stop" | "cél" | "kézzel" {
+  if (!t.close || t.out == null) return "nyitott"; const d = t.side === "buy" ? 1 : -1, e = t.out * 5e-5;
+  if (t.sl && d * (t.out - t.sl) <= e) return "stop"; if (t.tp && d * (t.tp - t.out) <= e) return "cél"; return t.sl && t.tp ? "kézzel" : "terv nélkül";
+}
+export type WhatIf = { diff: number; end: "stop" | "cél" | "idő" | "fut"; at: number };
+export const WAIT = 86400;
+/** A trade closed by hand, left to its own stop and target instead. diff: how many euros more (or less) it would have brought.
+ *  The candles come from another venue, so they are moved by the gap between the real exit price and that venue's price in the same minute.
+ *  A candle that touches both counts as the stop. After a day without either, the price of that moment decides; until then it is still running. */
+export function whatIf(t: Trade, bars: { time: number; open: number; high: number; low: number; close: number }[], now: number): WhatIf | null {
+  if (exitKind(t) !== "kézzel" || !bars.length || !t.pnl || t.out === t.in) return null;
+  const d = t.side === "buy" ? 1 : -1, z = ms(t.close!) / 1000, per = t.pnl / (d * (t.out! - t.in)), first = bars.filter((b) => b.time <= z).pop(); if (!first || !(per > 0)) return null;
+  const gap = t.out! - (first.open + first.close) / 2, worth = (p: number) => d * (p - t.out!) * per, sl = t.sl!, tp = t.tp!; let last = first;
+  for (const b of bars) {
+    if (b.time <= first.time || b.time > z + WAIT) continue; last = b;
+    if (d > 0 ? b.low + gap <= sl : b.high + gap >= sl) return { diff: worth(sl), end: "stop", at: b.time };
+    if (d > 0 ? b.high + gap >= tp : b.low + gap <= tp) return { diff: worth(tp), end: "cél", at: b.time };
+  }
+  return { diff: worth(last.close + gap), end: now / 1000 >= z + WAIT ? "idő" : "fut", at: last.time };
+}
 /** Facts for the briefing on the habits page. Counts and sums from the record, no guess about reasons. */
 export function briefing(all: Trade[], now: number) {
   const ts = hand(all);

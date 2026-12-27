@@ -164,3 +164,16 @@ async function okxBars(inst: string, tf: TF, limit: number): Promise<Bar[]> {
   }
   return out.slice(0, limit).reverse();
 }
+
+/** Candles between two moments (seconds): 1 minute from Binance, 5 minutes from OKX, whose history comes a hundred at a time. */
+export async function loadBetween(symbol: string, from: number, to: number): Promise<Bar[]> {
+  const out = new Map<number, Bar>(), okx = symbol.startsWith("OKX:"), put = (k: unknown[]) => { const t = Math.floor(Number(k[0]) / 1000); if (t <= to) out.set(t, { time: t, open: Number(k[1]), high: Number(k[2]), low: Number(k[3]), close: Number(k[4]), volume: Number(k[5]) }); };
+  if (okx) for (let end = (to + 300) * 1000, i = 0; i < 12 && end > from * 1000; i++) {
+    const r = await fetch(`https://www.okx.com/api/v5/market/history-candles?instId=${symbol.slice(4)}&bar=5m&limit=100&after=${end}`, { cache: "no-store" }); if (!r.ok) throw new Error(`OKX ${r.status}`);
+    const d = ((await r.json()) as { data?: string[][] }).data ?? []; if (!d.length) break; d.filter((k) => +k[0] >= from * 1000 - 300000).forEach(put); end = +d[d.length - 1][0];
+  } else for (let a = Math.floor(from / 60) * 60, i = 0; i < 4 && a <= to; i++) {
+    const r = await fetch(`${REST}?symbol=${symbol}&interval=1m&startTime=${a * 1000}&limit=1000`, { cache: "no-store" }); if (!r.ok) throw new Error(`Binance ${r.status}`);
+    const d = (await r.json()) as unknown[][]; d.forEach(put); if (d.length < 1000) break; a = Math.floor(Number(d[d.length - 1][0]) / 1000) + 60;
+  }
+  return [...out.values()].sort((x, y) => x.time - y.time);
+}
