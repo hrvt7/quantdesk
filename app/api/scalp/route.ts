@@ -10,7 +10,7 @@ import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
 import { loadBars, type Bar, type TF } from "@/lib/market";
 import { stockBars, stockRange } from "@/lib/stocks";
-import { eqTable, eq3Table, supTable } from "@/lib/egyensuly";
+import { eqTable, eq3Table, flipTable, supTable } from "@/lib/egyensuly";
 import { ketTable } from "@/lib/ketindex";
 import { DOVY, directions, nyOf, replay, waiting } from "@/lib/dovy";
 import { IDEAS, noiseReplay, NOISE, noiseNow, sameVolume } from "@/lib/noiseband";
@@ -141,7 +141,7 @@ export async function GET(req: Request) {
   // back to the news price or the open, QQQ 1m (lib/egyensuly.ts), a quarter at a time: ?eq=2016-01 -> sums per variant, &day=2026-08-12 -> that day's trades; nothing is opened
   { const w = new URL(req.url).searchParams.get("eq"), one = new URL(req.url).searchParams.get("day"); if (w) { const from = Date.parse(`${w}-01`) / 1000, d = new Date(from * 1000); d.setUTCMonth(d.getUTCMonth() + 3); const to = Math.min(d.getTime() / 1000, Math.floor(t0 / 60000) * 60 - 1200);
     const b = await stockRange("QQQ", "1m", from - 30 * 86400, to, "sip").catch((e) => String(e)); if (typeof b === "string") return Response.json({ error: b });
-    const r = (new URL(req.url).searchParams.has("sup") ? supTable : new URL(req.url).searchParams.has("three") ? eq3Table : eqTable)(b, nyOf, from), f = (q: object) => Object.values(q).map((e) => +(e as number).toFixed(3));
+    const r = (new URL(req.url).searchParams.has("flip") ? flipTable : new URL(req.url).searchParams.has("sup") ? supTable : new URL(req.url).searchParams.has("three") ? eq3Table : eqTable)(b, nyOf, from), f = (q: object) => Object.values(q).map((e) => +(e as number).toFixed(3));
     return Response.json({ eq: w, bars: b.length, last: b.at(-1)?.time, v: { ...Object.fromEntries(Object.entries(r.v).map(([k, c]) => [k, f(c)])), veletlen: f(r.rnd) }, day: one ? r.all.filter((x) => new Date(x.t * 1000).toISOString().startsWith(one)) : undefined }); } }
   // two indices that disagree at a new extreme (lib/ketindex.ts), half a year at a time: ?ket=2016-01&with=DIA -> sums per variant, nothing is opened
   { const w = new URL(req.url).searchParams.get("ket"), y = new URL(req.url).searchParams.get("with") ?? "DIA"; if (w && /^[A-Z]{1,5}$/.test(y)) { const from = Date.parse(`${w}-01`) / 1000, d = new Date(from * 1000); d.setUTCMonth(d.getUTCMonth() + 6); const to = Math.min(d.getTime() / 1000, Math.floor(t0 / 300000) * 300 - 1200);
