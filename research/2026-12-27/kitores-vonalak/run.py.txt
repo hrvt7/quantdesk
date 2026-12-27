@@ -1,0 +1,53 @@
+import numpy as np, numba as nb, datetime as D
+src=open('../kitores/kit.py.txt').read().split("g=np.fromfile")[0]; exec(src)
+g=np.fromfile('/tmp/g1m.bin',dtype=np.float64).reshape(-1,5); b=np.load('/tmp/btc_15m.npy')
+CUT=D.datetime(2025,1,1,tzinfo=D.UTC).timestamp(); rng=np.random.default_rng(7)
+def sma(c,n):
+    s=np.cumsum(np.r_[0,c]); o=np.full(len(c),np.nan); o[n-1:]=(s[n:]-s[:-n])/n; return o
+def state(c,sl):  # on mirrored prices "up" is always the breakout side
+    f,s=sma(c,20),sma(c,sl); fu=np.r_[[False]*3,f[3:]>f[:-3]]; su=np.r_[[False]*20,s[20:]>s[:-20]]
+    both=fu&su; return np.where(np.isnan(s),'-',np.where(f>s,np.where(both,'A','C'),np.where(both,'B','D')))
+def show(nm,x,ctl=None):
+    if len(x)<30: print(f'  {nm:34} n {len(x)}'); return
+    x=sorted(x); v=[q[1] for q in x]; n,m,t,h1,h2,w=st(v); fr=[q[1] for q in x if q[0]>=CUT]
+    ok=n>=100 and m>.05 and h1>0 and h2>0 and t>=3 and len(fr) and np.mean(fr)>0; ALL.append((t,nm,n,m,ok))
+    print(f'  {nm:34} n {n:5} nyer {w*100:4.1f}% {m*1000:+5.0f} € t {t:+.1f} felek {h1*1000:+5.0f}/{h2*1000:+5.0f} 2025- {np.mean(fr)*1000 if fr else 0:+5.0f} ({len(fr)})'+(f' | kontroll {ctl*1000:+.0f}' if ctl is not None else '')+('  <<< ATMENT' if ok else ''))
+ALL=[]
+for mk,base in (('ARANY',g),('BTC',b)):
+  a15=agg(base,900)
+  for tf,s in (('15p',900),('1o',3600)):
+    a=agg(base,s); t=a[:,0]; R=[]; C={}
+    for sd in (1,-1):
+      m=lambda z:(z[:,1],z[:,2],z[:,3],z[:,4]) if sd>0 else (-z[:,1],-z[:,3],-z[:,2],-z[:,4])
+      o,h,l,c=(np.ascontiguousarray(q) for q in m(a)); at=atr14(h,l,c); I,L,T=events(h,l,c,at,120,3,0.3)
+      S={k:state(c,k) for k in (200,50)}; c15=np.ascontiguousarray(m(a15)[3]); S15={k:state(c15,k) for k in (200,50)}
+      j15=lambda q:np.searchsorted(a15[:,0],t[q]+s)-1   # last 15m candle closed with bar q
+      for i,lv,n in zip(I,L,T):
+        A=at[i-1]; cost=.0007*abs(o[i+1]) if mk=='BTC' else .40
+        for V in (1,2,3):
+          if not all(c[i+q]>lv for q in range(V)): break
+          e=i+V-1; q=j15(e)
+          for rr in (1,2,3):
+            r=trade(o,h,l,c,i+V,1,lv-A,rr,cost,48)
+            if not np.isnan(r): R.append((t[i],r,V,rr,n,S[200][e],S[50][e],S15[200][q],S15[50][q],(c[i]-o[i])>=A,(o[i+V]-lv+A)/A))
+      for k in (200,50):      # control: same state, random candle, same median stop distance, no breakout
+        for z in 'ABCD':
+          idx=np.flatnonzero(S[k]==z); idx=idx[(idx>250)&(idx<len(c)-60)]
+          for e in rng.choice(idx,min(4000,len(idx)),replace=False):
+            for rr in (1,2,3): C.setdefault((k,z,rr),[]).append(trade(o,h,l,c,e+1,1,o[e+1]-1.5*at[e],rr,.0007*abs(o[e+1]) if mk=='BTC' else .40,48))
+    print(f'\n=== {mk} {tf}  stop kozepes tavolsaga {np.median([r[10] for r in R]):.2f} ATR')
+    for V in (1,2,3):
+      for rr in (1,2,3):
+        X=[r for r in R if r[2]==V and r[3]==rr]; print(f' {V} zaras, cel {rr}R')
+        show('szuro nelkul',X); show('2+ erintes',[r for r in X if r[4]>=2])
+        for k,p in ((200,5),(50,6)):
+          for z in 'ABCD': show(f'20/{k} {z}',[r for r in X if r[p]==z],np.nanmean(C[k,z,rr]))
+          show(f'20/{k} A, 2+ erintes',[r for r in X if r[p]=='A' and r[4]>=2]); show(f'20/{k} B, 2+ erintes',[r for r in X if r[p]=='B' and r[4]>=2])
+          if V==1:
+            for z in 'AB': show(f'20/{k} {z} KILOVES',[r for r in X if r[p]==z and r[9]])
+          if tf=='1o':
+            for z in 'AB':
+              for y in 'AB': show(f'20/{k} orason {z}, 15p-n {y}',[r for r in X if r[p]==z and r[p+2]==y])
+            show(f'20/{k} 15p-n B (barmi orason)',[r for r in X if r[p+2]=='B'])
+        if V==1: show('KILOVES szuro nelkul',[r for r in X if r[9]])
+print('\ncella',len(ALL),'100+',sum(x[2]>=100 for x in ALL),'pluszos 100+',sum(x[2]>=100 and x[3]>0 for x in ALL),'atment',sum(x[4] for x in ALL))

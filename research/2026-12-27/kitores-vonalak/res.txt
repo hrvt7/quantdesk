@@ -1,0 +1,790 @@
+
+=== ARANY 15p  stop kozepes tavolsaga 1.90 ATR
+ 1 zaras, cel 1R
+  szuro nelkul                       n  3823 nyer 49.3%  -165 € t -10.2 felek  -208/ -122 2025-   -49 (494)
+  2+ erintes                         n  1005 nyer 49.1%  -165 € t -5.3 felek  -204/ -127 2025-  -149 (127)
+  20/200 A                           n  2616 nyer 49.8%  -158 € t -8.1 felek  -185/ -131 2025-    +1 (350) | kontroll -189
+  20/200 B                           n    72 nyer 43.1%  -244 € t -2.1 felek   +34/ -522 2025-  -710 (9) | kontroll -206
+  20/200 C                           n   730 nyer 47.8%  -197 € t -5.3 felek  -286/ -107 2025-  -131 (81) | kontroll -167
+  20/200 D                           n   405 nyer 49.4%  -139 € t -2.8 felek  -247/  -31 2025-  -147 (54) | kontroll -162
+  20/200 A, 2+ erintes               n   654 nyer 49.2%  -165 € t -4.3 felek  -192/ -138 2025-  -137 (79)
+  20/200 B, 2+ erintes               n 27
+  20/200 A KILOVES                   n  1976 nyer 49.6%  -147 € t -6.6 felek  -150/ -145 2025-   -28 (246)
+  20/200 B KILOVES                   n    62 nyer 46.8%  -176 € t -1.4 felek  +131/ -483 2025-  -671 (8)
+  20/50 A                            n  2995 nyer 49.1%  -169 € t -9.2 felek  -220/ -117 2025-   -28 (405) | kontroll -198
+  20/50 B                            n   264 nyer 51.9%  -124 € t -2.0 felek  -140/ -108 2025-   -38 (25) | kontroll -181
+  20/50 C                            n   272 nyer 47.8%  -183 € t -3.0 felek  -198/ -169 2025-  -153 (36) | kontroll -194
+  20/50 D                            n   292 nyer 49.7%  -146 € t -2.5 felek  -123/ -170 2025-  -240 (28) | kontroll -184
+  20/50 A, 2+ erintes                n   702 nyer 48.0%  -188 € t -5.0 felek  -248/ -128 2025-  -156 (92)
+  20/50 B, 2+ erintes                n    91 nyer 51.6%  -107 € t -1.0 felek   -90/ -123 2025-  -463 (7)
+  20/50 A KILOVES                    n  2234 nyer 49.2%  -154 € t -7.3 felek  -179/ -128 2025-   -54 (281)
+  20/50 B KILOVES                    n   226 nyer 52.7%  -100 € t -1.5 felek   -84/ -115 2025-  -237 (19)
+  KILOVES szuro nelkul               n  2952 nyer 49.6%  -147 € t -8.0 felek  -170/ -125 2025-   -69 (357)
+ 1 zaras, cel 2R
+  szuro nelkul                       n  3823 nyer 35.7%  -126 € t -5.6 felek  -186/  -66 2025-   +26 (494)
+  2+ erintes                         n  1005 nyer 36.8%   -98 € t -2.3 felek  -168/  -29 2025-   -86 (127)
+  20/200 A                           n  2616 nyer 35.7%  -124 € t -4.6 felek  -167/  -82 2025-  +137 (350) | kontroll -146
+  20/200 B                           n    72 nyer 34.7%  -203 € t -1.4 felek   +72/ -479 2025-  -762 (9) | kontroll -224
+  20/200 C                           n   730 nyer 35.8%  -122 € t -2.3 felek  -263/  +19 2025-  -183 (81) | kontroll -140
+  20/200 D                           n   405 nyer 35.8%  -132 € t -2.0 felek  -239/  -25 2025-  -247 (54) | kontroll -158
+  20/200 A, 2+ erintes               n   654 nyer 37.0%   -90 € t -1.7 felek  -165/  -16 2025-    +3 (79)
+  20/200 B, 2+ erintes               n 27
+  20/200 A KILOVES                   n  1976 nyer 35.7%  -117 € t -3.8 felek  -128/ -107 2025-   +63 (246)
+  20/200 B KILOVES                   n    62 nyer 38.7%  -130 € t -0.8 felek  +143/ -402 2025-  -730 (8)
+  20/50 A                            n  2995 nyer 35.4%  -135 € t -5.3 felek  -197/  -72 2025-   +50 (405) | kontroll -177
+  20/50 B                            n   264 nyer 36.7%   -86 € t -1.0 felek  -237/  +64 2025-  +322 (25) | kontroll -152
+  20/50 C                            n   272 nyer 33.8%  -165 € t -2.0 felek  -156/ -173 2025-  -167 (36) | kontroll -212
+  20/50 D                            n   292 nyer 40.4%   -40 € t -0.5 felek   -11/  -69 2025-  -341 (28) | kontroll -192
+  20/50 A, 2+ erintes                n   702 nyer 36.2%  -108 € t -2.1 felek  -213/   -3 2025-   -14 (92)
+  20/50 B, 2+ erintes                n    91 nyer 37.4%   -66 € t -0.5 felek  -145/  +10 2025-  -606 (7)
+  20/50 A KILOVES                    n  2234 nyer 35.3%  -130 € t -4.5 felek  -169/  -91 2025-   -20 (281)
+  20/50 B KILOVES                    n   226 nyer 36.7%   -79 € t -0.8 felek  -184/  +26 2025-   -27 (19)
+  KILOVES szuro nelkul               n  2952 nyer 35.9%  -118 € t -4.7 felek  -160/  -77 2025-   -40 (357)
+ 1 zaras, cel 3R
+  szuro nelkul                       n  3823 nyer 29.9%  -153 € t -3.9 felek  -224/  -82 2025-    -4 (494)
+  2+ erintes                         n  1005 nyer 31.3%   -79 € t -1.5 felek  -133/  -25 2025-  -156 (127)
+  20/200 A                           n  2616 nyer 30.0%  -150 € t -2.8 felek  -218/  -82 2025-  +123 (350) | kontroll -128
+  20/200 B                           n    72 nyer 30.6%  -224 € t -1.3 felek    -0/ -448 2025-  -762 (9) | kontroll -221
+  20/200 C                           n   730 nyer 29.0%  -152 € t -2.5 felek  -281/  -23 2025-  -153 (81) | kontroll -127
+  20/200 D                           n   405 nyer 30.6%  -163 € t -2.1 felek  -226/  -99 2025-  -476 (54) | kontroll -154
+  20/200 A, 2+ erintes               n   654 nyer 31.5%   -47 € t -0.7 felek  -107/  +13 2025-   -38 (79)
+  20/200 B, 2+ erintes               n 27
+  20/200 A KILOVES                   n  1976 nyer 30.5%  -153 € t -2.3 felek  -206/ -100 2025-   +44 (246)
+  20/200 B KILOVES                   n    62 nyer 33.9%  -150 € t -0.8 felek   +26/ -325 2025-  -730 (8)
+  20/50 A                            n  2995 nyer 29.4%  -133 € t -4.5 felek  -191/  -75 2025-   +23 (405) | kontroll -158
+  20/50 B                            n   264 nyer 30.7%  -488 € t -1.1 felek  -997/  +21 2025-  +602 (25) | kontroll -141
+  20/50 C                            n   272 nyer 30.1%  -126 € t -1.3 felek   -23/ -228 2025-  -261 (36) | kontroll -196
+  20/50 D                            n   292 nyer 33.9%   -80 € t -0.8 felek   +20/ -180 2025-  -608 (28) | kontroll -198
+  20/50 A, 2+ erintes                n   702 nyer 30.3%   -80 € t -1.3 felek  -214/  +54 2025-   -34 (92)
+  20/50 B, 2+ erintes                n    91 nyer 30.8%   -79 € t -0.5 felek   -79/  -78 2025-  -463 (7)
+  20/50 A KILOVES                    n  2234 nyer 29.9%  -125 € t -3.7 felek  -156/  -94 2025-   -65 (281)
+  20/50 B KILOVES                    n   226 nyer 31.0%  -553 € t -1.1 felek -1090/  -16 2025-   +79 (19)
+  KILOVES szuro nelkul               n  2952 nyer 30.5%  -150 € t -3.1 felek  -208/  -91 2025-  -100 (357)
+ 2 zaras, cel 1R
+  szuro nelkul                       n  2798 nyer 49.9%  -132 € t -5.2 felek  -179/  -85 2025-    -6 (359)
+  2+ erintes                         n   745 nyer 49.3%  -136 € t -3.9 felek  -159/ -114 2025-  -175 (85)
+  20/200 A                           n  2005 nyer 50.7%  -124 € t -3.7 felek  -166/  -81 2025-   +85 (268) | kontroll -189
+  20/200 B                           n    42 nyer 33.3%  -324 € t -2.3 felek  -179/ -470 2025-  -752 (6) | kontroll -206
+  20/200 C                           n   485 nyer 49.9%  -122 € t -2.8 felek  -217/  -28 2025-  -214 (54) | kontroll -167
+  20/200 D                           n   266 nyer 46.2%  -181 € t -3.1 felek  -198/ -165 2025-  -286 (31) | kontroll -162
+  20/200 A, 2+ erintes               n   521 nyer 49.9%  -124 € t -2.9 felek  -156/  -93 2025-  -118 (61)
+  20/200 B, 2+ erintes               n 14
+  20/50 A                            n  2327 nyer 50.8%  -119 € t -4.0 felek  -167/  -71 2025-   +45 (309) | kontroll -198
+  20/50 B                            n   164 nyer 47.6%  -189 € t -2.4 felek  -147/ -231 2025-  -391 (14) | kontroll -181
+  20/50 C                            n   160 nyer 46.2%  -174 € t -2.3 felek  -241/ -107 2025-  -225 (22) | kontroll -194
+  20/50 D                            n   147 nyer 42.9%  -229 € t -3.0 felek  -318/ -142 2025-  -384 (14) | kontroll -184
+  20/50 A, 2+ erintes                n   569 nyer 50.3%  -115 € t -2.9 felek  -137/  -94 2025-  -136 (66)
+  20/50 B, 2+ erintes                n    65 nyer 46.2%  -205 € t -1.7 felek  -229/ -182 2025-   -19 (4)
+ 2 zaras, cel 2R
+  szuro nelkul                       n  2798 nyer 38.2%   -89 € t -2.9 felek  -141/  -37 2025-   +12 (359)
+  2+ erintes                         n   745 nyer 39.1%   -63 € t -1.3 felek   -63/  -62 2025-  -205 (85)
+  20/200 A                           n  2005 nyer 38.7%   -81 € t -2.1 felek  -123/  -38 2025-   +92 (268) | kontroll -146
+  20/200 B                           n    42 nyer 31.0%  -140 € t -0.7 felek  +162/ -442 2025-  -752 (6) | kontroll -224
+  20/200 C                           n   485 nyer 38.4%   -91 € t -1.5 felek  -213/  +31 2025-  -144 (54) | kontroll -140
+  20/200 D                           n   266 nyer 35.7%  -140 € t -1.8 felek  -228/  -53 2025-  -261 (31) | kontroll -158
+  20/200 A, 2+ erintes               n   521 nyer 39.7%   -41 € t -0.7 felek   -33/  -50 2025-  -226 (61)
+  20/200 B, 2+ erintes               n 14
+  20/50 A                            n  2327 nyer 38.3%   -85 € t -2.4 felek  -143/  -27 2025-   +57 (309) | kontroll -177
+  20/50 B                            n   164 nyer 36.0%  -127 € t -1.2 felek   -21/ -232 2025-  -303 (14) | kontroll -152
+  20/50 C                            n   160 nyer 40.0%   -65 € t -0.6 felek  -113/  -17 2025-   -80 (22) | kontroll -212
+  20/50 D                            n   147 nyer 37.4%  -140 € t -1.4 felek  -191/  -89 2025-  -527 (14) | kontroll -192
+  20/50 A, 2+ erintes                n   569 nyer 38.7%   -58 € t -1.0 felek   -65/  -50 2025-  -203 (66)
+  20/50 B, 2+ erintes                n    65 nyer 35.4%  -160 € t -1.0 felek  -104/ -215 2025-  -461 (4)
+ 2 zaras, cel 3R
+  szuro nelkul                       n  2798 nyer 33.4%   -75 € t -2.2 felek  -125/  -25 2025-   +38 (359)
+  2+ erintes                         n   745 nyer 34.8%   -16 € t -0.3 felek   -23/   -8 2025-  -137 (85)
+  20/200 A                           n  2005 nyer 33.9%   -56 € t -1.3 felek   -79/  -33 2025-  +129 (268) | kontroll -128
+  20/200 B                           n    42 nyer 28.6%   -58 € t -0.3 felek  +296/ -412 2025-  -752 (6) | kontroll -221
+  20/200 C                           n   485 nyer 32.2%  -129 € t -1.8 felek  -313/  +55 2025-   -42 (54) | kontroll -127
+  20/200 D                           n   266 nyer 32.3%  -120 € t -1.3 felek  -234/   -6 2025-  -456 (31) | kontroll -154
+  20/200 A, 2+ erintes               n   521 nyer 35.5%    +5 € t +0.1 felek   +36/  -26 2025-  -107 (61)
+  20/200 B, 2+ erintes               n 14
+  20/50 A                            n  2327 nyer 33.3%   -72 € t -1.8 felek  -118/  -25 2025-   +59 (309) | kontroll -158
+  20/50 B                            n   164 nyer 31.1%  -124 € t -1.0 felek   -88/ -161 2025-   -88 (14) | kontroll -141
+  20/50 C                            n   160 nyer 36.2%   -27 € t -0.2 felek  -124/  +70 2025-  +148 (22) | kontroll -196
+  20/50 D                            n   147 nyer 34.7%  -120 € t -1.0 felek  -178/  -62 2025-  -466 (14) | kontroll -198
+  20/50 A, 2+ erintes                n   569 nyer 34.6%   +13 € t +0.2 felek   +28/   -1 2025-  -161 (66)
+  20/50 B, 2+ erintes                n    65 nyer 29.2%  -227 € t -1.2 felek  -334/ -124 2025-  -461 (4)
+ 3 zaras, cel 1R
+  szuro nelkul                       n  2369 nyer 49.9%  -109 € t -4.2 felek  -159/  -60 2025-   -35 (299)
+  2+ erintes                         n   625 nyer 47.8%  -116 € t -3.1 felek  -123/ -110 2025-  -325 (72)
+  20/200 A                           n  1739 nyer 50.9%   -97 € t -3.0 felek  -152/  -41 2025-   +42 (233) | kontroll -189
+  20/200 B                           n 25
+  20/200 C                           n   415 nyer 49.2%  -108 € t -2.3 felek  -159/  -58 2025-  -266 (41) | kontroll -167
+  20/200 D                           n   190 nyer 42.1%  -223 € t -3.3 felek  -264/ -183 2025-  -380 (21) | kontroll -162
+  20/200 A, 2+ erintes               n   451 nyer 49.0%  -103 € t -2.3 felek  -108/  -99 2025-  -283 (54)
+  20/200 B, 2+ erintes               n 9
+  20/50 A                            n  2071 nyer 50.4%  -105 € t -3.6 felek  -166/  -44 2025-   -32 (270) | kontroll -198
+  20/50 B                            n    97 nyer 47.4%  -146 € t -1.5 felek  -122/ -170 2025-  +384 (6) | kontroll -181
+  20/50 C                            n   128 nyer 42.2%  -196 € t -2.4 felek  -165/ -227 2025-  -225 (17) | kontroll -194
+  20/50 D                            n    73 nyer 52.1%   -34 € t -0.3 felek   -33/  -36 2025-   -33 (6) | kontroll -184
+  20/50 A, 2+ erintes                n   521 nyer 48.6%  -104 € t -2.5 felek  -122/  -85 2025-  -319 (61)
+  20/50 B, 2+ erintes                n    38 nyer 44.7%  -244 € t -1.5 felek  -354/ -135 2025-  +227 (2)
+ 3 zaras, cel 2R
+  szuro nelkul                       n  2369 nyer 38.4%   -89 € t -2.8 felek  -123/  -54 2025-   -56 (299)
+  2+ erintes                         n   625 nyer 37.3%   -99 € t -2.0 felek  -105/  -94 2025-  -306 (72)
+  20/200 A                           n  1739 nyer 39.1%   -73 € t -1.9 felek   -95/  -52 2025-    +6 (233) | kontroll -146
+  20/200 B                           n 25
+  20/200 C                           n   415 nyer 37.6%  -103 € t -1.6 felek  -251/  +44 2025-  -193 (41) | kontroll -140
+  20/200 D                           n   190 nyer 33.7%  -190 € t -2.2 felek  -189/ -192 2025-  -355 (21) | kontroll -158
+  20/200 A, 2+ erintes               n   451 nyer 38.1%   -82 € t -1.4 felek   -85/  -80 2025-  -276 (54)
+  20/200 B, 2+ erintes               n 9
+  20/50 A                            n  2071 nyer 38.7%   -82 € t -2.4 felek  -138/  -26 2025-   -62 (270) | kontroll -177
+  20/50 B                            n    97 nyer 41.2%   -17 € t -0.1 felek  +198/ -229 2025-  +921 (6) | kontroll -152
+  20/50 C                            n   128 nyer 32.8%  -148 € t -1.4 felek  -172/ -125 2025-  -119 (17) | kontroll -212
+  20/50 D                            n    73 nyer 35.6%  -271 € t -2.4 felek   -94/ -444 2025-  -560 (6) | kontroll -192
+  20/50 A, 2+ erintes                n   521 nyer 37.8%   -71 € t -1.3 felek  -112/  -31 2025-  -285 (61)
+  20/50 B, 2+ erintes                n    38 nyer 36.8%  -216 € t -1.1 felek  -271/ -162 2025-  +337 (2)
+ 3 zaras, cel 3R
+  szuro nelkul                       n  2369 nyer 34.7%   -81 € t -2.3 felek  -128/  -33 2025-   +25 (299)
+  2+ erintes                         n   625 nyer 34.4%   -53 € t -0.9 felek   -69/  -36 2025-  -208 (72)
+  20/200 A                           n  1739 nyer 35.3%   -72 € t -1.7 felek  -108/  -37 2025-  +109 (233) | kontroll -128
+  20/200 B                           n 25
+  20/200 C                           n   415 nyer 33.5%   -92 € t -1.3 felek  -247/  +62 2025-  -168 (41) | kontroll -127
+  20/200 D                           n   190 nyer 32.1%  -115 € t -1.1 felek  -126/ -104 2025-  -388 (21) | kontroll -154
+  20/200 A, 2+ erintes               n   451 nyer 35.3%   -30 € t -0.4 felek   -17/  -43 2025-  -201 (54)
+  20/200 B, 2+ erintes               n 9
+  20/50 A                            n  2071 nyer 34.9%   -72 € t -1.9 felek  -134/  -10 2025-    +8 (270) | kontroll -158
+  20/50 B                            n    97 nyer 35.1%  -109 € t -0.8 felek   -50/ -168 2025- +1421 (6) | kontroll -141
+  20/50 C                            n   128 nyer 31.2%   -54 € t -0.4 felek  -148/  +39 2025-    +9 (17) | kontroll -196
+  20/50 D                            n    73 nyer 34.2%  -327 € t -2.9 felek  -214/ -437 2025-  -560 (6) | kontroll -198
+  20/50 A, 2+ erintes                n   521 nyer 35.3%    +4 € t +0.1 felek   -46/  +54 2025-  -185 (61)
+  20/50 B, 2+ erintes                n    38 nyer 26.3%  -507 € t -2.9 felek  -674/ -340 2025-  +337 (2)
+
+=== ARANY 1o  stop kozepes tavolsaga 1.91 ATR
+ 1 zaras, cel 1R
+  szuro nelkul                       n  1067 nyer 54.5%   +14 € t +0.5 felek   -25/  +53 2025-  +123 (142)
+  2+ erintes                         n   262 nyer 54.6%   +25 € t +0.4 felek   +17/  +32 2025-   -62 (25)
+  20/200 A                           n   791 nyer 54.9%   +23 € t +0.7 felek   +13/  +34 2025-  +114 (115) | kontroll -45
+  20/200 B                           n 7
+  20/200 C                           n   180 nyer 53.9%    -7 € t -0.1 felek   -48/  +33 2025-   +32 (19) | kontroll -72
+  20/200 D                           n    89 nyer 51.7%   -55 € t -0.5 felek  -322/ +206 2025-  +408 (7) | kontroll -113
+  20/200 A, 2+ erintes               n   182 nyer 51.1%   -39 € t -0.5 felek   -89/  +11 2025-  -113 (22)
+  20/200 B, 2+ erintes               n 2
+  20/200 A KILOVES                   n   607 nyer 56.3%   +56 € t +1.4 felek   +51/  +61 2025-   +94 (85)
+  20/200 B KILOVES                   n 7
+  20/200 orason A, 15p-n A           n   753 nyer 54.4%   +15 € t +0.4 felek    -1/  +31 2025-  +101 (111)
+  20/200 orason A, 15p-n B           n 7
+  20/200 orason B, 15p-n A           n 5
+  20/200 orason B, 15p-n B           n 0
+  20/200 15p-n B (barmi orason)      n 16
+  20/50 A                            n   878 nyer 53.2%   -16 € t -0.5 felek   -68/  +37 2025-  +140 (121) | kontroll -73
+  20/50 B                            n    59 nyer 59.3%  +120 € t +0.9 felek   +93/ +146 2025-  -164 (7) | kontroll -75
+  20/50 C                            n    78 nyer 62.8%  +191 € t +1.7 felek  +313/  +69 2025-   +88 (9) | kontroll -93
+  20/50 D                            n    52 nyer 59.6%  +128 € t +0.9 felek  +202/  +54 2025-  +180 (5) | kontroll -105
+  20/50 A, 2+ erintes                n   206 nyer 51.9%   -32 € t -0.5 felek   -38/  -25 2025-  -166 (21)
+  20/50 B, 2+ erintes                n 17
+  20/50 A KILOVES                    n   669 nyer 53.7%    -3 € t -0.1 felek   -57/  +50 2025-  +135 (89)
+  20/50 B KILOVES                    n    54 nyer 61.1%  +156 € t +1.2 felek  +103/ +209 2025-  -164 (7)
+  20/50 orason A, 15p-n A            n   729 nyer 54.2%    +9 € t +0.2 felek   -37/  +54 2025-  +244 (101)
+  20/50 orason A, 15p-n B            n    53 nyer 56.6%    -7 € t -0.0 felek   -37/  +21 2025-  -411 (8)
+  20/50 orason B, 15p-n A            n    52 nyer 57.7%   +87 € t +0.6 felek   -80/ +253 2025-   -21 (6)
+  20/50 orason B, 15p-n B            n 0
+  20/50 15p-n B (barmi orason)       n    55 nyer 58.2%   +27 € t +0.2 felek    -3/  +55 2025-  -411 (8)
+  KILOVES szuro nelkul               n   837 nyer 55.6%   +37 € t +1.1 felek    +0/  +73 2025-  +127 (107)
+ 1 zaras, cel 2R
+  szuro nelkul                       n  1067 nyer 38.0%   +18 € t +0.4 felek   -48/  +83 2025-  +192 (142)
+  2+ erintes                         n   262 nyer 40.5%   +72 € t +0.8 felek    -2/ +145 2025-  +189 (25)
+  20/200 A                           n   791 nyer 38.4%   +36 € t +0.7 felek    -3/  +75 2025-  +203 (115) | kontroll -13
+  20/200 B                           n 7
+  20/200 C                           n   180 nyer 36.7%   -25 € t -0.2 felek   -72/  +22 2025-  -154 (19) | kontroll -53
+  20/200 D                           n    89 nyer 36.0%   -75 € t -0.5 felek  -346/ +190 2025-  +694 (7) | kontroll -103
+  20/200 A, 2+ erintes               n   182 nyer 39.0%   +25 € t +0.2 felek   -75/ +125 2025-   +82 (22)
+  20/200 B, 2+ erintes               n 2
+  20/200 A KILOVES                   n   607 nyer 40.2%   +81 € t +1.4 felek   +30/ +132 2025-  +251 (85)
+  20/200 B KILOVES                   n 7
+  20/200 orason A, 15p-n A           n   753 nyer 37.7%   +14 € t +0.3 felek   -41/  +69 2025-  +193 (111)
+  20/200 orason A, 15p-n B           n 7
+  20/200 orason B, 15p-n A           n 5
+  20/200 orason B, 15p-n B           n 0
+  20/200 15p-n B (barmi orason)      n 16
+  20/50 A                            n   878 nyer 36.7%   -23 € t -0.5 felek  -114/  +68 2025-  +204 (121) | kontroll -74
+  20/50 B                            n    59 nyer 37.3%   +31 € t +0.2 felek  +138/  -73 2025-  -592 (7) | kontroll -39
+  20/50 C                            n    78 nyer 52.6%  +461 € t +2.8 felek  +512/ +409 2025-  +643 (9) | kontroll -63
+  20/50 D                            n    52 nyer 38.5%   +30 € t +0.2 felek   +86/  -25 2025-  +180 (5) | kontroll -97
+  20/50 A, 2+ erintes                n   206 nyer 37.4%   -37 € t -0.4 felek  -183/ +110 2025-   -10 (21)
+  20/50 B, 2+ erintes                n 17
+  20/50 A KILOVES                    n   669 nyer 37.8%    +2 € t +0.0 felek   -86/  +89 2025-  +278 (89)
+  20/50 B KILOVES                    n    54 nyer 38.9%   +77 € t +0.4 felek  +115/  +39 2025-  -592 (7)
+  20/50 orason A, 15p-n A            n   729 nyer 37.7%   +14 € t +0.3 felek   -50/  +77 2025-  +271 (101)
+  20/50 orason A, 15p-n B            n    53 nyer 34.0%  -145 € t -0.7 felek  -306/  +10 2025-   +89 (8)
+  20/50 orason B, 15p-n A            n    52 nyer 34.6%   -53 € t -0.3 felek  -183/  +77 2025-  -521 (6)
+  20/50 orason B, 15p-n B            n 0
+  20/50 15p-n B (barmi orason)       n    55 nyer 34.5%  -125 € t -0.6 felek  -225/  -28 2025-   +89 (8)
+  KILOVES szuro nelkul               n   837 nyer 39.5%   +57 € t +1.2 felek    -4/ +118 2025-  +256 (107)
+ 1 zaras, cel 3R
+  szuro nelkul                       n  1067 nyer 32.4%   +52 € t +1.0 felek   -51/ +155 2025-  +330 (142)
+  2+ erintes                         n   262 nyer 35.5%  +120 € t +1.2 felek    +0/ +239 2025-  +429 (25)
+  20/200 A                           n   791 nyer 33.0%   +72 € t +1.2 felek   -17/ +161 2025-  +400 (115) | kontroll +13
+  20/200 B                           n 7
+  20/200 C                           n   180 nyer 30.0%    -0 € t -0.0 felek   +76/  -76 2025-  -497 (19) | kontroll -39
+  20/200 D                           n    89 nyer 31.5%   -59 € t -0.3 felek  -546/ +417 2025- +1051 (7) | kontroll -97
+  20/200 A, 2+ erintes               n   182 nyer 34.6%   +65 € t +0.5 felek  -143/ +273 2025-  +446 (22)
+  20/200 B, 2+ erintes               n 2
+  20/200 A KILOVES                   n   607 nyer 35.7%  +135 € t +2.0 felek    +3/ +267 2025-  +529 (85)
+  20/200 B KILOVES                   n 7
+  20/200 orason A, 15p-n A           n   753 nyer 32.4%   +49 € t +0.8 felek   -53/ +151 2025-  +379 (111)
+  20/200 orason A, 15p-n B           n 7
+  20/200 orason B, 15p-n A           n 5
+  20/200 orason B, 15p-n B           n 0
+  20/200 15p-n B (barmi orason)      n 16
+  20/50 A                            n   878 nyer 31.3%   +18 € t +0.3 felek  -126/ +162 2025-  +334 (121) | kontroll -60
+  20/50 B                            n    59 nyer 33.9%   +43 € t +0.2 felek  +178/  -87 2025-  -450 (7) | kontroll +19
+  20/50 C                            n    78 nyer 41.0%  +349 € t +1.7 felek  +565/ +134 2025-  +755 (9) | kontroll -42
+  20/50 D                            n    52 nyer 36.5%  +189 € t +0.8 felek  +130/ +249 2025-  +580 (5) | kontroll -100
+  20/50 A, 2+ erintes                n   206 nyer 33.5%   +24 € t +0.2 felek  -202/ +250 2025-  +324 (21)
+  20/50 B, 2+ erintes                n 17
+  20/50 A KILOVES                    n   669 nyer 33.3%   +54 € t +0.8 felek  -113/ +222 2025-  +465 (89)
+  20/50 B KILOVES                    n    54 nyer 35.2%   +73 € t +0.3 felek  +121/  +24 2025-  -450 (7)
+  20/50 orason A, 15p-n A            n   729 nyer 32.2%   +52 € t +0.8 felek   -55/ +159 2025-  +356 (101)
+  20/50 orason A, 15p-n B            n    53 nyer 32.1%   +92 € t +0.3 felek   -37/ +216 2025-  +589 (8)
+  20/50 orason B, 15p-n A            n    52 nyer 30.8%   -83 € t -0.4 felek  -228/  +61 2025-  -355 (6)
+  20/50 orason B, 15p-n B            n 0
+  20/50 15p-n B (barmi orason)       n    55 nyer 32.7%  +122 € t +0.5 felek   +71/ +172 2025-  +589 (8)
+  KILOVES szuro nelkul               n   837 nyer 34.6%   +98 € t +1.7 felek   -15/ +212 2025-  +439 (107)
+ 2 zaras, cel 1R
+  szuro nelkul                       n   816 nyer 52.2%   -18 € t -0.5 felek   -57/  +20 2025-  +100 (108)
+  2+ erintes                         n   205 nyer 58.5%  +116 € t +1.7 felek   +53/ +179 2025-   +16 (20)
+  20/200 A                           n   633 nyer 52.0%   -22 € t -0.6 felek   -47/   +2 2025-   +45 (91) | kontroll -45
+  20/200 B                           n 5
+  20/200 C                           n   121 nyer 57.9%   +85 € t +0.9 felek   +84/  +85 2025-  +384 (10) | kontroll -72
+  20/200 D                           n    57 nyer 42.1%  -204 € t -1.6 felek  -305/ -107 2025-  +316 (6) | kontroll -113
+  20/200 A, 2+ erintes               n   151 nyer 57.0%   +87 € t +1.1 felek   +28/ +145 2025-   +20 (18)
+  20/200 B, 2+ erintes               n 1
+  20/200 orason A, 15p-n A           n   624 nyer 51.4%   -33 € t -0.8 felek   -79/  +13 2025-   +34 (90)
+  20/200 orason A, 15p-n B           n 0
+  20/200 orason B, 15p-n A           n 4
+  20/200 orason B, 15p-n B           n 0
+  20/200 15p-n B (barmi orason)      n 2
+  20/50 A                            n   693 nyer 51.7%   -31 € t -0.8 felek   -77/  +14 2025-   +74 (96) | kontroll -73
+  20/50 B                            n    43 nyer 44.2%  -139 € t -0.9 felek  -268/  -16 2025-   -23 (6) | kontroll -75
+  20/50 C                            n    50 nyer 68.0%  +286 € t +2.2 felek  +276/ +297 2025-  +475 (4) | kontroll -93
+  20/50 D                            n    30 nyer 50.0%   -50 € t -0.3 felek    +0/  -99 2025-  +992 (2) | kontroll -105
+  20/50 A, 2+ erintes                n   171 nyer 57.9%  +104 € t +1.4 felek   +23/ +185 2025-   -92 (18)
+  20/50 B, 2+ erintes                n 12
+  20/50 orason A, 15p-n A            n   669 nyer 51.9%   -28 € t -0.7 felek   -64/   +8 2025-   +66 (93)
+  20/50 orason A, 15p-n B            n 4
+  20/50 orason B, 15p-n A            n    41 nyer 43.9%  -140 € t -0.9 felek  -325/  +36 2025-   -23 (6)
+  20/50 orason B, 15p-n B            n 0
+  20/50 15p-n B (barmi orason)       n 4
+ 2 zaras, cel 2R
+  szuro nelkul                       n   816 nyer 38.2%    +1 € t +0.0 felek  -114/ +115 2025-  +223 (108)
+  2+ erintes                         n   205 nyer 43.4%  +160 € t +1.7 felek   -44/ +363 2025-  +366 (20)
+  20/200 A                           n   633 nyer 38.4%    +3 € t +0.1 felek   -86/  +93 2025-  +190 (91) | kontroll -13
+  20/200 B                           n 5
+  20/200 C                           n   121 nyer 41.3%   +79 € t +0.6 felek   +17/ +141 2025-   +20 (10) | kontroll -53
+  20/200 D                           n    57 nyer 29.8%  -209 € t -1.3 felek  -399/  -25 2025-  +769 (6) | kontroll -103
+  20/200 A, 2+ erintes               n   151 nyer 42.4%  +114 € t +1.0 felek  -112/ +337 2025-  +354 (18)
+  20/200 B, 2+ erintes               n 1
+  20/200 orason A, 15p-n A           n   624 nyer 38.3%    +0 € t +0.0 felek  -101/ +102 2025-  +170 (90)
+  20/200 orason A, 15p-n B           n 0
+  20/200 orason B, 15p-n A           n 4
+  20/200 orason B, 15p-n B           n 0
+  20/200 15p-n B (barmi orason)      n 2
+  20/50 A                            n   693 nyer 38.0%    -7 € t -0.1 felek  -122/ +107 2025-  +191 (96) | kontroll -74
+  20/50 B                            n    43 nyer 32.6%   -95 € t -0.5 felek   -30/ -156 2025-  -523 (6) | kontroll -39
+  20/50 C                            n    50 nyer 46.0%  +183 € t +1.0 felek   -29/ +394 2025- +1225 (4) | kontroll -63
+  20/50 D                            n    30 nyer 40.0%    +7 € t +0.0 felek    +0/  +15 2025- +1992 (2) | kontroll -97
+  20/50 A, 2+ erintes                n   171 nyer 42.7%  +138 € t +1.3 felek  -100/ +374 2025-  +186 (18)
+  20/50 B, 2+ erintes                n 12
+  20/50 orason A, 15p-n A            n   669 nyer 38.3%    -1 € t -0.0 felek  -116/ +114 2025-  +230 (93)
+  20/50 orason A, 15p-n B            n 4
+  20/50 orason B, 15p-n A            n    41 nyer 31.7%  -117 € t -0.6 felek  -125/ -110 2025-  -523 (6)
+  20/50 orason B, 15p-n B            n 0
+  20/50 15p-n B (barmi orason)       n 4
+ 2 zaras, cel 3R
+  szuro nelkul                       n   816 nyer 33.8%   +20 € t +0.4 felek  -105/ +145 2025-  +202 (108)
+  2+ erintes                         n   205 nyer 38.0%  +157 € t +1.4 felek  -125/ +437 2025-  +716 (20)
+  20/200 A                           n   633 nyer 34.0%   +21 € t +0.3 felek   -58/  +99 2025-  +136 (91) | kontroll +13
+  20/200 B                           n 5
+  20/200 C                           n   121 nyer 36.4%  +110 € t +0.7 felek   +31/ +188 2025-   -80 (10) | kontroll -39
+  20/200 D                           n    57 nyer 26.3%  -218 € t -1.2 felek  -548/ +102 2025- +1269 (6) | kontroll -97
+  20/200 A, 2+ erintes               n   151 nyer 36.4%   +99 € t +0.8 felek  -175/ +370 2025-  +687 (18)
+  20/200 B, 2+ erintes               n 1
+  20/200 orason A, 15p-n A           n   624 nyer 34.0%   +20 € t +0.3 felek   -66/ +106 2025-  +104 (90)
+  20/200 orason A, 15p-n B           n 0
+  20/200 orason B, 15p-n A           n 4
+  20/200 orason B, 15p-n B           n 0
+  20/200 15p-n B (barmi orason)      n 2
+  20/50 A                            n   693 nyer 33.3%    +0 € t +0.0 felek  -115/ +116 2025-  +129 (96) | kontroll -60
+  20/50 B                            n    43 nyer 30.2%    +7 € t +0.0 felek  +189/ -166 2025-  -690 (6) | kontroll +19
+  20/50 C                            n    50 nyer 42.0%  +259 € t +1.1 felek  -237/ +754 2025- +1975 (4) | kontroll -42
+  20/50 D                            n    30 nyer 36.7%   +96 € t +0.3 felek  +200/   -8 2025- +2824 (2) | kontroll -100
+  20/50 A, 2+ erintes                n   171 nyer 36.8%  +127 € t +1.0 felek  -166/ +417 2025-  +575 (18)
+  20/50 B, 2+ erintes                n 12
+  20/50 orason A, 15p-n A            n   669 nyer 33.5%    -1 € t -0.0 felek  -115/ +113 2025-  +167 (93)
+  20/50 orason A, 15p-n B            n 4
+  20/50 orason B, 15p-n A            n    41 nyer 29.3%   -35 € t -0.1 felek   +55/ -121 2025-  -690 (6)
+  20/50 orason B, 15p-n B            n 0
+  20/50 15p-n B (barmi orason)       n 4
+ 3 zaras, cel 1R
+  szuro nelkul                       n   701 nyer 53.1%   +20 € t +0.6 felek   -16/  +56 2025-  +145 (93)
+  2+ erintes                         n   181 nyer 59.1%  +126 € t +1.8 felek   +56/ +196 2025-  +208 (18)
+  20/200 A                           n   549 nyer 53.0%   +24 € t +0.6 felek    -4/  +51 2025-  +148 (79) | kontroll -45
+  20/200 B                           n 4
+  20/200 C                           n   104 nyer 56.7%   +70 € t +0.7 felek   -20/ +159 2025-   +98 (9) | kontroll -72
+  20/200 D                           n    44 nyer 45.5%  -134 € t -0.9 felek  -221/  -46 2025-  +188 (5) | kontroll -113
+  20/200 A, 2+ erintes               n   132 nyer 59.1%  +127 € t +1.5 felek   +66/ +187 2025-  +162 (17)
+  20/200 B, 2+ erintes               n 1
+  20/200 orason A, 15p-n A           n   548 nyer 52.9%   +22 € t +0.5 felek   -11/  +56 2025-  +148 (79)
+  20/200 orason A, 15p-n B           n 0
+  20/200 orason B, 15p-n A           n 4
+  20/200 orason B, 15p-n B           n 0
+  20/200 15p-n B (barmi orason)      n 0
+  20/50 A                            n   619 nyer 52.8%   +20 € t +0.5 felek   -23/  +63 2025-  +146 (86) | kontroll -73
+  20/50 B                            n 22
+  20/50 C                            n    44 nyer 63.6%  +182 € t +1.3 felek  +202/ +161 2025-  +989 (1) | kontroll -93
+  20/50 D                            n 16
+  20/50 A, 2+ erintes                n   154 nyer 59.7%  +141 € t +1.8 felek   +74/ +208 2025-  +110 (16)
+  20/50 B, 2+ erintes                n 9
+  20/50 orason A, 15p-n A            n   619 nyer 52.8%   +20 € t +0.5 felek   -23/  +63 2025-  +146 (86)
+  20/50 orason A, 15p-n B            n 0
+  20/50 orason B, 15p-n A            n 22
+  20/50 orason B, 15p-n B            n 0
+  20/50 15p-n B (barmi orason)       n 0
+ 3 zaras, cel 2R
+  szuro nelkul                       n   701 nyer 40.1%   +41 € t +0.8 felek   -87/ +169 2025-  +368 (93)
+  2+ erintes                         n   181 nyer 46.4%  +178 € t +1.8 felek   -38/ +391 2025-  +423 (18)
+  20/200 A                           n   549 nyer 40.3%   +43 € t +0.8 felek   -96/ +182 2025-  +358 (79) | kontroll -13
+  20/200 B                           n 4
+  20/200 C                           n   104 nyer 40.4%   +52 € t +0.4 felek    +8/  +96 2025-  +320 (9) | kontroll -53
+  20/200 D                           n    44 nyer 36.4%   -44 € t -0.2 felek  -270/ +181 2025-  +612 (5) | kontroll -103
+  20/200 A, 2+ erintes               n   132 nyer 46.2%  +131 € t +1.1 felek  -130/ +393 2025-  +331 (17)
+  20/200 B, 2+ erintes               n 1
+  20/200 orason A, 15p-n A           n   548 nyer 40.3%   +45 € t +0.8 felek   -96/ +187 2025-  +358 (79)
+  20/200 orason A, 15p-n B           n 0
+  20/200 orason B, 15p-n A           n 4
+  20/200 orason B, 15p-n B           n 0
+  20/200 15p-n B (barmi orason)      n 0
+  20/50 A                            n   619 nyer 39.6%   +36 € t +0.7 felek  -111/ +183 2025-  +360 (86) | kontroll -74
+  20/50 B                            n 22
+  20/50 C                            n    44 nyer 56.8%  +410 € t +2.0 felek  +350/ +470 2025- +1989 (1) | kontroll -63
+  20/50 D                            n 16
+  20/50 A, 2+ erintes                n   154 nyer 46.8%  +192 € t +1.8 felek   -71/ +455 2025-  +335 (16)
+  20/50 B, 2+ erintes                n 9
+  20/50 orason A, 15p-n A            n   619 nyer 39.6%   +36 € t +0.7 felek  -111/ +183 2025-  +360 (86)
+  20/50 orason A, 15p-n B            n 0
+  20/50 orason B, 15p-n A            n 22
+  20/50 orason B, 15p-n B            n 0
+  20/50 15p-n B (barmi orason)       n 0
+ 3 zaras, cel 3R
+  szuro nelkul                       n   701 nyer 35.8%   +28 € t +0.5 felek   -96/ +152 2025-  +319 (93)
+  2+ erintes                         n   181 nyer 40.9%  +156 € t +1.3 felek   -75/ +385 2025-  +868 (18)
+  20/200 A                           n   549 nyer 35.5%   +24 € t +0.4 felek  -100/ +148 2025-  +330 (79) | kontroll +13
+  20/200 B                           n 4
+  20/200 C                           n   104 nyer 39.4%  +177 € t +1.1 felek  +127/ +226 2025-   +85 (9) | kontroll -39
+  20/200 D                           n    44 nyer 31.8%  -260 € t -1.4 felek  -510/   -9 2025-  +577 (5) | kontroll -97
+  20/200 A, 2+ erintes               n   132 nyer 40.2%  +108 € t +0.8 felek  -171/ +386 2025-  +743 (17)
+  20/200 B, 2+ erintes               n 1
+  20/200 orason A, 15p-n A           n   548 nyer 35.6%   +26 € t +0.4 felek  -100/ +152 2025-  +330 (79)
+  20/200 orason A, 15p-n B           n 0
+  20/200 orason B, 15p-n A           n 4
+  20/200 orason B, 15p-n B           n 0
+  20/200 15p-n B (barmi orason)      n 0
+  20/50 A                            n   619 nyer 35.1%   +23 € t +0.4 felek  -111/ +157 2025-  +309 (86) | kontroll -60
+  20/50 B                            n 22
+  20/50 C                            n    44 nyer 52.3%  +377 € t +1.6 felek  +236/ +518 2025-  +815 (1) | kontroll -42
+  20/50 D                            n 16
+  20/50 A, 2+ erintes                n   154 nyer 40.3%  +165 € t +1.3 felek  -112/ +443 2025-  +773 (16)
+  20/50 B, 2+ erintes                n 9
+  20/50 orason A, 15p-n A            n   619 nyer 35.1%   +23 € t +0.4 felek  -111/ +157 2025-  +309 (86)
+  20/50 orason A, 15p-n B            n 0
+  20/50 orason B, 15p-n A            n 22
+  20/50 orason B, 15p-n B            n 0
+  20/50 15p-n B (barmi orason)       n 0
+
+=== BTC 15p  stop kozepes tavolsaga 1.98 ATR
+ 1 zaras, cel 1R
+  szuro nelkul                       n  3091 nyer 49.7%  -126 € t -7.0 felek   -77/ -175 2025-  -181 (706)
+  2+ erintes                         n   840 nyer 48.1%  -151 € t -4.4 felek   -97/ -205 2025-  -255 (211)
+  20/200 A                           n  2159 nyer 49.7%  -119 € t -5.6 felek   -95/ -144 2025-  -152 (479) | kontroll -135
+  20/200 B                           n    65 nyer 61.5%   +83 € t +0.7 felek   +75/  +91 2025-  +363 (14) | kontroll -225
+  20/200 C                           n   517 nyer 47.6%  -189 € t -4.3 felek   -33/ -344 2025-  -394 (128) | kontroll -147
+  20/200 D                           n   349 nyer 50.4%  -114 € t -2.1 felek   -77/ -150 2025-  -113 (85) | kontroll -183
+  20/200 A, 2+ erintes               n   552 nyer 48.0%  -151 € t -3.6 felek  -109/ -193 2025-  -269 (130)
+  20/200 B, 2+ erintes               n 21
+  20/200 A KILOVES                   n  1692 nyer 50.6%   -95 € t -3.9 felek   -69/ -120 2025-  -119 (352)
+  20/200 B KILOVES                   n    60 nyer 63.3%  +119 € t +1.0 felek   +18/ +220 2025-  +633 (12)
+  20/50 A                            n  2462 nyer 49.4%  -131 € t -6.5 felek   -85/ -178 2025-  -178 (553) | kontroll -148
+  20/50 B                            n   197 nyer 47.7%  -159 € t -2.2 felek  -129/ -189 2025-   -16 (45) | kontroll -173
+  20/50 C                            n   248 nyer 52.0%   -96 € t -1.5 felek   +72/ -265 2025-  -387 (64) | kontroll -177
+  20/50 D                            n   184 nyer 53.8%   -54 € t -0.7 felek   -43/  -65 2025-   -90 (44) | kontroll -142
+  20/50 A, 2+ erintes                n   628 nyer 47.1%  -172 € t -4.4 felek  -116/ -229 2025-  -334 (153)
+  20/50 B, 2+ erintes                n    65 nyer 44.6%  -202 € t -1.6 felek    +4/ -402 2025-  -192 (19)
+  20/50 A KILOVES                    n  1915 nyer 50.4%  -102 € t -4.5 felek   -50/ -153 2025-  -147 (402)
+  20/50 B KILOVES                    n   184 nyer 47.8%  -154 € t -2.1 felek   -88/ -221 2025-   -43 (41)
+  KILOVES szuro nelkul               n  2495 nyer 50.6%  -102 € t -5.1 felek   -50/ -154 2025-  -166 (541)
+ 1 zaras, cel 2R
+  szuro nelkul                       n  3091 nyer 35.0%  -121 € t -4.9 felek   -74/ -169 2025-  -192 (706)
+  2+ erintes                         n   840 nyer 32.9%  -196 € t -4.3 felek  -112/ -280 2025-  -332 (211)
+  20/200 A                           n  2159 nyer 35.4%   -99 € t -3.4 felek   -92/ -107 2025-  -150 (479) | kontroll -138
+  20/200 B                           n    65 nyer 49.2%  +297 € t +1.6 felek  +290/ +304 2025-  +579 (14) | kontroll -249
+  20/200 C                           n   517 nyer 31.5%  -250 € t -4.3 felek  -137/ -363 2025-  -476 (128) | kontroll -147
+  20/200 D                           n   349 nyer 35.0%  -148 € t -2.1 felek   -71/ -226 2025-  -131 (85) | kontroll -182
+  20/200 A, 2+ erintes               n   552 nyer 32.8%  -193 € t -3.5 felek  -125/ -261 2025-  -316 (130)
+  20/200 B, 2+ erintes               n 21
+  20/200 A KILOVES                   n  1692 nyer 36.2%   -78 € t -2.4 felek   -79/  -77 2025-   -88 (352)
+  20/200 B KILOVES                   n    60 nyer 51.7%  +368 € t +2.0 felek  +281/ +455 2025-  +886 (12)
+  20/50 A                            n  2462 nyer 34.5%  -130 € t -4.7 felek  -108/ -152 2025-  -183 (553) | kontroll -152
+  20/50 B                            n   197 nyer 36.5%  -102 € t -1.1 felek   -33/ -169 2025-   +11 (45) | kontroll -165
+  20/50 C                            n   248 nyer 37.9%   -85 € t -1.0 felek  +164/ -333 2025-  -484 (64) | kontroll -191
+  20/50 D                            n   184 nyer 36.4%   -77 € t -0.8 felek   +56/ -209 2025-   -96 (44) | kontroll -152
+  20/50 A, 2+ erintes                n   628 nyer 32.0%  -210 € t -4.0 felek  -165/ -255 2025-  -378 (153)
+  20/50 B, 2+ erintes                n    65 nyer 36.9%  -149 € t -0.9 felek  +137/ -427 2025-  -235 (19)
+  20/50 A KILOVES                    n  1915 nyer 35.6%  -100 € t -3.2 felek   -87/ -114 2025-  -119 (402)
+  20/50 B KILOVES                    n   184 nyer 36.4%  -109 € t -1.1 felek    +3/ -222 2025-   -13 (41)
+  KILOVES szuro nelkul               n  2495 nyer 35.9%  -100 € t -3.7 felek   -58/ -142 2025-  -155 (541)
+ 1 zaras, cel 3R
+  szuro nelkul                       n  3091 nyer 30.4%   -69 € t -2.3 felek   -43/  -95 2025-  -116 (706)
+  2+ erintes                         n   840 nyer 28.8%  -152 € t -2.8 felek   -71/ -233 2025-  -261 (211)
+  20/200 A                           n  2159 nyer 30.9%   -30 € t -0.8 felek   -46/  -15 2025-   -83 (479) | kontroll -135
+  20/200 B                           n    65 nyer 40.0%  +238 € t +1.1 felek  +108/ +364 2025-  +794 (14) | kontroll -260
+  20/200 C                           n   517 nyer 26.7%  -237 € t -3.4 felek  -127/ -346 2025-  -376 (128) | kontroll -148
+  20/200 D                           n   349 nyer 30.7%  -124 € t -1.5 felek  -109/ -139 2025-   -55 (85) | kontroll -178
+  20/200 A, 2+ erintes               n   552 nyer 29.0%  -140 € t -2.1 felek   -49/ -230 2025-  -283 (130)
+  20/200 B, 2+ erintes               n 21
+  20/200 A KILOVES                   n  1692 nyer 32.0%    -8 € t -0.2 felek   -22/   +5 2025-   -49 (352)
+  20/200 B KILOVES                   n    60 nyer 41.7%  +287 € t +1.3 felek   +53/ +521 2025- +1136 (12)
+  20/50 A                            n  2462 nyer 29.9%   -78 € t -2.4 felek   -58/  -98 2025-  -118 (553) | kontroll -158
+  20/50 B                            n   197 nyer 31.0%   -80 € t -0.7 felek   -69/  -90 2025-   -15 (45) | kontroll -151
+  20/50 C                            n   248 nyer 33.5%   -24 € t -0.2 felek  +151/ -198 2025-  -367 (64) | kontroll -163
+  20/50 D                            n   184 nyer 33.2%    +7 € t +0.1 felek   -12/  +27 2025-  +174 (44) | kontroll -153
+  20/50 A, 2+ erintes                n   628 nyer 27.7%  -173 € t -2.7 felek   -86/ -259 2025-  -360 (153)
+  20/50 B, 2+ erintes                n    65 nyer 30.8%  -230 € t -1.3 felek  -130/ -326 2025-  -165 (19)
+  20/50 A KILOVES                    n  1915 nyer 31.1%   -51 € t -1.4 felek   -26/  -77 2025-   -90 (402)
+  20/50 B KILOVES                    n   184 nyer 30.4%  -113 € t -1.0 felek   -46/ -180 2025-   -90 (41)
+  KILOVES szuro nelkul               n  2495 nyer 31.4%   -53 € t -1.6 felek   -25/  -81 2025-  -111 (541)
+ 2 zaras, cel 1R
+  szuro nelkul                       n  2289 nyer 49.8%   -95 € t -4.7 felek   -77/ -113 2025-  -129 (517)
+  2+ erintes                         n   649 nyer 46.8%  -148 € t -3.9 felek  -120/ -177 2025-  -186 (159)
+  20/200 A                           n  1678 nyer 49.9%   -84 € t -3.5 felek   -88/  -79 2025-   -98 (371) | kontroll -135
+  20/200 B                           n    36 nyer 72.2%  +288 € t +2.0 felek  +342/ +234 2025-  +440 (11) | kontroll -225
+  20/200 C                           n   357 nyer 47.3%  -160 € t -3.1 felek   -11/ -308 2025-  -367 (85) | kontroll -147
+  20/200 D                           n   218 nyer 48.6%  -138 € t -2.1 felek  -191/  -85 2025-   -77 (50) | kontroll -183
+  20/200 A, 2+ erintes               n   441 nyer 46.0%  -151 € t -3.3 felek  -140/ -162 2025-  -197 (101)
+  20/200 B, 2+ erintes               n 12
+  20/50 A                            n  1947 nyer 49.6%   -97 € t -4.4 felek   -71/ -122 2025-  -144 (427) | kontroll -148
+  20/50 B                            n   105 nyer 44.8%  -160 € t -1.7 felek  -256/  -66 2025-   +37 (29) | kontroll -173
+  20/50 C                            n   157 nyer 53.5%   -32 € t -0.4 felek   -43/  -22 2025-  -144 (40) | kontroll -177
+  20/50 D                            n    80 nyer 52.5%   -90 € t -0.8 felek  -204/  +25 2025-   -12 (21) | kontroll -142
+  20/50 A, 2+ erintes                n   516 nyer 47.3%  -142 € t -3.4 felek  -112/ -172 2025-  -229 (117)
+  20/50 B, 2+ erintes                n    42 nyer 40.5%  -229 € t -1.5 felek  -218/ -241 2025-  -163 (17)
+ 2 zaras, cel 2R
+  szuro nelkul                       n  2289 nyer 37.3%   -78 € t -2.8 felek  -103/  -53 2025-   -84 (517)
+  2+ erintes                         n   649 nyer 36.2%  -114 € t -2.3 felek  -124/ -103 2025-   -99 (159)
+  20/200 A                           n  1678 nyer 37.8%   -53 € t -1.7 felek   -92/  -15 2025-   -43 (371) | kontroll -138
+  20/200 B                           n    36 nyer 61.1%  +442 € t +2.0 felek  +629/ +255 2025-  +656 (11) | kontroll -249
+  20/200 C                           n   357 nyer 34.2%  -184 € t -2.7 felek   -79/ -288 2025-  -372 (85) | kontroll -147
+  20/200 D                           n   218 nyer 34.4%  -176 € t -2.0 felek  -313/  -40 2025-   -62 (50) | kontroll -182
+  20/200 A, 2+ erintes               n   441 nyer 36.1%  -107 € t -1.7 felek  -133/  -81 2025-  -115 (101)
+  20/200 B, 2+ erintes               n 12
+  20/50 A                            n  1947 nyer 37.0%   -83 € t -2.8 felek   -93/  -73 2025-  -113 (427) | kontroll -152
+  20/50 B                            n   105 nyer 33.3%  -170 € t -1.4 felek  -414/  +69 2025-  +157 (29) | kontroll -165
+  20/50 C                            n   157 nyer 40.8%    +5 € t +0.0 felek   -45/  +53 2025-  -113 (40) | kontroll -191
+  20/50 D                            n    80 nyer 43.8%    +9 € t +0.1 felek  -256/ +273 2025-  +209 (21) | kontroll -152
+  20/50 A, 2+ erintes                n   516 nyer 36.6%  -100 € t -1.8 felek  -104/  -96 2025-  -153 (117)
+  20/50 B, 2+ erintes                n    42 nyer 26.2%  -342 € t -1.9 felek  -537/ -146 2025-  -106 (17)
+ 2 zaras, cel 3R
+  szuro nelkul                       n  2289 nyer 33.2%   -69 € t -2.2 felek  -105/  -34 2025-   -53 (517)
+  2+ erintes                         n   649 nyer 32.7%   -95 € t -1.6 felek   -73/ -117 2025-  -101 (159)
+  20/200 A                           n  1678 nyer 33.6%   -45 € t -1.2 felek   -82/   -8 2025-   -29 (371) | kontroll -135
+  20/200 B                           n    36 nyer 55.6%  +483 € t +1.7 felek  +495/ +472 2025-  +936 (11) | kontroll -260
+  20/200 C                           n   357 nyer 29.7%  -217 € t -2.9 felek  -144/ -290 2025-  -411 (85) | kontroll -148
+  20/200 D                           n   218 nyer 32.6%  -107 € t -1.1 felek  -290/  +77 2025-  +161 (50) | kontroll -178
+  20/200 A, 2+ erintes               n   441 nyer 32.0%   -94 € t -1.3 felek   -36/ -153 2025-  -229 (101)
+  20/200 B, 2+ erintes               n 12
+  20/50 A                            n  1947 nyer 32.6%   -87 € t -2.5 felek  -115/  -58 2025-   -95 (427) | kontroll -158
+  20/50 B                            n   105 nyer 30.5%  -144 € t -1.0 felek  -276/  -15 2025-  +105 (29) | kontroll -151
+  20/50 C                            n   157 nyer 39.5%  +140 € t +1.1 felek   +47/ +231 2025-    +4 (40) | kontroll -163
+  20/50 D                            n    80 nyer 40.0%   +37 € t +0.2 felek  -168/ +243 2025-  +482 (21) | kontroll -153
+  20/50 A, 2+ erintes                n   516 nyer 32.6%   -92 € t -1.4 felek   -66/ -119 2025-  -233 (117)
+  20/50 B, 2+ erintes                n    42 nyer 26.2%  -161 € t -0.7 felek  -413/  +92 2025-  +129 (17)
+ 3 zaras, cel 1R
+  szuro nelkul                       n  1956 nyer 49.9%   -69 € t -3.2 felek   -84/  -55 2025-   -76 (422)
+  2+ erintes                         n   569 nyer 45.7%  -145 € t -3.7 felek  -200/  -90 2025-   -63 (131)
+  20/200 A                           n  1465 nyer 50.7%   -54 € t -2.2 felek   -83/  -25 2025-   -25 (307) | kontroll -135
+  20/200 B                           n 23
+  20/200 C                           n   309 nyer 47.9%  -118 € t -2.2 felek   -17/ -218 2025-  -271 (72) | kontroll -147
+  20/200 D                           n   159 nyer 44.0%  -161 € t -2.2 felek  -245/  -79 2025-  -158 (37) | kontroll -183
+  20/200 A, 2+ erintes               n   394 nyer 46.4%  -129 € t -2.7 felek  -191/  -66 2025-   -37 (86)
+  20/200 B, 2+ erintes               n 10
+  20/50 A                            n  1737 nyer 50.0%   -67 € t -3.0 felek   -73/  -61 2025-   -92 (364) | kontroll -148
+  20/50 B                            n    62 nyer 45.2%  -138 € t -1.2 felek  -314/  +38 2025-  +200 (18) | kontroll -173
+  20/50 C                            n   116 nyer 50.0%   -59 € t -0.7 felek   -61/  -56 2025-  -110 (30) | kontroll -177
+  20/50 D                            n    41 nyer 51.2%   -86 € t -0.6 felek   -16/ -152 2025-  +101 (10) | kontroll -142
+  20/50 A, 2+ erintes                n   479 nyer 46.1%  -138 € t -3.2 felek  -197/  -79 2025-   -67 (102)
+  20/50 B, 2+ erintes                n 27
+ 3 zaras, cel 2R
+  szuro nelkul                       n  1956 nyer 37.3%   -96 € t -3.4 felek  -136/  -56 2025-   -89 (422)
+  2+ erintes                         n   569 nyer 34.1%  -194 € t -3.9 felek  -239/ -149 2025-  -162 (131)
+  20/200 A                           n  1465 nyer 38.6%   -59 € t -1.8 felek   -89/  -29 2025-   -11 (307) | kontroll -138
+  20/200 B                           n 23
+  20/200 C                           n   309 nyer 33.7%  -238 € t -3.6 felek  -194/ -281 2025-  -426 (72) | kontroll -147
+  20/200 D                           n   159 nyer 29.6%  -226 € t -2.3 felek  -391/  -63 2025-   -82 (37) | kontroll -182
+  20/200 A, 2+ erintes               n   394 nyer 34.8%  -170 € t -2.8 felek  -208/ -132 2025-  -164 (86)
+  20/200 B, 2+ erintes               n 10
+  20/50 A                            n  1737 nyer 37.5%   -91 € t -3.0 felek  -127/  -56 2025-   -91 (364) | kontroll -152
+  20/50 B                            n    62 nyer 30.6%  -248 € t -1.7 felek  -425/  -71 2025-   +32 (18) | kontroll -165
+  20/50 C                            n   116 nyer 38.8%   -58 € t -0.5 felek   -57/  -60 2025-  -158 (30) | kontroll -191
+  20/50 D                            n    41 nyer 36.6%  -170 € t -0.9 felek  -127/ -210 2025-   -19 (10) | kontroll -152
+  20/50 A, 2+ erintes                n   479 nyer 34.9%  -174 € t -3.2 felek  -253/  -95 2025-  -134 (102)
+  20/50 B, 2+ erintes                n 27
+ 3 zaras, cel 3R
+  szuro nelkul                       n  1956 nyer 33.9%   -97 € t -3.1 felek  -146/  -49 2025-   -71 (422)
+  2+ erintes                         n   569 nyer 32.5%  -147 € t -2.6 felek  -208/  -86 2025-  -115 (131)
+  20/200 A                           n  1465 nyer 34.7%   -64 € t -1.7 felek   -93/  -36 2025-   -18 (307) | kontroll -135
+  20/200 B                           n 23
+  20/200 C                           n   309 nyer 31.1%  -240 € t -3.2 felek  -219/ -261 2025-  -373 (72) | kontroll -148
+  20/200 D                           n   159 nyer 27.7%  -213 € t -2.0 felek  -390/  -38 2025-   +74 (37) | kontroll -178
+  20/200 A, 2+ erintes               n   394 nyer 32.7%  -133 € t -1.9 felek  -156/ -110 2025-  -151 (86)
+  20/200 B, 2+ erintes               n 10
+  20/50 A                            n  1737 nyer 33.8%   -99 € t -2.9 felek  -146/  -52 2025-   -84 (364) | kontroll -158
+  20/50 B                            n    62 nyer 29.0%  -151 € t -0.8 felek  -296/   -6 2025-   +32 (18) | kontroll -151
+  20/50 C                            n   116 nyer 37.1%   -55 € t -0.4 felek   -11/ -100 2025-   -63 (30) | kontroll -163
+  20/50 D                            n    41 nyer 36.6%   -68 € t -0.3 felek  -118/  -20 2025-  +181 (10) | kontroll -153
+  20/50 A, 2+ erintes                n   479 nyer 33.0%  -135 € t -2.1 felek  -216/  -53 2025-  -112 (102)
+  20/50 B, 2+ erintes                n 27
+
+=== BTC 1o  stop kozepes tavolsaga 1.99 ATR
+ 1 zaras, cel 1R
+  szuro nelkul                       n   832 nyer 50.6%   -50 € t -1.5 felek    -8/  -92 2025-   -79 (168)
+  2+ erintes                         n   207 nyer 55.1%   +39 € t +0.6 felek   +55/  +23 2025-   +67 (42)
+  20/200 A                           n   574 nyer 51.7%   -27 € t -0.6 felek    +5/  -58 2025-   -52 (111) | kontroll -31
+  20/200 B                           n 10
+  20/200 C                           n   164 nyer 47.0%  -133 € t -1.7 felek   -55/ -210 2025-  -228 (35) | kontroll -40
+  20/200 D                           n    83 nyer 48.2%   -86 € t -0.8 felek  -196/  +21 2025-   -27 (21) | kontroll -96
+  20/200 A, 2+ erintes               n   130 nyer 54.6%   +39 € t +0.5 felek   +59/  +20 2025-   +43 (27)
+  20/200 B, 2+ erintes               n 4
+  20/200 A KILOVES                   n   467 nyer 52.7%    -7 € t -0.2 felek   +37/  -50 2025-   -20 (93)
+  20/200 B KILOVES                   n 10
+  20/200 orason A, 15p-n A           n   555 nyer 52.3%   -18 € t -0.4 felek   +22/  -57 2025-   -51 (107)
+  20/200 orason A, 15p-n B           n 1
+  20/200 orason B, 15p-n A           n 7
+  20/200 orason B, 15p-n B           n 1
+  20/200 15p-n B (barmi orason)      n 7
+  20/50 A                            n   661 nyer 50.4%   -56 € t -1.5 felek   -11/ -102 2025-   -72 (124) | kontroll -40
+  20/50 B                            n    56 nyer 58.9%  +118 € t +0.9 felek  +233/   +2 2025-  -153 (12) | kontroll -29
+  20/50 C                            n    80 nyer 55.0%   +31 € t +0.3 felek   +42/  +20 2025-  +170 (24) | kontroll -81
+  20/50 D                            n    35 nyer 31.4%  -387 € t -2.5 felek  -537/ -245 2025-  -835 (8) | kontroll -95
+  20/50 A, 2+ erintes                n   151 nyer 54.3%   +28 € t +0.4 felek   +63/   -7 2025-    +0 (27)
+  20/50 B, 2+ erintes                n 18
+  20/50 A KILOVES                    n   548 nyer 51.1%   -42 € t -1.0 felek   +35/ -119 2025-   -67 (106)
+  20/50 B KILOVES                    n    50 nyer 58.0%  +104 € t +0.7 felek  +234/  -26 2025-   -49 (9)
+  20/50 orason A, 15p-n A            n   583 nyer 50.6%   -52 € t -1.3 felek    -2/ -102 2025-   -79 (105)
+  20/50 orason A, 15p-n B            n 28
+  20/50 orason B, 15p-n A            n    54 nyer 57.4%   +87 € t +0.6 felek  +286/ -112 2025-  -253 (11)
+  20/50 orason B, 15p-n B            n 0
+  20/50 15p-n B (barmi orason)       n 28
+  KILOVES szuro nelkul               n   700 nyer 51.4%   -33 € t -0.9 felek    +1/  -66 2025-   -62 (144)
+ 1 zaras, cel 2R
+  szuro nelkul                       n   832 nyer 37.4%    +4 € t +0.1 felek   +26/  -17 2025-  +122 (168)
+  2+ erintes                         n   207 nyer 41.1%   +88 € t +0.9 felek  +164/  +12 2025-  +180 (42)
+  20/200 A                           n   574 nyer 38.2%   +37 € t +0.6 felek   +26/  +48 2025-  +147 (111) | kontroll -38
+  20/200 B                           n 10
+  20/200 C                           n   164 nyer 36.0%   -86 € t -0.8 felek   -56/ -116 2025-  +162 (35) | kontroll -17
+  20/200 D                           n    83 nyer 34.9%   -46 € t -0.3 felek   -17/  -75 2025-   -23 (21) | kontroll -106
+  20/200 A, 2+ erintes               n   130 nyer 40.8%  +125 € t +1.0 felek  +119/ +132 2025-  +228 (27)
+  20/200 B, 2+ erintes               n 4
+  20/200 A KILOVES                   n   467 nyer 39.0%   +55 € t +0.8 felek   +60/  +50 2025-  +163 (93)
+  20/200 B KILOVES                   n 10
+  20/200 orason A, 15p-n A           n   555 nyer 38.6%   +49 € t +0.8 felek   +54/  +45 2025-  +153 (107)
+  20/200 orason A, 15p-n B           n 1
+  20/200 orason B, 15p-n A           n 7
+  20/200 orason B, 15p-n B           n 1
+  20/200 15p-n B (barmi orason)      n 7
+  20/50 A                            n   661 nyer 37.7%   +13 € t +0.2 felek   +39/  -13 2025-  +198 (124) | kontroll -24
+  20/50 B                            n    56 nyer 41.1%  +115 € t +0.6 felek  +157/  +73 2025-   +14 (12) | kontroll -20
+  20/50 C                            n    80 nyer 41.2%   +82 € t +0.5 felek   +81/  +82 2025-  +181 (24) | kontroll -86
+  20/50 D                            n    35 nyer 17.1%  -518 € t -2.7 felek  -478/ -556 2025- -1085 (8) | kontroll -97
+  20/50 A, 2+ erintes                n   151 nyer 41.7%  +112 € t +1.0 felek  +115/ +108 2025-  +212 (27)
+  20/50 B, 2+ erintes                n 18
+  20/50 A KILOVES                    n   548 nyer 38.5%   +30 € t +0.5 felek   +79/  -19 2025-  +164 (106)
+  20/50 B KILOVES                    n    50 nyer 42.0%  +141 € t +0.7 felek  +188/  +94 2025-  +395 (9)
+  20/50 orason A, 15p-n A            n   583 nyer 37.9%   +21 € t +0.4 felek   +64/  -21 2025-  +224 (105)
+  20/50 orason A, 15p-n B            n 28
+  20/50 orason B, 15p-n A            n    54 nyer 38.9%   +47 € t +0.2 felek  +206/ -112 2025-  -163 (11)
+  20/50 orason B, 15p-n B            n 0
+  20/50 15p-n B (barmi orason)       n 28
+  KILOVES szuro nelkul               n   700 nyer 38.3%   +24 € t +0.5 felek   +45/   +3 2025-  +117 (144)
+ 1 zaras, cel 3R
+  szuro nelkul                       n   832 nyer 30.9%    -8 € t -0.1 felek   +51/  -68 2025-   +40 (168)
+  2+ erintes                         n   207 nyer 35.3%   +84 € t +0.7 felek  +235/  -65 2025-  +113 (42)
+  20/200 A                           n   574 nyer 32.1%   +63 € t +0.9 felek   +61/  +65 2025-  +133 (111) | kontroll -47
+  20/200 B                           n 10
+  20/200 C                           n   164 nyer 29.3%  -122 € t -1.0 felek   +30/ -273 2025-   -64 (35) | kontroll +2
+  20/200 D                           n    83 nyer 26.5%  -253 € t -1.6 felek  -185/ -319 2025-  -224 (21) | kontroll -105
+  20/200 A, 2+ erintes               n   130 nyer 36.2%  +167 € t +1.1 felek  +220/ +114 2025-  +272 (27)
+  20/200 B, 2+ erintes               n 4
+  20/200 A KILOVES                   n   467 nyer 33.4%   +98 € t +1.3 felek   +90/ +106 2025-  +170 (93)
+  20/200 B KILOVES                   n 10
+  20/200 orason A, 15p-n A           n   555 nyer 32.3%   +80 € t +1.1 felek   +94/  +66 2025-  +145 (107)
+  20/200 orason A, 15p-n B           n 1
+  20/200 orason B, 15p-n A           n 7
+  20/200 orason B, 15p-n B           n 1
+  20/200 15p-n B (barmi orason)      n 7
+  20/50 A                            n   661 nyer 31.0%    +7 € t +0.1 felek   +89/  -75 2025-  +132 (124) | kontroll -11
+  20/50 B                            n    56 nyer 37.5%  +148 € t +0.7 felek    +4/ +293 2025-  +152 (12) | kontroll +55
+  20/50 C                            n    80 nyer 31.2%   -40 € t -0.2 felek   -23/  -56 2025-  -113 (24) | kontroll -79
+  20/50 D                            n    35 nyer 17.1%  -472 € t -2.2 felek  -397/ -542 2025- -1085 (8) | kontroll -91
+  20/50 A, 2+ erintes                n   151 nyer 35.8%  +117 € t +0.9 felek  +230/   +5 2025-  +281 (27)
+  20/50 B, 2+ erintes                n 18
+  20/50 A KILOVES                    n   548 nyer 32.5%   +45 € t +0.6 felek  +142/  -53 2025-  +163 (106)
+  20/50 B KILOVES                    n    50 nyer 38.0%  +138 € t +0.6 felek   -23/ +299 2025-  +580 (9)
+  20/50 orason A, 15p-n A            n   583 nyer 30.9%    -3 € t -0.0 felek   +98/ -103 2025-  +166 (105)
+  20/50 orason A, 15p-n B            n 28
+  20/50 orason B, 15p-n A            n    54 nyer 35.2%   +88 € t +0.4 felek   +48/ +128 2025-  +110 (11)
+  20/50 orason B, 15p-n B            n 0
+  20/50 15p-n B (barmi orason)       n 28
+  KILOVES szuro nelkul               n   700 nyer 32.1%   +19 € t +0.3 felek   +60/  -21 2025-   +72 (144)
+ 2 zaras, cel 1R
+  szuro nelkul                       n   627 nyer 52.0%    +2 € t +0.1 felek   -17/  +22 2025-   +87 (127)
+  2+ erintes                         n   174 nyer 54.0%   +42 € t +0.6 felek    +1/  +83 2025-  +176 (36)
+  20/200 A                           n   462 nyer 51.9%    +4 € t +0.1 felek   -20/  +28 2025-  +169 (92) | kontroll -31
+  20/200 B                           n 5
+  20/200 C                           n   105 nyer 56.2%   +72 € t +0.8 felek   -21/ +163 2025-   +16 (21) | kontroll -40
+  20/200 D                           n    54 nyer 40.7%  -204 € t -1.5 felek   -92/ -315 2025-  -342 (14) | kontroll -96
+  20/200 A, 2+ erintes               n   123 nyer 52.8%   +19 € t +0.2 felek   +24/  +14 2025-  +244 (25)
+  20/200 B, 2+ erintes               n 1
+  20/200 orason A, 15p-n A           n   461 nyer 51.8%    +2 € t +0.0 felek   -19/  +23 2025-  +160 (91)
+  20/200 orason A, 15p-n B           n 0
+  20/200 orason B, 15p-n A           n 4
+  20/200 orason B, 15p-n B           n 0
+  20/200 15p-n B (barmi orason)      n 0
+  20/50 A                            n   546 nyer 52.0%    +5 € t +0.1 felek    -1/  +11 2025-  +121 (104) | kontroll -40
+  20/50 B                            n 29
+  20/50 C                            n    35 nyer 54.3%   +28 € t +0.2 felek  +183/ -118 2025-  +148 (10) | kontroll -81
+  20/50 D                            n 17
+  20/50 A, 2+ erintes                n   147 nyer 55.1%   +70 € t +0.9 felek   +48/  +92 2025-  +257 (27)
+  20/50 B, 2+ erintes                n 11
+  20/50 orason A, 15p-n A            n   538 nyer 52.0%    +6 € t +0.1 felek    +0/  +12 2025-  +117 (101)
+  20/50 orason A, 15p-n B            n 1
+  20/50 orason B, 15p-n A            n 27
+  20/50 orason B, 15p-n B            n 0
+  20/50 15p-n B (barmi orason)       n 1
+ 2 zaras, cel 2R
+  szuro nelkul                       n   627 nyer 39.9%   +45 € t +0.8 felek   +46/  +44 2025-  +158 (127)
+  2+ erintes                         n   174 nyer 40.8%   +55 € t +0.5 felek  +114/   -5 2025-  +187 (36)
+  20/200 A                           n   462 nyer 39.8%   +56 € t +0.9 felek   +29/  +83 2025-  +246 (92) | kontroll -38
+  20/200 B                           n 5
+  20/200 C                           n   105 nyer 43.8%  +109 € t +0.8 felek  +243/  -23 2025-   -13 (21) | kontroll -17
+  20/200 D                           n    54 nyer 29.6%  -185 € t -1.1 felek  -110/ -260 2025-  -165 (14) | kontroll -106
+  20/200 A, 2+ erintes               n   123 nyer 39.8%   +60 € t +0.5 felek  +139/  -18 2025-  +200 (25)
+  20/200 B, 2+ erintes               n 1
+  20/200 orason A, 15p-n A           n   461 nyer 39.9%   +58 € t +0.9 felek   +30/  +86 2025-  +260 (91)
+  20/200 orason A, 15p-n B           n 0
+  20/200 orason B, 15p-n A           n 4
+  20/200 orason B, 15p-n B           n 0
+  20/200 15p-n B (barmi orason)      n 0
+  20/50 A                            n   546 nyer 39.9%   +51 € t +0.9 felek   +50/  +52 2025-  +226 (104) | kontroll -24
+  20/50 B                            n 29
+  20/50 C                            n    35 nyer 45.7%  +157 € t +0.7 felek  +535/ -200 2025-   -16 (10) | kontroll -86
+  20/50 D                            n 17
+  20/50 A, 2+ erintes                n   147 nyer 40.8%   +64 € t +0.6 felek  +131/   -3 2025-  +235 (27)
+  20/50 B, 2+ erintes                n 11
+  20/50 orason A, 15p-n A            n   538 nyer 39.8%   +45 € t +0.8 felek   +45/  +46 2025-  +206 (101)
+  20/50 orason A, 15p-n B            n 1
+  20/50 orason B, 15p-n A            n 27
+  20/50 orason B, 15p-n B            n 0
+  20/50 15p-n B (barmi orason)       n 1
+ 2 zaras, cel 3R
+  szuro nelkul                       n   627 nyer 35.1%   +53 € t +0.8 felek   +30/  +75 2025-  +221 (127)
+  2+ erintes                         n   174 nyer 37.4%  +103 € t +0.8 felek  +176/  +30 2025-  +325 (36)
+  20/200 A                           n   462 nyer 35.3%  +108 € t +1.4 felek   +60/ +155 2025-  +351 (92) | kontroll -47
+  20/200 B                           n 5
+  20/200 C                           n   105 nyer 38.1%   -14 € t -0.1 felek  +120/ -145 2025-  -132 (21) | kontroll +2
+  20/200 D                           n    54 nyer 25.9%  -244 € t -1.3 felek  -190/ -298 2025-  -105 (14) | kontroll -105
+  20/200 A, 2+ erintes               n   123 nyer 36.6%  +161 € t +1.1 felek  +223/ +101 2025-  +415 (25)
+  20/200 B, 2+ erintes               n 1
+  20/200 orason A, 15p-n A           n   461 nyer 35.4%  +110 € t +1.4 felek   +61/ +159 2025-  +366 (91)
+  20/200 orason A, 15p-n B           n 0
+  20/200 orason B, 15p-n A           n 4
+  20/200 orason B, 15p-n B           n 0
+  20/200 15p-n B (barmi orason)      n 0
+  20/50 A                            n   546 nyer 35.5%   +85 € t +1.2 felek   +92/  +77 2025-  +285 (104) | kontroll -11
+  20/50 B                            n 29
+  20/50 C                            n    35 nyer 34.3%  -114 € t -0.5 felek  -183/  -49 2025-  +155 (10) | kontroll -79
+  20/50 D                            n 17
+  20/50 A, 2+ erintes                n   147 nyer 38.1%  +157 € t +1.2 felek  +242/  +73 2025-  +421 (27)
+  20/50 B, 2+ erintes                n 11
+  20/50 orason A, 15p-n A            n   538 nyer 35.3%   +77 € t +1.1 felek   +80/  +74 2025-  +272 (101)
+  20/50 orason A, 15p-n B            n 1
+  20/50 orason B, 15p-n A            n 27
+  20/50 orason B, 15p-n B            n 0
+  20/50 15p-n B (barmi orason)       n 1
+ 3 zaras, cel 1R
+  szuro nelkul                       n   553 nyer 53.0%   +13 € t +0.3 felek   +56/  -30 2025-   +67 (108)
+  2+ erintes                         n   157 nyer 51.6%    -5 € t -0.1 felek   +23/  -33 2025-   +63 (30)
+  20/200 A                           n   412 nyer 53.4%   +15 € t +0.3 felek   +62/  -32 2025-   +86 (79) | kontroll -31
+  20/200 B                           n 3
+  20/200 C                           n    97 nyer 55.7%   +54 € t +0.5 felek   -26/ +132 2025-  +218 (18) | kontroll -40
+  20/200 D                           n    40 nyer 47.5%   -43 € t -0.3 felek  +164/ -249 2025-  -322 (11) | kontroll -96
+  20/200 A, 2+ erintes               n   112 nyer 51.8%    -7 € t -0.1 felek   +80/  -94 2025-  +127 (20)
+  20/200 B, 2+ erintes               n 1
+  20/200 orason A, 15p-n A           n   412 nyer 53.4%   +15 € t +0.3 felek   +62/  -32 2025-   +86 (79)
+  20/200 orason A, 15p-n B           n 0
+  20/200 orason B, 15p-n A           n 3
+  20/200 orason B, 15p-n B           n 0
+  20/200 15p-n B (barmi orason)      n 0
+  20/50 A                            n   503 nyer 52.7%    +6 € t +0.1 felek   +50/  -38 2025-  +112 (96) | kontroll -40
+  20/50 B                            n 18
+  20/50 C                            n 20
+  20/50 D                            n 12
+  20/50 A, 2+ erintes                n   139 nyer 51.8%    +1 € t +0.0 felek   +60/  -57 2025-   +84 (25)
+  20/50 B, 2+ erintes                n 7
+  20/50 orason A, 15p-n A            n   503 nyer 52.7%    +6 € t +0.1 felek   +50/  -38 2025-  +112 (96)
+  20/50 orason A, 15p-n B            n 0
+  20/50 orason B, 15p-n A            n 17
+  20/50 orason B, 15p-n B            n 0
+  20/50 15p-n B (barmi orason)       n 0
+ 3 zaras, cel 2R
+  szuro nelkul                       n   553 nyer 41.2%   +40 € t +0.7 felek   +10/  +70 2025-  +281 (108)
+  2+ erintes                         n   157 nyer 43.3%  +104 € t +1.0 felek  +170/  +38 2025-  +382 (30)
+  20/200 A                           n   412 nyer 41.3%   +48 € t +0.7 felek   -15/ +110 2025-  +347 (79) | kontroll -38
+  20/200 B                           n 3
+  20/200 C                           n    97 nyer 44.3%   +24 € t +0.2 felek    -8/  +54 2025-  +140 (18) | kontroll -17
+  20/200 D                           n    40 nyer 37.5%   +65 € t +0.3 felek  +279/ -149 2025-   +41 (11) | kontroll -106
+  20/200 A, 2+ erintes               n   112 nyer 43.8%  +144 € t +1.1 felek  +229/  +59 2025-  +575 (20)
+  20/200 B, 2+ erintes               n 1
+  20/200 orason A, 15p-n A           n   412 nyer 41.3%   +48 € t +0.7 felek   -15/ +110 2025-  +347 (79)
+  20/200 orason A, 15p-n B           n 0
+  20/200 orason B, 15p-n A           n 3
+  20/200 orason B, 15p-n B           n 0
+  20/200 15p-n B (barmi orason)      n 0
+  20/50 A                            n   503 nyer 41.9%   +54 € t +0.9 felek   +21/  +87 2025-  +312 (96) | kontroll -24
+  20/50 B                            n 18
+  20/50 C                            n 20
+  20/50 D                            n 12
+  20/50 A, 2+ erintes                n   139 nyer 45.3%  +149 € t +1.3 felek  +226/  +74 2025-  +387 (25)
+  20/50 B, 2+ erintes                n 7
+  20/50 orason A, 15p-n A            n   503 nyer 41.9%   +54 € t +0.9 felek   +21/  +87 2025-  +312 (96)
+  20/50 orason A, 15p-n B            n 0
+  20/50 orason B, 15p-n A            n 17
+  20/50 orason B, 15p-n B            n 0
+  20/50 15p-n B (barmi orason)       n 0
+ 3 zaras, cel 3R
+  szuro nelkul                       n   553 nyer 38.3%   +68 € t +1.0 felek   +27/ +108 2025-  +324 (108)
+  2+ erintes                         n   157 nyer 36.3%   +21 € t +0.2 felek   +60/  -17 2025-  +356 (30)
+  20/200 A                           n   412 nyer 38.8%  +117 € t +1.5 felek   +67/ +167 2025-  +373 (79) | kontroll -47
+  20/200 B                           n 3
+  20/200 C                           n    97 nyer 40.2%   -32 € t -0.2 felek   -25/  -39 2025-  +239 (18) | kontroll +2
+  20/200 D                           n    40 nyer 32.5%  -132 € t -0.6 felek  -176/  -87 2025-  +109 (11) | kontroll -105
+  20/200 A, 2+ erintes               n   112 nyer 36.6%   +63 € t +0.4 felek  +100/  +27 2025-  +435 (20)
+  20/200 B, 2+ erintes               n 1
+  20/200 orason A, 15p-n A           n   412 nyer 38.8%  +117 € t +1.5 felek   +67/ +167 2025-  +373 (79)
+  20/200 orason A, 15p-n B           n 0
+  20/200 orason B, 15p-n A           n 3
+  20/200 orason B, 15p-n B           n 0
+  20/200 15p-n B (barmi orason)      n 0
+  20/50 A                            n   503 nyer 38.8%   +87 € t +1.3 felek   +53/ +120 2025-  +357 (96) | kontroll -11
+  20/50 B                            n 18
+  20/50 C                            n 20
+  20/50 D                            n 12
+  20/50 A, 2+ erintes                n   139 nyer 37.4%   +46 € t +0.4 felek  +107/  -15 2025-  +337 (25)
+  20/50 B, 2+ erintes                n 7
+  20/50 orason A, 15p-n A            n   503 nyer 38.8%   +87 € t +1.3 felek   +53/ +120 2025-  +357 (96)
+  20/50 orason A, 15p-n B            n 0
+  20/50 orason B, 15p-n A            n 17
+  20/50 orason B, 15p-n B            n 0
+  20/50 15p-n B (barmi orason)       n 0
+
+cella 507 100+ 384 pluszos 100+ 150 atment 0
