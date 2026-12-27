@@ -2,11 +2,13 @@
 // Rule, written before the run: research/2026-12-27/dovy-egyensuly-1p/RULES.md. Sells described, buys are the mirror.
 import type { Bar } from "./market"; import { cell, type Cell, type Trade } from "./ketindex";
 
-type Opt = { news: boolean; open: boolean; touch: boolean; max: number; fix: number; last: number; bias: 0 | 1 | -1; cost: number };
+type Opt = { news: boolean; open: boolean; touch: boolean; max: number; fix: number; last: number; bias: 0 | 1 | -1; cost: number; three?: "G" | "Z" | "A"; against?: boolean; str?: boolean };
 export type EqTrade = Trade & { side: 1 | -1; level: "H" | "NY"; px: number; stop: number; goal: number; rel: number; tg: number; min: number };
 export type Clock = (t: number) => { day: string; min: number };
 export const EQ: Opt = { news: true, open: true, touch: false, max: 1e9, fix: 0, last: 720, bias: 0, cost: 0.000041 };
 export const EQ_IDEAS: [string, Partial<Opt>][] = [["fo", {}], ["csak hir", { open: false }], ["csak nyitas", { news: false }], ["nyitas, erintes utan", { news: false, touch: true }], ["cel 1.25-2R", { max: 2 }], ["fix 1.5R", { fix: 1.5 }], ["10:30-ig", { last: 630 }], ["irannyal", { bias: 1 }], ["irany ellen", { bias: -1 }]];
+/** Second question (research/2026-12-27/dovy-harom-idosik/RULES.md): only when the 4h, 1h and 15m candles all point the way of the trade. */
+export const EQ3: [string, Partial<Opt>][] = [["G", { three: "G" }], ["Z", { three: "Z" }], ["A", { three: "A" }], ["G+szerk", { three: "G", str: true }], ["Z+szerk", { three: "Z", str: true }], ["A+szerk", { three: "A", str: true }], ["szerk", { str: true }], ["G hir", { three: "G", open: false }], ["G nyitas", { three: "G", news: false }], ["G+szerk hir", { three: "G", str: true, open: false }], ["G ellen", { three: "G", against: true }]];
 
 /** Last finished 4h and 1h candle on the same side of their own 20-candle average: 1, -1, or 0 when they disagree. */
 export function lean(b: Bar[]): Int8Array {
@@ -17,10 +19,20 @@ export function lean(b: Bar[]): Int8Array {
   }
   return out;
 }
+/** 1 / -1 when the 4h, 1h and 15m candles agree at the close of each minute, else 0. G: colour of the running candle, Z: colour of the last finished one, A: last finished close against its 20-candle average. 4h candles start at 18, 22, 2, 6, 10, 14 New York. */
+export function three(b: Bar[], clock: Clock): Record<"G" | "Z" | "A", Int8Array> {
+  const out = { G: new Int8Array(b.length), Z: new Int8Array(b.length), A: new Int8Array(b.length) }, S = [15, 60, 240].map((m) => ({ m, k: "", o: 0, c: 0, h: [] as number[], z: 0, a: 0 }));
+  for (let i = 0; i < b.length; i++) { const ny = clock(b[i].time).min;
+    for (const s of S) { const off = s.m === 240 ? (((ny - 120) % 240) + 240) % 240 : ((ny % s.m) + s.m) % s.m, k = String(Math.round(b[i].time / 60) - off);
+      if (k !== s.k) { if (s.k) { s.z = Math.sign(s.c - s.o); s.h.push(s.c); if (s.h.length > 20) s.h.shift(); if (s.h.length === 20) s.a = Math.sign(s.c - s.h.reduce((q, w) => q + w, 0) / 20); } s.k = k; s.o = b[i].open; } s.c = b[i].close; }
+    const all = (f: (s: (typeof S)[0]) => number) => { const v = f(S[0]); return v && S.every((s) => f(s) === v) ? v : 0; };
+    out.G[i] = all((s) => Math.sign(s.c - s.o)); out.Z[i] = all((s) => s.z); out.A[i] = all((s) => s.a); }
+  return out;
+}
 const exitAt = (h: (i: number) => number, l: (i: number) => number, o: (i: number) => number, c: (i: number) => number, e: number, end: number, px: number, st: number, tp: number) => { let i = e; for (; i < end; i++) { if (h(i) >= st) return { v: px - (i > e ? Math.max(st, o(i)) : st), i: i + 1 }; if (l(i) <= tp) return { v: px - tp, i: i + 1 }; } return { v: px - c(end - 1), i: end }; };
 const view = (b: Bar[], s: 1 | -1) => ({ o: (i: number) => -s * b[i].open, h: (i: number) => (s < 0 ? b[i].high : -b[i].low), l: (i: number) => (s < 0 ? b[i].low : -b[i].high), c: (i: number) => -s * b[i].close });
 
-export function eqReplay(b: Bar[], clock: Clock, L: Int8Array, opt: Partial<Opt> = {}): EqTrade[] {
+export function eqReplay(b: Bar[], clock: Clock, L: Int8Array, opt: Partial<Opt> = {}, T3?: ReturnType<typeof three>): EqTrade[] {
   const o = { ...EQ, ...opt }, out: EqTrade[] = [], N = b.map((x) => clock(x.time)), tr = b.map((x, i) => Math.max(x.high, i ? b[i - 1].close : x.high) - Math.min(x.low, i ? b[i - 1].close : x.low));
   for (let a = 0, z = 0; a < b.length; a = z) {
     z = a; while (z < b.length && N[z].day === N[a].day) z++;
@@ -35,6 +47,8 @@ export function eqReplay(b: Bar[], clock: Clock, L: Int8Array, opt: Partial<Opt>
         const v = levels[q]; if (v.need && !hit[q]) continue; const side: 1 | -1 = b[k].close > v.p ? -1 : 1, w = view(b, side), E = -side * v.p;
         if (!(w.c(k - 1) > w.o(k - 1) && w.c(k) < w.o(k) && w.c(k) < w.o(k - 1) && w.c(k) > E)) continue;
         if (o.bias && L[k] * side * o.bias <= 0) continue;
+        if (o.three && T3 && T3[o.three][k] * side * (o.against ? -1 : 1) <= 0) continue;
+        if (o.str) { let p = -1; for (let i = k - 3; i > a + 1; i--) if (w.l(i) <= w.l(i - 1) && w.l(i) <= w.l(i - 2) && w.l(i) < w.l(i + 1) && w.l(i) < w.l(i + 2)) { p = i; break; } if (p < 0 || w.c(k) >= w.l(p)) continue; }
         let atr = 0, top = -Infinity; for (let i = k - 13; i <= k; i++) atr += tr[i] / 14; for (let i = k - 4; i <= k; i++) top = Math.max(top, w.h(i));
         const px = w.o(e), st = top + 0.05 * atr, R = st - px, co = o.cost * Math.abs(px), far = (px - E) / R; if (!(R > 0) || R < 3 * co || far < Math.max(1.25, o.fix) || far > o.max) continue;
         const tg = o.fix || far, x = exitAt(w.h, w.l, w.o, w.c, e, end, px, st, px - tg * R);
@@ -45,13 +59,17 @@ export function eqReplay(b: Bar[], clock: Clock, L: Int8Array, opt: Partial<Opt>
   return out;
 }
 /** The same trades at a random minute of a random day, 9:35 to 12:00: same side, same stop and target in percent. */
-export function eqRandom(b: Bar[], clock: Clock, z: EqTrade[], reps: number, cost = EQ.cost): Trade[] {
+export function eqRandom(b: Bar[], clock: Clock, z: EqTrade[], reps: number, cost = EQ.cost, way?: Int8Array): Trade[] {
   const N = b.map((x) => clock(x.time)), at: number[] = [], stopAt = new Int32Array(b.length); for (let i = b.length - 1, e = b.length; i >= 0; i--) { if (i === b.length - 1 || N[i].day !== N[i + 1].day || (N[i].min < 960 && N[i + 1].min >= 960)) e = i + 1; stopAt[i] = e; if (N[i].min >= 575 && N[i].min < 720) at.push(i); }
   let s = 12345; const rnd = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648, out: Trade[] = [];
-  for (let q = 0; q < reps; q++) for (const x of z) { const e = at[Math.floor(rnd() * at.length)], w = view(b, x.side), px = w.o(e), R = x.rel * Math.abs(px), v = exitAt(w.h, w.l, w.o, w.c, e, stopAt[e], px, px + R, px - x.tg * R).v; out.push({ t: b[e].time, r: (v - cost * Math.abs(px)) / R, g: v / R, div: false }); }
+  for (let q = 0; q < reps; q++) for (const x of z) { let e = at[Math.floor(rnd() * at.length)]; if (way) for (let t = 0; t < 400 && way[e - 1] !== x.side; t++) e = at[Math.floor(rnd() * at.length)]; const w = view(b, x.side), px = w.o(e), R = x.rel * Math.abs(px), v = exitAt(w.h, w.l, w.o, w.c, e, stopAt[e], px, px + R, px - x.tg * R).v; out.push({ t: b[e].time, r: (v - cost * Math.abs(px)) / R, g: v / R, div: false }); }
   return out;
 }
 export function eqTable(b: Bar[], clock: Clock, from: number): { v: Record<string, Cell>; rnd: Cell; all: EqTrade[] } {
   const L = lean(b), z = EQ_IDEAS.map(([n, o]) => [n, eqReplay(b, clock, L, o).filter((x) => x.t >= from)] as const);
   return { v: Object.fromEntries(z.map(([n, x]) => [n, cell(x)])), rnd: cell(eqRandom(b.filter((x) => x.time >= from), clock, z[0][1], 10)), all: z[0][1] };
+}
+export function eq3Table(b: Bar[], clock: Clock, from: number): { v: Record<string, Cell>; rnd: Cell; all: EqTrade[] } {
+  const T = three(b, clock), L = new Int8Array(b.length), z = EQ3.map(([n, o]) => [n, eqReplay(b, clock, L, o, T).filter((x) => x.t >= from)] as const), k = b.findIndex((x) => x.time >= from);
+  return { v: Object.fromEntries(z.map(([n, x]) => [n, cell(x)])), rnd: cell(eqRandom(b.slice(k), clock, z[0][1], 10, EQ.cost, T.G.slice(k))), all: z[0][1] };
 }

@@ -1,4 +1,4 @@
-import test from "node:test"; import assert from "node:assert/strict"; import { eqReplay, lean } from "../lib/egyensuly"; import type { Bar } from "../lib/market";
+import test from "node:test"; import assert from "node:assert/strict"; import { eqReplay, lean, three } from "../lib/egyensuly"; import type { Bar } from "../lib/market";
 // one day from 7:00: quiet, a news candle at 8:30 that opens at 100, up to 104, falls to touch 100 after the open, bounces, engulfing sell at 101.6
 const clock = (t: number) => ({ day: "d", min: 420 + t / 60 }), day = () => { const b: Bar[] = []; const add = (o: number, h: number, l: number, c: number) => b.push({ time: b.length * 60, open: o, high: h, low: l, close: c, volume: 1 });
   for (let i = 0; i < 90; i++) add(100, 100.1, 99.9, 100); add(100, 103, 99.5, 103); for (let i = 0; i < 59; i++) add(103.5, 103.6, 103.4, 103.5);
@@ -9,3 +9,6 @@ test("a quiet 8:30 is no news day", () => { const b = day(); Object.assign(b[90]
 test("cutting the future off does not change the entry", () => { const b = day().slice(0, 158); const x = eqReplay(b, clock, new Int8Array(b.length), { open: false })[0]; assert.deepEqual([x.px, x.min], [101.4, 576]); });
 test("lean only knows finished candles", () => { const b: Bar[] = [...Array(400)].map((_, i) => ({ time: i * 3600, open: i, high: i, low: i, close: i, volume: 1 })); const L = lean(b); assert.equal(L[399], 1); b[399].close = -1e6; assert.equal(lean(b)[399], 1); });
 test("the evening candles that already belong to the next day do not close it early", () => { const b = day(), c2 = (t: number) => (t < 0 ? { day: "d", min: 1090 } : clock(t)), e = [...Array(5)].map((_, i) => ({ ...b[0], time: -(5 - i) * 60, high: 150 })); assert.equal(eqReplay([...e, ...b], c2, new Int8Array(b.length + 5), { open: false }).length, 1); });
+test("three frames: all must agree, the running candle counts to this minute, the finished ones only when finished", () => {
+  const b: Bar[] = [...Array(900)].map((_, i) => ({ time: i * 60, open: i, high: i + 1, low: i, close: i + 1, volume: 1 })), T = three(b, (t) => ({ day: "d", min: (120 + t / 60) % 1440 })); assert.equal(T.G[700], 1); assert.equal(T.Z[700], 1); assert.equal(T.Z[200], 0);
+  const c = b.map((x) => ({ ...x })); c[767] = { ...c[767], close: 764 }; const V = three(c, (t) => ({ day: "d", min: (120 + t / 60) % 1440 })); assert.equal(V.G[767], 0); assert.equal(V.Z[767], 1); assert.equal(V.G[766], 1); });
