@@ -132,7 +132,7 @@ function App({ data, bad, save, leave, guest }: { guest?: boolean; data: Data | 
   const minute = Math.floor(now / 60000);
   const list = useMemo(() => (days ? own.filter((t) => Date.parse(t.close ?? t.open) >= minute * 60000 - days * 864e5) : own), [own, days, minute]);
   const chart = (k: string) => { setPick(k); go("chart"); };
-  const p = { choose, sync: data?.sync ?? null, chart, list, own, notes, set, now, mk: mk.m, go, setOpen };
+  const p = { guest, choose, sync: data?.sync ?? null, chart, list, own, notes, set, now, mk: mk.m, go, setOpen };
   const sel = own.find((t) => t.id === open);
   return (
     <div className="nj">
@@ -155,7 +155,7 @@ function App({ data, bad, save, leave, guest }: { guest?: boolean; data: Data | 
     </div>
   );
 }
-type Pr = { choose: () => void; sync: Data["sync"]; chart: (k: string) => void; list: J.Trade[]; own: J.Trade[]; notes: Record<string, J.Note>; set: J.Settings; now: number; mk: Mk[]; go: (v: View) => void; setOpen: (id: string | null) => void };
+type Pr = { guest?: boolean; choose: () => void; sync: Data["sync"]; chart: (k: string) => void; list: J.Trade[]; own: J.Trade[]; notes: Record<string, J.Note>; set: J.Settings; now: number; mk: Mk[]; go: (v: View) => void; setOpen: (id: string | null) => void };
 const hello = (t: number, guest?: boolean) => { const h = J.hourOf(new Date(t).toISOString()); return `${h < 5 ? "Jó éjt" : h < 10 ? "Jó reggelt" : h < 18 ? "Szia" : "Jó estét"}${guest ? "" : ", Ádám"}!`; };
 /** quiet: says something only when the connection is not fine */
 function Sync({ s, now, quiet }: { s: Data["sync"]; now: number; quiet?: boolean }) {
@@ -260,11 +260,11 @@ function Brief({ st, score, list, q10, plan }: { st: ReturnType<typeof J.stats>;
   return <>{out.map((x) => <p key={x}>{x}</p>)}<div className="rg two">{q10 != null && <><Ring v={q10 / 10} label="kereskedési pont" gold /><p className="kp">{num(q10, 1)}<small>kereskedési pont a tízből: a minőség öt tengelyének átlaga</small></p></>}{score != null && <p className="kp">{Math.round(score)}%<small>fegyelem{plan != null ? `, a tervedet ${Math.round(plan * 100)}%-ban követted` : ""}</small></p>}</div></>;
 }
 
-function Mind({ list, own, notes, set, now, setOpen, save }: Pr & { save: (id: string, n: object) => Promise<boolean> }) {
+function Mind({ guest, list, own, notes, set, now, setOpen, save }: Pr & { save: (id: string, n: object) => Promise<boolean> }) {
   const min = Math.floor(now / 60000), { h, d, st, b } = useMemo(() => ({ h: J.habits(list, notes, set), d: J.discipline(list, notes, set), st: J.stats(list), b: J.briefing(list, min * 60000) }), [list, notes, set, min]);
   const s = J.streak(list), last = J.closed(list).slice(-12), hours = J.byHour(list).filter((x) => x.n >= 5), best = [...hours].sort((a, b) => b.net / b.n - a.net / a.n)[0];
   const feel = J.FEELINGS.map((k) => { const x = J.closed(list).filter((t) => notes[t.id]?.feel === k); return { k, n: x.length, net: x.reduce((a, t) => a + J.net(t), 0) }; }).filter((x) => x.n);
-  if (!own.length) return <Rules set={set} save={save} />;
+  if (!own.length) return <Rules guest={guest} set={set} save={save} />;
   const enough = st.n >= J.NEED.some, risk = d ? 1 - d.calm / 100 : 0, lvl = !d || d.calm >= 75 ? "lo" : d.calm >= 55 ? "mid" : "hi";
   const [tab, setTab] = useState("ar");
   const warn: [string, string][] = [], good: [string, string][] = [];
@@ -298,7 +298,7 @@ function Mind({ list, own, notes, set, now, setOpen, save }: Pr & { save: (id: s
         </div>
       </Card>
       <Card t="Hangulat és eredmény" cls="w2">{feel.length ? <Bars v={feel} /> : <p className="few">Ha kitöltöd, hogyan érezted magad, itt látod, melyik hangulatban megy jól.</p>}</Card>
-      <Rules set={set} save={save} cls="w2" />
+      <Rules guest={guest} set={set} save={save} cls="w2" />
     </div>}
   </>);
 }
@@ -366,10 +366,10 @@ function PropRules({ set, save, cls = "" }: { set: J.Settings; save: (id: string
     {!kind ? <p className="few">Ha egy prop cég számláján vagy vizsgáján kereskedsz, válaszd a másikat, és figyelem helyetted a veszteséghatárokat.</p> : <><form className="ru" onSubmit={ok}><label>Kezdő egyenleg, {J.unit.s}<input inputMode="decimal" value={a} onChange={(e) => setA(e.target.value)} /></label><label>Napi veszteséghatár, %<input inputMode="decimal" value={d} onChange={(e) => setD(e.target.value)} /></label><label>Teljes veszteséghatár, %<input inputMode="decimal" value={x} onChange={(e) => setX(e.target.value)} /></label><button className="go">Mentés</button></form>
     <label className="ck"><input type="checkbox" checked={tell} onChange={(e) => setTell(e.target.checked)} />Szóljon Telegramon, mielőtt elérem</label><p className="few">A napi határt az éjféli egyenlegtől méri, a teljeset a kezdőtől. Olyan cégnél, ahol a teljes határ a csúccsal együtt mozog, ez nem pontos.</p></>}{m && <p className="few" role="status">{m}</p>}</Card>;
 }
-function Rules({ set, save, cls = "" }: { set: J.Settings; save: (id: string, n: object) => Promise<boolean>; cls?: string }) {
-  const [l, setL] = useState(String(set.limit)), [c, setC] = useState(String(set.cool)), [m, setM] = useState("");
-  const ok = async (ev: React.FormEvent) => { ev.preventDefault(); const a = +l.replace(",", "."), b = +c.replace(",", "."); if (!(a >= 1 && a <= 1e8) || !(b >= 0 && b <= 1440)) return setM("Ezt a számot nem értem."); setM((await save("0", { ...set, limit: a, cool: b })) ? "Elmentve." : "Nem sikerült menteni."); };
-  return <Card t="A saját határaid" cls={cls}><form className="ru" onSubmit={ok}><label>Legnagyobb bukó egy kötésen, {J.unit.s}<input inputMode="decimal" value={l} onChange={(e) => setL(e.target.value)} /></label><label>Türelmi idő bukó után, perc<input inputMode="decimal" value={c} onChange={(e) => setC(e.target.value)} /></label><button className="go">Mentés</button>{m && <small role="status">{m}</small>}</form></Card>;
+function Rules({ guest, set, save, cls = "" }: { guest?: boolean; set: J.Settings; save: (id: string, n: object) => Promise<boolean>; cls?: string }) {
+  const [l, setL] = useState(String(set.limit)), [c, setC] = useState(String(set.cool)), [w, setW] = useState(!!set.watch), [m, setM] = useState("");
+  const ok = async (ev: React.FormEvent) => { ev.preventDefault(); const a = +l.replace(",", "."), b = +c.replace(",", "."); if (!(a >= 1 && a <= 1e8) || !(b >= 0 && b <= 1440)) return setM("Ezt a számot nem értem."); setM((await save("0", { ...set, limit: a, cool: b, watch: w })) ? "Elmentve." : "Nem sikerült menteni."); };
+  return <Card t="A saját határaid" cls={cls}><form className="ru" onSubmit={ok}><label>Legnagyobb bukó egy kötésen, {J.unit.s}<input inputMode="decimal" value={l} onChange={(e) => setL(e.target.value)} /></label><label>Türelmi idő bukó után, perc<input inputMode="decimal" value={c} onChange={(e) => setC(e.target.value)} /></label><button className="go">Mentés</button>{m && <small role="status">{m}</small>}</form>{!guest && <><label className="ck"><input type="checkbox" checked={w} onChange={async (e) => { const v = e.target.checked; setW(v); if (!(await save("0", { ...set, watch: v }))) { setW(!v); setM("Nem sikerült menteni."); } }} />Szóljon Telegramon, ha egy új kézi kötésem ezekből kilóg</label><p className="few">Bosszúkötésnél, bukó utáni nagyobb lotnál, mínuszos kötésre töltésnél, hiányzó stopnál és túl nagy kockázatnál szól, kötésenként egyszer, a nyitás után egy-két perccel.</p></>}</Card>;
 }
 
 function Cal({ now }: { now: number }) {
