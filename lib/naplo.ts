@@ -56,18 +56,25 @@ export function flags(ts: Trade[], notes: Record<string, Note>, s: Settings): Ma
   return out;
 }
 
-export type Habit = { k: Flag; n: number; cost: number; ids: string[] };
-/** cost: what the flagged closed trades lost together (never below zero); overlaps are counted once in the total. */
+export type Habit = { k: Flag; n: number; cost: number; ids: string[]; avg: number; other: number | null };
+/** The price of a group of trades. Nothing when it made money together, nothing when the rest did no better; otherwise the shortfall against
+ *  the rest's average, but never more than the group really lost. Without five other trades there is nothing to compare with: the plain loss. */
+function price(x: Trade[], rest: Trade[]) {
+  const lost = -sum(x.map(net)), other = rest.length >= NEED.some ? sum(rest.map(net)) / rest.length : null;
+  return { avg: x.length ? -lost / x.length : 0, other, cost: lost <= 0 ? 0 : other == null ? lost : Math.min(lost, Math.max(0, lost + other * x.length)) };
+}
+/** cost per habit; in the total a trade counts once even when it shows several habits. */
 export function habits(ts: Trade[], notes: Record<string, Note>, s: Settings) {
   const f = flags(ts, notes, s), c = closed(hand(ts));
   const list = (Object.keys(HABITS) as Flag[]).map((k): Habit => {
     const x = c.filter((t) => f.get(t.id)?.has(k));
-    return { k, n: x.length, ids: x.map((t) => t.id), cost: k === "tul_nagy" ? sum(x.map((t) => -net(t) - s.limit)) : Math.max(0, -sum(x.map(net))) };
+    const p = price(x, c.filter((t) => !f.get(t.id)?.has(k)));
+    return { k, n: x.length, ids: x.map((t) => t.id), ...p, ...(k === "tul_nagy" ? { cost: sum(x.map((t) => -net(t) - s.limit)), other: null } : {}) };
   }).filter((h) => h.n > 0).sort((a, b) => b.cost - a.cost);
   // the total: whole result of trades flagged for anything but size of loss, plus the excess of the remaining big losers
   const whole = c.filter((t) => [...(f.get(t.id) ?? [])].some((k) => k !== "tul_nagy")), ids = new Set(whole.map((t) => t.id));
   const rest = sum(c.filter((t) => !ids.has(t.id) && net(t) < -s.limit).map((t) => -net(t) - s.limit));
-  return { list, total: Math.max(0, -sum(whole.map(net))) + rest };
+  return { list, total: price(whole, c.filter((t) => !ids.has(t.id))).cost + rest };
 }
 
 const WEIGHT: Record<Flag, number> = { bosszu: 25, lot_no: 20, nincs_stop: 25, tul_nagy: 20, terv_ellen: 25, ratoltes: 20 };
@@ -90,6 +97,24 @@ export const streak = (ts: Trade[]) => { const c = closed(ts); if (!c.length) re
 
 /** Part of the day in Budapest time; the hours go into the name so nothing is hidden. */
 export const PARTS = [["Éjjel és Ázsia", 0, 8], ["London", 8, 15], ["New York", 15, 22], ["Késő este", 22, 24]] as const;
+/** Where the money comes from and where it goes, along four plain dimensions. Everything after costs. */
+export type Slice = { k: string; n: number; net: number; both: boolean };
+export function slices(ts: Trade[]): { t: string; rows: Slice[] }[] {
+  const c = closed(ts), hold = (t: Trade) => (ms(t.close!) - ms(t.open)) / 60e3, H: [string, number][] = [["5 percnél rövidebb", 5], ["5–30 perc", 30], ["fél–2 óra", 120], ["2–8 óra", 480], ["8 óránál hosszabb", Infinity]];
+  const cut = (t: string, key: (x: Trade) => string, order?: string[]) => {
+    const m = new Map<string, Trade[]>(); for (const x of c) m.set(key(x), [...(m.get(key(x)) ?? []), x]);
+    // both: the same sign in the first and the second half of its trades, a cheap test against one lucky or unlucky streak
+    const rows = [...m].map(([k, x]) => { const h = Math.floor(x.length / 2), a = sum(x.slice(0, h).map(net)), b = sum(x.slice(h).map(net)); return { k, n: x.length, net: a + b, both: h > 0 && a * b > 0 }; });
+    return { t, rows: order ? rows.sort((a, b) => order.indexOf(a.k) - order.indexOf(b.k)) : rows.sort((a, b) => b.net - a.net) };
+  };
+  return [cut("Piac", (t) => t.sym), cut("Irány", (t) => (t.side === "buy" ? "Vétel" : "Eladás"), ["Vétel", "Eladás"]), cut("Nyitás ideje", (t) => { const h = hourOf(t.open), q = PARTS.find(([, f, u]) => h >= f && h < u)!; return `${q[0]}, ${q[1]}–${q[2]}`; }, PARTS.map(([k, f, u]) => `${k}, ${f}–${u}`)), cut("Meddig tartottad", (t) => H.find(([, u]) => hold(t) < u)![0], H.map(([k]) => k))];
+}
+/** The one kind of trade that took the most, and the result without it. Only from 20 trades, at least 5 of that kind and 5 left, and losing in both halves. */
+export function leak(ts: Trade[]) {
+  const c = closed(ts); if (c.length < NEED.enough) return null;
+  const x = slices(ts).flatMap((d) => d.rows.map((r) => ({ ...r, t: d.t }))).filter((r) => r.net < 0 && r.both && r.n >= NEED.some && c.length - r.n >= NEED.some).sort((a, b) => a.net - b.net)[0];
+  return x ? { ...x, all: sum(c.map(net)), without: sum(c.map(net)) - x.net } : null;
+}
 /** Facts for the briefing on the habits page. Counts and sums from the record, no guess about reasons. */
 export function briefing(all: Trade[], now: number) {
   const ts = hand(all);

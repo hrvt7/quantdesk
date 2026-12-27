@@ -140,7 +140,7 @@ function Home({ chart, own, notes, set, now, mk, go, setOpen, err }: P & { err: 
         <dl className="kv"><div><dt>Ma</dt><dd className={tone(today?.net ?? 0)}>{today ? eur(today.net) : "nincs lezárt kötés"}</dd></div><div><dt>Összesen</dt><dd className={tone(st.net)}>{st.n ? eur(st.net) : "–"}</dd></div><div><dt>Nyitva</dt><dd>{op.length ? op.map((t) => <button key={t.id} className="ln" onClick={() => setOpen(t.id)}>{t.sym} {t.side === "buy" ? "vétel" : "eladás"} {num(t.lots, 2)}</button>) : "nincs"}</dd></div></dl>
       </Card>
       <Card t="Mire figyelj ma" cls="w2">
-        {st.n >= J.NEED.some && top ? <p className="big">{J.HABITS[top.k].fix}<small>{J.HABITS[top.k].name}: {top.n} kötés, együtt {abs(top.cost)} mínusz.</small></p> : <p className="big">Stop nyitáskor, a határodhoz számolt lottal.<small>Ez általános tanács: a kötéseidben még nincs olyan szokás, ami legalább háromszor megjelent és pénzt vitt. Határ kötésenként: {abs(set.limit)}.</small></p>}
+        {st.n >= J.NEED.some && top ? <p className="big">{J.HABITS[top.k].fix}<small>{J.HABITS[top.k].name}: {top.n} kötés, ennyit vitt el: {abs(top.cost)}.</small></p> : <p className="big">Stop nyitáskor, a határodhoz számolt lottal.<small>Ez általános tanács: a kötéseidben még nincs olyan szokás, ami legalább háromszor megjelent és pénzt vitt. Határ kötésenként: {abs(set.limit)}.</small></p>}
         {d && st.n >= J.NEED.some && <p className="few">Állapotod: <b>{d.state}</b>, fegyelem {Math.round(d.score)}%.</p>}{wait > 0 && <button className="gh" onClick={() => go("naplo")}>{wait} kötés vár értékelésre</button>}
       </Card>
       <Card t="Következő fontos adatok" sub={<button className="ln" onClick={() => go("naptar")}>Naptár</button>}><ul className="ev">{ev.map((e) => <li key={e.key}><b>{e.name}</b><span>{fmtHu(e.at)}</span><em>{span((Date.parse(e.at) - now) / 1000)}</em></li>)}</ul></Card>
@@ -206,7 +206,6 @@ function Brief({ st, score, list, q10, plan }: { st: ReturnType<typeof J.stats>;
 
 function Mind({ list, own, notes, set, now, setOpen, save }: P & { save: (id: string, n: object) => Promise<boolean> }) {
   const h = J.habits(list, notes, set), d = J.discipline(list, notes, set), st = J.stats(list), s = J.streak(list), last = J.closed(list).slice(-12), hours = J.byHour(list).filter((x) => x.n >= 5), best = [...hours].sort((a, b) => b.net / b.n - a.net / a.n)[0];
-  const f0 = J.closed(list)[0], months = f0 ? Math.max(1, (Date.now() - Date.parse(f0.close!)) / 2629800000) : 1, [e, setE] = useState<string | null>(null);
   const feel = J.FEELINGS.map((k) => { const x = J.closed(list).filter((t) => notes[t.id]?.feel === k); return { k, n: x.length, net: x.reduce((a, t) => a + J.net(t), 0) }; }).filter((x) => x.n);
   if (!own.length) return <Rules set={set} save={save} />;
   const b = J.briefing(list, now), enough = st.n >= J.NEED.some, risk = d ? 1 - d.calm / 100 : 0, lvl = !d || d.calm >= 75 ? "lo" : d.calm >= 55 ? "mid" : "hi";
@@ -218,9 +217,11 @@ function Mind({ list, own, notes, set, now, setOpen, save }: P & { save: (id: st
   if (enough && d && d.score >= 90) good.push(["A szabályaidat tartod", `A fegyelempontod ${Math.round(d.score)}%. Ez nem azt nézi, hogy nyertél-e, hanem azt, hogy rendben volt-e a döntés.`]);
   return (<>
     <Few n={st.n} />
+    <Cost h={h} own={own} setOpen={setOpen} />
+    <Where list={list} />
     <div className="g four">
       <Card t="Fegyelempont"><div className="rg"><Ring v={(d?.score ?? 0) / 100} label="" gold /><p className="kp">{d ? `${Math.round(d.score)}%` : "–"}<small>nem nézi, hogy nyert-e</small></p></div></Card>
-      <Card t="Szokásaid ára"><p className={`kp ${h.total > 0 ? "dn" : ""}`}>{h.total > 0 ? `−${abs(h.total / months)}` : "0 €"}</p><small>havonta átlagosan, összesen {abs(h.total)}</small></Card>
+      <Card t="Egy kötés átlaga"><p className={`kp ${tone(st.exp ?? 0)}`}>{st.exp != null ? eur(st.exp) : "–"}</p><small>díjak után, {st.n} lezárt kötésből</small></Card>
       <Card t="Sorozat"><p className="kp">{s === 0 ? "–" : s > 0 ? `${s} nyerő` : `${-s} bukó`}</p><div className="stk">{last.map((t) => <i key={t.id} className={tone(J.net(t))} title={eur(J.net(t))} />)}</div></Card>
       <Card t="Mai kötésszám"><p className="kp">{b.today}</p><small>{b.usual != null ? `azokon a napokon, amikor kötsz, átlagosan ${num(b.usual, 1)}` : "még nincs mihez mérni"}</small></Card>
       <Card t="Eligazítás" sub="a kötéseidből számolva" cls="w4 bf">
@@ -236,12 +237,31 @@ function Mind({ list, own, notes, set, now, setOpen, save }: P & { save: (id: st
           <div><small>Sebezhető időszakod</small><b className={b.worst && b.worst.net < 0 ? "dn" : ""}>{b.worst && b.worst.net < 0 ? `${eur(b.worst.net / b.worst.n, 1)} kötésenként` : "–"}</b><small>{b.worst && b.worst.net < 0 ? `${b.worst.k} óra között nyitva, ${b.worst.n} kötés` : "eddig nincs mínuszos idősáv"}</small></div>
         </div>
       </Card>
-      <Card t="Mennyibe kerülnek a szokásaid" sub="a legdrágább elöl" cls="w4"><ul className="hb">{h.list.map((x) => <li key={x.k}><button onClick={() => setE(e === x.k ? null : x.k)} aria-expanded={e === x.k}><b>{J.HABITS[x.k].name}</b><span>{x.n}×</span><em className={x.cost > 0 ? "dn" : ""}>{x.cost > 0 ? `−${abs(x.cost)}` : "nem vitt el pénzt"}</em></button><i style={{ width: `${h.list[0].cost ? (x.cost / h.list[0].cost) * 100 : 0}%` }} /><p>{J.HABITS[x.k].fix}</p>{e === x.k && <div><p>{J.HABITS[x.k].how}</p><p>{x.ids.slice(-6).map((id) => { const t = own.find((y) => y.id === id)!; return <button key={id} className="gh" onClick={() => setOpen(id)}>{at(t.open)} {eur(J.net(t))}</button>; })}</p></div>}</li>)}</ul>{!h.list.length && <p className="few">Eddig egyik szokás sem jelent meg a kötéseidben.</p>}<p className="few">Egy kötés több szokásnál is szerepelhet, az összesítésben csak egyszer számít. Azt mutatja, mi járt együtt a bukással, nem azt, hogy biztosan az okozta.</p></Card>
       <Card t="Hangulat és eredmény" cls="w2">{feel.length ? <Bars v={feel} /> : <p className="few">Ha kitöltöd, hogyan érezted magad, itt látod, melyik hangulatban megy jól.</p>}</Card>
       <Rules set={set} save={save} cls="w2" />
     </div>
   </>);
 }
+/** The headline of the page: what each habit cost, and against what it was measured. */
+function Cost({ h, own, setOpen }: { h: ReturnType<typeof J.habits>; own: J.Trade[]; setOpen: (id: string | null) => void }) {
+  const [e, setE] = useState<string | null>(null), top = h.list[0]?.cost ?? 0;
+  return <Card cls="cost"><div className="chd"><h2>Tudod, mit rontasz el. Itt látod, mennyibe kerül.</h2><p className={`sum ${h.total > 0 ? "dn" : "up"}`}>{h.total > 0 ? `−${abs(h.total)}` : "0 €"}<small>{h.total > 0 ? "ennyit vittek el együtt a szokásaid" : "egyik szokásod sem vitt el pénzt"}</small></p></div>
+    <ul className="hb">{h.list.map((x) => <li key={x.k}><button onClick={() => setE(e === x.k ? null : x.k)} aria-expanded={e === x.k}><b>{J.HABITS[x.k].name}</b><span>{x.n}×</span><em className={x.cost > 0 ? "dn" : ""}>{x.cost > 0 ? `−${abs(x.cost)}` : "nem vitt el pénzt"}</em></button>{x.cost > 0 && <i style={{ width: `${(x.cost / top) * 100}%` }} />}
+      <p>{x.k === "tul_nagy" ? "A határod fölötti rész." : x.other == null ? "Ennyit buktak együtt. Még nincs öt másik kötés, amihez mérni lehetne." : `Ezek átlaga ${eur(x.avg)}, a többi kötésedé ${eur(x.other)}.`} {x.cost > 0 && J.HABITS[x.k].fix}</p>
+      {e === x.k && <div><p>{J.HABITS[x.k].how}</p><p>{x.ids.slice(-6).map((id) => { const t = own.find((y) => y.id === id)!; return <button key={id} className="gh" onClick={() => setOpen(id)}>{at(t.open)} {eur(J.net(t))}</button>; })}</p></div>}</li>)}</ul>
+    {!h.list.length && <p className="few">Eddig egyik szokás sem jelent meg a kötéseidben.</p>}
+    <p className="few">Csak az számít költségnek, ami tényleg pénzt vitt, és csak annyi, amennyivel rosszabb volt a többi kötésednél. Ha a bukó utáni kötéseid pluszt hoztak, az áruk nulla. Egy kötés több szokásnál is szerepelhet, a végösszegben csak egyszer van benne.</p></Card>;
+}
+/** Which kind of trade brings money and which takes it. */
+function Where({ list }: { list: J.Trade[] }) {
+  const d = J.slices(list), k = J.leak(list), n = J.closed(list).length, max = Math.max(1, ...d.flatMap((x) => x.rows.map((r) => Math.abs(r.net)))); if (!n) return null;
+  return <Card t="Mi hozza a pénzt, és mi viszi el" sub="díjak után">
+    {k ? <p className="big">A legtöbbet ez vitte el: {k.k.toLowerCase()}. {k.n} kötés, {eur(k.net)}.<small>Az eredményed most {eur(k.all)}. Ezek nélkül {eur(k.without)} lenne. Ez utólagos számolás: azt mutatja, mit érdemes figyelni, nem azt, hogy jövőre is így lesz.</small></p>
+      : <p className="few">{n < J.NEED.enough ? `Hogy melyik fajtát érdemes elhagyni, azt ${J.NEED.enough} lezárt kötéstől mondja meg. Most ${n} van.` : "Nincs olyan fajta kötés, ami következetesen vitte volna a pénzt."}</p>}
+    <div className="njw">{d.map((x) => <div key={x.t}><h3>{x.t}</h3><ul>{x.rows.map((r) => <li key={r.k} className={r.n < J.NEED.some ? "thin" : ""}><b>{r.k}</b><span>{r.n} kötés</span><em className={tone(r.net)}>{eur(r.net)}</em><i className={tone(r.net)} style={{ width: `${(Math.abs(r.net) / max) * 100}%` }} /></li>)}</ul></div>)}</div>
+    <p className="few">A halvány sorokban ötnél kevesebb kötés van, azokból még ne vonj le semmit.</p></Card>;
+}
+
 function Rules({ set, save, cls = "" }: { set: J.Settings; save: (id: string, n: object) => Promise<boolean>; cls?: string }) {
   const [l, setL] = useState(String(set.limit)), [c, setC] = useState(String(set.cool)), [m, setM] = useState("");
   const ok = async (ev: React.FormEvent) => { ev.preventDefault(); const a = +l.replace(",", "."), b = +c.replace(",", "."); if (!(a >= 1 && a <= 100000) || !(b >= 0 && b <= 1440)) return setM("Ezt a számot nem értem."); setM((await save("0", { limit: a, cool: b })) ? "Elmentve." : "Nem sikerült menteni."); };

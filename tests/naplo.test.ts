@@ -63,3 +63,17 @@ test("average and market of a symbol", () => {
 test("letters in a candle body: one in a short one, four in a long one, never more", () => {
   assert.deepEqual([5, 14, 24, 200].map((h) => letters(h, 10).full), [0, 1, 2, 4]);
 });
+
+const at = (i: number, pnl: number, o: Partial<J.Trade> = {}): J.Trade => { const d = new Date(Date.parse("2027-01-04T09:00:00Z") + i * 7200e3); return { id: String(i), sym: "BTCUSD", side: "buy", lots: 1, open: d.toISOString(), close: new Date(+d + 600e3).toISOString(), in: 100, sl: 90, pnl, ...o }; };
+test("price of a habit: only the shortfall against the other trades, never more than what was lost", () => {
+  const cost = (bad: number[], rest: number) => J.habits([...Array.from({ length: 6 }, (_, i) => at(i, rest)), ...bad.map((x, i) => at(10 + i, x, { sl: undefined }))], {}, S).list.find((h) => h.k === "nincs_stop")!;
+  assert.equal(cost([-50, -30], 10).cost, 80, "the rest won: the whole loss, not more");
+  assert.equal(cost([-50, -30], -15).cost, 50, "the rest lost 15 a trade too: 80 - 2 x 15");
+  assert.equal(cost([-10, -10], -15).cost, 0, "no worse than the rest"); assert.equal(cost([-50, 90], 10).cost, 0, "made money together"); assert.equal(cost([-50, -30], -15).other, -15);
+});
+test("where the money goes: slices add up, the leak needs 20 trades and both halves losing", () => {
+  const good = Array.from({ length: 14 }, (_, i) => at(i, 20)), bad = Array.from({ length: 6 }, (_, i) => at(20 + i, -40, { side: "sell" }));
+  for (const d of J.slices([...good, ...bad])) { assert.equal(d.rows.reduce((a, r) => a + r.n, 0), 20); assert.equal(d.rows.reduce((a, r) => a + r.net, 0), 40); }
+  const k = J.leak([...good, ...bad])!; assert.equal(k.k, "Eladás"); assert.equal(k.all, 40); assert.equal(k.without, 280);
+  assert.equal(J.leak(bad), null); assert.equal(J.leak([...good, ...bad.map((t, i) => (i < 3 ? t : { ...t, pnl: 10 }))])?.k, undefined);
+});
