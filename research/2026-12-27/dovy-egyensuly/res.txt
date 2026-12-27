@@ -1,0 +1,37 @@
+
+## NASDAQ (QQQ) 5p 2016-01-01 2025-06-17 419398
+FO: egyensuly + irany                        n   492 nyero  26% dij nelkul  -190 netto  -252 EUR t -3.9 | felek  -222/ -282
+   veletlen: atlag -24, 95% +90; veri 0%-ban | cel atlag 2.6R kozep 2.1R
+   evek [[40.0, 42.0, 58.0, 53.0, 67.0, 41.0, 50.0, 52.0, 51.0, 38.0], [0.0, -0.39, -0.11, -0.53, 0.03, -0.1, -0.05, -0.62, -0.37, -0.47]]
+irany nelkul                                 n  2610 nyero  26% dij nelkul   -87 netto  -158 EUR t -4.7 | felek  -116/ -198
+irany ELLEN                                  n  1268 nyero  25% dij nelkul   -95 netto  -173 EUR t -3.4 | felek  -146/ -197
+cel 1,25R                                    n   514 nyero  40% dij nelkul  -104 netto  -166 EUR t -3.4 | felek  -121/ -211
+cel 1,5R                                     n   506 nyero  35% dij nelkul  -133 netto  -195 EUR t -3.7 | felek  -151/ -239
+9:35-10:30                                   n   154 nyero  21% dij nelkul  -414 netto  -471 EUR t -5.1 | felek  -395/ -539
+cel tavolsag 1,25-2,5R                       n   335 nyero  30% dij nelkul  -193 netto  -248 EUR t -3.7 | felek  -178/ -320
+
+## ARANY 5p 2009-03-15 2026-12-18 1111584
+FO: egyensuly + irany                        n   742 nyero  34% dij nelkul   -28 netto  -158 EUR t -2.9 | felek   -48/ -259
+   veletlen: atlag -124, 95% -24; veri 27%-ban | cel atlag 2.5R kozep 2.1R
+   evek [[44.0, 33.0, 54.0, 60.0, 49.0, 50.0, 62.0, 45.0, 53.0, 49.0, 49.0, 37.0, 30.0, 37.0, 51.0, 39.0], [0.08, -0.18, 0.12, -0.35, 0.09, 0.02, -0.05, -0.33, -0.36, -0.4, -0.31, -0.38, -0.45, 0.44, -0.39, -0.08]]
+irany nelkul                                 n  3653 nyero  33% dij nelkul   -38 netto  -158 EUR t -6.3 | felek  -128/ -180
+irany ELLEN                                  n  1665 nyero  30% dij nelkul  -106 netto  -222 EUR t -5.8 | felek  -208/ -232
+cel 1,25R                                    n   766 nyero  43% dij nelkul   -37 netto  -168 EUR t -4.2 | felek   -94/ -236
+cel 1,5R                                     n   759 nyero  39% dij nelkul   -39 netto  -170 EUR t -3.9 | felek   -79/ -254
+9:35-10:30                                   n   198 nyero  30% dij nelkul  -168 netto  -294 EUR t -3.1 | felek  -142/ -426
+cel tavolsag 1,25-2,5R                       n   504 nyero  38% dij nelkul   -11 netto  -134 EUR t -2.4 | felek   -56/ -212
+   2025-06-18 elotte 671 -159
+   2025-06-18 utana 71 -152
+
+## ARANY 1p 2009-03-15 2026-12-18 5519357
+FO: egyensuly + irany                        n  3572 nyero  30% dij nelkul   +85 netto  -105 EUR t -3.4 | felek   -66/ -138
+   veletlen: atlag -170, 95% -121; veri 99%-ban | cel atlag 3.5R kozep 2.8R
+   evek [[238.0, 225.0, 248.0, 234.0, 218.0, 223.0, 226.0, 163.0, 211.0, 281.0, 221.0, 194.0, 159.0, 223.0, 253.0, 255.0], [-0.2, -0.1, 0.15, -0.22, -0.01, 0.08, -0.21, -0.11, -0.22, -0.18, -0.26, -0.02, -0.19, 0.14, -0.13, -0.22]]
+irany nelkul                                 n 13773 nyero  28% dij nelkul   +44 netto  -147 EUR t -8.9 | felek  -113/ -173
+irany ELLEN                                  n  5574 nyero  25% dij nelkul    -8 netto  -197 EUR t -7.3 | felek  -147/ -233
+cel 1,25R                                    n  4223 nyero  47% dij nelkul   +47 netto  -144 EUR t -8.3 | felek  -122/ -163
+cel 1,5R                                     n  4093 nyero  42% dij nelkul   +57 netto  -134 EUR t -6.9 | felek  -107/ -158
+9:35-10:30                                   n  1869 nyero  32% dij nelkul  +107 netto   -76 EUR t -1.9 | felek   -13/ -130
+cel tavolsag 1,25-2,5R                       n  2029 nyero  37% dij nelkul   +29 netto  -145 EUR t -4.8 | felek  -152/ -138
+   2025-06-18 elotte 3163 -91
+   2025-06-18 utana 409 -217

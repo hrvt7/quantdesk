@@ -1,0 +1,64 @@
+import json,gzip,numpy as np,pandas as pd
+from numba import njit
+s=open('/home/claude/quantdesk/research/2026-12-26/dovy-sajat/run2.py.txt').read()
+exec(s[s.index("rows=[("):s.index("def prep(b)")]);exec(s[s.index("def show(n,z)"):s.index("V=[(")])
+def prep(b):
+    ny=b.index.tz_convert('America/New_York');mi=(ny.hour*60+ny.minute).values;day=pd.factorize(ny.date)[0]
+    O,H,L,C=[b[x].values.astype(float) for x in'ohlc'];pc=np.r_[C[0],C[:-1]];A=pd.Series(np.maximum(H,pc)-np.minimum(L,pc)).rolling(14).mean().values
+    B=np.zeros(len(b));v=[]
+    for tf in('4h','1h'):
+        c=b.c.resample(tf).last().dropna();x=np.sign(c-c.rolling(20).mean());x.index=x.index+pd.Timedelta(tf);step=b.index[1]-b.index[0]
+        v.append(x[~x.index.duplicated()].reindex(b.index+pd.Timedelta(minutes=5 if len(b)<2e6 else 1),method='ffill').values)
+    return O,H,L,C,A,mi,day,np.where((v[0]==v[1]),v[0],0.)
+@njit
+def run(O,H,L,C,A,mi,day,B,s,t1,bm,fix,mx,cost):
+    out=[];cd=-1;E=np.nan;cnt=0;busy=0
+    for k in range(60,len(C)-1):
+        if day[k]!=cd:cd=day[k];E=np.nan;cnt=0
+        if mi[k]==570:E=O[k]
+        if E!=E or mi[k]<570 or mi[k+1]>=t1 or mi[k+1]<575 or k<busy or cnt>=5 or day[k+1]!=cd:continue
+        if bm==1 and not B[k]*s>0:continue
+        if bm==-1 and not B[k]*s<0:continue
+        if not(C[k-1]<O[k-1] and C[k]>O[k] and C[k]>O[k-1] and C[k]<E):continue
+        px=O[k+1];st=L[k-4:k+1].min()-.05*A[k];R=px-st;co=cost*abs(px)
+        if R<=0 or R<3*co or E-px<1.25*R or E-px>mx*R:continue
+        T=px+fix*R if fix>0 else E;v=np.nan;x=k+1
+        while x<len(C) and day[x]==cd and mi[x]<960:
+            if L[x]<=st:v=(min(st,O[x]) if x>k+1 else st)-px;break
+            if H[x]>=T:v=T-px;break
+            x+=1
+        if v!=v:v=C[x-1]-px
+        out.append((k+1,v/R,co/R,(T-px)/R));busy=x;cnt+=1
+    return out
+def go(P,I,cost,t1=720,bm=1,fix=0.,mx=1e9):
+    O,H,L,C,A,mi,day,B=P;z=[]
+    for s_,(o,h,l,c) in((1,(O,H,L,C)),(-1,(-O,-L,-H,-C))):
+        r=run(o,h,l,c,A,mi,day,B,s_,t1,bm,fix,mx,cost)
+        if r:u=pd.DataFrame(r,columns=['e','g','co','tg']);u['s']=s_;z.append(u)
+    z=pd.concat(z).sort_values('e');z['R']=z.g-z.co;z['t']=I[z.e.astype(int)];return z
+@njit
+def rnd(O,H,L,C,mi,day,k0,sg,co,tg,cost):
+    t=0.
+    for i in range(len(k0)):
+        k=k0[i];px=O[k];R=cost*px/co[i];v=np.nan;x=k;d=day[k]
+        while x<len(C) and day[x]==d and mi[x]<960:
+            a=(L[x]-px) if sg[i]>0 else (px-H[x]);b=(H[x]-px) if sg[i]>0 else (px-L[x])
+            if a<=-R:v=-1.;break
+            if b>=tg[i]*R:v=tg[i];break
+            x+=1
+        if v!=v:v=(C[x-1]-px)*sg[i]/R
+        t+=v-co[i]
+    return t/len(k0)
+def rep(nm,b,cost,cut):
+    P=prep(b);O,H,L,C,A,mi,day,B=P;I=b.index;print('\n##',nm,I[0].date(),I[-1].date(),len(b));M=go(P,I,cost);show('FO: egyensuly + irany',M)
+    w=np.where((mi>=575)&(mi<720))[0];ks={v:w[B[w-1]*v>0] for v in(1,-1)};sg=M.s.values;rg=np.random.default_rng(3)
+    c=np.array([rnd(O,H,L,C,mi,day,np.array([ks[v][int(rg.random()*len(ks[v]))] for v in sg]),sg,M.co.values,M.tg.values,cost) for _ in range(300)])
+    print(f"   veletlen: atlag {1000*c.mean():+.0f}, 95% {1000*np.quantile(c,.95):+.0f}; veri {100*(M.R.mean()>c).mean():.0f}%-ban | cel atlag {M.tg.mean():.1f}R kozep {M.tg.median():.1f}R")
+    print('   evek',M.groupby(M.t.dt.year).R.agg(['size','mean']).round(2).T.to_dict('split')['data'])
+    for n,k in(('irany nelkul',dict(bm=0)),('irany ELLEN',dict(bm=-1)),('cel 1,25R',dict(fix=1.25)),('cel 1,5R',dict(fix=1.5)),('9:35-10:30',dict(t1=630)),('cel tavolsag 1,25-2,5R',dict(mx=2.5))):show(n,go(P,I,cost,**k))
+    if cut:
+        T=pd.Timestamp(cut,tz='UTC')
+        for q_,y in(('elotte',M[M.t<T]),('utana',M[M.t>=T])):print('  ',cut,q_,len(y),round(1000*y.R.mean()))
+rep('NASDAQ (QQQ) 5p',q,.0001,None)
+g=np.fromfile('/tmp/g1m.bin').reshape(-1,5);m=pd.DataFrame(g[:,1:],columns=list('ohlc'),index=pd.to_datetime(g[:,0].astype('int64'),unit='s',utc=True))
+rep('ARANY 5p',m.resample('5min').agg(ag).dropna(),.00013,'2025-06-18');rep('ARANY 1p',m,.00013,'2025-06-18')
