@@ -48,23 +48,21 @@ function useMarkets() {
 
 type Data = { trades: J.Trade[]; notes: Record<string, J.Note>; sync: { at: string; balance: number; equity: number } | null };
 export default function Naplo() {
-  const [tok, setTok] = useState<string | null | undefined>(undefined), [data, setData] = useState<Data | null>(null), [bad, setBad] = useState(""), [demo, setDemo] = useState(false);
-  useEffect(() => { setTok(store.get("naplo.tok")); if (new URLSearchParams(window.location.search).has("minta")) setDemo(true); }, []);
+  const [tok, setTok] = useState<string | null | undefined>(undefined), [data, setData] = useState<Data | null>(null), [bad, setBad] = useState("");
+  useEffect(() => { setTok(store.get("naplo.tok")); }, []);
   const load = useCallback(async () => {
     if (!tok) return; const { data: d, error } = await supabase.rpc("naplo_data", { token: tok });
     if (error) { setBad("Most nem érem el az adatokat, újra próbálom."); return; }
     if (d?.error) { store.set("naplo.tok", null); setTok(null); return; } setBad(""); setData(d as Data);
   }, [tok]);
   useEffect(() => { load(); const t = setInterval(load, 20000); return () => clearInterval(t); }, [load]);
-  const smp = useMemo(() => J.sample(), []);
   if (tok === undefined) return <div className="nj" />;
-  if (demo) return <App key="demo" demo data={{ trades: smp.trades, notes: smp.notes, sync: null }} bad="" save={async () => true} leave={() => setDemo(false)} />;
-  if (!tok) return <Gate onIn={(t) => { store.set("naplo.tok", t); setTok(t); }} peek={() => setDemo(true)} />;
+  if (!tok) return <Gate onIn={(t) => { store.set("naplo.tok", t); setTok(t); }} />;
   const save = async (id: string, note: object) => { const { data: r, error } = await supabase.rpc("naplo_note", { token: tok, tid: id, note }); if (!error && r === "ok") { await load(); return true; } return false; };
-  return <App key="own" data={data} bad={bad} save={save} peek={() => setDemo(true)} leave={() => { store.set("naplo.tok", null); setData(null); setTok(null); }} />;
+  return <App key="own" data={data} bad={bad} save={save} leave={() => { store.set("naplo.tok", null); setData(null); setTok(null); }} />;
 }
 
-function Gate({ onIn, peek }: { onIn: (t: string) => void; peek: () => void }) {
+function Gate({ onIn }: { onIn: (t: string) => void }) {
   const [has, setHas] = useState<boolean | null>(null), [a, setA] = useState(""), [b, setB] = useState(""), [e, setE] = useState(""), [busy, setBusy] = useState(false);
   useEffect(() => { supabase.rpc("naplo_state").then(({ data, error }) => setHas(error ? true : !!data)); }, []);
   const go = async (ev: React.FormEvent) => {
@@ -82,7 +80,6 @@ function Gate({ onIn, peek }: { onIn: (t: string) => void; peek: () => void }) {
       {has === false && <label>Még egyszer<input type="password" autoComplete="new-password" value={b} onChange={(x) => { setB(x.target.value); setE(""); }} /></label>}
       {e && <p className="er" role="alert">{e}</p>}
       <button className="go" disabled={busy || has === null}>{has === false ? "Jelszó mentése" : "Belépek"}</button>
-      <button type="button" className="gh" onClick={peek}>Minta megnézése</button>
     </form></div>
   );
 }
@@ -91,38 +88,37 @@ const Ico = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" width="22" height
 const Card = ({ t, sub, cls = "", children }: { t?: React.ReactNode; sub?: React.ReactNode; cls?: string; children: React.ReactNode }) => <section className={`cd ${cls}`}>{t && <header><h2>{t}</h2>{sub && <small>{sub}</small>}</header>}{children}</section>;
 const Few = ({ n }: { n: number }) => (n >= J.NEED.enough ? null : <p className="few">{n < J.NEED.some ? `Eddig ${n} lezárt kötés. Legalább ${J.NEED.some} kell, hogy bármit mondjon, és ${J.NEED.enough}, hogy komolyan vedd.` : `Eddig ${n} lezárt kötés: ez még csak előzetes. ${J.NEED.enough} fölött megbízhatóbb.`}</p>);
 
-function App({ data, bad, save, demo, leave, peek }: { data: Data | null; bad: string; save: (id: string, n: object) => Promise<boolean>; demo?: boolean; leave: () => void; peek?: () => void }) {
+function App({ data, bad, save, leave }: { data: Data | null; bad: string; save: (id: string, n: object) => Promise<boolean>; leave: () => void }) {
   const [view, setV] = useState<View>("iranyito"), [now, setNow] = useState(() => Date.now()), [days, setDays] = useState(0), [open, setOpen] = useState<string | null>(null);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000), rd = () => { const h = window.location.hash.slice(1) as View; if (NAV.some(([k]) => k === h)) setV(h); }; rd(); window.addEventListener("hashchange", rd); return () => { clearInterval(t); window.removeEventListener("hashchange", rd); }; }, []);
   const go = (v: View) => { setV(v); history.replaceState(null, "", `#${v}`); window.scrollTo({ top: 0 }); };
   const mk = useMarkets();
   const notes = useMemo(() => data?.notes ?? {}, [data]);
   const set: J.Settings = useMemo(() => ({ ...J.DEFAULTS, ...((notes["0"] ?? {}) as Partial<J.Settings>) }), [notes]);
-  const own = useMemo(() => (demo ? data!.trades : J.byHand(data?.trades ?? [])), [data, demo]);
+  const own = useMemo(() => J.byHand(data?.trades ?? []), [data]);
   const minute = Math.floor(now / 60000);
   const list = useMemo(() => (days ? own.filter((t) => Date.parse(t.close ?? t.open) >= minute * 60000 - days * 864e5) : own), [own, days, minute]);
-  const p = { list, own, notes, set, now, mk: mk.m, go, setOpen, demo };
+  const p = { list, own, notes, set, now, mk: mk.m, go, setOpen };
   const sel = own.find((t) => t.id === open);
   return (
     <div className="nj">
       <aside><Brand /><nav aria-label="Menü">{NAV.map(([k, n, d]) => <button key={k} className={view === k ? "on" : ""} aria-current={view === k ? "page" : undefined} onClick={() => go(k)}><Ico d={d} /><span>{n}</span></button>)}</nav></aside>
       <main>
-        {demo && <div className="mn" role="status"><b>Minta.</b> Kitalált kötések, hogy lásd, milyen lesz. <button onClick={leave}>Vissza a sajátomhoz</button></div>}
         {bad && <div className="mn er">{bad}</div>}
         <div className="top"><h1>{view === "iranyito" ? hello(now) : NAV.find(([k]) => k === view)![1]}</h1>
           <div className="ctl">
             {["naplo", "szokasok"].includes(view) && <select aria-label="Időszak" value={days} onChange={(e) => setDays(+e.target.value)}><option value={0}>Minden kötés</option><option value={7}>Utolsó 7 nap</option><option value={30}>Utolsó 30 nap</option><option value={90}>Utolsó 90 nap</option></select>}
-            {!demo && <Sync s={data?.sync ?? null} now={now} />}
+            <Sync s={data?.sync ?? null} now={now} />
           </div></div>
         {!data ? <p className="few">Betöltés…</p> : view === "iranyito" ? <Home {...p} err={mk.err} /> : view === "piacok" ? <Markets mk={mk.m} err={mk.err} /> : view === "naplo" ? <Journal {...p} /> : view === "szokasok" ? <Mind {...p} save={save} /> : view === "naptar" ? <Cal now={now} /> : <Report {...p} />}
-        {data && !own.length && !demo && ["naplo", "szokasok", "riport"].includes(view) && <Card cls="em"><h2>Tiszta lap</h2><p>A napló a december 27-től nyitott kézi kötéseidet gyűjti. A korábbiakból nem von le semmit.</p><p>A kötéseid az MT5-ből jönnek, ha a HRVT Follow 1.10 fent van egy charton.</p>{peek && <button className="go" onClick={peek}>Minta megnézése</button>}</Card>}
-        <footer>Tanulási célú napló. Nem befektetési tanács.{!demo && <button onClick={leave}>Kilépés</button>}</footer>
+        {data && !own.length && ["naplo", "szokasok", "riport"].includes(view) && <Card cls="em"><h2>Tiszta lap</h2><p>A napló a december 27-től nyitott kézi kötéseidet gyűjti. A korábbiakból nem von le semmit.</p><p>A kötéseid az MT5-ből jönnek, ha a HRVT Follow 1.10 fent van egy charton.</p></Card>}
+        <footer>Tanulási célú napló. Nem befektetési tanács.<button onClick={leave}>Kilépés</button></footer>
       </main>
       {sel && <Detail key={sel.id} t={sel} {...p} save={save} close={() => setOpen(null)} />}
     </div>
   );
 }
-type P = { list: J.Trade[]; own: J.Trade[]; notes: Record<string, J.Note>; set: J.Settings; now: number; mk: Mk[]; go: (v: View) => void; setOpen: (id: string | null) => void; demo?: boolean };
+type P = { list: J.Trade[]; own: J.Trade[]; notes: Record<string, J.Note>; set: J.Settings; now: number; mk: Mk[]; go: (v: View) => void; setOpen: (id: string | null) => void };
 const hello = (t: number) => { const h = J.hourOf(new Date(t).toISOString()); return `${h < 5 ? "Jó éjt" : h < 10 ? "Jó reggelt" : h < 18 ? "Szia" : "Jó estét"}, Ádám!`; };
 function Sync({ s, now }: { s: Data["sync"]; now: number }) {
   const old = s ? (now - Date.parse(s.at)) / 60000 : null, ok = old != null && old < 12;
@@ -199,11 +195,11 @@ function Brief({ st, score, list, q10, plan }: { st: ReturnType<typeof J.stats>;
   return <>{out.map((x) => <p key={x}>{x}</p>)}<div className="rg two">{q10 != null && <><Ring v={q10 / 10} label="kereskedési pont" gold /><p className="kp">{num(q10, 1)}<small>kereskedési pont a tízből: a minőség öt tengelyének átlaga</small></p></>}{score != null && <p className="kp">{Math.round(score)}%<small>fegyelem{plan != null ? `, a tervedet ${Math.round(plan * 100)}%-ban követted` : ""}</small></p>}</div></>;
 }
 
-function Mind({ list, own, notes, set, now, setOpen, save, demo }: P & { save: (id: string, n: object) => Promise<boolean> }) {
+function Mind({ list, own, notes, set, now, setOpen, save }: P & { save: (id: string, n: object) => Promise<boolean> }) {
   const h = J.habits(list, notes, set), d = J.discipline(list, notes, set), st = J.stats(list), s = J.streak(list), last = J.closed(list).slice(-12), hours = J.byHour(list).filter((x) => x.n >= 5), best = [...hours].sort((a, b) => b.net / b.n - a.net / a.n)[0];
   const f0 = J.closed(list)[0], months = f0 ? Math.max(1, (Date.now() - Date.parse(f0.close!)) / 2629800000) : 1, [e, setE] = useState<string | null>(null);
   const feel = J.FEELINGS.map((k) => { const x = J.closed(list).filter((t) => notes[t.id]?.feel === k); return { k, n: x.length, net: x.reduce((a, t) => a + J.net(t), 0) }; }).filter((x) => x.n);
-  if (!own.length) return <Rules set={set} save={save} demo={demo} />;
+  if (!own.length) return <Rules set={set} save={save} />;
   const b = J.briefing(list, now), enough = st.n >= J.NEED.some, risk = d ? 1 - d.calm / 100 : 0, lvl = !d || d.calm >= 75 ? "lo" : d.calm >= 55 ? "mid" : "hi";
   const warn: [string, string][] = [], good: [string, string][] = [];
   if (enough && b.after && b.after.n >= 3 && b.after.x >= 1.3) warn.push(["Bukó után nő a lot", `Bukó után ugyanazon a piacon a lot átlagosan ${num(b.after.x, 1)}-szerese volt az előzőnek (${b.after.n} eset). Maradjon akkora, amekkorát előre elterveztél.`]);
@@ -233,13 +229,13 @@ function Mind({ list, own, notes, set, now, setOpen, save, demo }: P & { save: (
       </Card>
       <Card t="Mennyibe kerülnek a szokásaid" sub="a legdrágább elöl" cls="w4"><ul className="hb">{h.list.map((x) => <li key={x.k}><button onClick={() => setE(e === x.k ? null : x.k)} aria-expanded={e === x.k}><b>{J.HABITS[x.k].name}</b><span>{x.n}×</span><em className={x.cost > 0 ? "dn" : ""}>{x.cost > 0 ? `−${abs(x.cost)}` : "nem vitt el pénzt"}</em></button><i style={{ width: `${h.list[0].cost ? (x.cost / h.list[0].cost) * 100 : 0}%` }} /><p>{J.HABITS[x.k].fix}</p>{e === x.k && <div><p>{J.HABITS[x.k].how}</p><p>{x.ids.slice(-6).map((id) => { const t = own.find((y) => y.id === id)!; return <button key={id} className="gh" onClick={() => setOpen(id)}>{at(t.open)} {eur(J.net(t))}</button>; })}</p></div>}</li>)}</ul>{!h.list.length && <p className="few">Eddig egyik szokás sem jelent meg a kötéseidben.</p>}<p className="few">Egy kötés több szokásnál is szerepelhet, az összesítésben csak egyszer számít. Azt mutatja, mi járt együtt a bukással, nem azt, hogy biztosan az okozta.</p></Card>
       <Card t="Hangulat és eredmény" cls="w2">{feel.length ? <Bars v={feel} /> : <p className="few">Ha kitöltöd, hogyan érezted magad, itt látod, melyik hangulatban megy jól.</p>}</Card>
-      <Rules set={set} save={save} demo={demo} cls="w2" />
+      <Rules set={set} save={save} cls="w2" />
     </div>
   </>);
 }
-function Rules({ set, save, demo, cls = "" }: { set: J.Settings; save: (id: string, n: object) => Promise<boolean>; demo?: boolean; cls?: string }) {
+function Rules({ set, save, cls = "" }: { set: J.Settings; save: (id: string, n: object) => Promise<boolean>; cls?: string }) {
   const [l, setL] = useState(String(set.limit)), [c, setC] = useState(String(set.cool)), [m, setM] = useState("");
-  const ok = async (ev: React.FormEvent) => { ev.preventDefault(); const a = +l.replace(",", "."), b = +c.replace(",", "."); if (!(a >= 1 && a <= 100000) || !(b >= 0 && b <= 1440)) return setM("Ezt a számot nem értem."); setM(demo ? "A mintában nem ment." : (await save("0", { limit: a, cool: b })) ? "Elmentve." : "Nem sikerült menteni."); };
+  const ok = async (ev: React.FormEvent) => { ev.preventDefault(); const a = +l.replace(",", "."), b = +c.replace(",", "."); if (!(a >= 1 && a <= 100000) || !(b >= 0 && b <= 1440)) return setM("Ezt a számot nem értem."); setM((await save("0", { limit: a, cool: b })) ? "Elmentve." : "Nem sikerült menteni."); };
   return <Card t="A saját határaid" cls={cls}><form className="ru" onSubmit={ok}><label>Legnagyobb bukó egy kötésen, euró<input inputMode="decimal" value={l} onChange={(e) => setL(e.target.value)} /></label><label>Türelmi idő bukó után, perc<input inputMode="decimal" value={c} onChange={(e) => setC(e.target.value)} /></label><button className="go">Mentés</button>{m && <small role="status">{m}</small>}</form></Card>;
 }
 
@@ -252,7 +248,7 @@ function Report({ own, notes, set }: P) {
   return <>{w.map((x) => <Card key={x.week} t={`${new Date(`${x.week}T12:00:00Z`).toLocaleDateString("hu-HU", { month: "long", day: "numeric" })} hete`} sub={`${x.st.n} lezárt kötés`} cls="wk"><p className={`kp ${tone(x.st.net)}`}>{eur(x.st.net)}</p><p>{x.st.wins} nyerő, {x.st.losses} bukó, díj {eur(x.st.fees)}. Fegyelem: {x.disc != null ? `${Math.round(x.disc)}%` : "–"}.</p><p>{x.top ? <>A legtöbbet ez vitte el: <b>{J.HABITS[x.top.k].name.toLowerCase()}</b>, {x.top.n} kötés, {abs(x.top.cost)}. {J.HABITS[x.top.k].fix}</> : "Ezen a héten egyik szokás sem vitt el pénzt."}</p></Card>)}{!w.length && <p className="few">Az első lezárt kötés után jelenik meg itt a heti összefoglaló.</p>}</>;
 }
 
-function Detail({ t, own, notes, set, save, close, demo }: P & { t: J.Trade; save: (id: string, n: object) => Promise<boolean>; close: () => void }) {
+function Detail({ t, own, notes, set, save, close }: P & { t: J.Trade; save: (id: string, n: object) => Promise<boolean>; close: () => void }) {
   const [n, setN] = useState<J.Note>(notes[t.id] ?? {}), [m, setM] = useState(""), c = J.coach(t, own, notes, set), dg = t.in > 500 ? 2 : t.in > 20 ? 3 : 5;
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && close(); window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [close]);
   const st = (k: "setup" | "exec", l: string) => <fieldset><legend>{l}</legend><div className="pk">{[1, 2, 3, 4, 5].map((v) => <button type="button" key={v} aria-pressed={n[k] === v} onClick={() => setN({ ...n, [k]: v })}>{v}</button>)}</div></fieldset>;
@@ -266,6 +262,6 @@ function Detail({ t, own, notes, set, save, close, demo }: P & { t: J.Trade; sav
     <fieldset><legend>A tervedet követted?</legend><div className="pk">{(["igen", "részben", "nem"] as const).map((v) => <button type="button" key={v} aria-pressed={n.plan === v} onClick={() => setN({ ...n, plan: v })}>{v}</button>)}</div></fieldset>
     <fieldset><legend>Hogyan érezted magad?</legend><div className="pk">{J.FEELINGS.map((v) => <button type="button" key={v} aria-pressed={n.feel === v} onClick={() => setN({ ...n, feel: v })}>{v}</button>)}</div></fieldset>
     <label className="tx">{n.feel ? ask[n.feel] : "Jegyzet"}<textarea maxLength={2000} rows={3} value={n.text ?? ""} onChange={(e) => setN({ ...n, text: e.target.value })} /></label>
-    <button className="go" onClick={async () => setM(demo ? "A mintában nem ment." : (await save(t.id, n)) ? "Elmentve." : "Nem sikerült menteni, próbáld újra.")}>Mentés</button> <small role="status">{m}</small>
+    <button className="go" onClick={async () => setM((await save(t.id, n)) ? "Elmentve." : "Nem sikerült menteni, próbáld újra.")}>Mentés</button> <small role="status">{m}</small>
   </div></div>;
 }

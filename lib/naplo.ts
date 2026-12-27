@@ -137,17 +137,3 @@ export function sessions(now: number) {
   const [h, m, sec] = new Date(now).toLocaleTimeString("en-GB", { timeZone: "America/New_York" }).split(":").map(Number), q = h * 60 + m;
   return SESS.map(([name, a, b]) => { const on = q >= a && q < b, left = (((on ? b : a) - q + 1440) % 1440 || 1440) * 60 - sec; return { name, on, left }; });
 }
-
-/** Made-up trades for the preview only; the page marks them as a sample everywhere. */
-export function sample(now = Date.now()): { trades: Trade[]; notes: Record<string, Note> } {
-  let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647, trades: Trade[] = [], notes: Record<string, Note> = {};
-  let t = now - 40 * 864e5, prev = 0;
-  for (let i = 0; i < 46; i++) {
-    t += (prev < 0 && rnd() < 0.35 ? 0.2 : 5 + rnd() * 28) * 36e5; if (t > now - 36e5) break;
-    const buy = rnd() < 0.55, gold = rnd() < 0.5, px = gold ? 4300 + rnd() * 80 : 49000 + rnd() * 2500, d = gold ? 9 : 350, win = rnd() < 0.46, k = win ? 0.6 + rnd() * 1.6 : -(rnd() < 0.15 ? 1.9 : 0.5 + rnd() * 0.5), lots = gold ? 0.2 : prev < 0 && rnd() < 0.3 ? 0.9 : 0.5, pnl = Math.round(k * 170 * (lots / (gold ? 0.2 : 0.5))), s = buy ? 1 : -1, id = String(i + 1);
-    trades.push({ id, sym: gold ? "XAUUSD" : "BTCUSD", side: buy ? "buy" : "sell", lots, open: new Date(t).toISOString(), close: new Date(t + (0.3 + rnd() * 5) * 36e5).toISOString(), in: px, out: px + s * k * d, sl: rnd() < 0.85 ? px - s * d : undefined, pnl, fee: gold ? -2 : -15 * (lots / 0.5), src: "minta" });
-    if (rnd() < 0.7) notes[id] = { setup: 2 + Math.floor(rnd() * 4), exec: 2 + Math.floor(rnd() * 4), plan: rnd() < 0.75 ? "igen" : rnd() < 0.5 ? "részben" : "nem", feel: FEELINGS[Math.floor(rnd() * 5)] };
-    prev = pnl;
-  }
-  return { trades, notes };
-}
