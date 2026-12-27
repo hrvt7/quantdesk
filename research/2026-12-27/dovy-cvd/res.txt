@@ -1,0 +1,101 @@
+
+## KRIPTO BTC 2020-01, ETH 2020-01, SOL 2020-09, XRP 2020-01, BNB 2020-02, DOGE 2020-07, ADA 2020-01, LINK 2020-01, AVAX 2020-09, LTC 2020-01
+  FO 5p, irannyal, 3R        DIVERGENCIA n  21632 nyero  27% dij nelkul   +18 netto  -188 t -13.4 | felek  -184/ -194
+  FO 5p, irannyal, 3R        nelkule     n  39724 nyero  27% dij nelkul    +2 netto  -190 t -17.3 | felek  -166/ -223
+  5p, irany nelkul           DIVERGENCIA n  47306 nyero  27% dij nelkul   +34 netto  -169 t -19.4 | felek  -148/ -198
+  5p, irany nelkul           nelkule     n  73501 nyero  27% dij nelkul    +8 netto  -184 t -25.4 | felek  -168/ -206
+  5p, 2R                     DIVERGENCIA n  21902 nyero  34% dij nelkul   +14 netto  -192 t -17.0 | felek  -184/ -201
+  5p, 2R                     nelkule     n  40650 nyero  34% dij nelkul    -6 netto  -197 t -22.4 | felek  -180/ -223
+  15p, 3R                    DIVERGENCIA n  13027 nyero  27% dij nelkul   +31 netto  -141 t -7.7 | felek  -124/ -159
+  15p, 3R                    nelkule     n  21318 nyero  27% dij nelkul    +9 netto  -147 t -9.5 | felek  -129/ -168
+  1o, 3R                     DIVERGENCIA n   4352 nyero  27% dij nelkul   +35 netto   -86 t -2.8 | felek   -81/  -89
+  1o, 3R                     nelkule     n   6703 nyero  25% dij nelkul   -28 netto  -132 t -5.1 | felek  -100/ -166
+  4o, 3R                     DIVERGENCIA n   1084 nyero  26% dij nelkul   +37 netto   -37 t -0.6 | felek   +42/  -99
+  4o, 3R                     nelkule     n   1518 nyero  24% dij nelkul   -74 netto  -138 t -2.8 | felek  -114/ -161
+  piaconkent (fo): ADA 2695/-176, AVAX 2536/-155, BNB 1484/-192, BTC 1175/-127, DOGE 2364/-106, ETH 1594/-282, LINK 2855/-247, LTC 2327/-177, SOL 2407/-203, XRP 2195/-212
+
+## NYERSANYAG XAU 2025-12, XAG 2026-01, XPT 2026-01, XPD 2026-01, CL 2026-04, BZ 2026-04, NATGAS 2026-04, COPPER 2026-03
+  FO 5p, irannyal, 3R        DIVERGENCIA n   3751 nyero  27% dij nelkul   +16 netto  -147 t -4.3 | felek  -131/ -159
+  FO 5p, irannyal, 3R        nelkule     n   4190 nyero  27% dij nelkul   +23 netto  -141 t -5.0 | felek   -91/ -177
+  5p, irany nelkul           DIVERGENCIA n   7827 nyero  26% dij nelkul   -17 netto  -180 t -8.9 | felek  -160/ -194
+  5p, irany nelkul           nelkule     n   8934 nyero  27% dij nelkul    +8 netto  -155 t -9.3 | felek  -120/ -179
+  5p, 2R                     DIVERGENCIA n   3808 nyero  34% dij nelkul   +10 netto  -153 t -5.6 | felek  -136/ -165
+  5p, 2R                     nelkule     n   4281 nyero  34% dij nelkul    +6 netto  -158 t -6.7 | felek  -148/ -165
+  15p, 3R                    DIVERGENCIA n   1712 nyero  26% dij nelkul    -2 netto  -128 t -3.0 | felek   -32/ -185
+  15p, 3R                    nelkule     n   1846 nyero  27% dij nelkul    -6 netto  -133 t -3.0 | felek  -164/ -112
+  1o, 3R                     DIVERGENCIA n    516 nyero  24% dij nelkul   -53 netto  -139 t -1.7 | felek   -24/ -204
+  1o, 3R                     nelkule     n    501 nyero  24% dij nelkul   -95 netto  -179 t -2.2 | felek  -121/ -216
+  4o, 3R                     DIVERGENCIA n    109 nyero  35% dij nelkul  +279 netto  +243 t +1.1 | felek  -210/ +561
+  4o, 3R                     nelkule     n    114 nyero  18% dij nelkul  -329 netto  -374 t -2.4 | felek  -336/ -406
+  piaconkent (fo): BZ 467/-75, CL 451/-116, COPPER 338/-252, NATGAS 285/-223, XAG 598/-187, XAU 637/-115, XPD 491/-128, XPT 484/-141
+
+## INDEX+RESZVENY QQQ 2026-04, SPY 2026-04, EWY 2026-03, NVDA 2026-03, TSLA 2026-01, AAPL 2026-04, AMZN 2026-02, META 2026-03, GOOGL 2026-03, MSFT 2026-04, MSTR 2026-02, COIN 2026-02, HOOD 2026-02, PLTR 2026-02, INTC 2026-02, AMD 2026-05, MU 2026-04, CRCL 2026-02
+  FO 5p, irannyal, 3R        DIVERGENCIA n   7225 nyero  27% dij nelkul    +4 netto  -152 t -6.2 | felek  -192/ -121
+  FO 5p, irannyal, 3R        nelkule     n   8602 nyero  27% dij nelkul   +21 netto  -137 t -6.8 | felek  -126/ -146
+  5p, irany nelkul           DIVERGENCIA n  14775 nyero  27% dij nelkul    -1 netto  -157 t -9.7 | felek  -186/ -134
+  5p, irany nelkul           nelkule     n  18353 nyero  27% dij nelkul   +20 netto  -138 t -11.1 | felek  -153/ -127
+  5p, 2R                     DIVERGENCIA n   7313 nyero  33% dij nelkul   -21 netto  -178 t -9.8 | felek  -197/ -163
+  5p, 2R                     nelkule     n   8754 nyero  34% dij nelkul    +2 netto  -156 t -9.5 | felek  -138/ -171
+  15p, 3R                    DIVERGENCIA n   3313 nyero  27% dij nelkul   -10 netto  -131 t -3.9 | felek  -110/ -148
+  15p, 3R                    nelkule     n   3838 nyero  27% dij nelkul   +37 netto   -86 t -2.8 | felek   -72/  -98
+  1o, 3R                     DIVERGENCIA n   1048 nyero  25% dij nelkul   -57 netto  -132 t -2.1 | felek  -142/ -124
+  1o, 3R                     nelkule     n   1154 nyero  25% dij nelkul   -17 netto   -96 t -1.7 | felek   -58/ -133
+  4o, 3R                     DIVERGENCIA n    279 nyero  25% dij nelkul   -43 netto   -79 t -0.7 | felek  -135/  -39
+  4o, 3R                     nelkule     n    255 nyero  21% dij nelkul  -155 netto  -191 t -1.6 | felek  -314/  -65
+  piaconkent (fo): AAPL 214/-219, AMD 347/-72, AMZN 306/-307, COIN 519/-38, CRCL 565/-175, EWY 450/-108, GOOGL 268/-159, HOOD 477/-143, INTC 579/-112, META 283/-211, MSFT 238/-301, MSTR 579/-147, MU 426/-202, NVDA 324/-121, PLTR 461/-182, QQQ 422/-105, SPY 369/-205, TSLA 398/-103
+
+## EURUSD (spot) EUR 2020-01
+  FO 5p, irannyal, 3R        DIVERGENCIA n   2416 nyero  26% dij nelkul   -73 netto  -228 t -7.0 | felek  -217/ -244
+  FO 5p, irannyal, 3R        nelkule     n   3204 nyero  28% dij nelkul    +2 netto  -146 t -5.2 | felek  -147/ -145
+  5p, irany nelkul           DIVERGENCIA n   4821 nyero  26% dij nelkul   -73 netto  -227 t -10.0 | felek  -220/ -237
+  5p, irany nelkul           nelkule     n   6269 nyero  29% dij nelkul   +23 netto  -126 t -6.4 | felek  -129/ -120
+  5p, 2R                     DIVERGENCIA n   2460 nyero  32% dij nelkul   -75 netto  -230 t -8.4 | felek  -208/ -264
+  5p, 2R                     nelkule     n   3273 nyero  34% dij nelkul   -13 netto  -161 t -7.0 | felek  -152/ -176
+  15p, 3R                    DIVERGENCIA n   1301 nyero  25% dij nelkul   -85 netto  -215 t -4.8 | felek  -184/ -252
+  15p, 3R                    nelkule     n   1595 nyero  27% dij nelkul    -3 netto  -135 t -3.3 | felek  -118/ -156
+  1o, 3R                     DIVERGENCIA n    482 nyero  23% dij nelkul  -126 netto  -219 t -3.0 | felek  -130/ -311
+  1o, 3R                     nelkule     n    529 nyero  27% dij nelkul    +3 netto   -92 t -1.3 | felek   -31/ -155
+  4o, 3R                     DIVERGENCIA n    133 nyero  20% dij nelkul  -297 netto  -349 t -2.8 | felek  -350/ -348
+  4o, 3R                     nelkule     n    152 nyero  31% dij nelkul  +148 netto   +96 t +0.7 | felek   +91/ +100
+
+## ARANY TOKEN (spot PAXG) PAXG 2020-08
+  FO 5p, irannyal, 3R        DIVERGENCIA n   3788 nyero  27% dij nelkul   -31 netto  -150 t -5.5 | felek  -153/ -147
+  FO 5p, irannyal, 3R        nelkule     n   5897 nyero  31% dij nelkul   +66 netto   -45 t -2.0 | felek   -68/  -21
+  5p, irany nelkul           DIVERGENCIA n   7747 nyero  27% dij nelkul   -36 netto  -155 t -8.5 | felek  -160/ -151
+  5p, irany nelkul           nelkule     n  11766 nyero  30% dij nelkul   +32 netto   -78 t -5.5 | felek   -73/  -84
+  5p, 2R                     DIVERGENCIA n   3880 nyero  34% dij nelkul    -2 netto  -121 t -5.4 | felek  -104/ -137
+  5p, 2R                     nelkule     n   6122 nyero  38% dij nelkul   +77 netto   -34 t -1.9 | felek   -35/  -34
+  15p, 3R                    DIVERGENCIA n   1699 nyero  28% dij nelkul    +6 netto   -83 t -2.1 | felek   -64/ -103
+  15p, 3R                    nelkule     n   2532 nyero  29% dij nelkul   +71 netto   -16 t -0.5 | felek   -50/  +23
+  1o, 3R                     DIVERGENCIA n    528 nyero  25% dij nelkul   -50 netto  -110 t -1.5 | felek   -76/ -151
+  1o, 3R                     nelkule     n    683 nyero  29% dij nelkul   +83 netto   +22 t +0.3 | felek   +14/  +30
+  4o, 3R                     DIVERGENCIA n    107 nyero  28% dij nelkul  +115 netto   +77 t +0.4 | felek   -95/ +233
+  4o, 3R                     nelkule     n    151 nyero  32% dij nelkul  +190 netto  +159 t +1.1 | felek  +198/ +103
+
+## ARANY becsult CVD (1p-bol) XAU 2009-03
+  FO 5p, irannyal, 3R        DIVERGENCIA n   6663 nyero  27% dij nelkul   +11 netto  -159 t -7.6 | felek  -100/ -203
+  FO 5p, irannyal, 3R        nelkule     n   7525 nyero  27% dij nelkul   +18 netto  -157 t -7.9 | felek  -120/ -185
+  5p, irany nelkul           DIVERGENCIA n  12884 nyero  27% dij nelkul    +7 netto  -165 t -11.2 | felek  -112/ -206
+  5p, irany nelkul           nelkule     n  15338 nyero  26% dij nelkul    +5 netto  -171 t -12.9 | felek  -140/ -194
+  5p, 2R                     DIVERGENCIA n   6761 nyero  34% dij nelkul    +3 netto  -168 t -9.8 | felek  -131/ -195
+  5p, 2R                     nelkule     n   7646 nyero  34% dij nelkul   +13 netto  -162 t -10.0 | felek  -116/ -197
+  15p, 3R                    DIVERGENCIA n   3303 nyero  27% dij nelkul   +38 netto   -88 t -2.9 | felek   -40/ -125
+  15p, 3R                    nelkule     n   3297 nyero  28% dij nelkul   +90 netto   -49 t -1.6 | felek   -48/  -49
+  1o, 3R                     DIVERGENCIA n    998 nyero  27% dij nelkul   +23 netto   -50 t -0.9 | felek   +33/ -115
+  1o, 3R                     nelkule     n    831 nyero  28% dij nelkul   +87 netto    +7 t +0.1 | felek   +34/  -17
+  4o, 3R                     DIVERGENCIA n    263 nyero  31% dij nelkul  +205 netto  +168 t +1.5 | felek  +294/  +82
+  4o, 3R                     nelkule     n    208 nyero  27% dij nelkul   +45 netto    +6 t +0.0 | felek  -276/ +196
+
+## NASDAQ (QQQ) becsult CVD QQQ 2016-01
+  FO 5p, irannyal, 3R        DIVERGENCIA n   3174 nyero  31% dij nelkul   +35 netto   -60 t -1.8 | felek   -11/ -100
+  FO 5p, irannyal, 3R        nelkule     n   3650 nyero  28% dij nelkul    -3 netto  -122 t -3.7 | felek  -104/ -137
+  5p, irany nelkul           DIVERGENCIA n   6112 nyero  30% dij nelkul   -32 netto  -129 t -5.5 | felek  -106/ -149
+  5p, irany nelkul           nelkule     n   7520 nyero  28% dij nelkul   -24 netto  -146 t -6.7 | felek  -152/ -141
+  5p, 2R                     DIVERGENCIA n   3239 nyero  37% dij nelkul    -2 netto   -98 t -3.6 | felek   -72/ -118
+  5p, 2R                     nelkule     n   3720 nyero  35% dij nelkul   -28 netto  -148 t -5.4 | felek  -118/ -170
+  15p, 3R                    DIVERGENCIA n   1281 nyero  30% dij nelkul   +23 netto   -38 t -0.8 | felek   -13/  -58
+  15p, 3R                    nelkule     n   1488 nyero  26% dij nelkul   -50 netto  -127 t -2.7 | felek   -62/ -180
+  1o, 3R                     DIVERGENCIA n    341 nyero  30% dij nelkul  +172 netto  +134 t +1.4 | felek  +324/  -26
+  1o, 3R                     nelkule     n    308 nyero  23% dij nelkul  -132 netto  -173 t -1.8 | felek   +72/ -426
+  4o, 3R                     DIVERGENCIA n     69 nyero  30% dij nelkul  +182 netto  +161 t +0.7 | felek  +287/   -2
+  4o, 3R                     nelkule     n     66 nyero  24% dij nelkul   -83 netto  -108 t -0.5 | felek   -65/ -167

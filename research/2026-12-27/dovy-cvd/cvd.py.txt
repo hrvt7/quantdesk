@@ -1,0 +1,89 @@
+import glob,json,gzip,sys,numpy as np,pandas as pd
+from numba import njit
+Z='/home/claude/cvd/'
+def load(s):
+    z=[]
+    for f in sorted(glob.glob(f'{Z}{s}USDT-5m-*.zip')):
+        x=pd.read_csv(f,header=None,usecols=[0,1,2,3,4,5,9],low_memory=False);x=x[pd.to_numeric(x[0],errors='coerce').notna()].astype(float);x[0]=np.where(x[0]>1e14,x[0]/1000,x[0]);z.append(x)
+    x=pd.concat(z);x.columns=list('tohlcv')+['b'];x.index=pd.to_datetime(x.t,unit='ms',utc=True);x=x[~x.index.duplicated()].sort_index();x['d']=2*x.b-x.v;return x[['o','h','l','c','d']]
+AG=dict(o='first',h='max',l='min',c='last',d='sum')
+@njit
+def sig(H,L,C,cv,A,B,s,bm):
+    n=len(C);out=[];p=-1;j=0;k=70
+    while k<n-1:
+        c=k-5
+        if L[c]==L[c-5:k+1].min() :p=c      # confirmed five candles later
+        if p>=0 and k-p<=60 and L[k]<L[p] and A[k]>0:
+            sp=p;p=-1;g=k;r=-1
+            for x in range(k,min(k+4,n-1)):
+                if L[x]<L[g]:g=x
+                if C[x]>L[sp]:r=x;break
+            if r>=0:
+                if bm==0 or B[r]*s>0:out.append((r+1,L[g]-.05*A[r],1. if cv[g]>cv[sp] else 0.))
+                k=r+1;continue
+        elif p>=0 and k-p>60:p=-1
+        k+=1
+    return out
+@njit
+def trade(O,H,L,C,E,S,cost,tg,mx,gap):
+    out=[];busy=0;n=len(C)
+    for i in range(len(E)):
+        e=E[i]
+        if e<busy:continue
+        px=O[e];R=px-S[i];co=cost*abs(px)
+        if R<=0 or R<3*co:continue
+        T=px+tg*R;v=np.nan;x=e
+        while x<min(e+mx,n):
+            if x>e and gap[x]:v=(max(min(O[x],T),-1e18) if O[x]>S[i] else O[x])-px;break   # out at the first price after a hole in the data
+            if L[x]<=S[i]:v=(min(S[i],O[x]) if x>e else S[i])-px;break
+            if H[x]>=T:v=T-px;break
+            x+=1
+        if v!=v:v=C[x-1]-px
+        out.append((e,v/R,co/R));busy=x
+    return out
+def bias(b):
+    d=b.resample('1D').agg(AG).dropna();w=d.index.tz_localize(None).to_period('W-SUN');q=d.groupby(w).agg(AG);bd=(q.c-q.o)/(q.h-q.l)
+    ws=pd.Series(np.where(bd.abs()>=.5,np.sign(bd),0),index=q.index).shift(1).reindex(w).values;ds=np.sign(d.c-d.c.rolling(20).mean()).shift(1).values
+    v=pd.Series(np.where(np.nan_to_num(ws)!=0,ws,np.nan_to_num(ds)),index=d.index);return v.reindex(b.index.floor('1D')).fillna(0).values
+def go(b,cost,bm=1,tg=3.,tf=None):
+    if tf:b=b.resample(tf).agg(AG).dropna()
+    O,H,L,C,D=[b[x].values.astype(float) for x in'ohlcd'];cv=np.cumsum(D);B=bias(b);step=b.index[1]-b.index[0]
+    gap=np.r_[False,np.diff(b.index.values)>np.timedelta64(4,'D')];z=[]
+    pc=np.r_[C[0],C[:-1]];A=pd.Series(np.maximum(H,pc)-np.minimum(L,pc)).rolling(14).mean().values
+    for s,(o,h,l,c,q) in((1,(O,H,L,C,cv)),(-1,(-O,-L,-H,-C,-cv))):
+        g=np.array(sig(h,l,c,q,A,B,s,bm))
+        if len(g)==0:continue
+        for dv in(1,0):
+            u=g[g[:,2]==dv];r=trade(o,h,l,c,u[:,0].astype(np.int64),u[:,1],cost,tg,96,gap) if len(u) else []
+            if r:x=pd.DataFrame(r,columns=['e','g','co']);x['s']=s;x['dv']=dv;x['t']=b.index[x.e.astype(int)];z.append(x)
+    z=pd.concat(z).sort_values('t');z['R']=z.g-z.co;return z
+def T(x):
+    a=x.groupby(x.t.dt.date).R.agg(['sum','size']);m=x.R.mean();r=a['sum']-m*a['size'];se=np.sqrt((r**2).sum())/len(x);return m/se if se>0 else 0
+def show(n,z):
+    for dv,l in((1,'DIVERGENCIA'),(0,'nelkule    ')):
+        x=z[z.dv==dv]
+        if len(x)<10:print(f"  {n:26s} {l} {len(x)}");continue
+        mid=x.t.min()+(x.t.max()-x.t.min())/2;h=x.t<mid
+        print(f"  {n:26s} {l} n {len(x):6d} nyero {100*(x.R>0).mean():3.0f}% dij nelkul {1000*x.g.mean():+5.0f} netto {1000*x.R.mean():+5.0f} t {T(x):+.1f} | felek {1000*x.R[h].mean():+5.0f}/{1000*x.R[~h].mean():+5.0f}",flush=True)
+G={'KRIPTO':{**{s:.00095 for s in'BTC ETH SOL XRP BNB DOGE ADA LINK AVAX LTC'.split()}},
+'NYERSANYAG':dict(XAU=.00013,XAG=.0003,XPT=.0003,XPD=.0003,CL=.0003,BZ=.0003,NATGAS=.0005,COPPER=.0003),
+'INDEX+RESZVENY':{**dict(QQQ=.0001,SPY=.0001),**{s:.0003 for s in'EWY NVDA TSLA AAPL AMZN META GOOGL MSFT MSTR COIN HOOD PLTR INTC AMD MU CRCL'.split()}},
+'EURUSD (spot)':dict(EUR=.0001),'ARANY TOKEN (spot PAXG)':dict(PAXG=.00013)}
+V=[('FO 5p, irannyal, 3R',{}),('5p, irany nelkul',dict(bm=0)),('5p, irany ELLEN',None),('5p, 2R',dict(tg=2.)),('15p, 3R',dict(tf='15min')),('1o, 3R',dict(tf='1h')),('4o, 3R',dict(tf='4h'))]
+def block(nm,S):
+    print('\n##',nm,', '.join(f"{k} {v[0].index[0]:%Y-%m}" for k,v in S.items()));mainz=None
+    for n,k in V:
+        if k is None:continue
+        z=[]
+        for s,(b,c) in S.items():
+            try:x=go(b,c,**k);x['m']=s;z.append(x)
+            except Exception as e:print('  hiba',s,repr(e)[:80])
+        z=pd.concat(z);show(n,z)
+        if mainz is None:mainz=z
+    if len(S)>1:
+        q=mainz[mainz.dv==1].groupby('m').R.agg(['size','mean']);print('  piaconkent (fo):',', '.join(f"{i} {int(r['size'])}/{1000*r['mean']:+.0f}" for i,r in q.iterrows()))
+for nm,ms in G.items():block(nm,{s:(load(s),c) for s,c in ms.items()})
+g=np.fromfile('/tmp/g1m.bin').reshape(-1,5);m=pd.DataFrame(g[:,1:],columns=list('ohlc'),index=pd.to_datetime(g[:,0].astype('int64'),unit='s',utc=True))
+r=(m.h-m.l);m['d']=np.where(r>0,(2*m.c-m.h-m.l)/r.where(r>0,1),0.);block('ARANY becsult CVD (1p-bol)',{'XAU':(m.resample('5min').agg(AG).dropna(),.00013)})
+q=pd.DataFrame([(j['t'],j['o'],j['h'],j['l'],j['c'],j['v']) for j in map(json.loads,gzip.open('/mnt/user-data/uploads/projects/mt5-quant-engine/research/pmh_retest/data/QQQ_5min.jsonl.gz','rt'))],columns=list('tohlcv'))
+q.index=pd.to_datetime(q.t,utc=True);q=q[~q.index.duplicated()].sort_index();r=q.h-q.l;q['d']=np.where(r>0,(2*q.c-q.h-q.l)/r.where(r>0,1),0.)*q.v;block('NASDAQ (QQQ) becsult CVD',{'QQQ':(q[['o','h','l','c','d']],.0001)})
