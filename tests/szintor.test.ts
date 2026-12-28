@@ -16,3 +16,14 @@ test("szintőr: only closed candles from the asked time, nothing on a short hist
 test("szintőr: the sentence follows the price", () => {
   const m = around(b, 105), say1 = (p: number, l: Bar | null = null) => nowLine(m, p, 10, f, "2:00", l); assert.equal(say1(105).tone, "csend"); assert.equal(say1(109.5).tone, "kozel"); assert.equal(say1(111).tone, "folotte"); assert.match(say1(108, bar(0, 108, 108, 111)).text, /Megszúrta/); assert.ok(ORZO.back < b.length);
 });
+
+test("a level stays the same number until a candle closes beyond it", async () => {
+  const { held } = await import("../lib/szintor"), { steady } = await import("../app/naplo/gap");
+  // a slow wave between 100 and 110: the ceiling and the floor must not move while no candle closes outside
+  const t0 = Date.parse("2026-12-26T00:00:00Z") / 1000, b = Array.from({ length: 700 }, (_, i) => { const m = 105 + 4.6 * Math.sin(i / 9) + 0.15 * Math.sin(i * 1.7), c = m + 0.1; return { time: t0 + i * 300, open: m, high: c + 0.25, low: m - 0.25, close: c, volume: 1 }; });
+  let up: number | null = null, dn: number | null = null, moved = 0;
+  for (let i = 560; i < 700; i += 7) { const m = held(b.slice(0, i)), px = b[i - 1].close; assert.ok(m.up && m.dn && m.up.price >= px && m.dn.price <= px); if (up != null && m.up!.price !== up) moved++; if (dn != null && m.dn!.price !== dn) moved++; up = m.up!.price; dn = m.dn!.price; }
+  assert.ok(moved <= 2, `moved ${moved} times`);
+  // the wobble between the two price sources must not move it either
+  assert.equal(steady(-1, Array.from({ length: 60 }, (_, i) => -1 + 0.12 * (i % 5)), 3590), -1); assert.equal(steady(-1, Array(20).fill(-3), 3590), -1); assert.equal(steady(-1, Array(60).fill(-3), 3590), -3);
+});

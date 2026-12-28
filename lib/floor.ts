@@ -10,7 +10,7 @@ import type { Bar } from "./market";
 export const FLOOR = { risk: 0.1, from: 8, to: 11, need: 700, hours: 600, maxBars: 240, target: 4, kinds: [{ key: "floor_break", id: "FL", back: 7200, apart: 600, bounce: 0.5 }, { key: "floor_break60", id: "FL60", back: 3600, apart: 300, bounce: 0.3 }] } as const;
 export type Kind = (typeof FLOOR.kinds)[number];
 export type FloorBreak = { i: number; at: number; side: 1 | -1; level: number; unit: number; lower: boolean; entry: number; stop: number; target: number };
-const PIV = 5;
+export const PIV = 5;
 /** Average range of the 14 finished quarter hours before each bar. */
 export function quarterRange(b: Bar[], size = 900): number[] {
   const q: { k: number; h: number; l: number }[] = [], at: number[] = [];

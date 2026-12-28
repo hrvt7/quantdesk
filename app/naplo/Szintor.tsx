@@ -5,7 +5,7 @@ import { marketOpen } from "@/lib/hours";
 import { quarterRange } from "@/lib/floor";
 import * as J from "@/lib/naplo";
 import * as P from "@/lib/piacok";
-import { around, events, nowLine, ORZO, say } from "@/lib/szintor";
+import { events, held, nowLine, ORZO, say } from "@/lib/szintor";
 import { useGap, type Quotes } from "./gap";
 
 const KEY = "naplo.szintor.hang", hhmm = (t: number) => new Date(t * 1000).toLocaleTimeString("hu-HU", { timeZone: "Europe/Budapest", hour: "2-digit", minute: "2-digit" });
@@ -20,11 +20,11 @@ export function ring(up: boolean, text: string) {
 }
 /** Watches the levels of one market and says in one sentence what to look at; loud only when a five-minute candle has decided at a level that held before. */
 export default function Szintor({ k, trades, now, sync }: { k: string; trades: J.Trade[]; now: number; sync: Quotes }) {
-  const inst = P.inst(k)!, gap = useGap(k, trades, sync), [b5, set5] = useState<Bar[]>([]), [h1, setH1] = useState<Bar[]>([]), [loud, setLoud] = useState(false), [more, setMore] = useState(false), told = useRef<number | null>(null);
+  const inst = P.inst(k)!, { gap, live: off } = useGap(k, trades, sync), [b5, set5] = useState<Bar[]>([]), [h1, setH1] = useState<Bar[]>([]), [loud, setLoud] = useState(false), [more, setMore] = useState(false), told = useRef<number | null>(null);
   const num = (x: number) => x.toLocaleString("hu-HU", { minimumFractionDigits: inst.digits, maximumFractionDigits: inst.digits }), f = (x: number) => num(x + gap);
   useEffect(() => { try { setLoud(localStorage.getItem(KEY) === "1"); } catch { /* private mode */ } }, []);
   useEffect(() => {
-    let stop = false; const load = () => { loadBars(inst.binance, "5m", 700).then((b) => { if (!stop) set5(b); }).catch(() => {}); loadBars(inst.binance, "1h", 300).then((b) => { if (!stop) setH1(b); }).catch(() => {}); };
+    let stop = false; const load = () => { loadBars(inst.binance, "5m", 900).then((b) => { if (!stop) set5(b); }).catch(() => {}); loadBars(inst.binance, "1h", 300).then((b) => { if (!stop) setH1(b); }).catch(() => {}); };
     load(); const off = streamInst(inst, "5m" as TF, (b) => { if (!stop) set5((a) => { const l = a[a.length - 1]; if (!l || b.time < l.time - ORZO.sec) return a; const i = a.length - 1; if (b.time === l.time) return [...a.slice(0, -1), b]; if (b.time > l.time) return [...a, b]; return a[i - 1]?.time === b.time ? [...a.slice(0, i - 1), b, l] : a; }); });
     const back = () => { if (document.visibilityState === "visible") load(); }, t = setInterval(load, 300000); document.addEventListener("visibilitychange", back);
     return () => { stop = true; off(); clearInterval(t); document.removeEventListener("visibilitychange", back); };
@@ -37,14 +37,14 @@ export default function Szintor({ k, trades, now, sync }: { k: string; trades: J
   }, [loud]);
   const live = b5[b5.length - 1], end = live && live.time + ORZO.sec > now / 1000 ? live : null, shut = !marketOpen(k, now / 1000);
   const done = useMemo(() => (end ? b5.slice(0, -1) : b5), [b5, end]), stamp = done.length ? `${done.length}|${done[done.length - 1].time}|${done[done.length - 1].close}` : "";
-  const calc = useMemo(() => { if (done.length < ORZO.back) return null; const p = done[done.length - 1].close, t = done[done.length - 1].time, day = J.dayOf(new Date(t * 1000).toISOString()); return { m: around(done, p), u: quarterRange(done, ORZO.sec * 15)[done.length - 1], ev: events(done, t - 86400).filter((e) => J.dayOf(new Date(e.at * 1000).toISOString()) === day).reverse() }; }, [stamp]);   // eslint-disable-line react-hooks/exhaustive-deps -- closed candles only
+  const calc = useMemo(() => { if (done.length < ORZO.back) return null; const t = done[done.length - 1].time, day = J.dayOf(new Date(t * 1000).toISOString()); return { m: held(done), u: quarterRange(done, ORZO.sec * 15)[done.length - 1], ev: events(done, t - 86400).filter((e) => J.dayOf(new Date(e.at * 1000).toISOString()) === day).reverse() }; }, [stamp]);   // eslint-disable-line react-hooks/exhaustive-deps -- closed candles only
   const top = calc?.ev[0];
   useEffect(() => {
     if (!calc) return; const t = top?.at ?? 0; if (told.current == null) { told.current = t; return; } if (!top || t <= told.current) return; told.current = t;
     if (loud && Date.now() / 1000 - t < 3 * ORZO.sec) { const s = say(top, (x) => Math.round(x + gap).toString(), h1); ring((top.side === "tető") === (top.kind === "tores"), `${P.inst(k)!.label}. ${s.head}.`); }
   }, [calc, top, loud, gap, h1, k]);
   if (!calc || !live) return <div className="szo"><p className="szs">Nézem a szinteket…</p></div>;
-  const rest = Math.max(0, Math.ceil(live.time + ORZO.sec - now / 1000)), px = live.close, n = shut ? null : nowLine(calc.m, px, calc.u, f, `${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, "0")}`, end);
+  const rest = Math.max(0, Math.ceil(live.time + ORZO.sec - now / 1000)), px = live.close + off - gap, n = shut ? null : nowLine(calc.m, px, calc.u, f, `${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, "0")}`, end);
   if (n && n.tone !== "folotte" && n.tone !== "kozel") n.hint = "Itt nincs mit nézni. Szólok, ha történik valami.";
   const list = calc.ev.slice(0, more ? undefined : 2), way = (x: number) => num(Math.abs(x));
   return <div className={`szo ${n?.tone ?? ""}`}>
