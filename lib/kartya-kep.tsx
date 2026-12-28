@@ -15,7 +15,7 @@ export const price = (v: number) => v.toLocaleString("en-US", v >= 10000 ? { max
 const TF: Record<number, string> = { 60: "1m", 300: "5m", 900: "15m", 3600: "1h" };
 export type Look = "gyertya" | "vonal";
 /** The chart as SVG. Everything outside the trade is quiet grey, the trade itself is in colour, and a line joins the entry to the exit as in the trading program. */
-export function scene(p: Pos, bars: Bar[], look: Look = "gyertya") {
+export function scene(p: Pos, bars: Bar[], look: Look = "vonal") {
   const idx = (iso: string) => { const q = Date.parse(iso) / 1000; let k = 0; bars.forEach((b, i) => { if (b.time <= q) k = i; }); return k; }, a = idx(p.open), z = Math.max(a, idx(p.close)), w = (R - 36) / bars.length, X = (i: number) => 12 + (i + 0.5) * w;
   const top = Math.max(p.in, p.out, ...bars.map((q) => q.high)), bot = Math.min(p.in, p.out, ...bars.map((q) => q.low)), pad = (top - bot) * 0.1 || 1, hi = top + pad, lo = bot - pad, y = (v: number) => T + ((hi - v) / (hi - lo)) * (B - T), win = p.net >= 0, c = win ? UP : DN;
   const raw = (hi - lo) / 5, p10 = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map((k) => k * p10).find((k) => k >= raw) ?? raw, ticks: { y: number; text: string }[] = [], hours: { x: number; text: string }[] = [];
@@ -38,7 +38,7 @@ export function scene(p: Pos, bars: Bar[], look: Look = "gyertya") {
   s += `<circle cx="${xa}" cy="${ye}" r="26" fill="#fff" fill-opacity=".12"/><circle cx="${xa}" cy="${ye}" r="12" fill="#fff" stroke="#0a0b0d" stroke-width="5"/><circle cx="${xz}" cy="${yx}" r="30" fill="${c}" fill-opacity=".2"/><circle cx="${xz}" cy="${yx}" r="13" fill="${c}" stroke="#0a0b0d" stroke-width="5"/>`;
   return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${s}</svg>`, ticks, hours, ye, yx, c };
 }
-export async function shareCard(p: Pos, bars: Bar[], sec: number, cur: string, look: Look = "gyertya"): Promise<ArrayBuffer> {
+export async function shareCard(p: Pos, bars: Bar[], sec: number, cur: string, look: Look = "vonal"): Promise<ArrayBuffer> {
   const win = p.net >= 0, s = scene(p, bars, look), big = amount(p.net, cur), size = big.length <= 5 ? 330 : big.length === 6 ? 300 : big.length === 7 ? 262 : big.length === 8 ? 226 : 196;
   let ye = s.ye, yx = s.yx; if (Math.abs(ye - yx) < 66) { const mid = (ye + yx) / 2, d = ye <= yx ? -33 : 33; ye = mid + d; yx = mid - d; }   // the two price labels keep apart
   const day = clock(Date.parse(p.close) / 1000, { day: "numeric", month: "long" }), chip = (y: number, k: string, v: string, bg: string) => <div style={{ position: "absolute", left: R + 4, top: y - 31, width: W - R - 4, height: 62, background: bg, color: INK, display: "flex", flexDirection: "column", justifyContent: "center", paddingLeft: 14, borderRadius: "10px 0 0 10px" }}><span style={{ fontSize: 17, lineHeight: 1, opacity: 0.75 }}>{k}</span><span style={{ fontSize: v.length > 8 ? 26 : 30, lineHeight: 1.1, letterSpacing: -0.8 }}>{v}</span></div>;
