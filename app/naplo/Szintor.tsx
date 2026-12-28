@@ -11,8 +11,10 @@ import { useGap, type Quotes } from "./gap";
 const KEY = "naplo.szintor.hang", hhmm = (t: number) => new Date(t * 1000).toLocaleTimeString("hu-HU", { timeZone: "Europe/Budapest", hour: "2-digit", minute: "2-digit" });
 let ctx: AudioContext | null = null;
 const wake = () => { try { ctx ??= new AudioContext(); if (ctx.state === "suspended") ctx.resume().catch(() => {}); } catch { /* no sound here */ } };
+/** Whether the voice is switched on, also for the news. */
+export const loudOn = () => { try { return localStorage.getItem(KEY) === "1"; } catch { return false; } };
 /** Two soft tones, then the sentence read out. */
-function ring(up: boolean, text: string) {
+export function ring(up: boolean, text: string) {
   try { if (ctx?.state === "running") for (const [i, f] of (up ? [660, 880] : [660, 495]).entries()) { const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + i * 0.17; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32); o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.34); } } catch { /* silent */ }
   try { const u = new SpeechSynthesisUtterance(text); u.lang = "hu-HU"; const v = speechSynthesis.getVoices().find((x) => x.lang.startsWith("hu")); if (v) u.voice = v; setTimeout(() => speechSynthesis.speak(u), 450); } catch { /* no voice here */ }
 }
