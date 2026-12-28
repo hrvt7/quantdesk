@@ -66,6 +66,7 @@ export const LIST = [
   { k: "n", n: "New York-i nyitás ára", col: "#58b6d8", g: "ar", why: "15:30-kor nyit a tőzsde, a nap egyensúlya" },
   { k: "h", n: "Ár a hírek idején", col: "#c79bf2", g: "ar", why: "14:30, az amerikai adatok ideje" },
   { k: "q", n: "Ázsia és London széle", col: "#d8a07a", g: "ar", why: "a két ülés csúcsa és mélye" },
+  { k: "l", n: "Padló és tető", col: "#7fd1c7", g: "ar", why: "ahonnan legalább háromszor visszafordult az ár, magától követi" },
   { k: "k", n: "Kitörés-jelző", col: "#e9b949", g: "ar", why: "visszazárt kitörés: az ilyenek hány százaléka indult el újra" },
   { k: "t", n: "Kötéseim", col: "#58b6d8", g: "ar", why: "a naplódból, stoppal és céllal" },
   { k: "r", n: "RSI", len: 14, col: "#c79bf2", g: "alul", why: "a mozgás lendülete 0 és 100 között" },

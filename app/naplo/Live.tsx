@@ -9,13 +9,14 @@ import { worth } from "@/lib/prop";
 import * as I from "@/lib/mutatok";
 import { Board, clean, COLORS, type Draw, type Kind, type Tool } from "./board";
 import { HrvtCandles } from "./candles";
+import { levelsNow } from "@/lib/floor";
 import { cvd, dayLines, type Line } from "@/lib/napszintek";
 
 const TFS = [["1m", "1p", 60], ["5m", "5p", 300], ["15m", "15p", 900], ["1h", "1ó", 3600], ["4h", "4ó", 14400], ["1d", "Nap", 86400]] as const;
 type Key = I.IndKey;
 type Prefs = { on: Key[]; len: Partial<Record<Key, number>>; view: "gyertya" | "heikin" | "vonal"; ver?: number };
 const START: Prefs = { on: ["f", "s", "v", "d", "n", "k", "t"], len: {}, view: "gyertya", ver: 2 }, LOWER: Key[] = ["u", "r", "m", "x", "a"], NEW: Key[] = ["n", "h", "q", "u"];   // settings saved before Dec 27 evening get the four new ones once (Ádám asked for them on his chart)
-const prefs = (v: unknown): Prefs => { const x = (v && typeof v === "object" ? v : {}) as Partial<Prefs>, ok = (k: unknown): k is Key => I.LIST.some((l) => l.k === k); return { ver: 2, on: Array.isArray(x.on) ? [...new Set([...x.on.filter(ok), ...(x.ver ? [] : NEW)])] : START.on, len: Object.fromEntries(Object.entries(x.len ?? {}).filter(([k, n]) => ok(k) && Number.isInteger(n) && n! >= 2 && n! <= 500)), view: x.view === "heikin" || x.view === "vonal" ? x.view : "gyertya" }; };
+const prefs = (v: unknown): Prefs => { const x = (v && typeof v === "object" ? v : {}) as Partial<Prefs>, ok = (k: unknown): k is Key => I.LIST.some((l) => l.k === k); return { ver: 3, on: Array.isArray(x.on) ? [...new Set([...x.on.filter(ok), ...(x.ver ? [] : NEW), ...((x.ver ?? 0) < 3 ? (["l"] as Key[]) : [])])] : START.on, len: Object.fromEntries(Object.entries(x.len ?? {}).filter(([k, n]) => ok(k) && Number.isInteger(n) && n! >= 2 && n! <= 500)), view: x.view === "heikin" || x.view === "vonal" ? x.view : "gyertya" }; };
 const UP = "#3ddc97", DN = "#f2716b", BP = { timeZone: "Europe/Budapest" } as const, ts = (x: number) => x as UTCTimestamp;
 const read = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : d; } catch { return d; } }, keep = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
 const eur = (x: number) => `${x < 0 ? "−" : "+"}${Math.abs(Math.round(x)).toLocaleString("hu-HU")} ${J.unit.s}`;
@@ -170,19 +171,21 @@ function Pane({ did, bd, solo, active, k: key, tf: want, setTf, act, vals, pf, t
     c.current.setMarkers(m.sort((a, b) => (a.time as number) - (b.time as number)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mine, from, end, on.t, on.k, key, tf, solo]);
+  const shape = useMemo(() => (on.l ? levelsNow(end + sec > Date.now() / 1000 ? bars.slice(0, -1) : bars, sec) : []), [on.l, end, from, key, tf]);   // eslint-disable-line react-hooks/exhaustive-deps -- closed candles only: counted again when a new one starts
   useEffect(() => {
     const k = c.current; if (!k) return; lines.current.forEach((l) => k.removePriceLine(l)); lines.current = [];
     const add = (price: number | undefined, title: string, color: string, lineStyle = LineStyle.Dashed) => { if (price) lines.current.push(k.createPriceLine({ price, title, color, lineStyle, lineWidth: 1, axisLabelVisible: true })); };
     if (on.d && yd) { add(yd.h, "tegnapi csúcs", "rgba(238,245,242,.5)", LineStyle.SparseDotted); add(yd.l, "tegnapi mély", "rgba(238,245,242,.5)", LineStyle.SparseDotted); }
     for (const x of dl) if (on[x.k]) add(x.price, x.title, I.LIST.find((l) => l.k === x.k)!.col, x.k === "q" ? LineStyle.Dotted : LineStyle.Dashed);
+    for (const x of shape) add(x.price, x.broken ? (x.side === "padló" ? "letört padló" : "áttört tető") : `${x.side}, ${x.n} fordulat`, x.broken ? "rgba(127,209,199,.55)" : "#7fd1c7", x.broken ? LineStyle.Dotted : LineStyle.Solid);
     if (on.t) for (const t of mine) if (!t.close) { add(t.in, t.side === "buy" ? "vétel" : "eladás", "#58b6d8"); add(t.sl, "stop", DN); add(t.tp, "cél", UP); }
-  }, [mine, yd, dl, on.d, on.t, on.n, on.h, on.q]);
+  }, [mine, yd, dl, shape, on.d, on.t, on.n, on.h, on.q]);
   // a price below the visible part would be drawn into the strips under the price: such a line is hidden until it comes back
   useEffect(() => {
     const x = ch.current, k = c.current, el = box.current; if (!x || !k || !el) return; let f = 0;
     const tidy = () => { f = 0; const h = (el.clientHeight - 28) * (1 - foot); for (const l of lines.current) { const y = k.priceToCoordinate(l.options().price), show = y == null || !foot || y <= h; if (l.options().lineVisible !== show) l.applyOptions({ lineVisible: show, axisLabelVisible: show }); } }, ask = () => { if (!f) f = requestAnimationFrame(tidy); };
     ask(); const t = setInterval(ask, 700); x.timeScale().subscribeVisibleLogicalRangeChange(ask); el.addEventListener("pointermove", ask); return () => { clearInterval(t); cancelAnimationFrame(f); el.removeEventListener("pointermove", ask); if (ch.current) x.timeScale().unsubscribeVisibleLogicalRangeChange(ask); };
-  }, [foot, mine, yd, dl, on.d, on.t, on.n, on.h, on.q, key, tf]);
+  }, [foot, mine, yd, dl, shape, on.d, on.t, on.n, on.h, on.q, key, tf]);
 
   const axis = ch.current?.priceScale("right").width() ?? 60;
   const nums = JSON.stringify(Object.fromEntries(["f", "s", "e", "w", "p"].map((k) => [k, val(k)])));
@@ -219,7 +222,7 @@ export default function Live({ fo, choose, trades, now, first, notes, save, risk
   const on = useMemo(() => Object.fromEntries(pf.on.map((k) => [k, true])) as Partial<Record<Key, true>>, [pf.on]), len = (k: Key) => pf.len[k] ?? base(k), num = (x: number) => x.toLocaleString("hu-HU", { minimumFractionDigits: inst.digits, maximumFractionDigits: inst.digits });
   useEffect(() => keep("naplo.ch.wins", win), [win]); useEffect(() => keep("naplo.ch.count", count), [count]); useEffect(() => keep("naplo.ch.one", one), [one]);
   useEffect(() => { const n = notes["10"] as Stamped | undefined; if (!n?.at || later.has("10") || n.at <= (fresher.get("10") ?? read<Stamped | null>("naplo.n10", null)?.at ?? 0)) return; keep("naplo.n10", n); setPf(prefs(n.v)); }, [notes]);
-  const put = (x: Partial<Prefs>) => { const v = { ...pf, ...x, ver: 2 }; setPf(v); send("10", v, save); }, flip = (k: Key) => put({ on: on[k] ? pf.on.filter((x) => x !== k) : [...pf.on, k] });
+  const put = (x: Partial<Prefs>) => { const v = { ...pf, ...x, ver: 3 }; setPf(v); send("10", v, save); }, flip = (k: Key) => put({ on: on[k] ? pf.on.filter((x) => x !== k) : [...pf.on, k] });
   const market = (k: string) => setWin((w) => w.map((x, i) => (one || i === at ? { ...x, k } : x)));
   // one set of tools for every window: the tool waits in all of them, the one that is touched uses it
   boards.forEach((b, i) => { b.onChange = (saved) => { const o = boards.filter((x) => x !== b); if (b.tool === "kurzor") o.forEach((x) => { if (x.tool !== "kurzor" || (b.sel && x.sel)) x.rest(); }); if (saved) { o.forEach((x, j) => { if (x.market === b.market && (i >= count || j < 4)) x.mirror(b); }); send(noteOf(b.market), b.list, save); } bump((x) => x + 1); }; });

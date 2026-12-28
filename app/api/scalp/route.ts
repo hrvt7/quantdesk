@@ -33,6 +33,7 @@ import { MX_ALL, MX_COINS, MX_RULES, mxEntry, mxExit, mxNervous } from "@/lib/ma
 import { PUSH, push16 } from "@/lib/push16";
 import { BK3, breakThree } from "@/lib/breakthree";
 import { HAND_LEAD, HAND_RULES, handSignals, nowText, offText, readyText, type Hand } from "@/lib/handsignal";
+import { FLOOR, floorSignal } from "@/lib/floor";
 import { TOLL, tollDay, tollSignals, tollTime } from "@/lib/toll";
 import { goldTrend, TT, GP, pauseEntry, pauseState, pauseStop } from "@/lib/goldpause";
 import { runRebound } from "@/lib/rebound";
@@ -731,6 +732,17 @@ export async function GET(req: Request) {
         opens.push({ id: x.id, strategy: TOLL.key, symbol: "GOLD", timeframe: "1m", side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK * TOLL.risk) / k, (bal * MAX_LEV) / x.entry, freeQty("GOLD", bal, x.entry, 0)).toFixed(6), entry: +x.entry.toFixed(g.d), stop: +x.stop.toFixed(g.d), target: T[1], targets: T,
           max_bars: x.maxBars, entry_bar: x.at, account: x.q ? "labx" : "lab", regime: `${x.q ? `a nap ${x.q + 1}. jele; ` : ""}a vám kanócának vége (${x.toll.toFixed(1)}) áttörve${x.doubtful ? "; a belépő perc a stop árát is érte" : ""}${slot > x.at ? "; egy perccel később rögzítve" : ""}` }); } }
   } catch (e) { no(`lab:toll ${String(e).slice(0, 80)}`); } }
+  // the morning floor break (lib/floor.ts), lab only, a tenth of the risk: gold on 1m candles, 8–11 Vienna
+  { const slot = Math.floor(nowS / 60) * 60 - 60, h = Number(new Date(slot * 1000).toLocaleString("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", hourCycle: "h23" })); if (h >= FLOOR.from && h < FLOOR.to && marketOpen("GOLD", slot)) try {
+    const g = SYMS.find((x) => x.key === "GOLD")!, [m1, hr] = await Promise.all([barsOf(g, "1m", FLOOR.need), barsOf(g, "1h", FLOOR.hours)]), all = m1.filter((x) => x.time <= slot && marketOpen("GOLD", x.time)), h1 = goldBars(hr);
+    if (all.at(-1)?.time !== slot) no("lab:floor_no_data");
+    else for (const kind of FLOOR.kinds) for (const at of [slot - 60, slot]) {   // a missed minute is made up once, never later
+      const x = floorSignal(all.filter((q) => q.time <= at), h1.filter((q) => q.time + 3600 <= at + 60), kind); if (!x) continue;
+      const id = `${kind.id}-GOLD-${at}`, { data: was, error: e } = await sb.from("scalp_trades").select("id").eq("id", id); if (e) throw e; if (was!.length) continue; const k = Math.abs(x.entry - x.stop);
+      opens.push({ id, strategy: kind.key, symbol: "GOLD", timeframe: "1m", side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK * FLOOR.risk) / k, (bal * MAX_LEV) / x.entry, freeQty("GOLD", bal, x.entry, 0)).toFixed(6), entry: +x.entry.toFixed(g.d), stop: +x.stop.toFixed(g.d), target: +x.target.toFixed(g.d),
+        max_bars: FLOOR.maxBars, entry_bar: at, account: "lab", regime: `${x.side < 0 ? "letört padló" : "áttört tető"}: ${x.level.toFixed(1)}${at < slot ? "; egy perccel később rögzítve" : ""}` });
+    }
+  } catch (e) { no(`lab:floor ${String(e).slice(0, 80)}`); } }
   // Supertrend, long only (lib/supertrend.ts), right after the hour; the exit runs at any hour, also at the last close of the week
   try {
     const g = SYMS.find((x) => x.key === "GOLD")!, H = Math.floor(nowS / 3600) * 3600, held = ((open ?? []) as Open[]).find((o) => (o.strategy as string) === ST.key && !closes.some((x) => x.id === o.id));
