@@ -1,0 +1,48 @@
+import numpy as np,pandas as pd
+from numba import njit
+g=np.fromfile('/tmp/g1m.bin').reshape(-1,5);T=pd.to_datetime(g[:,0].astype('int64'),unit='s',utc=True)
+day=(T.tz_convert('America/New_York')+pd.Timedelta('7h')).tz_localize(None).normalize();V=T.tz_convert('Europe/Vienna');hr=np.asarray(V.hour)
+m=pd.DataFrame(g[:,1:],columns=list('ohlc'));m['d']=day;m=m[[True]*len(m)]
+D=m.groupby('d').agg(h=('h','max'),l=('l','min'),c=('c','last'),n=('c','size'));D=D[D.n>300]
+D['lo5']=D.l.rolling(5).min().shift(1);D['hi5']=D.h.rolling(5).max().shift(1);D['rng']=(D.h-D.l).rolling(20).mean().shift(1);D['ma']=D.c.rolling(20).mean().shift(1);D['pc']=D.c.shift(1);D=D.dropna()
+ts=g[:,0].astype('int64');o,h,l,c=g[:,1],g[:,2],g[:,3],g[:,4]
+@njit
+def sim(i,s,en,st,tg,o,h,l,c,ts,end):
+    for j in range(i,len(c)):
+        if ts[j]>end: return s*(o[j]-en)
+        if (l[j]<=st if s>0 else h[j]>=st):
+            x=min(o[j],st) if s>0 else max(o[j],st); return s*(x-en)
+        if (h[j]>=tg if s>0 else l[j]<=tg): return s*(tg-en)
+    return np.nan
+idx={d:(v[0],v[-1]+1) for d,v in m.groupby('d').indices.items()}
+rows=[];foll=[]
+for d,r in D.iterrows():
+    a,b=idx[d]
+    for s in(-1,1):
+        L=r.lo5 if s<0 else r.hi5;q=ts[a:b];e=np.where((q//60)%15==14)[0]+a
+        e=e[(hr[e]>=8)&(hr[e]<20)];k=e[s*(c[e]-L)>0]
+        if not len(k) : continue
+        i=k[0]+1
+        # friss toros: az elozo 15p zaras meg a szint tuloldalan
+        if i>=len(c)-800: continue
+        R=.25*r.rng;st=L-s*R;tr=s*(r.pc-r.ma)>0
+        # leiras: 4 oran belul mi tortent elobb: vissza a szint+R fole vagy meg R tovabb
+        for ent in 'AB':
+            if ent=='A': j,en=i,o[i]
+            else:
+                w=[x for x in range(i,min(i+180,len(c))) if (l[x]<=L if s>0 else h[x]>=L)]
+                if not w: continue
+                j,en=w[0],L
+            rk=s*(en-st)
+            if rk<=0 or rk>3*R: continue
+            for tg in(1,2,3):
+                x=sim(j if ent=='A' else j+1,s,en,st,en+s*tg*rk,o,h,l,c,ts,ts[j]+12*3600)
+                rows.append((d,s,ent,tg,tr,(x-.35*en/3600 if True else 0)/rk,rk))
+f=pd.DataFrame(rows,columns='d s ent tg tr r rk'.split()).dropna();mid=f.d.sort_values().iloc[len(f)//2]
+def out(x,n):
+    a=x.r*1000;t=a.mean()/(a.std()/len(a)**.5);print(f"{n:44} n {len(a):5} nyero {100*(a>0).mean():3.0f}% {a.mean():+6.0f} EUR  t {t:+.1f}  felek {a[x.d<mid].mean():+.0f}/{a[x.d>=mid].mean():+.0f}  2023-: {a[x.d>='2023'].mean():+.0f}")
+for s,sn in((-1,'melypont ala, ELADAS'),(1,'csucs fole, VETEL')):
+    for ent,en in(('A','azonnal'),('B','visszateszt')):
+        for tg in(1,2,3):
+            x=f[(f.s==s)&(f.ent==ent)&(f.tg==tg)];out(x,f'{sn} {en} cel {tg}');out(x[x.tr],'   iranyba')
+print(D.index[0],D.index[-1],len(D))

@@ -1,0 +1,25 @@
+melypont ala, ELADAS azonnal cel 1           n   647 nyero  49%    -11 EUR  t -0.3  felek -28/+9  2023-: +11
+   iranyba                                   n   459 nyero  49%    -16 EUR  t -0.4  felek -20/-12  2023-: -24
+melypont ala, ELADAS azonnal cel 2           n   647 nyero  40%    -27 EUR  t -0.6  felek -42/-9  2023-: -12
+   iranyba                                   n   459 nyero  41%    -13 EUR  t -0.2  felek -12/-15  2023-: +10
+melypont ala, ELADAS azonnal cel 3           n   647 nyero  39%    -22 EUR  t -0.5  felek -69/+34  2023-: +14
+   iranyba                                   n   459 nyero  40%     +5 EUR  t +0.1  felek -27/+44  2023-: +93
+melypont ala, ELADAS visszateszt cel 1       n   473 nyero  48%    -66 EUR  t -1.5  felek -55/-78  2023-: -79
+   iranyba                                   n   333 nyero  47%    -75 EUR  t -1.4  felek -53/-102  2023-: -139
+melypont ala, ELADAS visszateszt cel 2       n   473 nyero  36%    -44 EUR  t -0.7  felek -69/-15  2023-: -93
+   iranyba                                   n   333 nyero  35%    -66 EUR  t -0.9  felek -85/-42  2023-: -135
+melypont ala, ELADAS visszateszt cel 3       n   473 nyero  33%    -42 EUR  t -0.6  felek -39/-45  2023-: -98
+   iranyba                                   n   333 nyero  33%    -39 EUR  t -0.5  felek -17/-65  2023-: -45
+csucs fole, VETEL azonnal cel 1              n   880 nyero  52%    +38 EUR  t +1.0  felek +38/+38  2023-: +30
+   iranyba                                   n   692 nyero  52%    +36 EUR  t +0.8  felek +39/+34  2023-: -22
+csucs fole, VETEL azonnal cel 2              n   880 nyero  45%    -10 EUR  t -0.1  felek -135/+102  2023-: +113
+   iranyba                                   n   692 nyero  45%    +62 EUR  t +1.2  felek +21/+99  2023-: +46
+csucs fole, VETEL azonnal cel 3              n   880 nyero  44%    -19 EUR  t -0.2  felek -152/+101  2023-: +131
+   iranyba                                   n   692 nyero  43%    +54 EUR  t +1.0  felek -5/+105  2023-: +68
+csucs fole, VETEL visszateszt cel 1          n   572 nyero  48%    -48 EUR  t -1.2  felek -110/+5  2023-: -66
+   iranyba                                   n   445 nyero  48%    -54 EUR  t -1.2  felek -113/-6  2023-: -137
+csucs fole, VETEL visszateszt cel 2          n   572 nyero  38%    -64 EUR  t -1.2  felek -190/+44  2023-: -12
+   iranyba                                   n   445 nyero  37%    -80 EUR  t -1.4  felek -189/+9  2023-: -147
+csucs fole, VETEL visszateszt cel 3          n   572 nyero  37%    -55 EUR  t -1.0  felek -211/+79  2023-: +56
+   iranyba                                   n   445 nyero  36%    -54 EUR  t -0.8  felek -203/+69  2023-: -63
+2009-04-14 00:00:00 2026-12-18 00:00:00 4050
