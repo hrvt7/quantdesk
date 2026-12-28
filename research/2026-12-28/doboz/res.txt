@@ -1,0 +1,150 @@
+== XAU 1 perces
+1 doboz fol, eses utan: vetel
+  cel 1: n 32534 (1832/ev) nyero  51%  dij nelkul    -3 (t -0.2) | 0,35:  -192 (t -13.6) | 0,55:  -300 | felek -191/-194 | 2025-: n 3920 +22 / -209 | koltseg 189
+  cel 2: n 32534 (1832/ev) nyero  35%  dij nelkul   +21 (t +1.0) | 0,35:  -168 (t -8.4) | 0,55:  -276 | felek -154/-183 | 2025-: n 3920 +27 / -204 | koltseg 189
+  cel 4: n 32534 (1832/ev) nyero  26%  dij nelkul   +11 (t +0.5) | 0,35:  -178 (t -8.4) | 0,55:  -286 | felek -155/-202 | 2025-: n 3920 +8 / -223 | koltseg 189
+2 doboz le, eses utan: eladas
+  cel 1: n 32961 (1856/ev) nyero  49%  dij nelkul   -19 (t -3.5) | 0,35:  -207 (t -37.2) | 0,55:  -314 | felek -201/-212 | 2025-: n 4002 -20 / -245 | koltseg 188
+  cel 2: n 32961 (1856/ev) nyero  34%  dij nelkul   -18 (t -2.3) | 0,35:  -205 (t -26.7) | 0,55:  -312 | felek -195/-215 | 2025-: n 4002 -8 / -233 | koltseg 188
+  cel 4: n 32961 (1856/ev) nyero  25%  dij nelkul   -39 (t -3.9) | 0,35:  -227 (t -22.5) | 0,55:  -334 | felek -208/-245 | 2025-: n 4002 -47 / -272 | koltseg 188
+3 letort polc + doboz fol: vetel
+  cel 1: n  4678 (263/ev) nyero  53%  dij nelkul   +49 (t +3.3) | 0,35:  -145 (t -9.9) | 0,55:  -257 | felek -124/-166 | 2025-: n 564 +93 / -159 | koltseg 194
+  cel 2: n  4678 (263/ev) nyero  37%  dij nelkul  +161 (t +1.8) | 0,35:   -33 (t -0.4) | 0,55:  -144 | felek +74/-139 | 2025-: n 564 +183 / -69 | koltseg 194
+  cel 4: n  4678 (263/ev) nyero  28%  dij nelkul  +137 (t +1.5) | 0,35:   -57 (t -0.6) | 0,55:  -168 | felek +51/-163 | 2025-: n 564 +133 / -119 | koltseg 194
+4 mint 3 + emelkedo aljak
+  cel 1: n  2801 (158/ev) nyero  52%  dij nelkul   +44 (t +2.3) | 0,35:  -144 (t -7.6) | 0,55:  -252 | felek -137/-151 | 2025-: n 352 +92 / -151 | koltseg 188
+  cel 2: n  2801 (158/ev) nyero  37%  dij nelkul   +63 (t +2.3) | 0,35:  -126 (t -4.7) | 0,55:  -233 | felek -139/-112 | 2025-: n 352 +200 / -43 | koltseg 188
+  cel 4: n  2801 (158/ev) nyero  28%  dij nelkul   +41 (t +1.2) | 0,35:  -148 (t -4.2) | 0,55:  -255 | felek -177/-118 | 2025-: n 352 +185 / -58 | koltseg 188
+5 3 utan zaras a polc fole
+  cel 1: n  2750 (155/ev) nyero  51%  dij nelkul   +93 (t +1.1) | 0,35:   -49 (t -0.6) | 0,55:  -130 | felek +10/-106 | 2025-: n 356 +119 / -65 | koltseg 142
+  cel 2: n  2750 (155/ev) nyero  37%  dij nelkul   +84 (t +1.0) | 0,35:   -58 (t -0.7) | 0,55:  -139 | felek +22/-135 | 2025-: n 356 +79 / -105 | koltseg 142
+  cel 4: n  2750 (155/ev) nyero  31%  dij nelkul   +71 (t +0.8) | 0,35:   -70 (t -0.8) | 0,55:  -151 | felek +19/-156 | 2025-: n 356 +101 / -83 | koltseg 142
+6 letort polc + doboz le: eladas
+  cel 1: n  3925 (221/ev) nyero  48%  dij nelkul   -38 (t -2.3) | 0,35:  -228 (t -13.9) | 0,55:  -337 | felek -248/-213 | 2025-: n 511 -48 / -289 | koltseg 191
+  cel 2: n  3925 (221/ev) nyero  33%  dij nelkul   -33 (t -1.5) | 0,35:  -223 (t -10.0) | 0,55:  -332 | felek -227/-220 | 2025-: n 511 -21 / -262 | koltseg 191
+  cel 4: n  3925 (221/ev) nyero  24%  dij nelkul   -65 (t -2.2) | 0,35:  -255 (t -8.8) | 0,55:  -365 | felek -228/-278 | 2025-: n 511 -41 / -282 | koltseg 191
+== XAU 5 perces
+1 doboz fol, eses utan: vetel
+  cel 1: n    44 (2/ev) nyero  55%  dij nelkul  +103 (t +0.7) | 0,35:   -54 (t -0.4) | 0,55:  -144 | felek -86/-18 | 2025-: n 1 +1000 / +567 | koltseg 157
+  cel 2: n    44 (2/ev) nyero  36%  dij nelkul    -6 (t -0.0) | 0,35:  -163 (t -0.9) | 0,55:  -253 | felek -319/+8 | 2025-: n 1 +2000 / +1567 | koltseg 157
+  cel 4: n    44 (2/ev) nyero  27%  dij nelkul  -256 (t -1.3) | 0,35:  -413 (t -2.2) | 0,55:  -503 | felek -574/-238 | 2025-: n 1 +2277 / +1845 | koltseg 157
+2 doboz le, eses utan: eladas
+  cel 1: n    54 (3/ev) nyero  56%  dij nelkul  +107 (t +0.8) | 0,35:   -40 (t -0.3) | 0,55:  -125 | felek -138/+44 | 2025-: n 4 +394 / +169 | koltseg 147
+  cel 2: n    54 (3/ev) nyero  46%  dij nelkul  +220 (t +1.2) | 0,35:   +73 (t +0.4) | 0,55:   -11 | felek -216/+322 | 2025-: n 4 +894 / +669 | koltseg 147
+  cel 4: n    54 (3/ev) nyero  33%  dij nelkul   -42 (t -0.2) | 0,35:  -190 (t -1.0) | 0,55:  -274 | felek -531/+104 | 2025-: n 4 +1463 / +1238 | koltseg 147
+3 letort polc + doboz fol: vetel
+  n 0
+  n 0
+  n 0
+4 mint 3 + emelkedo aljak
+  n 0
+  n 0
+  n 0
+5 3 utan zaras a polc fole
+  n 0
+  n 0
+  n 0
+6 letort polc + doboz le: eladas
+  n 1
+  n 1
+  n 1
+== BTCUSDT 1 perces
+1 doboz fol, eses utan: vetel
+  cel 1: n 25194 (3612/ev) nyero  49%  dij nelkul   -12 (t -1.9) | 0,35:  -690 (t -95.1) | 0,55:  -690 | felek -606/-777 | 2025-: n 7818 +1 / -811 | koltseg 678
+  cel 2: n 25194 (3612/ev) nyero  34%  dij nelkul   +18 (t +2.0) | 0,35:  -661 (t -69.3) | 0,55:  -661 | felek -585/-740 | 2025-: n 7818 +29 / -784 | koltseg 678
+  cel 4: n 25194 (3612/ev) nyero  24%  dij nelkul   +25 (t +2.0) | 0,35:  -653 (t -52.0) | 0,55:  -653 | felek -582/-728 | 2025-: n 7818 +30 / -783 | koltseg 678
+2 doboz le, eses utan: eladas
+  cel 1: n 25901 (3713/ev) nyero  49%  dij nelkul   -21 (t -3.5) | 0,35:  -725 (t -97.2) | 0,55:  -725 | felek -647/-805 | 2025-: n 8072 -14 / -855 | koltseg 704
+  cel 2: n 25901 (3713/ev) nyero  33%  dij nelkul   -20 (t -2.3) | 0,35:  -723 (t -75.8) | 0,55:  -723 | felek -659/-789 | 2025-: n 8072 +8 / -833 | koltseg 704
+  cel 4: n 25901 (3713/ev) nyero  22%  dij nelkul   -19 (t -1.6) | 0,35:  -723 (t -58.1) | 0,55:  -723 | felek -664/-782 | 2025-: n 8072 +20 / -821 | koltseg 704
+3 letort polc + doboz fol: vetel
+  cel 1: n  3083 (442/ev) nyero  48%  dij nelkul   -38 (t -2.1) | 0,35:  -776 (t -36.5) | 0,55:  -776 | felek -725/-821 | 2025-: n 1087 +30 / -844 | koltseg 739
+  cel 2: n  3083 (442/ev) nyero  33%  dij nelkul   -34 (t -1.4) | 0,35:  -773 (t -28.2) | 0,55:  -773 | felek -725/-815 | 2025-: n 1087 -3 / -878 | koltseg 739
+  cel 4: n  3083 (442/ev) nyero  23%  dij nelkul    +2 (t +0.1) | 0,35:  -737 (t -20.6) | 0,55:  -737 | felek -695/-773 | 2025-: n 1087 +7 / -867 | koltseg 739
+4 mint 3 + emelkedo aljak
+  cel 1: n  2040 (292/ev) nyero  48%  dij nelkul   -50 (t -2.2) | 0,35:  -754 (t -29.2) | 0,55:  -754 | felek -694/-805 | 2025-: n 727 +34 / -812 | koltseg 705
+  cel 2: n  2040 (292/ev) nyero  32%  dij nelkul   -40 (t -1.3) | 0,35:  -745 (t -22.3) | 0,55:  -745 | felek -714/-771 | 2025-: n 727 +27 / -819 | koltseg 705
+  cel 4: n  2040 (292/ev) nyero  23%  dij nelkul   -26 (t -0.6) | 0,35:  -731 (t -16.9) | 0,55:  -731 | felek -720/-740 | 2025-: n 727 +5 / -840 | koltseg 705
+5 3 utan zaras a polc fole
+  cel 1: n  1937 (278/ev) nyero  49%  dij nelkul   -30 (t -1.4) | 0,35:  -568 (t -22.9) | 0,55:  -568 | felek -522/-608 | 2025-: n 674 -10 / -607 | koltseg 538
+  cel 2: n  1937 (278/ev) nyero  35%  dij nelkul    -9 (t -0.3) | 0,35:  -547 (t -16.7) | 0,55:  -547 | felek -504/-583 | 2025-: n 674 -0 / -596 | koltseg 538
+  cel 4: n  1937 (278/ev) nyero  28%  dij nelkul   +17 (t +0.4) | 0,35:  -521 (t -12.4) | 0,55:  -521 | felek -504/-535 | 2025-: n 674 +41 / -555 | koltseg 538
+6 letort polc + doboz le: eladas
+  cel 1: n  2443 (350/ev) nyero  48%  dij nelkul   -32 (t -1.6) | 0,35:  -831 (t -30.6) | 0,55:  -831 | felek -758/-890 | 2025-: n 866 -23 / -963 | koltseg 798
+  cel 2: n  2443 (350/ev) nyero  33%  dij nelkul   -27 (t -1.0) | 0,35:  -826 (t -24.8) | 0,55:  -826 | felek -745/-891 | 2025-: n 866 -10 / -950 | koltseg 798
+  cel 4: n  2443 (350/ev) nyero  21%  dij nelkul   -34 (t -0.9) | 0,35:  -833 (t -19.9) | 0,55:  -833 | felek -752/-898 | 2025-: n 866 -28 / -968 | koltseg 798
+== BTCUSDT 5 perces
+1 doboz fol, eses utan: vetel
+  cel 1: n    31 (4/ev) nyero  45%  dij nelkul   -79 (t -0.4) | 0,35: -1628 (t -5.4) | 0,55: -1628 | felek -1372/-1868 | 2025-: n 13 +77 / -2070 | koltseg 1549
+  cel 2: n    31 (4/ev) nyero  32%  dij nelkul   -98 (t -0.4) | 0,35: -1647 (t -5.3) | 0,55: -1647 | felek -1483/-1802 | 2025-: n 13 +82 / -2065 | koltseg 1549
+  cel 4: n    31 (4/ev) nyero  26%  dij nelkul   +95 (t +0.3) | 0,35: -1454 (t -4.1) | 0,55: -1454 | felek -1083/-1802 | 2025-: n 13 +313 / -1835 | koltseg 1549
+2 doboz le, eses utan: eladas
+  cel 1: n    28 (4/ev) nyero  39%  dij nelkul  -168 (t -0.9) | 0,35: -1770 (t -5.0) | 0,55: -1770 | felek -1735/-1816 | 2025-: n 9 +111 / -2090 | koltseg 1602
+  cel 2: n    28 (4/ev) nyero  29%  dij nelkul  -146 (t -0.6) | 0,35: -1747 (t -4.9) | 0,55: -1747 | felek -1883/-1566 | 2025-: n 9 +333 / -1868 | koltseg 1602
+  cel 4: n    28 (4/ev) nyero  21%  dij nelkul    -3 (t -0.0) | 0,35: -1604 (t -4.0) | 0,55: -1604 | felek -1633/-1566 | 2025-: n 9 +667 / -1535 | koltseg 1602
+3 letort polc + doboz fol: vetel
+  n 2
+  n 2
+  n 2
+4 mint 3 + emelkedo aljak
+  n 2
+  n 2
+  n 2
+5 3 utan zaras a polc fole
+  n 1
+  n 1
+  n 1
+6 letort polc + doboz le: eladas
+  n 1
+  n 1
+  n 1
+== ETHUSDT 1 perces
+1 doboz fol, eses utan: vetel
+  cel 1: n 22337 (3202/ev) nyero  50%  dij nelkul    -6 (t -0.9) | 0,35:  -473 (t -66.0) | 0,55:  -473 | felek -422/-525 | 2025-: n 6715 -9 / -508 | koltseg 468
+  cel 2: n 22337 (3202/ev) nyero  34%  dij nelkul   +10 (t +1.1) | 0,35:  -457 (t -46.8) | 0,55:  -457 | felek -412/-503 | 2025-: n 6715 +14 / -484 | koltseg 468
+  cel 4: n 22337 (3202/ev) nyero  24%  dij nelkul   +43 (t +3.3) | 0,35:  -425 (t -32.2) | 0,55:  -425 | felek -389/-461 | 2025-: n 6715 +74 / -424 | koltseg 468
+2 doboz le, eses utan: eladas
+  cel 1: n 22639 (3245/ev) nyero  49%  dij nelkul   -21 (t -3.2) | 0,35:  -495 (t -69.5) | 0,55:  -495 | felek -452/-537 | 2025-: n 6718 -28 / -523 | koltseg 473
+  cel 2: n 22639 (3245/ev) nyero  33%  dij nelkul   -19 (t -2.1) | 0,35:  -493 (t -51.2) | 0,55:  -493 | felek -474/-511 | 2025-: n 6718 -5 / -500 | koltseg 473
+  cel 4: n 22639 (3245/ev) nyero  23%  dij nelkul   -13 (t -1.0) | 0,35:  -486 (t -37.9) | 0,55:  -486 | felek -485/-488 | 2025-: n 6718 +19 / -475 | koltseg 473
+3 letort polc + doboz fol: vetel
+  cel 1: n  2599 (373/ev) nyero  49%  dij nelkul    -9 (t -0.5) | 0,35:  -494 (t -22.9) | 0,55:  -494 | felek -410/-577 | 2025-: n 795 -5 / -535 | koltseg 485
+  cel 2: n  2599 (373/ev) nyero  35%  dij nelkul   +44 (t +1.6) | 0,35:  -441 (t -15.0) | 0,55:  -441 | felek -379/-502 | 2025-: n 795 +53 / -477 | koltseg 485
+  cel 4: n  2599 (373/ev) nyero  25%  dij nelkul   +89 (t +2.3) | 0,35:  -395 (t -10.0) | 0,55:  -395 | felek -312/-478 | 2025-: n 795 +147 / -382 | koltseg 485
+4 mint 3 + emelkedo aljak
+  cel 1: n  1691 (242/ev) nyero  49%  dij nelkul   -21 (t -0.9) | 0,35:  -493 (t -19.0) | 0,55:  -493 | felek -410/-575 | 2025-: n 513 -28 / -558 | koltseg 472
+  cel 2: n  1691 (242/ev) nyero  35%  dij nelkul   +43 (t +1.2) | 0,35:  -429 (t -12.0) | 0,55:  -429 | felek -391/-466 | 2025-: n 513 +79 / -452 | koltseg 472
+  cel 4: n  1691 (242/ev) nyero  26%  dij nelkul   +78 (t +1.7) | 0,35:  -393 (t -8.2) | 0,55:  -393 | felek -367/-420 | 2025-: n 513 +182 / -348 | koltseg 472
+5 3 utan zaras a polc fole
+  cel 1: n  1648 (236/ev) nyero  50%  dij nelkul    +9 (t +0.4) | 0,35:  -348 (t -13.5) | 0,55:  -348 | felek -287/-411 | 2025-: n 485 +16 / -375 | koltseg 357
+  cel 2: n  1648 (236/ev) nyero  38%  dij nelkul   +93 (t +2.7) | 0,35:  -265 (t -7.5) | 0,55:  -265 | felek -214/-316 | 2025-: n 485 +131 / -260 | koltseg 357
+  cel 4: n  1648 (236/ev) nyero  30%  dij nelkul  +144 (t +3.1) | 0,35:  -213 (t -4.5) | 0,55:  -213 | felek -102/-325 | 2025-: n 485 +134 / -257 | koltseg 357
+6 letort polc + doboz le: eladas
+  cel 1: n  2101 (301/ev) nyero  47%  dij nelkul   -60 (t -2.8) | 0,35:  -556 (t -23.7) | 0,55:  -556 | felek -508/-600 | 2025-: n 641 -136 / -640 | koltseg 496
+  cel 2: n  2101 (301/ev) nyero  31%  dij nelkul   -66 (t -2.2) | 0,35:  -562 (t -17.9) | 0,55:  -562 | felek -508/-612 | 2025-: n 641 -147 / -650 | koltseg 496
+  cel 4: n  2101 (301/ev) nyero  21%  dij nelkul   -69 (t -1.7) | 0,35:  -565 (t -13.6) | 0,55:  -565 | felek -499/-625 | 2025-: n 641 -161 / -664 | koltseg 496
+== ETHUSDT 5 perces
+1 doboz fol, eses utan: vetel
+  cel 1: n     8 (1/ev) nyero  62%  dij nelkul  +378 (t +1.2) | 0,35:   -86 (t -0.2) | 0,55:   -86 | felek +117/-289 | 2025-: n 2 +1000 / -311 | koltseg 464
+  cel 2: n     8 (1/ev) nyero  50%  dij nelkul  +469 (t +1.0) | 0,35:    +5 (t +0.0) | 0,55:    +5 | felek +299/-289 | 2025-: n 2 +500 / -811 | koltseg 464
+  cel 4: n     8 (1/ev) nyero  25%  dij nelkul   +58 (t +0.1) | 0,35:  -405 (t -0.6) | 0,55:  -405 | felek +799/-1609 | 2025-: n 2 -1000 / -2311 | koltseg 464
+2 doboz le, eses utan: eladas
+  cel 1: n     9 (1/ev) nyero  44%  dij nelkul    +3 (t +0.0) | 0,35:  -302 (t -0.8) | 0,55:  -302 | felek +149/-664 | 2025-: n 1 +1000 / +796 | koltseg 305
+  cel 2: n     9 (1/ev) nyero  33%  dij nelkul    -3 (t -0.0) | 0,35:  -308 (t -0.6) | 0,55:  -308 | felek +387/-864 | 2025-: n 1 -1000 / -1204 | koltseg 305
+  cel 4: n     9 (1/ev) nyero  22%  dij nelkul   -34 (t -0.1) | 0,35:  -339 (t -0.6) | 0,55:  -339 | felek +887/-1320 | 2025-: n 1 -1000 / -1204 | koltseg 305
+3 letort polc + doboz fol: vetel
+  n 0
+  n 0
+  n 0
+4 mint 3 + emelkedo aljak
+  n 0
+  n 0
+  n 0
+5 3 utan zaras a polc fole
+  n 0
+  n 0
+  n 0
+6 letort polc + doboz le: eladas
+  n 0
+  n 0
+  n 0
