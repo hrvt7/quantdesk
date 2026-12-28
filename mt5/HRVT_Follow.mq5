@@ -8,7 +8,7 @@
 //| Needs a chart of its own: one chart holds one Expert Advisor.    |
 //+------------------------------------------------------------------+
 #property copyright "HRVT Trading"
-#property version   "1.14"
+#property version   "1.15"
 #property description "Moves the stop of trades opened by hand: first to the entry plus costs, then behind the price. Never opens or closes a trade. Put it on a chart of its own."
 #include <Trade\Trade.mqh>
 #include "HRVT_Follow.mqh"
@@ -98,15 +98,15 @@ void Look()
   }
 //--- the journal: one row per position, opened by hand (magic 0) or by a robot, built from its deals; sent when something in it changed
 struct Row { long id; string sym; int side; double lots,out,vol,in,pnl,fee,swap,sl,tp; datetime open,close; long magic; };
-long   gSentId[]; string gSent[]; ulong gSyncTry=0,gBeat=0; string gSync="journal: waiting";
+long   gSentId[]; string gSent[]; ulong gNext=0,gBeat=0; bool gDown=false; string gSync="journal: waiting";
 string Num(double v,int d) { return DoubleToString(v,d); }
 long   Utc(datetime t) { return (long)t-(long)(MathRound((double)(TimeTradeServer()-TimeGMT())/1800)*1800); }
 int    Known(long id) { for(int i=ArraySize(gSentId)-1;i>=0;i--) if(gSentId[i]==id) return i; return -1; }
 void Journal()
   {
    if(!InpJournal || MQLInfoInteger(MQL_TESTER)) { gSync="journal: off"; return; }
-   if(!TerminalInfoInteger(TERMINAL_CONNECTED) || GetTickCount64()-gSyncTry<10000) return;
-   gSyncTry=GetTickCount64(); datetime from=InpFrom; if(GlobalVariableCheck("HRVT_J_from")) from=(datetime)MathMin((double)from,GlobalVariableGet("HRVT_J_from"));
+   if(!TerminalInfoInteger(TERMINAL_CONNECTED) || GetTickCount64()<gNext) return;
+   gNext=GetTickCount64()+2000; datetime from=InpFrom; if(GlobalVariableCheck("HRVT_J_from")) from=(datetime)MathMin((double)from,GlobalVariableGet("HRVT_J_from"));
    for(int i=PositionsTotal()-1;i>=0;i--)                                       // a trade still open when the journal starts belongs in it too
      { ulong tk=PositionGetTicket(i); if(tk==0) continue; datetime t=(datetime)PositionGetInteger(POSITION_TIME)-1; if(t<from) { from=t; GlobalVariableSet("HRVT_J_from",(double)t); } }
    if(!HistorySelect(from,TimeTradeServer()+86400)) return;
@@ -138,16 +138,16 @@ void Journal()
       int k=Known(a[i].id); if(k>=0 && gSent[k]==r) continue;
       ArrayResize(ids,c+1); ArrayResize(now,c+1); ids[c]=a[i].id; now[c]=r; rows+=(c>0 ? "," : "")+r; c++;
      }
-   if(c==0 && gBeat>0 && GetTickCount64()-gBeat<(ulong)(PositionsTotal()>0 ? 20000 : 300000)) return;   // nothing new: a sign of life every five minutes, every 20 seconds while a trade is open (the exam guard lives on the equity)
+   if(c==0 && gBeat>0 && GetTickCount64()-gBeat<(ulong)(PositionsTotal()>0 ? 1900 : 60000)) return;   // nothing new: a sign of life every minute; while a trade is open the equity goes every two seconds (Dec 28, Ádám: "minden valós időben")
    string j="{\"p\":{\"login\":"+IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN))+",\"cur\":\""+AccountInfoString(ACCOUNT_CURRENCY)+"\",\"balance\":"+Num(AccountInfoDouble(ACCOUNT_BALANCE),2)+",\"equity\":"+Num(AccountInfoDouble(ACCOUNT_EQUITY),2)+",\"rows\":["+rows+"]}}";
    char post[],res[]; string head; int len=StringToCharArray(j,post,0,WHOLE_ARRAY,CP_UTF8); if(len>0) ArrayResize(post,len-1);
-   ResetLastError(); int code=WebRequest("POST",SYNC_URL,"apikey: "+SYNC_KEY+"\r\nContent-Type: application/json\r\n",3000,post,res,head); int e=GetLastError(); string back=CharArrayToString(res);
+   ResetLastError(); int code=WebRequest("POST",SYNC_URL,"apikey: "+SYNC_KEY+"\r\nContent-Type: application/json\r\n",2000,post,res,head); int e=GetLastError(); string back=CharArrayToString(res);
    if(code==200 && StringFind(back,"\"ok\"")>=0)
      {
       for(int i=0;i<c;i++) { int k=Known(ids[i]); if(k<0) { k=ArraySize(gSentId); ArrayResize(gSentId,k+1); ArrayResize(gSent,k+1); gSentId[k]=ids[i]; } gSent[k]=now[i]; }
-      if(gBeat==0) Print("journal: connected"); gBeat=GetTickCount64(); gSync="journal: connected"; return;
+      gDown=false; if(gBeat==0) Print("journal: connected"); gBeat=GetTickCount64(); gSync="journal: connected"; return;
      }
-   gSyncTry+=20000; string was=gSync;
+   gDown=true; gNext=GetTickCount64()+20000; string was=gSync;                  // no answer: the request holds up this program, so it rests for 20 seconds and the stops are looked after
    gSync=code==-1 && (e==4014 || e==4060) ? "journal: allow WebRequest for the data address in Tools, Options, Expert Advisors" : code==200 ? "journal: refused, "+back : StringFormat("journal: no connection right now (%d/%d)",code,e);
    if(was!=gSync) Print(gSync);
   }
@@ -161,8 +161,9 @@ int OnInit()
   {
    if(!Demo()) { Alert("HRVT Follow starts on simulated accounts only."); return INIT_FAILED; }
    if(InpStart<=0 || InpDist<0 || InpAtr<=0) { Alert("HRVT Follow: the settings are out of range."); return INIT_PARAMETERS_INCORRECT; }
-   EventSetTimer(1); Sweep(); Print("HRVT Follow 1.14 started: costs covered at ",DoubleToString(InpStart,1)," risk, then ",DoubleToString(InpDist,1)," behind the best price"); return INIT_SUCCEEDED;
+   EventSetTimer(1); Sweep(); Print("HRVT Follow 1.15 started: costs covered at ",DoubleToString(InpStart,1)," risk, then ",DoubleToString(InpDist,1)," behind the best price"); return INIT_SUCCEEDED;
   }
 void OnDeinit(const int reason) { EventKillTimer(); Comment(""); }
 void OnTick() { Look(); }
-void OnTimer() { Look(); Journal(); Comment("HRVT Follow 1.14: ",gNote,"\n",gSync); }
+void OnTrade() { if(!gDown) gNext=0; }                                          // an opening, a closing or a moved stop goes out with the next second
+void OnTimer() { Look(); Journal(); Comment("HRVT Follow 1.15: ",gNote,"\n",gSync); }

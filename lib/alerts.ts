@@ -43,6 +43,9 @@ export async function rangeSince(symbol: string, sinceMs: number): Promise<Range
   return { high: Math.max(...rows.map((k) => +k[2])), low: Math.min(...rows.map((k) => +k[3])), last: +rows[rows.length - 1][4] };
 }
 
+/** Keeps a sent message for the journal page; a failure here never matters to the sender. */
+const logged = async (kind: "own" | "channel", body: string) => { try { await sb.rpc("tg_log", { token: token(), kind, body }); } catch { /* the message itself is out */ } };
+
 export async function telegram(text: string): Promise<boolean> {
   let bot = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT_ID;
   if (!bot || !chat) {
@@ -55,12 +58,13 @@ export async function telegram(text: string): Promise<boolean> {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true }),
   });
+  if (r.ok) await logged("own", text);
   return r.ok;
 }
 
 /** To the public channel, if the owner has connected one, with a picture when there is one. Gives the message number, so that the closing can answer the opening. null = no channel. */
 export async function channel(text: string, png?: ArrayBuffer | null, replyTo?: number | null): Promise<number | false | null> {
-  const id = async (r: Response) => (r.ok ? Number(((await r.json()) as { result?: { message_id?: number } }).result?.message_id ?? 0) : false), reply = replyTo ? { message_id: replyTo, allow_sending_without_reply: true } : null;
+  const id = async (r: Response) => { if (!r.ok) return false as const; await logged("channel", text); return Number(((await r.json()) as { result?: { message_id?: number } }).result?.message_id ?? 0); }, reply = replyTo ? { message_id: replyTo, allow_sending_without_reply: true } : null;
   const { data } = await sb.rpc("get_notify_config", { token: token() }), c = (data ?? {}) as { bot?: string; channel?: string }, bot = process.env.TELEGRAM_BOT_TOKEN || c.bot;
   if (!bot || !c.channel) return null;
   if (png) {

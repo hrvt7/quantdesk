@@ -13,6 +13,7 @@ import * as J from "@/lib/naplo";
 import Live from "./Live";
 import Exits from "./Exits";
 import * as X from "@/lib/esely";
+import { Bell, type Msg } from "./Uzenetek";
 import { bookedToday, guard, type Guard } from "@/lib/prop";
 import Load, { type Loaded } from "./Load";
 import { Gauge, Bars, Curve, Flow, Heat, Radar, Ring, Spark } from "./charts";
@@ -77,11 +78,25 @@ export default function Naplo() {
     if (error) { setBad("Most nem érem el az adatokat, újra próbálom."); return; }
     if (d?.error) { store.set("naplo.tok", null); setTok(null); return; } setBad(""); setData(d as Data);
   }, [tok]);
-  useEffect(() => { load(); const t = setInterval(load, 20000); return () => clearInterval(t); }, [load]);
+  useEffect(() => { load(); const t = setInterval(load, 60000); return () => clearInterval(t); }, [load]);
+  // the account, the trades and the messages as they happen: a small question every 1.5 seconds; the whole journal is read again only when a trade changed
+  const [sync, setSync] = useState<Data["sync"]>(null), [msgs, setMsgs] = useState<Msg[] | null>(null);
+  useEffect(() => {
+    if (!tok) return; let stop = false, busy = false, rev = "", last = 0; setSync(null); setMsgs(null);
+    const ask = async () => {
+      if (busy || document.visibilityState === "hidden") return; busy = true;
+      try {
+        const { data: d, error } = await supabase.rpc("naplo_live", { token: tok, since: last }); if (stop || error || !d) return; if (d.error) { load(); return; }
+        setSync(d.sync); if (rev && d.rev !== rev) await load(); rev = d.rev;
+        const m = d.msgs as Msg[]; if (m.length) last = m[m.length - 1].id; setMsgs((x) => (x && !m.length ? x : [...(x ?? []), ...m].slice(-200)));
+      } catch { /* asked again */ } finally { busy = false; }
+    };
+    ask(); const t = setInterval(ask, 1500); document.addEventListener("visibilitychange", ask); return () => { stop = true; clearInterval(t); document.removeEventListener("visibilitychange", ask); };
+  }, [tok, load]);
   if (tok === undefined) return <div className="nj" />;
   if (!tok) return <Gate onIn={(t) => { store.set("naplo.tok", t); setTok(t); }} />;
   const save = async (id: string, note: object) => { const { data: r, error } = await supabase.rpc("naplo_note", { token: tok, tid: id, note }); if (!error && r === "ok") { await load(); return true; } return false; };
-  return <App key="own" data={data} bad={bad} save={save} leave={() => { store.set("naplo.tok", null); setData(null); setTok(null); }} />;
+  return <App key="own" msgs={msgs} data={data && sync && Date.parse(sync.at) >= Date.parse(data.sync?.at ?? "1970-01-01") ? { ...data, sync } : data} bad={bad} save={save} leave={() => { store.set("naplo.tok", null); setData(null); setTok(null); }} />;
 }
 
 /** The same journal on an exported history, kept only in this browser tab. */
@@ -117,7 +132,7 @@ const Ico = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" width="22" height
 const Card = ({ t, sub, cls = "", children }: { t?: React.ReactNode; sub?: React.ReactNode; cls?: string; children: React.ReactNode }) => <section className={`cd ${cls}`}>{t && <header><h2>{t}</h2>{sub && <small>{sub}</small>}</header>}{children}</section>;
 const Few = ({ n }: { n: number }) => (n >= J.NEED.enough ? null : <p className="few">{n < J.NEED.some ? `Eddig ${n} lezárt kötés. Legalább ${J.NEED.some} kell, hogy bármit mondjon, és ${J.NEED.enough}, hogy komolyan vedd.` : `Eddig ${n} lezárt kötés: ez még csak előzetes. ${J.NEED.enough} fölött megbízhatóbb.`}</p>);
 
-function App({ data, bad, save, leave, guest }: { guest?: boolean; data: Data | null; bad: string; save: (id: string, n: object) => Promise<boolean>; leave: () => void }) {
+function App({ data, bad, save, leave, guest, msgs }: { msgs?: Msg[] | null; guest?: boolean; data: Data | null; bad: string; save: (id: string, n: object) => Promise<boolean>; leave: () => void }) {
   const [view, setV] = useState<View>("iranyito"), [now, setNow] = useState(() => Date.now()), [days, setDays] = useState(0), [open, setOpen] = useState<string | null>(null), [who, setWho] = useState("mind"), [pick, setPick] = useState<string>();
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000), rd = () => { const h = window.location.hash.slice(1) as View; if (NAV.some(([k]) => k === h)) setV(h); }; rd(); window.addEventListener("hashchange", rd); return () => { clearInterval(t); window.removeEventListener("hashchange", rd); }; }, []);
   const go = (v: View) => { setV(v); history.replaceState(null, "", `#${v}`); window.scrollTo({ top: 0 }); };
@@ -145,6 +160,7 @@ function App({ data, bad, save, leave, guest }: { guest?: boolean; data: Data | 
           <div className="ctl">
             {view === "naplo" && all.some((t) => t.magic) && <select aria-label="Ki kötötte" value={who} onChange={(e) => setWho(e.target.value)}><option value="mind">Kézi és robot</option><option value="kezi">Csak kézi</option><option value="robot">Csak robot</option></select>}
             {["naplo", "szokasok"].includes(view) && <select aria-label="Időszak" value={days} onChange={(e) => setDays(+e.target.value)}><option value={0}>Minden kötés</option><option value={7}>Utolsó 7 nap</option><option value={30}>Utolsó 30 nap</option><option value={90}>Utolsó 90 nap</option></select>}
+            {!guest && <Bell msgs={msgs ?? null} />}
             <div className="clk"><time>{new Date(now).toLocaleTimeString("hu-HU", { timeZone: "Europe/Budapest" })}</time></div>
           </div></div>
         {guest ? <p className="few">Próbanézet: a kötéseid csak ebben a böngészőlapban vannak, ha bezárod, eltűnnek.</p> : <Sync s={data?.sync ?? null} now={now} quiet />}
