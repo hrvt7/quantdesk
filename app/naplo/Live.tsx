@@ -56,9 +56,18 @@ export const left = (s: number) => { const x = Math.max(0, Math.ceil(s)), h = Ma
 type PaneP = { did: string; bd: Board; solo: boolean; active: boolean; k: string; tf: string; setTf: (t: string) => void; act: () => void; vals: (v: Record<string, number | null>) => void; pf: Prefs; trades: J.Trade[]; now: number; notes: Notes; save: Save; risk: number; pick: (t: Tool) => void };
 /** One window: its own market, candle length, countdown and drawings layer. */
 function Pane({ did, bd, solo, active, k: key, tf: want, setTf, act, vals, pf, trades, now, notes, save, risk, pick }: PaneP) {
-  const [bars, setBars] = useState<Bar[]>([]), [err, setErr] = useState(false), [seen, setSeen] = useState(0), [hov, setHov] = useState<Bar | null>(null), [yd, setYd] = useState<{ h: number; l: number } | null>(null), [text, setText] = useState(""), [early, setEarly] = useState<Bar[]>([]), [dl, setDl] = useState<Line[]>([]);
+  const [raw, setBars] = useState<Bar[]>([]), [err, setErr] = useState(false), [seen, setSeen] = useState(0), [hov, setHov] = useState<Bar | null>(null), [yd0, setYd] = useState<{ h: number; l: number } | null>(null), [text, setText] = useState(""), [early0, setEarly] = useState<Bar[]>([]), [dl0, setDl] = useState<Line[]>([]), [gap, setGap] = useState(0);
   const on = useMemo(() => Object.fromEntries(pf.on.map((k) => [k, true])) as Partial<Record<Key, true>>, [pf.on]), len = (k: Key) => pf.len[k] ?? base(k), low = LOWER.filter((k) => on[k]), tf = can(key, want) ? want : "1h";
   const inst = P.inst(key)!, sec = TFS.find(([k]) => k === tf)![2], dig = inst.digits, num = (x: number) => x.toLocaleString("hu-HU", { minimumFractionDigits: dig, maximumFractionDigits: dig });
+  // everything on the chart is moved to the broker's own price, so a level read here is the level in the trading program
+  const lift = (l: Bar[]) => (gap ? l.map((b) => ({ ...b, open: b.open + gap, high: b.high + gap, low: b.low + gap, close: b.close + gap })) : l);
+  const bars = useMemo(() => lift(raw), [raw, gap]), early = useMemo(() => lift(early0), [early0, gap]), yd = useMemo(() => yd0 && { h: yd0.h + gap, l: yd0.l + gap }, [yd0, gap]), dl = useMemo(() => dl0.map((x) => ({ ...x, price: x.price + gap })), [dl0, gap]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const fills = useRef(trades); fills.current = trades; const busy = trades.length;
+  useEffect(() => {
+    let stop = false; const slot = `naplo.gap.${key}`; setGap(read<number>(slot, 0)); if (!can(key, "1m")) return;
+    const go = () => { const own = fills.current.filter((t) => J.marketOf(t.sym) === key); if (own.length) loadBars(inst.binance, "1m" as TF, 1000).then((b) => { const g = J.brokerGap(own, b); if (!stop && g != null) { setGap(g); keep(slot, g); } }).catch(() => {}); };
+    go(); const t = setInterval(go, 300000); return () => { stop = true; clearInterval(t); };
+  }, [inst, key, busy]);
   const box = useRef<HTMLDivElement>(null), ch = useRef<IChartApi | null>(null), c = useRef<ISeriesApi<"Custom"> | null>(null), cv = useRef<HrvtCandles | null>(null), extra = useRef(new Map<string, ISeriesApi<"Line"> | ISeriesApi<"Histogram">>()), lines = useRef<IPriceLine[]>([]), fit = useRef(""), map = useRef(new Map<number, Bar>()), take = useRef(act); take.current = act;
 
   useEffect(() => {
@@ -171,13 +180,13 @@ function Pane({ did, bd, solo, active, k: key, tf: want, setTf, act, vals, pf, t
     c.current.setMarkers(m.sort((a, b) => (a.time as number) - (b.time as number)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mine, from, end, on.t, on.k, key, tf, solo]);
-  const shape = useMemo(() => (on.l ? levelsNow(end + sec > Date.now() / 1000 ? bars.slice(0, -1) : bars, sec) : []), [on.l, end, from, key, tf]);   // eslint-disable-line react-hooks/exhaustive-deps -- closed candles only: counted again when a new one starts
+  const shape = useMemo(() => (on.l ? levelsNow(end + sec > Date.now() / 1000 ? bars.slice(0, -1) : bars, sec) : []), [on.l, end, from, key, tf, gap]);   // eslint-disable-line react-hooks/exhaustive-deps -- closed candles only: counted again when a new one starts
   useEffect(() => {
     const k = c.current; if (!k) return; lines.current.forEach((l) => k.removePriceLine(l)); lines.current = [];
     const add = (price: number | undefined, title: string, color: string, lineStyle = LineStyle.Dashed) => { if (price) lines.current.push(k.createPriceLine({ price, title, color, lineStyle, lineWidth: 1, axisLabelVisible: true })); };
     if (on.d && yd) { add(yd.h, "tegnapi csúcs", "rgba(238,245,242,.5)", LineStyle.SparseDotted); add(yd.l, "tegnapi mély", "rgba(238,245,242,.5)", LineStyle.SparseDotted); }
     for (const x of dl) if (on[x.k]) add(x.price, x.title, I.LIST.find((l) => l.k === x.k)!.col, x.k === "q" ? LineStyle.Dotted : LineStyle.Dashed);
-    for (const x of shape) add(x.price, x.broken ? (x.side === "padló" ? "letört padló" : "áttört tető") : `${x.side}, ${x.n} fordulat`, x.broken ? "rgba(127,209,199,.55)" : "#7fd1c7", x.broken ? LineStyle.Dotted : LineStyle.Solid);
+    for (const x of shape) add(x.price, x.broken ? (x.side === "padló" ? "letört padló" : "áttört tető") : x.n > 1 ? `${x.side}, ${x.n} fordulat` : x.side === "padló" ? "utolsó mély" : "utolsó csúcs", x.broken ? "rgba(127,209,199,.55)" : "#7fd1c7", x.broken ? LineStyle.Dotted : LineStyle.Solid);
     if (on.t) for (const t of mine) if (!t.close) { add(t.in, t.side === "buy" ? "vétel" : "eladás", "#58b6d8"); add(t.sl, "stop", DN); add(t.tp, "cél", UP); }
   }, [mine, yd, dl, shape, on.d, on.t, on.n, on.h, on.q]);
   // a price below the visible part would be drawn into the strips under the price: such a line is hidden until it comes back

@@ -55,6 +55,7 @@ export function floorSignal(b: Bar[], h1: Bar[], kind: Kind): FloorBreak | null 
 
 /** Where the floor and the ceiling are right now, for the chart on any candle length (Dec 28, Ádám: "folyamatosan behúzná mindig a padlót"). Closed candles, oldest first; sec: seconds in one.
  *  A level: at least three turns within the last 120 candles, close to each other, with a real move in between, and no close beyond it. A broken one stays for 30 candles, because the price often comes back to it. */
+/*  When fewer than three turns are there, the nearest weaker level is shown instead (n = its turns), so there is always one under and one over the price unless the price is at its extreme (Dec 28, Ádám: "nem is mutatja a jelenlegi szintet"). */
 export type Level = { side: "padló" | "tető"; price: number; n: number; broken: boolean };
 export function levelsNow(b: Bar[], sec: number): Level[] {
   const n = b.length, out: Level[] = []; if (n < 60) return out;
@@ -69,12 +70,13 @@ export function levelsNow(b: Bar[], sec: number): Level[] {
         if (prev >= 0) { if (C.slice(prev, j).some((c) => c < lv)) { if (count >= 3) break; count = 0; prev = -1; } else if (j - prev < 5 || Math.max(...H.slice(prev, j + 1)) - lv < 0.3 * u) continue; }
         count++; prev = j;
       }
-      if (count < 3) continue;
+      if (!count || (count === 1 && Math.max(...H.slice(prev)) - lv < 0.3 * u)) continue;
       for (let j = prev; j < n; j++) if (C[j] < lv) { gone = j; break; }
       if (gone < 0 ? n - prev <= 120 : n - gone <= 30) found.push({ lv, n: count, at: gone });
     }
     const pick = (l: typeof found, max: number) => { const kept: typeof found = []; for (const x of l) if (kept.length < max && !kept.some((k) => Math.abs(k.lv - x.lv) <= 0.3 * u)) kept.push(x); return kept; };
-    const whole = pick(found.filter((x) => x.at < 0).sort((a, z) => z.lv - a.lv || z.n - a.n), 2), lost = pick(found.filter((x) => x.at >= 0).sort((a, z) => z.at - a.at || z.n - a.n), 1);
+    const alive = found.filter((x) => x.at < 0).sort((a, z) => z.lv - a.lv || z.n - a.n), strong = pick(alive.filter((x) => x.n >= 3), 2), near = alive.filter((x) => x.n < 3 && (!strong.length || x.lv > strong[0].lv + 0.3 * u));
+    const whole = [...(pick(near.filter((x) => x.n === 2), 1).length ? pick(near.filter((x) => x.n === 2), 1) : pick(near, 1)), ...strong].slice(0, 2), lost = pick(found.filter((x) => x.at >= 0 && x.n >= 3).sort((a, z) => z.at - a.at || z.n - a.n), 1);
     for (const x of [...whole, ...lost]) out.push({ side, price: y * x.lv, n: x.n, broken: x.at >= 0 });
   }
   return out;

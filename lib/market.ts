@@ -152,10 +152,10 @@ export function streamInst(inst: Instrument, tf: TF, onBar: (b: Bar, closed: boo
     return () => { stop = true; clearInterval(t); };
   }
   if (inst.binance.startsWith("OKX:")) {
-    // OKX has no browser stream we use here: poll the forming bar every 5 s
-    let stop = false;
-    const poll = async () => { try { const b = await loadBars(inst.binance, tf, 2); if (!stop && b.length) onBar(b[b.length - 1], false); } catch { /* keep polling */ } };
-    const t = setInterval(poll, 5000);
+    // OKX: the last two bars every second (it allows twenty requests a second), so the closed one gets its final price as well; one request at a time, none on a hidden page
+    let stop = false, busy = false, seen = "";
+    const poll = async () => { if (busy || (typeof document !== "undefined" && document.visibilityState === "hidden")) return; busy = true; try { const b = await loadBars(inst.binance, tf, 2), key = JSON.stringify(b); if (!stop && b.length) { if (key !== seen) b.forEach((x, i) => onBar(x, i < b.length - 1)); else onBar(b[b.length - 1], false); seen = key; } } catch { /* keep polling */ } finally { busy = false; } };
+    const t = setInterval(poll, 1000);
     return () => { stop = true; clearInterval(t); };
   }
   if (!inst.stock) return streamBars(inst.binance, tf, onBar);
@@ -176,7 +176,7 @@ async function okxBars(inst: string, tf: TF, limit: number): Promise<Bar[]> {
   const out: Bar[] = [];
   let after = "";
   while (out.length < limit) {
-    const r = await fetch(`https://www.okx.com/api/v5/market/${after ? "history-candles" : "candles"}?instId=${inst}&bar=${OKX_TF[tf] ?? tf}&limit=${after ? 100 : 300}${after ? `&after=${after}` : ""}`, { cache: "no-store" });
+    const r = await fetch(`https://www.okx.com/api/v5/market/${after ? "history-candles" : "candles"}?instId=${inst}&bar=${OKX_TF[tf] ?? tf}&limit=${after ? 100 : Math.min(300, limit)}${after ? `&after=${after}` : ""}`, { cache: "no-store" });
     if (!r.ok) throw new Error(`OKX árfolyam-hiba (${r.status})`);
     const j = (await r.json()) as { data?: string[][] };
     if (!j.data?.length) break;

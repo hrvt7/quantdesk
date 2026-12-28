@@ -218,3 +218,11 @@ export function sessions(now: number) {
     return { name, on, left: ((on ? b : a + d * 1440) - q) * 60 - sec };
   });
 }
+
+/** The chart's candles come from another market than the broker (gold: a futures-like contract, about 5 dollars higher on Dec 28), so every level on it would be off. How far the broker's price is from them:
+ *  the median over the latest fills, each against the middle of its own one-minute candle. null: fewer than three fills there. */
+export function brokerGap(trades: Pick<Trade, "open" | "in" | "close" | "out">[], m1: { time: number; high: number; low: number }[]): number | null {
+  const at = new Map(m1.map((b) => [b.time, (b.high + b.low) / 2])), d: { t: number; x: number }[] = [];
+  for (const q of trades) for (const [iso, p] of [[q.open, q.in], [q.close, q.out]] as const) { const t = iso ? Date.parse(iso) / 1000 : NaN, m = at.get(Math.floor(t / 60) * 60); if (m != null && p) d.push({ t, x: p - m }); }
+  const x = d.sort((a, z) => z.t - a.t).slice(0, 25).map((q) => q.x).sort((a, z) => a - z); return x.length < 3 ? null : x.length % 2 ? x[x.length >> 1] : (x[x.length / 2 - 1] + x[x.length / 2]) / 2;
+}

@@ -22,3 +22,10 @@ test("levels for the chart: the floor stands before the break and is a broken fl
   const mirror = upTo("07:05").map((x) => ({ ...x, open: 9000 - x.open, high: 9000 - x.low, low: 9000 - x.high, close: 9000 - x.close })); assert.deepEqual(levelsNow(mirror, 60).filter((x) => x.side === "tető").map((x) => +(9000 - x.price).toFixed(2)), before.map((x) => +x.price.toFixed(2)));
   assert.deepEqual(levelsNow(b.slice(0, 40), 60), []);
 });
+test("levels for the chart: with fewer than three turns the nearest weaker one is shown, never a closed-through one", () => {
+  for (const h of ["07:20", "07:50", "08:05"]) { const x = upTo(h), p = x[x.length - 1].close, l = levelsNow(x, 60); for (const q of l) if (!q.broken) assert.ok(q.side === "padló" ? q.price <= p : q.price >= p, `${h} ${JSON.stringify(q)}`); assert.ok(l.some((q) => q.side === "tető" && !q.broken), `${h} ${JSON.stringify(l)}`); }
+});
+test("chart price: moved by the median distance of the fills, nothing with too few of them", async () => {
+  const { brokerGap } = await import("../lib/naplo"); const m = [0, 1, 2, 3].map((i) => ({ time: 1798444800 + i * 60, high: 3611 + i, low: 3609 + i })), f = (i: number, p: number) => ({ open: new Date((1798444800 + i * 60 + 20) * 1000).toISOString(), in: p, close: null, out: null }) as never;
+  assert.ok(Math.abs(brokerGap([f(0, 3604.5), f(1, 3605.4), f(2, 3606.6)], m)! + 5.5) < 1e-6); assert.equal(brokerGap([f(0, 3604)], m), null);
+});
