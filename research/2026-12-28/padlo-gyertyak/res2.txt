@@ -1,0 +1,70 @@
+D arany 5p szoros cel2 evente dijjal: 2009:-3(33) 2010:-66(48) 2012:+101(47) 2014:-126(44) 2015:-143(57) 2016:+70(42) 2017:+193(52) 2018:-794(43) 2019:+13(41) 2020:-237(41) 2021:+22(44) 2022:-105(45) 2023:-248(30) 2024:-56(28) 2025:+562(31) 2026:+158(55)
+    2020 ota n 274 dijjal 13 t 0.2 atl. dij 136
+    2023 ota n 144 dijjal 119 t 1.0 atl. dij 136
+B arany 5p szoros cel2 evente dijjal: 2009:-474(75) 2010:+71(94) 2012:-245(83) 2014:+36(87) 2015:+70(88) 2016:-60(76) 2017:-244(84) 2018:-152(100) 2019:-347(79) 2020:-223(128) 2021:-380(92) 2022:-66(104) 2023:-152(62) 2024:-284(99) 2025:-142(111) 2026:-233(85)
+    2020 ota n 681 dijjal -211 t -3.9 atl. dij 215
+    2023 ota n 357 dijjal -205 t -2.7 atl. dij 217
+BTC 1 p A szoros 1 n 3192 dij nelkul +21 (t +1.2) dijjal -677
+BTC 1 p A szoros 2 n 3192 dij nelkul -6 (t -0.2) dijjal -704
+BTC 1 p A tag 1 n 3192 dij nelkul -23 (t -1.4) dijjal -284
+BTC 1 p A tag 2 n 3192 dij nelkul -26 (t -1.2) dijjal -287
+BTC 1 p B szoros 1 n 1726 dij nelkul -26 (t -1.1) dijjal -817
+BTC 1 p B szoros 2 n 1726 dij nelkul -44 (t -1.3) dijjal -835
+BTC 1 p B tag 1 n 1726 dij nelkul -12 (t -0.5) dijjal -242
+BTC 1 p B tag 2 n 1726 dij nelkul -46 (t -1.6) dijjal -276
+BTC 1 p C szoros 1 n 1185 dij nelkul -43 (t -1.5) dijjal -847
+BTC 1 p C szoros 2 n 1185 dij nelkul -84 (t -2.1) dijjal -888
+BTC 1 p C tag 1 n 1185 dij nelkul -87 (t -3.1) dijjal -317
+BTC 1 p C tag 2 n 1185 dij nelkul -64 (t -1.7) dijjal -293
+BTC 1 p D szoros 1 n 1577 dij nelkul +28 (t +1.1) dijjal -789
+BTC 1 p D szoros 2 n 1577 dij nelkul +95 (t +2.6) dijjal -722
+BTC 1 p D tag 1 n 1577 dij nelkul +42 (t +1.7) dijjal -237
+BTC 1 p D tag 2 n 1577 dij nelkul +73 (t +2.3) dijjal -206
+BTC 5 p A szoros 1 n 1191 dij nelkul -35 (t -1.2) dijjal -448
+BTC 5 p A szoros 2 n 1191 dij nelkul -28 (t -0.7) dijjal -441
+BTC 5 p A tag 1 n 1191 dij nelkul -53 (t -1.9) dijjal -323
+BTC 5 p A tag 2 n 1191 dij nelkul -52 (t -1.4) dijjal -322
+BTC 5 p B szoros 1 n 793 dij nelkul -42 (t -1.2) dijjal -661
+BTC 5 p B szoros 2 n 793 dij nelkul -20 (t -0.4) dijjal -639
+BTC 5 p B tag 1 n 793 dij nelkul -32 (t -0.9) dijjal -277
+BTC 5 p B tag 2 n 793 dij nelkul -73 (t -1.7) dijjal -318
+BTC 5 p C szoros 1 n 467 dij nelkul -87 (t -1.9) dijjal -783
+BTC 5 p C szoros 2 n 467 dij nelkul +39 (t +0.6) dijjal -657
+BTC 5 p C tag 1 n 467 dij nelkul -5 (t -0.1) dijjal -262
+BTC 5 p C tag 2 n 467 dij nelkul +15 (t +0.3) dijjal -241
+BTC 5 p D szoros 1 n 473 dij nelkul +17 (t +0.4) dijjal -494
+BTC 5 p D szoros 2 n 473 dij nelkul +6 (t +0.1) dijjal -505
+BTC 5 p D tag 1 n 473 dij nelkul +19 (t +0.4) dijjal -265
+BTC 5 p D tag 2 n 473 dij nelkul +52 (t +0.9) dijjal -231
+ETH 1 p A szoros 1 n 3031 dij nelkul +30 (t +1.7) dijjal -448
+ETH 1 p A szoros 2 n 3031 dij nelkul +17 (t +0.7) dijjal -461
+ETH 1 p A tag 1 n 3031 dij nelkul +3 (t +0.2) dijjal -180
+ETH 1 p A tag 2 n 3031 dij nelkul -28 (t -1.2) dijjal -211
+ETH 1 p B szoros 1 n 1896 dij nelkul -19 (t -0.8) dijjal -613
+ETH 1 p B szoros 2 n 1896 dij nelkul -5 (t -0.2) dijjal -599
+ETH 1 p B tag 1 n 1896 dij nelkul -26 (t -1.2) dijjal -198
+ETH 1 p B tag 2 n 1896 dij nelkul -32 (t -1.1) dijjal -204
+ETH 1 p C szoros 1 n 1215 dij nelkul +9 (t +0.3) dijjal -567
+ETH 1 p C szoros 2 n 1215 dij nelkul +16 (t +0.4) dijjal -560
+ETH 1 p C tag 1 n 1215 dij nelkul -49 (t -1.8) dijjal -212
+ETH 1 p C tag 2 n 1215 dij nelkul -79 (t -2.2) dijjal -241
+ETH 1 p D szoros 1 n 1424 dij nelkul +13 (t +0.5) dijjal -577
+ETH 1 p D szoros 2 n 1424 dij nelkul +32 (t +0.9) dijjal -558
+ETH 1 p D tag 1 n 1424 dij nelkul -30 (t -1.2) dijjal -225
+ETH 1 p D tag 2 n 1424 dij nelkul -24 (t -0.7) dijjal -218
+ETH 5 p A szoros 1 n 1179 dij nelkul -19 (t -0.6) dijjal -288
+ETH 5 p A szoros 2 n 1179 dij nelkul -33 (t -0.9) dijjal -302
+ETH 5 p A tag 1 n 1179 dij nelkul -16 (t -0.6) dijjal -201
+ETH 5 p A tag 2 n 1179 dij nelkul -25 (t -0.7) dijjal -210
+ETH 5 p B szoros 1 n 864 dij nelkul -40 (t -1.2) dijjal -500
+ETH 5 p B szoros 2 n 864 dij nelkul -26 (t -0.6) dijjal -486
+ETH 5 p B tag 1 n 864 dij nelkul -71 (t -2.2) dijjal -251
+ETH 5 p B tag 2 n 864 dij nelkul -43 (t -1.0) dijjal -223
+ETH 5 p C szoros 1 n 436 dij nelkul -32 (t -0.7) dijjal -507
+ETH 5 p C szoros 2 n 436 dij nelkul -11 (t -0.2) dijjal -486
+ETH 5 p C tag 1 n 436 dij nelkul +20 (t +0.4) dijjal -156
+ETH 5 p C tag 2 n 436 dij nelkul +32 (t +0.5) dijjal -145
+ETH 5 p D szoros 1 n 484 dij nelkul +37 (t +0.8) dijjal -329
+ETH 5 p D szoros 2 n 484 dij nelkul +62 (t +1.0) dijjal -303
+ETH 5 p D tag 1 n 484 dij nelkul +29 (t +0.7) dijjal -169
+ETH 5 p D tag 2 n 484 dij nelkul +37 (t +0.6) dijjal -161

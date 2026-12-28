@@ -1,0 +1,80 @@
+import numpy as np,pandas as pd,sys
+from numba import njit
+g=np.fromfile('/tmp/g1m.bin').reshape(-1,5)
+def prep(tf):
+    if tf==1: x=g
+    else:
+        k=(g[:,0]//(60*tf)).astype('int64');s=np.r_[0,np.nonzero(np.diff(k))[0]+1]
+        x=np.c_[k[s]*60.*tf,g[s,1],np.maximum.reduceat(g[:,2],s),np.minimum.reduceat(g[:,3],s),g[np.r_[s[1:],len(g)]-1,4]]
+    k=(g[:,0]//900).astype('int64');s=np.r_[0,np.nonzero(np.diff(k))[0]+1];rg=np.maximum.reduceat(g[:,2],s)-np.minimum.reduceat(g[:,3],s);u=pd.Series(rg).rolling(14).mean().values;kk=k[s]
+    j=np.searchsorted(kk,(x[:,0]//900).astype('int64'))-1;U=np.where(j>=0,u[np.maximum(j,0)],np.nan)
+    hr=np.asarray(pd.to_datetime(x[:,0].astype('int64'),unit='s',utc=True).tz_convert('Europe/Vienna').hour);return x[:,0].astype('int64'),x[:,1].copy(),x[:,2].copy(),x[:,3].copy(),x[:,4].copy(),U,hr.astype('int64')
+@njit
+def find(t,o,h,l,c,U,hr,tf,W):
+    # padlo; a tetot tukrozott adattal hivjuk
+    n=len(c);out=[];K=W;ti=np.zeros(64,np.int64);bi=-1;bl=0.;last=-1
+    for i in range(130,n-1):
+        # letores utani visszateres
+        if bi>=0:
+            if t[i]-t[bi]>1800: bi=-1
+            elif h[i]>=bl:
+                if c[i]<bl: out.append((i,2,bl,h[i]))
+                elif c[i]>bl: out.append((i,3,bl,h[i]))
+                bi=-1
+        if not(U[i]>0) or not(l[i]<np.min(l[max(0,i-3):i])): continue
+        # fordulopontok az elmult 120 percben, i-1-ig igazolva
+        m=0;j=i-1-K
+        while j>K and t[i]-t[j]<=7200 and m<64:
+            ok=True
+            for q in range(j-K,j+K+1):
+                if l[q]<l[j]: ok=False;break
+            if ok: ti[m]=j;m+=1
+            j-=1
+        if m<3: continue
+        # a legalacsonyabb fordulopont szintje
+        L=1e18
+        for q in range(m): L=min(L,l[ti[q]])
+        cnt=0;prev=-1;first=-1
+        for q in range(m):
+            j=ti[q]
+            if l[j]-L>.2*U[i]: continue
+            if prev>=0:
+                if t[prev]-t[j]<600: continue
+                if np.max(h[j:prev+1])-L<.5*U[i]: continue
+            cnt+=1;prev=j;first=j
+        if cnt<3 or l[i]>=L: continue
+        if np.min(c[first:i])<L or np.min(l[first:i])<L: continue
+        if last>=0 and t[i]-t[last]<1800 : continue
+        last=i
+        if c[i]<L: out.append((i,0,L,l[i]));bi=i;bl=L
+        else: out.append((i,1,L,l[i]))
+    return out
+@njit
+def sim(i,s,en,st,tg,t,o,h,l,c):
+    for j in range(i,len(c)):
+        if t[j]-t[i]>7200: return s*(o[j]-en)
+        if (l[j]<=st if s>0 else h[j]>=st): x=min(o[j],st) if s>0 else max(o[j],st);return s*(x-en)
+        if (h[j]>=tg if s>0 else l[j]<=tg): return s*(tg-en)
+    return s*(c[-1]-en)
+def run(tf):
+    t,o,h,l,c,U,hr=prep(tf);W=5 if tf==1 else 2;rows=[]
+    for side in(1,-1):   # 1 padlo, -1 teto (tukrozve)
+        O,H,L_,C=(o,h,l,c) if side>0 else(-o,-l,-h,-c)
+        for i,k,L,ex in find(t,O,H,L_,C,U,hr,tf,W):
+            if not 8<=hr[i]<22 or t[i+1]-t[i]>300: continue
+            s=-1 if k in(0,2) else 1;en=O[i+1];u=U[i];px=abs(en);cost=.35*px/3600
+            e=(H[i] if s<0 else L_[i]);d1=max(s*(en-e)+.05*u,.25*u)
+            for sn,d in(('szoros',d1),('tag',u)):
+                for tg in(1,2,4):
+                    x=sim(i+1,s,en,en-s*d,en+s*tg*d,t,O,H,L_,C);rows.append((t[i],side,'ABCD'[k],sn,tg,x/d,cost/d,u))
+    return pd.DataFrame(rows,columns='t side k st tg r cost u'.split())
+NM=dict(A='A alaszur, alatta zar -> eladas',B='B alaszur, folotte zar -> vetel',C='C visszater, foleszur, alatta zar -> eladas',D='D visszater, folotte zar -> vetel')
+if __name__=='__main__':
+  for tf in(1,5):
+    f=run(tf);mid=f.t.median();print(f'== {tf} perces')
+    for k in 'ABCD':
+        print(NM[k])
+        for sn in('szoros','tag'):
+            for tg in(1,2,4):
+                x=f[(f.k==k)&(f.st==sn)&(f.tg==tg)];b=x.r*1000;a=(x.r-x.cost)*1000;T=lambda z:z.mean()/(z.std()/len(z)**.5)
+                print(f"  {sn:6} cel {tg}: n {len(x):5} nyero {100*(a>0).mean():3.0f}%  dij nelkul {b.mean():+5.0f} (t {T(b):+.1f})  dijjal {a.mean():+5.0f} (t {T(a):+.1f}) felek {a[x.t<mid].mean():+.0f}/{a[x.t>=mid].mean():+.0f}  2025-: {a[x.t>1735689600].mean():+.0f} (n {(x.t>1735689600).sum()}, dij n. {b[x.t>1735689600].mean():+.0f})  padlo {b[x.side>0].mean():+.0f} teto {b[x.side<0].mean():+.0f}")

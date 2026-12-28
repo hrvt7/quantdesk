@@ -1,0 +1,58 @@
+== 1 perces
+A alaszur, alatta zar -> eladas
+  szoros cel 1: n  4706 nyero  50%  dij nelkul    -5 (t -0.3)  dijjal  -230 (t -15.7) felek -213/-248  2025-: -207 (n 655, dij n. -36)  padlo +5 teto -13
+  szoros cel 2: n  4706 nyero  35%  dij nelkul   +34 (t +1.6)  dijjal  -192 (t -9.3) felek -157/-230  2025-: -216 (n 655, dij n. -45)  padlo +68 teto +5
+  szoros cel 4: n  4706 nyero  23%  dij nelkul   +20 (t +0.7)  dijjal  -206 (t -7.2) felek -152/-265  2025-: -316 (n 655, dij n. -145)  padlo +27 teto +13
+  tag    cel 1: n  4706 nyero  48%  dij nelkul   -24 (t -1.7)  dijjal  -110 (t -7.8) felek -96/-126  2025-: -138 (n 655, dij n. -78)  padlo +7 teto -50
+  tag    cel 2: n  4706 nyero  37%  dij nelkul   -38 (t -2.1)  dijjal  -125 (t -6.9) felek -98/-154  2025-: -144 (n 655, dij n. -85)  padlo -2 teto -69
+  tag    cel 4: n  4706 nyero  33%  dij nelkul   -25 (t -1.1)  dijjal  -112 (t -5.0) felek -83/-144  2025-: -83 (n 655, dij n. -24)  padlo +12 teto -58
+B alaszur, folotte zar -> vetel
+  szoros cel 1: n  3360 nyero  51%  dij nelkul   +15 (t +0.8)  dijjal  -295 (t -16.6) felek -370/-228  2025-: -204 (n 471, dij n. +28)  padlo +20 teto +10
+  szoros cel 2: n  3360 nyero  35%  dij nelkul   +43 (t +1.7)  dijjal  -266 (t -10.7) felek -298/-238  2025-: -152 (n 471, dij n. +80)  padlo +66 teto +23
+  szoros cel 4: n  3360 nyero  23%  dij nelkul   +80 (t +2.3)  dijjal  -229 (t -6.5) felek -245/-215  2025-: -39 (n 471, dij n. +193)  padlo +107 teto +56
+  tag    cel 1: n  3360 nyero  50%  dij nelkul    +5 (t +0.3)  dijjal   -83 (t -5.0) felek -111/-58  2025-: -28 (n 471, dij n. +37)  padlo +7 teto +4
+  tag    cel 2: n  3360 nyero  39%  dij nelkul    -3 (t -0.1)  dijjal   -91 (t -4.3) felek -117/-67  2025-: -32 (n 471, dij n. +32)  padlo -19 teto +12
+  tag    cel 4: n  3360 nyero  36%  dij nelkul   -17 (t -0.7)  dijjal  -105 (t -4.3) felek -103/-106  2025-: -189 (n 471, dij n. -125)  padlo -37 teto +1
+C visszater, foleszur, alatta zar -> eladas
+  szoros cel 1: n  1726 nyero  49%  dij nelkul   -24 (t -1.0)  dijjal  -327 (t -13.4) felek -379/-272  2025-: -222 (n 229, dij n. -13)  padlo -49 teto -1
+  szoros cel 2: n  1726 nyero  34%  dij nelkul    +9 (t +0.2)  dijjal  -294 (t -8.6) felek -317/-271  2025-: -252 (n 229, dij n. -44)  padlo -14 teto +29
+  szoros cel 4: n  1726 nyero  21%  dij nelkul   +32 (t +0.7)  dijjal  -271 (t -5.6) felek -253/-289  2025-: -272 (n 229, dij n. -64)  padlo -2 teto +63
+  tag    cel 1: n  1726 nyero  47%  dij nelkul   -50 (t -2.2)  dijjal  -136 (t -5.9) felek -120/-152  2025-: -231 (n 229, dij n. -173)  padlo -47 teto -53
+  tag    cel 2: n  1726 nyero  36%  dij nelkul   -55 (t -1.9)  dijjal  -141 (t -4.7) felek -100/-183  2025-: -240 (n 229, dij n. -182)  padlo -58 teto -52
+  tag    cel 4: n  1726 nyero  32%  dij nelkul   -49 (t -1.3)  dijjal  -134 (t -3.7) felek -98/-172  2025-: -149 (n 229, dij n. -91)  padlo -54 teto -43
+D visszater, folotte zar -> vetel
+  szoros cel 1: n  2186 nyero  51%  dij nelkul   +25 (t +1.1)  dijjal  -233 (t -10.7) felek -251/-216  2025-: -123 (n 354, dij n. +65)  padlo +10 teto +37
+  szoros cel 2: n  2186 nyero  36%  dij nelkul   +70 (t +2.3)  dijjal  -188 (t -6.1) felek -190/-186  2025-: -83 (n 354, dij n. +104)  padlo +62 teto +76
+  szoros cel 4: n  2186 nyero  24%  dij nelkul  +104 (t +2.4)  dijjal  -154 (t -3.6) felek -102/-205  2025-: -129 (n 354, dij n. +59)  padlo +107 teto +102
+  tag    cel 1: n  2186 nyero  50%  dij nelkul   +17 (t +0.8)  dijjal   -69 (t -3.3) felek -62/-76  2025-: -53 (n 354, dij n. +7)  padlo -6 teto +36
+  tag    cel 2: n  2186 nyero  41%  dij nelkul   +27 (t +1.0)  dijjal   -59 (t -2.2) felek -52/-67  2025-: -43 (n 354, dij n. +16)  padlo +36 teto +18
+  tag    cel 4: n  2186 nyero  38%  dij nelkul   +54 (t +1.7)  dijjal   -32 (t -1.0) felek -11/-52  2025-: -32 (n 354, dij n. +27)  padlo +73 teto +39
+== 5 perces
+A alaszur, alatta zar -> eladas
+  szoros cel 1: n  1762 nyero  50%  dij nelkul    +6 (t +0.2)  dijjal  -125 (t -5.3) felek -168/-80  2025-: -77 (n 218, dij n. +25)  padlo +8 teto +3
+  szoros cel 2: n  1762 nyero  36%  dij nelkul   +11 (t +0.3)  dijjal  -121 (t -3.7) felek -146/-93  2025-: -112 (n 218, dij n. -10)  padlo +16 teto +6
+  szoros cel 4: n  1762 nyero  30%  dij nelkul   +31 (t +0.7)  dijjal  -100 (t -2.4) felek -102/-97  2025-: -80 (n 218, dij n. +23)  padlo +54 teto +12
+  tag    cel 1: n  1762 nyero  46%  dij nelkul   -43 (t -1.9)  dijjal  -132 (t -5.8) felek -129/-134  2025-: -71 (n 218, dij n. -9)  padlo -31 teto -53
+  tag    cel 2: n  1762 nyero  35%  dij nelkul   -44 (t -1.5)  dijjal  -133 (t -4.5) felek -107/-162  2025-: -122 (n 218, dij n. -61)  padlo -47 teto -42
+  tag    cel 4: n  1762 nyero  31%  dij nelkul   -35 (t -1.0)  dijjal  -124 (t -3.4) felek -79/-173  2025-: -136 (n 218, dij n. -74)  padlo -6 teto -61
+B alaszur, folotte zar -> vetel
+  szoros cel 1: n  1447 nyero  49%  dij nelkul   -14 (t -0.5)  dijjal  -257 (t -9.7) felek -241/-272  2025-: -270 (n 196, dij n. -85)  padlo -4 teto -23
+  szoros cel 2: n  1447 nyero  36%  dij nelkul   +70 (t +1.9)  dijjal  -174 (t -4.6) felek -115/-226  2025-: -182 (n 196, dij n. +3)  padlo +99 teto +42
+  szoros cel 4: n  1447 nyero  26%  dij nelkul  +129 (t +2.5)  dijjal  -114 (t -2.2) felek -36/-184  2025-: +28 (n 196, dij n. +213)  padlo +152 teto +108
+  tag    cel 1: n  1447 nyero  49%  dij nelkul    -1 (t -0.0)  dijjal   -91 (t -3.5) felek -100/-83  2025-: -121 (n 196, dij n. -54)  padlo -9 teto +6
+  tag    cel 2: n  1447 nyero  39%  dij nelkul   +19 (t +0.6)  dijjal   -71 (t -2.2) felek -72/-70  2025-: -97 (n 196, dij n. -29)  padlo +2 teto +34
+  tag    cel 4: n  1447 nyero  36%  dij nelkul   -12 (t -0.3)  dijjal  -102 (t -2.3) felek -66/-134  2025-: -354 (n 196, dij n. -286)  padlo -46 teto +19
+C visszater, foleszur, alatta zar -> eladas
+  szoros cel 1: n   630 nyero  49%  dij nelkul    -9 (t -0.2)  dijjal  -245 (t -6.1) felek -253/-238  2025-: +18 (n 84, dij n. +190)  padlo +3 teto -20
+  szoros cel 2: n   630 nyero  36%  dij nelkul   +60 (t +1.1)  dijjal  -176 (t -3.1) felek -131/-216  2025-: -175 (n 84, dij n. -2)  padlo +94 teto +29
+  szoros cel 4: n   630 nyero  24%  dij nelkul   +44 (t +0.5)  dijjal  -192 (t -2.4) felek -144/-236  2025-: +270 (n 84, dij n. +442)  padlo +131 teto -38
+  tag    cel 1: n   630 nyero  48%  dij nelkul   -23 (t -0.6)  dijjal  -110 (t -2.9) felek -46/-167  2025-: -16 (n 84, dij n. +45)  padlo +3 teto -46
+  tag    cel 2: n   630 nyero  38%  dij nelkul   -27 (t -0.6)  dijjal  -115 (t -2.4) felek -13/-206  2025-: -67 (n 84, dij n. -6)  padlo +40 teto -90
+  tag    cel 4: n   630 nyero  34%  dij nelkul    -9 (t -0.1)  dijjal   -97 (t -1.6) felek +52/-230  2025-: +14 (n 84, dij n. +75)  padlo +75 teto -88
+D visszater, folotte zar -> vetel
+  szoros cel 1: n   681 nyero  56%  dij nelkul  +122 (t +3.2)  dijjal   -44 (t -1.2) felek -49/-38  2025-: +188 (n 86, dij n. +302)  padlo +77 teto +162
+  szoros cel 2: n   681 nyero  39%  dij nelkul  +123 (t +2.3)  dijjal   -43 (t -0.8) felek -88/+9  2025-: +304 (n 86, dij n. +418)  padlo +117 teto +128
+  szoros cel 4: n   681 nyero  30%  dij nelkul  +130 (t +1.8)  dijjal   -36 (t -0.5) felek -55/-13  2025-: +299 (n 86, dij n. +413)  padlo +93 teto +163
+  tag    cel 1: n   681 nyero  54%  dij nelkul   +93 (t +2.6)  dijjal    +4 (t +0.1) felek -23/+35  2025-: +22 (n 86, dij n. +81)  padlo +7 teto +168
+  tag    cel 2: n   681 nyero  42%  dij nelkul   +71 (t +1.5)  dijjal   -18 (t -0.4) felek -21/-14  2025-: +33 (n 86, dij n. +93)  padlo +3 teto +131
+  tag    cel 4: n   681 nyero  38%  dij nelkul   +89 (t +1.5)  dijjal    +0 (t +0.0) felek +6/-6  2025-: -50 (n 86, dij n. +9)  padlo -8 teto +175

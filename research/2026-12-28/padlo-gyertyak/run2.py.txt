@@ -1,0 +1,15 @@
+import numpy as np,pandas as pd,run
+T=lambda z:z.mean()/(z.std()/len(z)**.5)
+f=run.run(5);f['y']=pd.to_datetime(f.t,unit='s').dt.year
+for k in 'DB':
+    x=f[(f.k==k)&(f.st=='szoros')&(f.tg==2)];print(k,'arany 5p szoros cel2 evente dijjal:',' '.join(f"{y}:{(v.r-v.cost).mean()*1000:+.0f}({len(v)})" for y,v in x.groupby('y')))
+    for y0 in(2020,2023): z=x[x.y>=y0];a=(z.r-z.cost)*1000;print('   ',y0,'ota n',len(z),'dijjal',round(a.mean()),'t',round(T(a),1),'atl. dij',round(z.cost.mean()*1000))
+for s in('BTCUSDT','ETHUSDT'):
+    d=pd.read_csv(f'/home/claude/m1/{s}.csv',header=None);d=d[pd.to_numeric(d[0],errors='coerce').notna()].astype(float).iloc[:,:5].values
+    if d[0,0]>1e11: d[:,0]//=1000
+    run.g=d
+    for tf in(1,5):
+        f=run.run(tf);f['cost']=f.cost/(.35/3600)*.00065
+        for k in 'ABCD':
+            for sn,tg in(('szoros',1),('szoros',2),('tag',1),('tag',2)):
+                x=f[(f.k==k)&(f.st==sn)&(f.tg==tg)];b=x.r*1000;a=(x.r-x.cost)*1000;print(s[:3],tf,'p',k,sn,tg,'n',len(x),f'dij nelkul {b.mean():+.0f} (t {T(b):+.1f}) dijjal {a.mean():+.0f}')
