@@ -12,6 +12,7 @@ import { HrvtCandles } from "./candles";
 import { levelsNow } from "@/lib/floor";
 import { heard, useGap, type Quotes } from "./gap";
 import Hirek, { Naptar } from "./Hirek";
+import Lot from "./Lot";
 import Szintor from "./Szintor";
 import { cvd, dayLines, type Line } from "@/lib/napszintek";
 
@@ -254,6 +255,7 @@ export default function Live({ fo, choose, trades, now, first, notes, save, risk
         {(["ar", "alul"] as const).map((g) => <section key={g}><h3>{g === "ar" ? "Az áron" : "Külön sávban, az ár alatt"}</h3>{I.LIST.filter((l) => l.g === g).map((l) => <div className="irow" key={l.k}><label><input type="checkbox" checked={!!on[l.k]} onChange={() => flip(l.k)} /><i style={{ background: l.col }} /><span><b>{l.n}</b><small>{l.why}</small></span></label>{"len" in l && on[l.k] && <input inputMode="numeric" aria-label={`${l.n}, hány gyertya`} title="Hány gyertyából számolja" key={len(l.k)} defaultValue={len(l.k)} onBlur={(e) => { const n = Math.round(+e.target.value); if (n >= 2 && n <= 500) put({ len: { ...pf.len, [l.k]: n } }); else e.target.value = String(len(l.k)); }} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />}</div>)}</section>)}
         <button className="ln" onClick={() => put(START)}>Alapbeállítás</button></div></>}
       <div className={`szg${can(key, "5m") ? " three" : " two"}`}>{can(key, "5m") && <Szintor key={key} k={key} trades={trades} now={now} sync={sync} small />}<Hirek key={`h${key}`} k={key} now={now} /><Naptar k={key} now={now} /></div>
+      <Lot key={`l${key}`} k={key} trades={trades} risk={risk} />
       <div className="lvm">
         <div className="tb" role="toolbar" aria-label="Rajzeszközök">{TOOLS.map((t) => <button key={t.k} type="button" className="ib" data-tip={t.n} aria-label={t.n} aria-pressed={bd.tool === t.k} onClick={() => pick(t.k)}><Ic d={t.d} /></button>)}<hr />
           <Act n="Mágnes: a gyertya széléhez ugrik" d="M6 4v8a6 6 0 0012 0V4h-4v8a2 2 0 01-4 0V4zM6 8h4M14 8h4" on={bd.magnet} go={() => all("magnet")} /><Act n="Rajzok zárolása" d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 017 0v3" on={bd.locked} go={() => all("locked")} /><Act n="Rajzok elrejtése" d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM4 20L20 4" on={bd.hidden} go={() => all("hidden")} />

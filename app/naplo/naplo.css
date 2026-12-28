@@ -212,3 +212,9 @@
 .nj .bll{display:flex;flex-wrap:wrap;gap:8px 26px;font-size:15px}.nj .bll li{display:flex;gap:10px;align-items:baseline}.nj .bln{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0 8px}
 @media (max-width:760px){.nj .bel li{grid-template-columns:minmax(0,1fr) auto}.nj .bel span{grid-column:1/-1}.nj .bel span+span{text-align:left}}
 .nj .bel em{text-align:right}.nj .bln input{flex:0 1 320px;width:auto;min-width:0}.nj .why>header b{white-space:nowrap}
+/* lot for the trader's own limit */
+.nj .lot{border:1px solid var(--l);border-radius:14px;background:rgba(11,10,8,.5);padding:14px 16px;display:flex;gap:10px 22px;flex-wrap:wrap;align-items:center;min-width:0}.nj .lot h3{margin:0;font-size:14px;font-weight:600;color:var(--mut);flex:0 0 auto}
+.nj .lot label{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--mut)}.nj .lot input{width:110px;min-height:44px}
+.nj .lor{display:flex;gap:4px 12px;flex-wrap:wrap;align-items:baseline;font-size:14px;color:var(--mut);flex:1 1 260px}.nj .lor b{font-size:20px;font-weight:600;color:var(--gold)}.nj .lot .few{flex:1 1 100%}.nj .lot .few b{color:var(--dn)}
+.nj .lv.full .lot{display:none}
+@media (max-width:760px){.nj .lot h3,.nj .lot label{flex:1 1 100%}.nj .lot label{justify-content:space-between}}
