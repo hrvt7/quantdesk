@@ -1,0 +1,30 @@
+folfele kitores aranya, zold arany szerint
+            n   fol
+s                  
+0-40    18705  31.8
+40-60   32685  50.5
+60-100  14105  71.5
+ugyanez az utolso zaras helye szerint (0 also,1 kozep,2 felso harmad)
+              n   fol
+p s                  
+0 0-40    11000   9.5
+  40-60   10757  11.1
+  60-100   1953  13.3
+1 0-40     4762  47.6
+  40-60   11618  51.9
+  60-100   3330  55.6
+2 0-40     2943  89.6
+  40-60   10310  90.1
+  60-100   8822  90.4
+polc nelkul 0-40 cel 2 n 5943 nyero 35% dij nelkul +21 (t +1.1) 0,35 -176 (t -9.6) 0,55 -289 felek -147/-207
+polc nelkul 0-40 cel 4 n 5943 nyero 25% dij nelkul -18 (t -0.7) 0,35 -215 (t -9.0) 0,55 -327 felek -178/-252
+polc nelkul 40-60 cel 2 n 16506 nyero 36% dij nelkul +32 (t +2.9) 0,35 -155 (t -14.2) 0,55 -262 felek -135/-175
+polc nelkul 40-60 cel 4 n 16506 nyero 26% dij nelkul +27 (t +1.9) 0,35 -160 (t -11.1) 0,55 -267 felek -138/-181
+polc nelkul 60-100 cel 2 n 10085 nyero 35% dij nelkul +14 (t +1.0) 0,35 -174 (t -12.5) 0,55 -282 felek -160/-190
+polc nelkul 60-100 cel 4 n 10085 nyero 26% dij nelkul +12 (t +0.7) 0,35 -176 (t -9.5) 0,55 -283 felek -147/-208
+letort polccal 0-40 cel 2 n 829 nyero 38% dij nelkul +112 (t +2.2) 0,35 -95 (t -1.9) 0,55 -212 felek -50/-134
+letort polccal 0-40 cel 4 n 829 nyero 28% dij nelkul +123 (t +1.9) 0,35 -83 (t -1.2) 0,55 -201 felek +47/-199
+letort polccal 40-60 cel 2 n 2338 nyero 36% dij nelkul +56 (t +1.9) 0,35 -136 (t -4.7) 0,55 -247 felek -126/-146
+letort polccal 40-60 cel 4 n 2338 nyero 27% dij nelkul +9 (t +0.2) 0,35 -184 (t -4.9) 0,55 -294 felek -225/-146
+letort polccal 60-100 cel 2 n 1511 nyero 38% dij nelkul +81 (t +2.2) 0,35 -110 (t -3.0) 0,55 -219 felek -95/-126
+letort polccal 60-100 cel 4 n 1511 nyero 29% dij nelkul +73 (t +1.5) 0,35 -117 (t -2.5) 0,55 -226 felek -76/-164

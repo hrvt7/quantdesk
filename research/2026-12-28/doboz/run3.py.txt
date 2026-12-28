@@ -1,0 +1,92 @@
+import numpy as np,pandas as pd,sys
+from numba import njit
+def load(m):
+    if m=='XAU': return np.fromfile('/tmp/g1m.bin').reshape(-1,5)
+    d=pd.read_csv(f'/home/claude/m1/{m}.csv',header=None if m=='x' else 0); return d.iloc[:,:5].values.astype(float)
+def prep(g,tf):
+    if tf==1: x=g
+    else:
+        k=(g[:,0]//(60*tf)).astype('int64');s=np.r_[0,np.nonzero(np.diff(k))[0]+1]
+        x=np.c_[k[s]*60.*tf,g[s,1],np.maximum.reduceat(g[:,2],s),np.minimum.reduceat(g[:,3],s),g[np.r_[s[1:],len(g)]-1,4]]
+    k=(g[:,0]//900).astype('int64');s=np.r_[0,np.nonzero(np.diff(k))[0]+1];rg=np.maximum.reduceat(g[:,2],s)-np.minimum.reduceat(g[:,3],s);u=pd.Series(rg).rolling(14).mean().values;kk=k[s]
+    j=np.searchsorted(kk,(x[:,0]//900).astype('int64'))-1;U=np.where(j>=0,u[np.maximum(j,0)],np.nan)
+    hr=np.asarray(pd.to_datetime(x[:,0].astype('int64'),unit='s',utc=True).tz_convert('Europe/Vienna').hour)
+    return [x[:,0].astype('int64')]+[x[:,q].copy() for q in(1,2,3,4)]+[U,hr.astype('int64')]
+@njit
+def find(t,o,h,l,c,U,tf):
+    n=len(c);out=[];sh=0.;si=-1;ti=np.zeros(64,np.int64);wait=-1;wl=0.;ws=0.;done=-1
+    for i in range(130,n-1):
+        u=U[i]
+        if not(u>0) or t[i]-t[i-60]>60*tf*60*3: continue
+        # 5) visszazart a polc fole
+        if wait>=0:
+            if i-wait>15 or c[i]<ws: wait=-1
+            elif c[i]>wl: out.append((i,4,1,ws,wl));wait=-1
+        # polc letorese ezen a gyertyan: fordulopontok i-3-ig
+        if l[i]<min(l[i-1],l[i-2]):
+            m=0;j=i-3
+            while j>i-130 and t[i]-t[j]<=3600*max(1,tf) and m<64:
+                if l[j]<=l[j-1] and l[j]<=l[j-2] and l[j]<=l[j+1] and l[j]<=l[j+2]: ti[m]=j;m+=1
+                j-=1
+            if m>=3:
+                best=-1e18
+                for a in range(m):       # a legmagasabb szint, amely alatt eddig nem zart
+                    L=l[ti[a]];cnt=0;prev=-1;first=-1
+                    for q in range(m):
+                        j=ti[q]
+                        if l[j]<L or l[j]-L>.12*u: continue
+                        if prev>=0 and (prev-j<3 or np.max(h[j:prev+1])-L<.2*u): continue
+                        cnt+=1;prev=j;first=j
+                    if cnt>=3 and c[i]<L and np.min(c[first:i])>=L and L>best: best=L
+                if best>-1e17: sh=best;si=i
+        # doboz i-1-ig, i kizar belole
+        hi=-1e18;lo=1e18;N=0;H=0.;Lo=0.
+        for k in range(1,21):
+            hi=max(hi,h[i-k]);lo=min(lo,l[i-k])
+            if hi-lo>.30*u: break
+            if k>=6: N=k;H=hi;Lo=lo
+        if N==0 or i-N<=done: continue
+        if Lo<=c[i]<=H: continue
+        s=i-N
+        if np.max(h[max(0,s-15):s])-Lo<.5*u: continue
+        gz=0;pz=0
+        for q in range(s,i):
+            if c[q]>o[q]: gz+=1
+            elif c[q]<o[q]: pz+=1
+        zr=gz/max(1,gz+pz);ps=(c[i-1]-Lo)/max(1e-9,H-Lo)
+        done=i;up=c[i]>H
+        fb=si>=0 and si<=s+1 and t[i]-t[si]<=1800*max(1,tf) and H<sh
+        if up:
+            out.append((i,0,1,Lo,zr+10*min(2,int(ps*3))))
+            if fb:
+                out.append((i,2,1,Lo,zr+10*min(2,int(ps*3))))
+                if np.min(l[i-N//2:i])>np.min(l[s:i-N//2]): out.append((i,3,1,Lo,0.))
+                if c[i]>sh: out.append((i,4,1,Lo,sh))
+                else: wait=i;wl=sh;ws=Lo
+        else:
+            out.append((i,1,-1,H,zr+10*min(2,int(ps*3))))
+            if fb: out.append((i,5,-1,H,0.))
+    return out
+@njit
+def sim(i,s,en,st,tg,t,o,h,l,c):
+    for j in range(i,len(c)):
+        if t[j]-t[i]>7200: return s*(o[j]-en)
+        if (l[j]<=st if s>0 else h[j]>=st): x=min(o[j],st) if s>0 else max(o[j],st);return s*(x-en)
+        if (h[j]>=tg if s>0 else l[j]<=tg): return s*(tg-en)
+    return s*(c[-1]-en)
+
+T=lambda z:z.mean()/(z.std()/len(z)**.5)
+g=load('XAU');t,o,h,l,c,U,hr=prep(g,1);R=[]
+for side in(1,-1):
+    O,H,L,C=(o,h,l,c) if side>0 else(-o,-l,-h,-c)
+    for i,k,s,e,p in find(t,O,H,L,C,U,1):
+        if k>2 or not 8<=hr[i]<22 or t[i+1]-t[i]>300: continue
+        en=O[i+1];u=U[i];px=abs(en);d=max(s*(en-e)+.05*u,.25*u);R.append((t[i],k,p%10,int(p//10),*[min(5,max(-5,sim(i+1,s,en,en-s*d,en+s*tg*d,t,O,H,L,C)/d)) for tg in(2,4)],.35*px/3600/d,.55*px/3600/d))
+f=pd.DataFrame(R,columns='t k z p r2 r4 c1 c2'.split());f['s']=pd.cut(f.z,[-1,.4,.6,1.01],labels=['0-40','40-60','60-100'],right=False);a=f[f.k<2];mid=f.t.median()
+print('folfele kitores aranya, zold arany szerint');print(a.groupby('s',observed=True).k.agg(n='size',fol=lambda x:round(100*(x==0).mean(),1)))
+print('ugyanez az utolso zaras helye szerint (0 also,1 kozep,2 felso harmad)');print(a.groupby(['p','s'],observed=True).k.agg(n='size',fol=lambda x:round(100*(x==0).mean(),1)))
+for k in(0,2):
+    for s in('0-40','40-60','60-100'):
+        x=f[(f.k==k)&(f.s==s)]
+        for r in('r2','r4'):
+            b=x[r]*1000;v=b-x.c1*1000;w=b-x.c2*1000;print('polc nelkul' if k==0 else 'letort polccal',s,'cel',r[1],f'n {len(x)} nyero {100*(b>0).mean():.0f}% dij nelkul {b.mean():+.0f} (t {T(b):+.1f}) 0,35 {v.mean():+.0f} (t {T(v):+.1f}) 0,55 {w.mean():+.0f} felek {v[x.t<mid].mean():+.0f}/{v[x.t>=mid].mean():+.0f}')
