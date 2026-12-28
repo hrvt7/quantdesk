@@ -196,3 +196,4 @@
 @media (hover:hover){.nj button.gi:hover{transform:translateY(-3px);border-color:rgba(94,224,181,.5)}}@media (prefers-reduced-motion:reduce){.nj .gi{transition:none}}
 @media (max-width:760px){.nj .gal{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}}
 .nj .gbx .gh{color:var(--fg)}
+.nj .szo .szf{display:flex;gap:6px 14px;align-items:center;justify-content:space-between;flex-wrap:wrap}.nj .szo .szf .gh{width:auto;min-height:32px;padding:4px 12px;font-size:13px}

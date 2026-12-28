@@ -43,7 +43,8 @@ export default function Szintor({ k, trades, now, sync, small = false, btn = tru
     if (!calc) return; const t = top?.at ?? 0; if (told.current == null) { told.current = t; return; } if (!top || t <= told.current) return; told.current = t;
     if (loud && Date.now() / 1000 - t < 3 * ORZO.sec) { const s = say(top, (x) => Math.round(x + gap).toString(), h1); ring((top.side === "tető") === (top.kind === "tores"), `${P.inst(k)!.label}. ${s.head}.`); }
   }, [calc, top, loud, gap, h1, k]);
-  const name = small ? <h3>Szintek · {inst.label}</h3> : null;
+  const hang = btn ? <button className="gh" aria-pressed={loud} onClick={() => { const v = !loud; setLoud(v); try { localStorage.setItem(KEY, v ? "1" : "0"); } catch { /* private mode */ } window.dispatchEvent(new Event("naplo-hang")); if (v) { wake(); setTimeout(() => ring(true, "Rendben, szólok."), 80); } }}>{loud ? "Hang bekapcsolva" : "Szóljon hangosan"}</button> : null;
+  const name = small ? <div className="szf"><h3>Szintek · {inst.label}</h3>{hang}</div> : null;
   if (!calc || !live) return <div className={`szo${small ? " sm" : ""}`}>{name}<p className="szs">Nézem a szinteket…</p></div>;
   const rest = Math.max(0, Math.ceil(live.time + ORZO.sec - now / 1000)), px = live.close + off - gap, n = shut ? null : nowLine(calc.m, px, calc.u, f, `${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, "0")}`, end);
   if (n && n.tone !== "folotte" && n.tone !== "kozel") n.hint = "Itt nincs mit nézni. Szólok, ha történik valami.";
@@ -51,7 +52,7 @@ export default function Szintor({ k, trades, now, sync, small = false, btn = tru
   return <div className={`szo ${n?.tone ?? ""}${small ? " sm" : ""}`}>
     {name}<div className="szt"><div role="status"><p className="szs">{n ? n.text : "A piac zárva."}</p>{n && !(small && n.tone === "csend") && <p className="szh">{n.hint}</p>}</div>
       <dl><div><dt>Tető</dt><dd>{calc.m.up ? f(calc.m.up.price) : "–"}</dd><dd>{calc.m.up ? `${way(calc.m.up.price - px)} ${calc.m.up.price >= px ? "van fölötte" : "ennyivel fölötte jár"}` : ""}</dd></div><div><dt>Padló</dt><dd>{calc.m.dn ? f(calc.m.dn.price) : "–"}</dd><dd>{calc.m.dn ? `${way(px - calc.m.dn.price)} ${px >= calc.m.dn.price ? "van alatta" : "ennyivel alatta jár"}` : ""}</dd></div></dl>
-      {btn && <button className="gh" aria-pressed={loud} onClick={() => { const v = !loud; setLoud(v); try { localStorage.setItem(KEY, v ? "1" : "0"); } catch { /* private mode */ } window.dispatchEvent(new Event("naplo-hang")); if (v) { wake(); setTimeout(() => ring(true, "Rendben, szólok."), 80); } }}>{loud ? "Hang bekapcsolva" : "Szóljon hangosan"}</button>}</div>
+      {!small && hang}</div>
     {list.length > 0 && <ul>{list.map((e) => { const s = say(e, f, h1); return <li key={`${e.at}${e.level}`} className={(e.side === "tető") === (e.kind === "tores") ? "up" : "dn"}><time>{hhmm(e.at + ORZO.sec)}</time><p><b>{s.head}.</b> {s.body}</p></li>; })}</ul>}
     <p className="few">{calc.ev.length > few && <button className="ln" onClick={() => setMore(!more)}>{more ? "Kevesebb" : `Ma mind a ${calc.ev.length}`}</button>} {small ? "" : `Azt írja le, mi történt, nem azt, mi lesz${k === "GOLD" ? ": aranyon az ilyen áttörések nagyjából fele ment tovább" : ""}.`}</p>
   </div>;
