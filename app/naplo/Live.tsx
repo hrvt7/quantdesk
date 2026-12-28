@@ -71,9 +71,9 @@ function Pane({ did, bd, solo, active, k: key, tf: want, setTf, act, vals, pf, t
     if (!box.current) return;
     const clock = (t: number, o: Intl.DateTimeFormatOptions) => new Date(t * 1000).toLocaleString("hu-HU", { ...BP, ...o });
     const x = createChart(box.current, {
-      autoSize: true, layout: { background: { color: "transparent" }, textColor: "#93a8a1", fontFamily: '"Raleway Variable",Raleway,system-ui,sans-serif', fontSize: 12 },
+      autoSize: true, layout: { background: { color: "transparent" }, textColor: "#a39f98", fontFamily: '"Raleway Variable",Raleway,system-ui,sans-serif', fontSize: 12 },
       grid: { vertLines: { color: "rgba(255,255,255,.04)" }, horzLines: { color: "rgba(255,255,255,.04)" } }, rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.08, bottom: 0.2 } },
-      crosshair: { mode: CrosshairMode.Normal, vertLine: { color: "rgba(255,255,255,.35)", labelBackgroundColor: "#1f3530" }, horzLine: { color: "rgba(255,255,255,.35)", labelBackgroundColor: "#1f3530" } },
+      crosshair: { mode: CrosshairMode.Normal, vertLine: { color: "rgba(255,255,255,.35)", labelBackgroundColor: "#302c24" }, horzLine: { color: "rgba(255,255,255,.35)", labelBackgroundColor: "#302c24" } },
       localization: { locale: "hu-HU", timeFormatter: (t: Time) => clock(t as number, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) },
       timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: 8, tickMarkFormatter: (t: Time, k: number) => clock(t as number, k >= 3 ? { hour: "2-digit", minute: "2-digit" } : k === 2 ? { month: "short", day: "numeric" } : k === 1 ? { month: "short" } : { year: "numeric" }) },
     });
@@ -142,7 +142,7 @@ function Pane({ did, bd, solo, active, k: key, tf: want, setTf, act, vals, pf, t
     const x = ch.current, k = c.current; if (!x || !k) return; map.current = new Map(bars.map((b) => [b.time, b])); cv.current!.hide = pf.view === "vonal"; bd.setBars(bars, sec, dig);
     k.applyOptions({ priceFormat: { type: "price", precision: dig, minMove: 10 ** -dig } });
     k.setData((pf.view === "heikin" ? I.heikin(bars) : bars).map((b) => ({ time: ts(b.time), open: b.open, high: b.high, low: b.low, close: b.close, color: b.close >= b.open ? "#23936a" : "#c24a45" })));
-    const all = pf.view === "vonal" ? [{ id: "line", pane: "right", col: "#eef5f2", w: 2 as const, d: bars.map((b) => b.close) as I.Row }, ...pic] : pic, want = new Set(all.map((p) => p.id));
+    const all = pf.view === "vonal" ? [{ id: "line", pane: "right", col: "#f3f2f0", w: 2 as const, d: bars.map((b) => b.close) as I.Row }, ...pic] : pic, want = new Set(all.map((p) => p.id));
     for (const [id, q] of extra.current) if (!want.has(id)) { x.removeSeries(q); extra.current.delete(id); }
     for (const p of all as typeof pic) {
       let q = extra.current.get(p.id);
@@ -239,7 +239,7 @@ export default function Live({ fo, choose, trades, now, first, notes, save, risk
     window.addEventListener("keydown", down); return () => window.removeEventListener("keydown", down);
   }, []);
   useEffect(() => { if (!full) return; document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = ""; }; }, [full]);
-  const shot = () => { const x = bd.photo(); if (!x) return; const o = document.createElement("canvas"); o.width = x.width; o.height = x.height; const g = o.getContext("2d")!; g.fillStyle = "#060909"; g.fillRect(0, 0, o.width, o.height); g.drawImage(x, 0, 0); o.toBlob((z) => { if (!z) return; const a = document.createElement("a"); a.href = URL.createObjectURL(z); a.download = `${key}-${win[at].tf}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }); };
+  const shot = () => { const x = bd.photo(); if (!x) return; const o = document.createElement("canvas"); o.width = x.width; o.height = x.height; const g = o.getContext("2d")!; g.fillStyle = "#080807"; g.fillRect(0, 0, o.width, o.height); g.drawImage(x, 0, 0); o.toBlob((z) => { if (!z) return; const a = document.createElement("a"); a.href = URL.createObjectURL(z); a.download = `${key}-${win[at].tf}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }); };
   const open = trades.filter((t) => !t.close && J.marketOf(t.sym) === key).length, F = vals.f, S = vals.s, okx = inst.binance.startsWith("OKX:");
   return (
     <section className={`cd lv n${count} ${full ? "full" : ""}`}>
