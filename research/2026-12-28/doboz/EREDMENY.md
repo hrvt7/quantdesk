@@ -1,6 +1,6 @@
 # Eredmény: a minta valódi, de egyperces aranyon a díj több, mint az előnye. Elutasítva, laborba sem.
 Arany 1p, 2009–2026, 1000 € kockázat, 2-szeres cél, 5 kockázatnál levágva (a nyers átlagot egyetlen 416-szoros adathiba húzta föl):
-- Doboz fölfelé önmagában: 32 534 eset, díj nélkül nagyjából nulla.
+- Doboz fölfelé önmagában: 32 534 eset, díj nélkül +24 (t 3,1), díjjal −165.
 - Letört polc + doboz fölfelé (az 5-ös gyertya): 4678 eset, 37 % nyer; díj nélkül +74 (t 3,6), 0,35 $ költséggel −120, a ma látott spreaddel (0,55 $) −231.
 - Emelkedő aljakkal: 2801 eset, +64 / −124 / −232: nem javít.
 - A biztosabb belépő (zárás a polc fölött): 2750 eset, +5 / −137 / −218: a várakozás elviszi az előnyt.
