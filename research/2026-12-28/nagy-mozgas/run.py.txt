@@ -1,0 +1,53 @@
+import numpy as np,pandas as pd
+g=np.fromfile('/tmp/g1m.bin').reshape(-1,5);df=pd.DataFrame(g,columns=list('tohlc'));df.index=pd.to_datetime(df.t,unit='s',utc=True)
+# full minute grid within sessions is not needed: work on the rows as they are, but forward windows by time
+s=df[['h','l','c']];N=30
+fh=s.h[::-1].rolling(f'{N}min',closed='left').max()[::-1] if False else None
+idx=df.index;c=df.c.values;h=df.h.values;l=df.l.values;t=df.t.values.astype('int64')
+# forward 30-minute extremes by position search
+j=np.searchsorted(t,t+N*60,side='right')
+import numba
+@numba.njit
+def fwd(h,l,c,j):
+    n=len(c);up=np.zeros(n);dn=np.zeros(n);ret=np.zeros(n)
+    for i in range(n):
+        a=i+1;b=j[i]
+        if b<=a: up[i]=np.nan;dn[i]=np.nan;ret[i]=np.nan;continue
+        mh=h[a];ml=l[a]
+        for k in range(a,b):
+            if h[k]>mh:mh=h[k]
+            if l[k]<ml:ml=l[k]
+        up[i]=mh-c[i];dn[i]=c[i]-ml;ret[i]=c[b-1]-c[i]
+    return up,dn,ret
+up,dn,ret=fwd(h,l,c,j)
+gap=(t[np.minimum(j,len(t)-1)-1]-t)<(N-6)*60   # window cut by a market break
+r30=(s.h.rolling('30min').max()-s.l.rolling('30min').min())
+U=r30.rolling('20D',min_periods=5000).mean().shift(1).values
+r60=(s.h.rolling('60min').max()-s.l.rolling('60min').min());u60=r60.rolling('20D',min_periods=5000).mean().shift(1).values
+hi24=s.h.rolling('24h').max().values;lo24=s.l.rolling('24h').min().values
+def back(m):
+    k=np.searchsorted(t,t-m*60,side='left');return c[k],(t-t[k])
+c240,d240=back(240);c5,d5=back(5)
+loc=idx.tz_convert('Europe/Vienna')
+D=pd.DataFrame(dict(up=up/U,dn=dn/U,ret=ret/U,sq=r60.values/u60,pos=(c-lo24)/(hi24-lo24),tr=np.where(d240<300*60,(c-c240)/U,np.nan),imp=np.where(d5<8*60,(c-c5)/U,np.nan),hour=loc.hour,dow=loc.dayofweek,minute=loc.minute,date=loc.date,U=U,t=t),index=idx)
+dr=(s.h.groupby(loc.date).max()-s.l.groupby(loc.date).min());drn=(dr/dr.rolling(20).mean().shift(1)).shift(1);D['yd']=pd.Series(D.date).map(drn).values
+D=D[(D.minute%5==0)&~gap&np.isfinite(D.U)&(D.U>0)].dropna(subset=['up','dn','sq','pos','tr','imp'])
+D['big']=((D.up>=2.5)&(D.dn<=1))|((D.dn>=2.5)&(D.up<=1));D['dir']=np.where(D.up>D.dn,1,-1)
+half=D.t.median();A=D[D.t<half];B=D[D.t>=half]
+print('mintak',len(D),'nagy mozgas',int(D.big.sum()),'alap esely %.2f%%'%(100*D.big.mean()),'| felek %.2f%% %.2f%%'%(100*A.big.mean(),100*B.big.mean()),'| U ma',round(U[-1],2),'| felfele arany',round((D[D.big].dir>0).mean(),3))
+def tab(name,key,labels=None):
+    print('\n##',name);print('csoport | n | nagy% (lift) 1.fel 2.fel | irany: atlag U (t) 1.fel 2.fel')
+    for k,x in D.groupby(key,observed=True):
+        a=x[x.t<half];b=x[x.t>=half];f=lambda z:(z.ret.mean(),z.ret.mean()/z.ret.std()*len(z)**.5/np.sqrt(6)) if len(z)>30 else (np.nan,np.nan)   # /sqrt(6): 30-min windows sampled every 5 min overlap
+        fa=f(a);fb=f(b);print(k,'|',len(x),'|','{:.2f} ({:.2f}) {:.2f} {:.2f}'.format(100*x.big.mean(),x.big.mean()/D.big.mean(),a.big.mean()/A.big.mean() if len(a) else float('nan'),b.big.mean()/B.big.mean() if len(b) else float('nan')),'|','{:+.3f} | {:+.3f} (t{:.1f}) {:+.3f} (t{:.1f})'.format(x.ret.mean(),fa[0],fa[1],fb[0],fb[1]))
+tab('ora (Becs)','hour');tab('nap (0=hetfo)','dow')
+D['sqb']=pd.qcut(D.sq,5,labels=['nagyon szuk','szuk','kozepes','tag','nagyon tag']);tab('osszeszukules (utolso 60 perc)','sqb')
+D['posb']=pd.cut(D.pos,[-.01,.05,.25,.75,.95,1.01],labels=['also 5%','5-25','kozep','75-95','felso 5%']);tab('hely a 24 oras savban','posb')
+D['trb']=pd.cut(D.tr,[-99,-2,-.7,.7,2,99],labels=['eros le','le','lapos','fel','eros fel']);tab('4 oras irany','trb')
+D['impb']=pd.cut(D.imp,[-99,-.8,-.3,.3,.8,99],labels=['nagy le','le','kicsi','fel','nagy fel']);tab('lokes az utolso 5 percben','impb')
+D['ydb']=pd.cut(D.yd,[0,.7,1.3,99],labels=['szuk nap utan','atlagos','tag nap utan']);tab('tegnapi nap','ydb')
+half=D.t.median()
+# combinations worth a look: impulse x position, impulse x squeeze
+for a,b in(('impb','posb'),('impb','sqb'),('impb','trb')):
+    D['k']=D[a].astype(str)+' + '+D[b].astype(str);tab(f'{a} x {b}','k')
+m=D[D.big].groupby(['hour','minute']).size().sort_values(ascending=False).head(12);print('\nleggyakoribb indulo percek',[(f'{h}:{mi:02d}',int(n)) for (h,mi),n in m.items()])
