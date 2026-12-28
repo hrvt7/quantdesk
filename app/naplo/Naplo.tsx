@@ -12,6 +12,7 @@ import { supabase } from "@/lib/supabase";
 import * as J from "@/lib/naplo";
 import Live from "./Live";
 import Exits from "./Exits";
+import Kozossegi from "./Kozossegi";
 import Riport from "./Riport";
 import * as X from "@/lib/esely";
 import { Bell, type Msg } from "./Uzenetek";
@@ -19,7 +20,7 @@ import { bookedToday, guard, type Guard } from "@/lib/prop";
 import Load, { type Loaded } from "./Load";
 import { Gauge, Bars, Curve, Flow, Heat, Radar, Ring, Spark } from "./charts";
 
-type View = "iranyito" | "chart" | "piacok" | "naplo" | "szokasok" | "szamla" | "naptar" | "riport";
+type View = "iranyito" | "chart" | "piacok" | "naplo" | "szokasok" | "szamla" | "naptar" | "riport" | "kozossegi";
 const NAV: [View, string, string][] = [
   ["iranyito", "Irányítópult", "M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"],
   ["chart", "Chart", "M7 4v3M7 15v4M5 7h4v8H5zM16 3v4M16 13v6M14 7h4v6h-4z"],
@@ -29,6 +30,7 @@ const NAV: [View, string, string][] = [
   ["szamla", "Számlák", "M4 7h15v12H4zM4 7l11-3v3M15 13h4M15 13h.01"],
   ["naptar", "Naptár", "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"],
   ["riport", "Riport", "M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"],
+  ["kozossegi", "Közösségi", "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9h.01"],
 ];
 const eur = (x: number, d = 0) => `${x < 0 ? "−" : x > 0 ? "+" : ""}${Math.abs(x).toLocaleString("hu-HU", { maximumFractionDigits: d, minimumFractionDigits: d })} ${J.unit.s}`;
 const abs = (x: number) => `${Math.abs(x).toLocaleString("hu-HU", { maximumFractionDigits: 0 })} ${J.unit.s}`;
@@ -157,16 +159,16 @@ function App({ data, bad, save, leave, guest, msgs }: { msgs?: Msg[] | null; gue
       <aside><Brand /><nav aria-label="Menü">{NAV.map(([k, n, d]) => <button key={k} className={view === k ? "on" : ""} aria-current={view === k ? "page" : undefined} onClick={() => go(k)}><Ico d={d} /><span>{n}</span></button>)}</nav></aside>
       <main>
         {bad && <div className="mn er">{bad}</div>}
-        <div className="top"><h1>{view === "iranyito" ? hello(now, guest) : NAV.find(([k]) => k === view)![1]}</h1>
+        <div className="top"><h1>{view === "iranyito" ? hello(now, guest) : view === "kozossegi" ? "Közösségi média" : NAV.find(([k]) => k === view)![1]}</h1>
           <div className="ctl">
             {view === "naplo" && all.some((t) => t.magic) && <select aria-label="Ki kötötte" value={who} onChange={(e) => setWho(e.target.value)}><option value="mind">Kézi és robot</option><option value="kezi">Csak kézi</option><option value="robot">Csak robot</option></select>}
-            {["naplo", "szokasok", "riport"].includes(view) && <select aria-label="Időszak" value={days} onChange={(e) => setDays(+e.target.value)}><option value={0}>Minden kötés</option><option value={7}>Utolsó 7 nap</option><option value={30}>Utolsó 30 nap</option><option value={90}>Utolsó 90 nap</option></select>}
+            {["naplo", "szokasok", "riport", "kozossegi"].includes(view) && <select aria-label="Időszak" value={days} onChange={(e) => setDays(+e.target.value)}><option value={0}>Minden kötés</option><option value={7}>Utolsó 7 nap</option><option value={30}>Utolsó 30 nap</option><option value={90}>Utolsó 90 nap</option></select>}
             {!guest && <Bell msgs={msgs ?? null} />}
             <div className="clk"><time>{new Date(now).toLocaleTimeString("hu-HU", { timeZone: "Europe/Budapest" })}</time></div>
           </div></div>
         {guest ? <p className="few">Próbanézet: a kötéseid csak ebben a böngészőlapban vannak, ha bezárod, eltűnnek.</p> : <Sync s={data?.sync ?? null} now={now} quiet />}
-        {!data ? <p className="few">Betöltés…</p> : view === "iranyito" ? <Home {...p} err={mk.err} /> : view === "chart" ? <Live fo={fo!} choose={choose} trades={all} now={now} first={pick} notes={notes as Record<string, unknown>} save={save} risk={set.limit} sync={data?.sync ?? null} /> : view === "piacok" ? <Markets chart={chart} choose={choose} mk={mk.m} out={mk.out} err={mk.err} /> : view === "naplo" ? <Journal {...p} /> : view === "szokasok" ? <Mind {...p} own={J.hand(own)} list={J.hand(list)} save={save} /> : view === "szamla" ? <Accounts sync={data.sync} all={all} set={set} save={save} now={now} /> : view === "naptar" ? <Cal now={now} /> : <Report {...p} />}
-        {data && !own.length && ["naplo", "szokasok", "riport"].includes(view) && <Card cls="em"><h2>Tiszta lap</h2><p>A napló a mostani számlád kötéseit gyűjti, a kézieket és a robotét is. A korábbiakból nem von le semmit.</p><p>A kötések az MT5-ből jönnek, ha a HRVT Follow fent van egy charton. A szokásokat és a fegyelmet csak a kézi kötésekből számolom.</p></Card>}
+        {!data ? <p className="few">Betöltés…</p> : view === "iranyito" ? <Home {...p} err={mk.err} /> : view === "chart" ? <Live fo={fo!} choose={choose} trades={all} now={now} first={pick} notes={notes as Record<string, unknown>} save={save} risk={set.limit} sync={data?.sync ?? null} /> : view === "piacok" ? <Markets chart={chart} choose={choose} mk={mk.m} out={mk.out} err={mk.err} /> : view === "naplo" ? <Journal {...p} /> : view === "szokasok" ? <Mind {...p} own={J.hand(own)} list={J.hand(list)} save={save} /> : view === "szamla" ? <Accounts sync={data.sync} all={all} set={set} save={save} now={now} /> : view === "naptar" ? <Cal now={now} /> : view === "kozossegi" ? <Kozossegi list={list} guest={!!guest} /> : <Report {...p} />}
+        {data && !own.length && ["naplo", "szokasok", "riport", "kozossegi"].includes(view) && <Card cls="em"><h2>Tiszta lap</h2><p>A napló a mostani számlád kötéseit gyűjti, a kézieket és a robotét is. A korábbiakból nem von le semmit.</p><p>A kötések az MT5-ből jönnek, ha a HRVT Follow fent van egy charton. A szokásokat és a fegyelmet csak a kézi kötésekből számolom.</p></Card>}
         {pickers && fo && <Picker list={fo.list} put={putFo} close={() => setPickers(false)} />}
         <footer>{!guest && <Sync s={data?.sync ?? null} now={now} />}Tanulási célú napló. Nem befektetési tanács.<button onClick={leave}>{guest ? "Másik fájl" : "Kilépés"}</button></footer>
       </main>
