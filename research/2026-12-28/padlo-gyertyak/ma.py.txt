@@ -1,0 +1,20 @@
+import json,urllib.request,datetime as D,numpy as np,pandas as pd
+def J(u): return json.load(urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0'})))
+def get(bar,n):
+    out=[];a=''
+    while len(out)<n:
+        z=J(f'https://www.okx.com/api/v5/market/history-candles?instId=XAU-USDT-SWAP&bar={bar}&limit=100{a}')['data']
+        if not z: break
+        out+=z;a=f"&after={z[-1][0]}"
+    return pd.DataFrame([[int(k[0])//1000]+[float(x) for x in k[1:6]] for k in out],columns='t o h l c v'.split()).sort_values('t').reset_index(drop=True)
+m=get('1m',900);H=get('1H',600);G=5.42;T=lambda t:(D.datetime.fromtimestamp(t,D.UTC)+D.timedelta(hours=1)).strftime('%H:%M')
+m.to_pickle('/tmp/ma1m.pkl');H.to_pickle('/tmp/ma1h.pkl')
+t8=int(D.datetime(2026,12,28,7,8,tzinfo=D.UTC).timestamp())
+h=H[H.t+3600<=t8];e=lambda n:h.c.ewm(span=n).mean().iloc[-1]-G;print('oras zaro',h.c.iloc[-1]-G,'EMA20',round(e(20),1),'EMA50',round(e(50),1),'EMA200',round(e(200),1))
+x=m[(m.t<=t8)];x15=x.assign(k=x.t//900).groupby('k').agg(h=('h','max'),l=('l','min'));print('U',round((x15.h-x15.l).iloc[-15:-1].mean(),2))
+d=x[x.t>=t8-(8*60+8)*60];tp=(d.h+d.l+d.c)/3;print('ejfel ota VWAP',round((tp*d.v).sum()/d.v.sum()-G,1),'1p EMA20',round(x.c.ewm(span=20).mean().iloc[-1]-G,1),'EMA50',round(x.c.ewm(span=50).mean().iloc[-1]-G,1),'EMA200',round(x.c.ewm(span=200).mean().iloc[-1]-G,1))
+print('elozo mely',round(d.l.min()-G,1),'elozo 6:30-kor',round(x[(x.t>=t8-98*60)&(x.t<t8-60*60)].l.min()-G,1))
+w=m[(m.t>=t8-40*60)&(m.t<=t8+8*60)]
+for _,k in w.iterrows(): print(T(k.t),*(f'{q-G:.1f}' for q in(k.o,k.h,k.l,k.c)),int(k.v/1000))
+z=m[m.t>t8];print('mely azota',round(z.l.min()-G,1),T(z.t[z.l.idxmin()]),'csucs 8:08-8:13 kozott',round(z[z.t<t8+300].h.max()-G,1),'most',round(m.c.iloc[-1]-G,1),T(m.t.iloc[-1]))
+for _,k in z[z.t>=t8+30*60].iloc[::5].iterrows(): print(T(k.t),round(k.c-G,1),end=' | ')

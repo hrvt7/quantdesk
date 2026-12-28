@@ -1,0 +1,33 @@
+import numpy as np,pandas as pd,run,sys
+from numba import njit
+src=open('run.py').read();src=src.replace("out.append((i,2,bl,h[i]))","out.append((i,2,bl,blh))").replace("out.append((i,3,bl,h[i]))","out.append((i,3,bl,blh))").replace("out.append((i,0,L,l[i]));bi=i;bl=L","out.append((i,0,L,lh));bi=i;bl=L;blh=lh").replace("else: out.append((i,1,L,l[i]))","else: out.append((i,1,L,lh))").replace("bi=-1;bl=0.;last=-1","bi=-1;bl=0.;blh=0.;last=-1").replace("cnt=0;prev=-1;first=-1","cnt=0;prev=-1;first=-1;p1=0.;p2=0.;np_=0").replace("            cnt+=1;prev=j;first=j","            if prev>=0:\n                np_+=1\n                if np_==1: p1=np.max(h[j:prev+1])\n                elif np_==2: p2=np.max(h[j:prev+1])\n            cnt+=1;prev=j;first=j").replace("        last=i\n","        last=i;lh=1. if p1<p2 else 0.\n").replace("7200: return s*(o[j]-en)","14400: return s*(o[j]-en)")
+src=src.replace('<=7200 and m<64','<=3600 and m<64').replace('<600: continue','<300: continue').replace('<.5*U[i]: continue','<.3*U[i]: continue')
+assert '<=3600 and' in src and '<300: continue' in src and '<.3*U' in src
+assert src.count('blh')>=4 and 'p1<p2' in src
+ns={'__name__':'x'};exec(compile(src,'v','exec'),ns);find,sim,prep=ns['find'],ns['sim'],ns['prep']
+def feats(g):
+    s=pd.Series(g[:,4],index=pd.to_datetime(g[:,0].astype('int64'),unit='s'));hc=s.resample('1h').last().dropna();e50=hc.ewm(span=50,adjust=False).mean();e200=hc.ewm(span=200,adjust=False).mean()
+    st=np.where((hc<e50)&(hc<e200),-1,np.where((hc>e50)&(hc>e200),1,0));hs=hc.index.values.astype('datetime64[s]').astype('int64')+3600
+    j=np.searchsorted(hs,g[:,0].astype('int64')+60,side='right')-1;tr=np.where(j>=0,st[np.maximum(j,0)],0)
+    E=[s.ewm(span=n,adjust=False).mean().values for n in(20,50,200)];return tr,E
+def rows(g):
+    ns['g']=g;t,o,h,l,c,U,hr=prep(1);tr,E=feats(g);R=[]
+    for side in(1,-1):
+        O,H,L_,C=(o,h,l,c) if side>0 else(-o,-l,-h,-c)
+        for i,k,L,lh in find(t,O,H,L_,C,U,hr,1,5):
+            if k not in(0,2) or not 8<=hr[i]<22 or i+1>=len(c) or t[i+1]-t[i]>300: continue
+            en=O[i+1];u=U[i];d=max(H[i]-en+.05*u,.28*u);cost=.35*abs(en)/3600/d
+            f=(tr[i]==-side,lh>0,all(C[i]<side*e[i] for e in E),hr[i]<11)
+            R.append((t[i],side,'ABCD'[k],*f,cost,u,L)+tuple(sim(i+1,-1,en,en+d,en-n*d,t,O,H,L_,C)/d for n in(4,8,12)))
+    return pd.DataFrame(R,columns='t side k ir cs at rg cost u L r4 r8 r12'.split())
+if __name__=='__main__':
+    g=np.fromfile('/tmp/g1m.bin').reshape(-1,5);f=rows(g);f.to_pickle('/tmp/r4.pkl');mid=f.t.median();Q=lambda z:z.mean()/(z.std()/len(z)**.5)
+    F=[('szuro nelkul',lambda x:x.t>0),('IRANY',lambda x:x.ir),('CSUCSOK',lambda x:x.cs),('ATLAG',lambda x:x['at']),('REGGEL',lambda x:x.rg),('IRANY+CSUCSOK',lambda x:x.ir&x.cs),('MIND',lambda x:x.ir&x.cs&x['at']),('MIND+REGGEL',lambda x:x.ir&x.cs&x['at']&x.rg)]
+    for k in 'CA':
+        print({'C':'C visszateszt utan elad','A':'A azonnal a letoresre elad'}[k])
+        for n,q in F:
+            x=f[(f.k==k)];x=x[q(x)]
+            for tg in(4,8,12):
+                b=x[f'r{tg}']*1000;a=b-x.cost*1000;print(f"  {n:14} cel {tg:2}: n {len(x):5} celt er {100*(x[f'r{tg}']>=tg*.999).mean():4.1f}% nyero {100*(a>0).mean():3.0f}% dij nelkul {b.mean():+5.0f} (t {Q(b):+.1f}) dijjal {a.mean():+5.0f} (t {Q(a):+.1f}) felek {a[x.t<mid].mean():+.0f}/{a[x.t>=mid].mean():+.0f} 2025-: {a[x.t>1735689600].mean():+.0f} (n {(x.t>1735689600).sum()})")
+    m=pd.read_pickle('/tmp/ma1m.pkl')[list('tohlc')].values.astype(float);y=rows(m);y['ido']=pd.to_datetime(y.t,unit='s')+pd.Timedelta('1h');y['L']=y.L*y.side-5.42
+    print(y[['ido','side','k','ir','cs','at','L','u','r4','r8','r12']].round(1).to_string())
