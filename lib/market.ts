@@ -211,3 +211,16 @@ export async function loadBetween(symbol: string, from: number, to: number): Pro
   }
   return [...out.values()].sort((x, y) => x.time - y.time);
 }
+
+/** One-minute candles between two moments (seconds), oldest first; at most `most` questions, a hundred minutes (OKX) or a thousand (Binance) each. */
+export async function loadMinutes(symbol: string, from: number, to: number, most = 30): Promise<Bar[]> {
+  if (!symbol.startsWith("OKX:")) return loadBetween(symbol, from, to);
+  const out = new Map<number, Bar>();
+  for (let end = (Math.floor(to / 60) * 60 + 60) * 1000, i = 0; i < most && end > from * 1000; i++) {
+    const r = await fetch(`https://www.okx.com/api/v5/market/history-candles?instId=${symbol.slice(4)}&bar=1m&limit=100&after=${end}`, { cache: "no-store" }); if (!r.ok) throw new Error(`OKX ${r.status}`);
+    const d = ((await r.json()) as { data?: string[][] }).data ?? []; if (!d.length) break;
+    for (const k of d) if (+k[0] >= from * 1000 - 60000) out.set(+k[0] / 1000, { time: +k[0] / 1000, open: +k[1], high: +k[2], low: +k[3], close: +k[4], volume: +k[5] }); end = +d[d.length - 1][0];
+    await new Promise((x) => setTimeout(x, 110));
+  }
+  return [...out.values()].sort((a, b) => a.time - b.time);
+}

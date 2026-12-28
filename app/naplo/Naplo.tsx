@@ -12,6 +12,7 @@ import { supabase } from "@/lib/supabase";
 import * as J from "@/lib/naplo";
 import Live from "./Live";
 import Exits from "./Exits";
+import Riport from "./Riport";
 import * as X from "@/lib/esely";
 import { Bell, type Msg } from "./Uzenetek";
 import { bookedToday, guard, type Guard } from "@/lib/prop";
@@ -159,7 +160,7 @@ function App({ data, bad, save, leave, guest, msgs }: { msgs?: Msg[] | null; gue
         <div className="top"><h1>{view === "iranyito" ? hello(now, guest) : NAV.find(([k]) => k === view)![1]}</h1>
           <div className="ctl">
             {view === "naplo" && all.some((t) => t.magic) && <select aria-label="Ki kötötte" value={who} onChange={(e) => setWho(e.target.value)}><option value="mind">Kézi és robot</option><option value="kezi">Csak kézi</option><option value="robot">Csak robot</option></select>}
-            {["naplo", "szokasok"].includes(view) && <select aria-label="Időszak" value={days} onChange={(e) => setDays(+e.target.value)}><option value={0}>Minden kötés</option><option value={7}>Utolsó 7 nap</option><option value={30}>Utolsó 30 nap</option><option value={90}>Utolsó 90 nap</option></select>}
+            {["naplo", "szokasok", "riport"].includes(view) && <select aria-label="Időszak" value={days} onChange={(e) => setDays(+e.target.value)}><option value={0}>Minden kötés</option><option value={7}>Utolsó 7 nap</option><option value={30}>Utolsó 30 nap</option><option value={90}>Utolsó 90 nap</option></select>}
             {!guest && <Bell msgs={msgs ?? null} />}
             <div className="clk"><time>{new Date(now).toLocaleTimeString("hu-HU", { timeZone: "Europe/Budapest" })}</time></div>
           </div></div>
@@ -285,7 +286,7 @@ function Journal({ list, own, notes, set, now, setOpen }: Pr) {
       <Card t="Kötéseid minősége" sub={q10 != null ? `${num(q10, 1)} / 10` : undefined} cls="w2"><Radar v={qual} /><small>A helyzetet, a végrehajtást és a tervet te értékeled, a másik kettő a kötésekből jön.</small></Card>
       <Card t="Áttekintés" cls="w2 brief"><Brief st={st} score={d?.score} list={list} q10={q10} plan={pl.length ? pl.filter((n) => n.plan === "igen").length / pl.length : null} /></Card>
     </div>
-    <Card t="Kötések" sub={`${rows.length} darab`}><div className="tb"><table><thead><tr><th>Nyitás</th><th>Piac</th><th>Irány</th><th>Lot</th><th>Eredmény</th><th>Ki</th><th>Jegy</th><th>Értékelés</th></tr></thead><tbody>{rows.slice(0, all ? undefined : 25).map((t) => { const g = J.gradeOf(J.tradeScore(f.get(t.id))); return <tr key={t.id}><td><button className="ln" onClick={() => setOpen(t.id)}>{at(t.open)}</button></td><td>{t.sym}</td><td>{t.side === "buy" ? "vétel" : "eladás"}</td><td>{num(t.lots, 2)}</td><td className={t.close ? tone(J.net(t)) : ""}>{t.close ? eur(J.net(t)) : "nyitva"}</td><td>{t.magic ? "robot" : "kézi"}</td><td>{t.magic ? "–" : <b className={`gr ${g}`}>{g}</b>}</td><td>{notes[t.id]?.plan ? notes[t.id].feel ?? "kész" : <button className="ln" onClick={() => setOpen(t.id)}>Kitöltöm</button>}</td></tr>; })}</tbody></table></div>{rows.length > 25 && !all && <button className="gh" onClick={() => setAll(true)}>Mind a {rows.length} kötés</button>}</Card>
+    <Card t="Kötések" sub={`${rows.length} darab`}><div className="tw"><table><thead><tr><th>Nyitás</th><th>Piac</th><th>Irány</th><th>Lot</th><th>Eredmény</th><th>Ki</th><th>Jegy</th><th>Értékelés</th></tr></thead><tbody>{rows.slice(0, all ? undefined : 25).map((t) => { const g = J.gradeOf(J.tradeScore(f.get(t.id))); return <tr key={t.id}><td><button className="ln" onClick={() => setOpen(t.id)}>{at(t.open)}</button></td><td>{t.sym}</td><td>{t.side === "buy" ? "vétel" : "eladás"}</td><td>{num(t.lots, 2)}</td><td className={t.close ? tone(J.net(t)) : ""}>{t.close ? eur(J.net(t)) : "nyitva"}</td><td>{t.magic ? "robot" : "kézi"}</td><td>{t.magic ? "–" : <b className={`gr ${g}`}>{g}</b>}</td><td>{notes[t.id]?.plan ? notes[t.id].feel ?? "kész" : <button className="ln" onClick={() => setOpen(t.id)}>Kitöltöm</button>}</td></tr>; })}</tbody></table></div>{rows.length > 25 && !all && <button className="gh" onClick={() => setAll(true)}>Mind a {rows.length} kötés</button>}</Card>
   </>);
 }
 function Brief({ st, score, list, q10, plan }: { st: ReturnType<typeof J.stats>; score?: number; list: J.Trade[]; q10: number | null; plan: number | null }) {
@@ -413,9 +414,10 @@ function Cal({ now }: { now: number }) {
   const [hi, setHi] = useState(false), ev = MACRO.filter((e) => Date.parse(e.at) > now - 3600e3 && (!hi || e.impact === "magas"));
   return <Card t="Fontos adatok és döntések" sub={<label className="ck"><input type="checkbox" checked={hi} onChange={(e) => setHi(e.target.checked)} /> csak a nagyok</label>}><ul className="ev big2">{ev.map((e) => { const s = (Date.parse(e.at) - now) / 1000; return <li key={e.key}><b>{e.name}</b><span>{fmtHu(e.at)}</span><i className={e.impact === "magas" ? "hi" : ""}>{e.impact === "magas" ? "nagy hatás" : "közepes hatás"}</i><em>{s > 0 ? span(s) : "most jött ki"}</em></li>; })}</ul><p className="few">Két órával előtte és egy órával utána a robotok sem nyitnak. Az idők magyar idő szerint vannak.</p></Card>;
 }
-function Report({ own, notes, set }: Pr) {
-  const w = J.weeks(own, notes, set); if (!own.length) return null;
-  return <>{w.map((x) => <Card key={x.week} t={`${new Date(`${x.week}T12:00:00Z`).toLocaleDateString("hu-HU", { month: "long", day: "numeric" })} hete`} sub={`${x.st.n} lezárt kötés`} cls="wk"><p className={`kp ${tone(x.st.net)}`}>{eur(x.st.net)}</p><p>{x.st.wins} nyerő, {x.st.losses} bukó, díj {eur(x.st.fees)}. Fegyelem: {x.disc != null ? `${Math.round(x.disc)}%` : "–"}.</p><p>{x.top ? <>A legtöbbet ez vitte el: <b>{J.HABITS[x.top.k].name.toLowerCase()}</b>, {x.top.n} kötés, {abs(x.top.cost)}. {J.HABITS[x.top.k].fix}</> : "Ezen a héten egyik szokás sem vitt el pénzt."}</p></Card>)}{!w.length && <p className="few">Az első lezárt kötés után jelenik meg itt a heti összefoglaló.</p>}</>;
+function Report({ own, list, notes, set, sync, setOpen }: Pr) {
+  const [tab, setTab] = useState("resz"), w = J.weeks(own, notes, set), done = own.reduce((a, t) => a + (t.close ? J.net(t) : t.fee ?? 0), 0); if (!own.length) return null;
+  return <><div className="sg tabs" role="tablist" aria-label="Riport">{[["resz", "Részletesen"], ["het", "Hetek"]].map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div>
+    {tab === "resz" ? <Riport list={list} balance={sync ? sync.balance - done : null} setOpen={setOpen} /> : <>{w.map((x) => <Card key={x.week} t={`${new Date(`${x.week}T12:00:00Z`).toLocaleDateString("hu-HU", { month: "long", day: "numeric" })} hete`} sub={`${x.st.n} lezárt kötés`} cls="wk"><p className={`kp ${tone(x.st.net)}`}>{eur(x.st.net)}</p><p>{x.st.wins} nyerő, {x.st.losses} bukó, díj {eur(x.st.fees)}. Fegyelem: {x.disc != null ? `${Math.round(x.disc)}%` : "–"}.</p><p>{x.top ? <>A legtöbbet ez vitte el: <b>{J.HABITS[x.top.k].name.toLowerCase()}</b>, {x.top.n} kötés, {abs(x.top.cost)}. {J.HABITS[x.top.k].fix}</> : "Ezen a héten egyik szokás sem vitt el pénzt."}</p></Card>)}{!w.length && <p className="few">Az első lezárt kötés után jelenik meg itt a heti összefoglaló.</p>}</>}</>;
 }
 
 function Detail({ t, own, notes, set, save, close }: Pr & { t: J.Trade; save: (id: string, n: object) => Promise<boolean>; close: () => void }) {
