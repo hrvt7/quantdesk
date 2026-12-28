@@ -365,11 +365,11 @@ function Exam({ all, set, from }: { all: J.Trade[]; set: J.Settings; from: numbe
 /** The connected account: what it holds now, and for a prop account its limits. */
 function Accounts({ sync, all, set, save, now }: { sync: Data["sync"]; all: J.Trade[]; set: J.Settings; save: (id: string, n: object) => Promise<boolean>; now: number }) {
   if (!sync) return <><Card t="Még nincs csatlakoztatott számla"><p className="few">Ha összekötöd az MT5-öt, itt látod majd az egyenlegedet, a nyitott kötéseid értékét és a mai eredményt.</p></Card><Exam all={all} set={set} from={null} /></>;
-  const st = J.stats(all), op = all.filter((t) => !t.close), gain = sync.equity - sync.balance, day = sync.equity - (sync.balance - bookedToday(all, now)), cash = (x: number) => `${num(x, 2)} ${J.unit.s}`;
+  const st = J.stats(all), op = all.filter((t) => !t.close), paid = op.reduce((x, t) => x + (t.fee ?? 0), 0), gain = sync.equity - sync.balance, day = sync.equity - (sync.balance - bookedToday(all, now)), cash = (x: number) => `${num(x, 2)} ${J.unit.s}`;
   return (<>
     <div className="g four">
       <Card t="Ennyit ér most" sub={now - Date.parse(sync.at) > 600000 ? `régi adat, ${at(sync.at)}` : "élő adat"}><p className="kp">{cash(sync.equity)}</p><small>a nyitott kötésekkel együtt</small></Card>
-      <Card t="Egyenleg"><p className="kp">{cash(sync.balance)}</p><small>csak a lezárt kötésekkel</small></Card>
+      <Card t="Egyenleg"><p className="kp">{cash(sync.balance)}</p><small>{paid ? `a lezárt kötésekkel, és a nyitottak már levont jutalékával (${cash(paid)})` : "csak a lezárt kötésekkel"}</small></Card>
       <Card t="Nyitott kötéseken"><p className={`kp ${op.length ? tone(gain) : ""}`}>{op.length ? eur(gain) : "–"}</p><small>{op.length ? `${op.length} nyitott kötés: ${[...new Set(op.map((t) => t.sym))].join(", ")}` : "most nincs nyitva semmi"}</small></Card>
       <Card t="Ma"><p className={`kp ${tone(day)}`}>{eur(day)}</p><small>éjfél óta, díjakkal és a nyitott kötésekkel. A napló kezdete óta {st.n} lezárt kötés, {eur(st.net)}</small></Card>
     </div>
