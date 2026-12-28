@@ -13,6 +13,7 @@ import * as J from "@/lib/naplo";
 import Live from "./Live";
 import Exits from "./Exits";
 import Kozossegi from "./Kozossegi";
+import Reszlet from "./Piackartya";
 import Riport from "./Riport";
 import * as X from "@/lib/esely";
 import { Bell, type Msg } from "./Uzenetek";
@@ -167,7 +168,7 @@ function App({ data, bad, save, leave, guest, msgs }: { msgs?: Msg[] | null; gue
             <div className="clk"><time>{new Date(now).toLocaleTimeString("hu-HU", { timeZone: "Europe/Budapest" })}</time></div>
           </div></div>
         {guest ? <p className="few">Próbanézet: a kötéseid csak ebben a böngészőlapban vannak, ha bezárod, eltűnnek.</p> : <Sync s={data?.sync ?? null} now={now} quiet />}
-        {!data ? <p className="few">Betöltés…</p> : view === "iranyito" ? <Home {...p} err={mk.err} /> : view === "chart" ? <Live fo={fo!} choose={choose} trades={all} now={now} first={pick} notes={notes as Record<string, unknown>} save={save} risk={set.limit} sync={data?.sync ?? null} /> : view === "piacok" ? <Markets chart={chart} choose={choose} mk={mk.m} out={mk.out} err={mk.err} /> : view === "naplo" ? <Journal {...p} /> : view === "szokasok" ? <Mind {...p} own={J.hand(own)} list={J.hand(list)} save={save} /> : view === "szamla" ? <Accounts sync={data.sync} all={all} set={set} save={save} now={now} /> : view === "naptar" ? <Cal now={now} /> : view === "kozossegi" ? <Kozossegi list={list} guest={!!guest} /> : <Report {...p} />}
+        {!data ? <p className="few">Betöltés…</p> : view === "iranyito" ? <Home {...p} err={mk.err} /> : view === "chart" ? <Live fo={fo!} choose={choose} trades={all} now={now} first={pick} notes={notes as Record<string, unknown>} save={save} risk={set.limit} sync={data?.sync ?? null} /> : view === "piacok" ? <Markets chart={chart} choose={choose} mk={mk.m} out={mk.out} err={mk.err} now={now} trades={all} sync={data?.sync ?? null} /> : view === "naplo" ? <Journal {...p} /> : view === "szokasok" ? <Mind {...p} own={J.hand(own)} list={J.hand(list)} save={save} /> : view === "szamla" ? <Accounts sync={data.sync} all={all} set={set} save={save} now={now} /> : view === "naptar" ? <Cal now={now} /> : view === "kozossegi" ? <Kozossegi list={list} guest={!!guest} /> : <Report {...p} />}
         {data && !own.length && ["naplo", "szokasok", "riport", "kozossegi"].includes(view) && <Card cls="em"><h2>Tiszta lap</h2><p>A napló a mostani számlád kötéseit gyűjti, a kézieket és a robotét is. A korábbiakból nem von le semmit.</p><p>A kötések az MT5-ből jönnek, ha a HRVT Follow fent van egy charton. A szokásokat és a fegyelmet csak a kézi kötésekből számolom.</p></Card>}
         {pickers && fo && <Picker list={fo.list} put={putFo} close={() => setPickers(false)} />}
         <footer>{!guest && <Sync s={data?.sync ?? null} now={now} />}Tanulási célú napló. Nem befektetési tanács.<button onClick={leave}>{guest ? "Másik fájl" : "Kilépés"}</button></footer>
@@ -251,16 +252,17 @@ function Asst({ m, close }: { m: Mk; close: () => void }) {
 }
 const Mini = ({ m, chart }: { m: Mk; chart: (k: string) => void }) => <div className="mk"><header><button className="mkb" onClick={() => chart(m.key)} title="Megnyitás a charton">{m.label}</button><Tip label="Mit jelent a nyíl?" text="A nyíl a négyórás irány, a két pötty az egyórás és a napi. Zöld: fölfelé, piros: lefelé. A 20-as és a 200-as átlag állásából jön. Háttér, nem belépőjel."><Dir tr={m.tr} /></Tip></header><p><strong>{num(m.px, m.digits > 3 ? 4 : m.digits)}</strong>{m.shut ? <span className="few">zárva</span> : <span className={tone(m.ch)}>{pct(m.ch)}</span>}<Dots tr={m.tr} /></p><Spark v={m.spark} up={m.ch >= 0} label={`${m.label}, utolsó két nap`} /><Ask m={m} /></div>;
 
-function Markets({ mk, out, err, chart, choose }: { mk: Mk[]; out: string[]; err: boolean; chart: (k: string) => void; choose: () => void }) {
-  const T = ["1 óra", "4 óra", "1 nap"], anti = mk.filter((m) => !m.shut && m.tr[1] * m.ch < 0 && Math.abs(m.ch) >= m.typ / 2);
+function Markets({ mk, out, err, chart, choose, now, trades, sync }: { mk: Mk[]; out: string[]; err: boolean; chart: (k: string) => void; choose: () => void; now: number; trades: J.Trade[]; sync: Data["sync"] }) {
+  const anti = mk.filter((m) => !m.shut && m.tr[1] * m.ch < 0 && Math.abs(m.ch) >= m.typ / 2);
   if (!mk.length) return <p className="few">{err ? "Az árak most nem érhetők el, percenként újra próbálom." : "Árak betöltése…"}</p>;
   return (<>
     <div className="mkh"><p className="few">{out.length ? `Most nem jön ár: ${out.map((k) => P.inst(k)?.label).join(", ")}. Percenként újra próbálom.` : ""}</p><button className="gh" onClick={choose}>Piacok beállítása</button></div>
     <section className="cd strip"><h2>24 óra alatt</h2><Flow rows={[...mk].sort((a, b) => Number(a.shut) - Number(b.shut) || Math.abs(b.ch) - Math.abs(a.ch)).map((m) => ({ k: m.label, v: m.shut ? null : m.ch }))} /></section>
     <section className={`cd strip ${anti.length ? "warn" : ""}`}><h2><Tip label="Mit jelent ez?" text="A négyórás irány még az egyik felé mutat, de az ár 24 óra alatt a másik felé ment, érezhetően. Lehet visszahúzódás, lehet a fordulat eleje. Csak szól, hogy nézd meg a chartot."><u>Az irányával szemben</u></Tip></h2>{anti.length ? <ul className="at">{anti.map((m) => <li key={m.key}><button className="ln" onClick={() => chart(m.key)}>{m.label}</button><span>négy órán {m.tr[1] > 0 ? "fölfelé" : "lefelé"}, mégis</span><em className={tone(m.ch)}>{pct(m.ch)}</em></li>)}</ul> : <p className="few">Most egyik piac sem.</p>}</section>
-    <div className="g mkg">{mk.map((m) => <Card key={m.key} cls="mkc">
+    <p className="few">A pontszám azt mutatja, hol áll most a piac: fele az irány négy idősíkon, fele az, mekkorát ment 24 óra alatt a szokásoshoz képest. Nem jóslat; hogy a négyórás irány eddig hányszor vált be, a kártya alján látod.</p>
+    <div className="g mkg">{mk.map((m, i) => <Card key={m.key} cls="mkc">
       <Mini m={m} chart={chart} />
-      <div className="tfs">{T.map((t, i) => <span key={t} className={m.tr[i] > 0 ? "up" : m.tr[i] < 0 ? "dn" : ""}>{t}<b>{m.tr[i] > 0 ? "föl" : m.tr[i] < 0 ? "le" : "kevés adat"}</b></span>)}</div>
+      <Reszlet k={m.key} n={i} now={now} trades={trades} sync={sync} st={{ tr: m.tr, ch: m.ch, typ: m.typ, ratio: m.move?.ratio ?? null, shut: m.shut }} />
       <dl className="kv"><div><dt><Tip label="Mit jelent a mozgás?" text="Mekkorát mozog óránként az utolsó négy órában. Ugyanennek a piacnak az elmúlt hetekben, ugyanezekben az órákban mért mozgásához hasonlítom."><u>Mozgás</u></Tip></dt><dd>{m.shut ? "zárva" : m.move ? <>{J.moveWord(m.move)}<small> a szokásos {Math.round(m.move.ratio * 100)}%-a</small></> : "nyitás után pár órával"}</dd></div><div><dt>Hányszor volt igaza</dt><dd>{m.rec.n ? `${Math.round((m.rec.ok / m.rec.n) * 100)}% (${m.rec.n} mérés)` : "kevés adat"}</dd></div></dl>
       <p className="few">{m.rec.n ? `A négyórás irány 24 órával később ennyiszer volt jó. Fej vagy írás az 50%.` : "Még nincs elég gyertya a méréshez."}</p>
     </Card>)}</div>
