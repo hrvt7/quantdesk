@@ -1,0 +1,8 @@
+# Belépés az egyórás sáv szélén (leírva a mérés előtt, 2026-12-28 14:31)
+Ötlet Ádám mai demókötéseiből (12 döntésből 11 nyert a sáv szélén; ez csak az ötletet adja, a szabály alább rögzített). Arany 1p, 2009–2026, 8–22 óra Bécs, vétel az aljnál, eladás a tetőnél. U: 14 darab 15 perces gyertya átlagos mérete.
+- Sáv: az előző 60 lezárt perces gyertya csúcsa és alja, legalább 0,8 U magas. Széle: az alsó, illetve felső 15 %.
+- Belépők: E1 az első zárás a szélen (előtte 10 gyertyán át nem volt ott); E2 ugyanez, de csak az órás irányba (EMA50 és EMA200 ugyanazon az oldalon: esésben csak eladás a tetőn, emelkedésben csak vétel az alján); E3 csak az irány ellen; E4 beszúrás a sávon túlra, és vissza a sávba zár; E5 az E4 órás irányban. Belépés a következő nyitón.
+- Kiszállók: K1 cél 0,25 U, stop 1 U (Ádám mai módja: kis nyerő, távoli stop); K2 cél a sáv közepe, stop 0,5 U a sáv szélén túl; K3 cél a túlsó szél, stop 0,5 U a szélen túl; K4 fele 0,25 U-nál zár, a másik fele nullára húzott stoppal a túlsó szélig, induló stop 0,5 U a szélen túl. Lejárat 2 óra. Egy gyertyán belül a stop az első. Egyszerre egy kötés oldalanként (30 perc szünet).
+- Költség 0,35 és 0,55 $ 3600 $-os árnál, arányosan. Eredmény a kezdő kockázathoz mérve, 5-nél levágva.
+- Elfogadás: 0,35 $ költséggel > +50 € 1000 € kockázatnál, ≥ 300 kötés, 2009–2020 és 2021–2026 is pozitív, t ≥ 3 (20 cella).
+- Kiegészítés az első eredmény után (14:32), utólagos: E4 és E5 díj nélkül szignifikáns, de a díj elviszi. Ugyanez arányosan nagyítva 3, 5, 15 és 30 perces gyertyákon (sáv 60 gyertya, U a 15-ször hosszabb szakaszból, irány a 60-szor hosszabb gyertyából, legfeljebb napi, lejárat 120 gyertya). Elfogadás ugyanaz, a teszt 100 cella, ezért t ≥ 3,5.
