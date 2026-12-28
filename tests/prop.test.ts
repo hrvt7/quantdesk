@@ -19,3 +19,8 @@ test("exam guard: each step speaks once a day, the stops once", () => {
   assert.match(alarm(at(74600), r.mark, now + 864e5, "€").text!, /közel/);
   const far = guard(P, sync, [...ts.slice(0, 5), { ...ts[5], sl: 46000 }], now), a = alarm(far, null, now, "€"); assert.match(a.text!, /stopja mind kiüt/); assert.equal(alarm(far, a.mark, now, "€").text, null); assert.doesNotMatch(a.text!, /http|vercel/);
 });
+
+test("trades of an earlier account do not eat into the limits of a new one", () => {
+  const n = Date.parse("2026-12-28T08:00:00Z"), x = { id: "9", sym: "BTCUSD", side: "buy" as const, lots: 1, open: "2026-12-28T01:00:00Z", close: "2026-12-28T04:00:00Z", in: 50000, out: 48000, pnl: -1880, fee: -30 }, s = { at: "2026-12-28T08:00:00Z", balance: 80000, equity: 80000 };
+  assert.equal(guard(P, s, [{ ...x, old: true }], n).dayStart, 80000); assert.equal(guard(P, s, [x], n).dayStart, 81910);
+});

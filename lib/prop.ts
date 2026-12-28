@@ -10,7 +10,7 @@ const paid = (t: Trade) => (t.fee ?? 0) + (t.swap ?? 0);
 /** Money booked on the account today. Half of the commission is charged at the opening, the other half and the swap at the close. */
 export function bookedToday(ts: Trade[], now: number) {
   const d = dayOf(new Date(now).toISOString()); let x = 0;
-  for (const t of ts) { const o = dayOf(t.open) === d; if (!t.close) { if (o) x += t.fee ?? 0; continue; } const f = (t.fee ?? 0) / 2; if (o) x += f; if (dayOf(t.close) === d) x += (t.pnl ?? 0) + f + (t.swap ?? 0); }
+  for (const t of ts) { if (t.old) continue; const o = dayOf(t.open) === d; if (!t.close) { if (o) x += t.fee ?? 0; continue; } const f = (t.fee ?? 0) / 2; if (o) x += f; if (dayOf(t.close) === d) x += (t.pnl ?? 0) + f + (t.swap ?? 0); }
   return x;
 }
 /** Account money per one price unit and one lot, learned from the closed trade on the same market that moved the most. */
