@@ -11,7 +11,7 @@ test("fills opened together and closed together are one card, with the fees in t
   assert.equal(amount(a.net, "EUR"), "+€4,453"); assert.equal(amount(-1277.54, "EUR"), "−€1,278"); assert.equal(amount(-0.4, "USD"), "−$0.40");
 });
 test("a short trade is drawn on minutes, a long one on bigger candles, both with what came before", () => {
-  const a = frame({ open: "2026-12-28T14:57:15Z", close: "2026-12-28T15:01:04Z" }); assert.equal(a.sec, 60); assert.equal(a.from, Date.parse("2026-12-28T14:21:00Z") / 1000); assert.equal(a.to, Date.parse("2026-12-28T15:08:00Z") / 1000);
+  const a = frame({ open: "2026-12-28T14:57:15Z", close: "2026-12-28T15:01:04Z" }); assert.equal(a.sec, 60); assert.equal(a.from, Date.parse("2026-12-28T14:31:00Z") / 1000); assert.equal(a.to, Date.parse("2026-12-28T15:06:00Z") / 1000);
   assert.equal(frame({ open: "2026-12-28T07:31:00Z", close: "2026-12-28T20:00:00Z" }).sec, 900); assert.equal(frame({ open: "2026-12-28T10:00:00Z", close: "2026-12-28T12:00:00Z" }).sec, 300);
 });
 test("the candles are moved to the broker's price and hold the price paid; a running candle is left out", () => {

@@ -20,6 +20,5 @@ export async function POST(req: Request) {
   const f = frame(p); let raw;
   try { raw = f.sec === 60 ? await loadMinutes(inst.binance, f.from, f.to, 4) : group(await loadBetween(inst.binance, f.from, f.to), f.sec); } catch { return no(502, "candles"); }
   const bars = fit(p, raw.filter((b) => b.time >= f.from && b.time <= f.to), f.sec); if (bars.length < 12) return no(422, "no candles");
-  const sync = data.sync as { cur?: string; demo?: boolean } | null;
-  return new Response(await shareCard(p, bars, f.sec, sync?.cur ?? "EUR", sync?.demo !== false), { headers: { "content-type": "image/png", "cache-control": "private, no-store" } });
+  return new Response(await shareCard(p, bars, f.sec, (data.sync as { cur?: string } | null)?.cur ?? "EUR"), { headers: { "content-type": "image/png", "cache-control": "private, no-store" } });
 }

@@ -18,8 +18,8 @@ export function positions(ts: J.Trade[]): Pos[] {
 }
 /** Candle length and the stretch of time on the picture: a short trade on minutes, a long one on bigger candles, always with what came before it. */
 export function frame(p: Pick<Pos, "open" | "close">): { sec: number; from: number; to: number } {
-  const o = Date.parse(p.open) / 1000, c = Date.parse(p.close) / 1000, d = Math.max(60, c - o), sec = d <= 45 * 60 ? 60 : d <= 4 * 3600 ? 300 : d <= 16 * 3600 ? 900 : 3600, n = Math.ceil(d / sec), before = Math.min(90, Math.max(36, Math.round(n * 1.2)));
-  return { sec, from: (Math.floor(o / sec) - before) * sec, to: (Math.floor(c / sec) + 7) * sec };
+  const o = Date.parse(p.open) / 1000, c = Date.parse(p.close) / 1000, d = Math.max(60, c - o), sec = d <= 45 * 60 ? 60 : d <= 4 * 3600 ? 300 : d <= 16 * 3600 ? 900 : 3600, n = Math.ceil(d / sec), before = Math.min(80, Math.max(26, Math.round(n * 1.1)));
+  return { sec, from: (Math.floor(o / sec) - before) * sec, to: (Math.floor(c / sec) + 5) * sec };
 }
 /** Smaller candles put together into bigger ones. */
 export function group(b: Bar[], sec: number): Bar[] {
