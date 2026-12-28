@@ -1,0 +1,5 @@
+# Mi látszik az igazi kitörés előtt? (leírva a mérés előtt, 2026-12-28 10:58, Ádám ötlete)
+Ugyanaz a doboz és belépő, arany 1p, esés utáni kitörés fölfelé (tetőnél tükrözve), letört polccal és anélkül. Jelek a kitörő gyertya előtti gyertyákon:
+F1 az utolsó 2 zöld; F2 az utolsó 3 zöld; F3 emelkedő aljak, lapos tető: az utolsó 4 gyertya alja mind magasabb az előzőnél, a csúcsaik 0,08 U-n belül; F4 F2 és F3 együtt; F5 az utolsó 3 gyertya zöld és egyre nagyobb testű; F6 összehúzódás: az utolsó 3 gyertya átlagos mérete legfeljebb a doboz átlagának 60 %-a. Magán a kitörő gyertyán: F7 a teste legalább 0,20 U; F8 a felső ötödében zár; F9 F7 és F8 együtt. Irány: F10 az utolsó lezárt órás gyertya az EMA50 és EMA200 fölött van (vételnél). Összevetés: ugyanaz a jel nélkül.
+Hamis kitörés: 5 gyertyán belül visszazár a dobozba. Eredmény: cél 2 kockázat, díj nélkül, 0,35 és 0,55 $, 5 kockázatnál levágva; 2009–2020 és 2021–2026 külön.
+Elfogadás: 0,35 $ költséggel > +50 €, ≥ 300 kötés, mindkét szakasz pozitív, t ≥ 3 (20 cella).

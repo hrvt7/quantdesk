@@ -1,0 +1,24 @@
+polc nelkul
+  mind                         n  32534 hamis  57% nyero  35% dij nelkul   +24 (t +3.1) 0,35  -165 (t -21.1) 0,55  -273 | -2020 -165 2021- -165
+  utolso 2 zold                n  10866 hamis  57% nyero  35% dij nelkul    +1 (t +0.1) 0,35  -178 (t -13.3) 0,55  -281 | -2020 -183 2021- -170
+  utolso 3 zold                n   4055 hamis  57% nyero  34% dij nelkul   -18 (t -0.8) 0,35  -194 (t -8.9) 0,55  -294 | -2020 -188 2021- -204
+  emelkedo aljak, lapos teto   n    455 hamis  57% nyero  36% dij nelkul   +44 (t +0.7) 0,35  -121 (t -1.8) 0,55  -216 | -2020 -108 2021- -145
+  F2+F3                        n     68 hamis  54% nyero  32% dij nelkul  -114 (t -0.7) 0,35  -272 (t -1.7) 0,55  -362 | -2020 -250 2021- -311
+  3 zold, egyre nagyobb        n    667 hamis  60% nyero  31% dij nelkul  -114 (t -2.2) 0,35  -282 (t -5.4) 0,55  -379 | -2020 -347 2021- -171
+  osszehuzodas                 n   1271 hamis  53% nyero  36% dij nelkul   +24 (t +0.6) 0,35  -198 (t -5.0) 0,55  -325 | -2020 -170 2021- -349
+  nagy kitoro gyertya          n   9637 hamis  46% nyero  35% dij nelkul   +10 (t +0.7) 0,35  -161 (t -11.3) 0,55  -258 | -2020 -152 2021- -181
+  csucson zar                  n  23220 hamis  56% nyero  35% dij nelkul   +22 (t +2.3) 0,35  -164 (t -17.8) 0,55  -271 | -2020 -161 2021- -172
+  F7+F8                        n   8435 hamis  45% nyero  35% dij nelkul    -2 (t -0.1) 0,35  -172 (t -11.4) 0,55  -269 | -2020 -162 2021- -194
+  orai irannyal                n  13323 hamis  57% nyero  35% dij nelkul   +22 (t +1.8) 0,35  -166 (t -13.6) 0,55  -274 | -2020 -175 2021- -148
+letort polccal
+  mind                         n   4678 hamis  55% nyero  37% dij nelkul   +74 (t +3.6) 0,35  -120 (t -5.8) 0,55  -231 | -2020 -123 2021- -115
+  utolso 2 zold                n   1564 hamis  53% nyero  38% dij nelkul   +91 (t +2.5) 0,35   -93 (t -2.6) 0,55  -198 | -2020 -87 2021- -105
+  utolso 3 zold                n    587 hamis  54% nyero  36% dij nelkul   +53 (t +0.9) 0,35  -128 (t -2.2) 0,55  -232 | -2020 -160 2021- -70
+  emelkedo aljak, lapos teto   n     67 hamis  42% nyero  36% dij nelkul   +62 (t +0.3) 0,35  -111 (t -0.6) 0,55  -210 | -2020 -202 2021- +7
+  F2+F3                        n     10 hamis  30% nyero  30% dij nelkul  -100 (t -0.2) 0,35  -268 (t -0.6) 0,55  -363 | -2020 -289 2021- -219
+  3 zold, egyre nagyobb        n     96 hamis  56% nyero  39% dij nelkul   +83 (t +0.6) 0,35   -97 (t -0.7) 0,55  -200 | -2020 -172 2021- +41
+  osszehuzodas                 n    232 hamis  46% nyero  43% dij nelkul  +192 (t +2.0) 0,35   -28 (t -0.3) 0,55  -154 | -2020 -73 2021- +168
+  nagy kitoro gyertya          n   1241 hamis  43% nyero  36% dij nelkul   +31 (t +0.8) 0,35  -147 (t -3.7) 0,55  -248 | -2020 -154 2021- -130
+  csucson zar                  n   3365 hamis  54% nyero  37% dij nelkul   +54 (t +2.2) 0,35  -137 (t -5.6) 0,55  -246 | -2020 -144 2021- -123
+  F7+F8                        n   1108 hamis  43% nyero  36% dij nelkul   +16 (t +0.4) 0,35  -160 (t -3.9) 0,55  -261 | -2020 -173 2021- -134
+  orai irannyal                n   1955 hamis  53% nyero  38% dij nelkul  +106 (t +3.3) 0,35   -89 (t -2.7) 0,55  -200 | -2020 -111 2021- -39
