@@ -2,8 +2,8 @@ import { fromBroker } from "./piacok";
 /** Private journal of trades made by hand (/naplo). Pure arithmetic: every number on the page comes from here and is explained there. */
 export type Trade = { id: string; sym: string; side: "buy" | "sell"; lots: number; open: string; close?: string; in: number; out?: number; sl?: number; tp?: number; pnl?: number; fee?: number; swap?: number; magic?: number; src?: string; old?: boolean };   // old: made on an earlier account; stays in the statistics, does not count toward the limits of today
 export type Feeling = "nyugodt" | "feszült" | "ideges" | "unott" | "eufórikus";
-export type Note = { setup?: number; exec?: number; plan?: "igen" | "részben" | "nem"; feel?: Feeling; text?: string; tags?: string };
-export type Settings = { limit: number; cool: number; stop?: number; watch?: boolean; noStops?: boolean; prop?: { start: number; day: number; max: number; tell?: boolean } };   // watch: tell on Telegram when a new hand trade breaks these rules; noStops: the source did not say whether there was a stop
+export type Note = { setup?: number; exec?: number; plan?: "igen" | "részben" | "nem"; feel?: Feeling; text?: string; tags?: string; why?: string; whyAt?: string };   // why: the reason for the entry; whyAt: when it was marked, so a mark made after the result can be told apart
+export type Settings = { limit: number; cool: number; stop?: number; watch?: boolean; noStops?: boolean; setups?: string[]; prop?: { start: number; day: number; max: number; tell?: boolean } };   // watch: tell on Telegram when a new hand trade breaks these rules; noStops: the source did not say whether there was a stop
 /** The currency sign of the account being looked at. */
 export const unit = { s: "€" };
 export const DEFAULTS: Settings = { limit: 200, cool: 30, stop: 2 };   // € per trade; minutes to wait after a loss; losing trades after which the day is over (0 = no such rule)

@@ -14,6 +14,7 @@ import Live from "./Live";
 import Exits from "./Exits";
 import Kozossegi from "./Kozossegi";
 import Reszlet from "./Piackartya";
+import { Belepok, Miert, WhyPick } from "./Belepo";
 import Riport from "./Riport";
 import * as X from "@/lib/esely";
 import { Bell, type Msg } from "./Uzenetek";
@@ -168,7 +169,7 @@ function App({ data, bad, save, leave, guest, msgs }: { msgs?: Msg[] | null; gue
             <div className="clk"><time>{new Date(now).toLocaleTimeString("hu-HU", { timeZone: "Europe/Budapest" })}</time></div>
           </div></div>
         {guest ? <p className="few">Próbanézet: a kötéseid csak ebben a böngészőlapban vannak, ha bezárod, eltűnnek.</p> : <Sync s={data?.sync ?? null} now={now} quiet />}
-        {!data ? <p className="few">Betöltés…</p> : view === "iranyito" ? <Home {...p} err={mk.err} /> : view === "chart" ? <Live fo={fo!} choose={choose} trades={all} now={now} first={pick} notes={notes as Record<string, unknown>} save={save} risk={set.limit} sync={data?.sync ?? null} /> : view === "piacok" ? <Markets chart={chart} choose={choose} mk={mk.m} out={mk.out} err={mk.err} now={now} trades={all} sync={data?.sync ?? null} /> : view === "naplo" ? <Journal {...p} /> : view === "szokasok" ? <Mind {...p} own={J.hand(own)} list={J.hand(list)} save={save} /> : view === "szamla" ? <Accounts sync={data.sync} all={all} set={set} save={save} now={now} /> : view === "naptar" ? <Cal now={now} /> : view === "kozossegi" ? <Kozossegi list={list} guest={!!guest} /> : <Report {...p} />}
+        {!data ? <p className="few">Betöltés…</p> : view === "iranyito" ? <Home {...p} err={mk.err} /> : view === "chart" ? <><Miert fresh trades={J.hand(all)} notes={notes} set={set} save={save} now={now} /><Live fo={fo!} choose={choose} trades={all} now={now} first={pick} notes={notes as Record<string, unknown>} save={save} risk={set.limit} sync={data?.sync ?? null} /></> : view === "piacok" ? <Markets chart={chart} choose={choose} mk={mk.m} out={mk.out} err={mk.err} now={now} trades={all} sync={data?.sync ?? null} /> : view === "naplo" ? <Journal {...p} save={save} /> : view === "szokasok" ? <Mind {...p} own={J.hand(own)} list={J.hand(list)} save={save} /> : view === "szamla" ? <Accounts sync={data.sync} all={all} set={set} save={save} now={now} /> : view === "naptar" ? <Cal now={now} /> : view === "kozossegi" ? <Kozossegi list={list} guest={!!guest} /> : <Report {...p} />}
         {data && !own.length && ["naplo", "szokasok", "riport", "kozossegi"].includes(view) && <Card cls="em"><h2>Tiszta lap</h2><p>A napló a mostani számlád kötéseit gyűjti, a kézieket és a robotét is. A korábbiakból nem von le semmit.</p><p>A kötések az MT5-ből jönnek, ha a HRVT Follow fent van egy charton. A szokásokat és a fegyelmet csak a kézi kötésekből számolom.</p></Card>}
         {pickers && fo && <Picker list={fo.list} put={putFo} close={() => setPickers(false)} />}
         <footer>{!guest && <Sync s={data?.sync ?? null} now={now} />}Tanulási célú napló. Nem befektetési tanács.<button onClick={leave}>{guest ? "Másik fájl" : "Kilépés"}</button></footer>
@@ -269,7 +270,7 @@ function Markets({ mk, out, err, chart, choose, now, trades, sync }: { mk: Mk[];
   </>);
 }
 
-function Journal({ list, own, notes, set, now, setOpen }: Pr) {
+function Journal({ list, own, notes, set, now, setOpen, save }: Pr & { save: (id: string, n: object) => Promise<boolean> }) {
   const st = J.stats(list), d = J.discipline(list, notes, set), rows = [...list].sort((a, b) => b.open.localeCompare(a.open)), [all, setAll] = useState(false);
   if (!own.length) return null;
   const c = J.closed(list), nt = c.map((t) => notes[t.id]).filter(Boolean), av = (f: (n: J.Note) => number | undefined) => { const v = nt.map(f).filter((x): x is number => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length / 5 : null; };
@@ -278,6 +279,7 @@ function Journal({ list, own, notes, set, now, setOpen }: Pr) {
   const have = qual.map((x) => x[1]).filter((x): x is number => x != null), q10 = st.n >= J.NEED.some && have.length ? (have.reduce((a, b) => a + b, 0) / have.length) * 10 : null;
   return (<>
     <Few n={st.n} />
+    <Miert trades={J.hand(own)} notes={notes} set={set} save={save} now={now} />
     <div className="g four">
       <Card t="Nettó eredmény"><p className={`kp ${tone(st.net)}`}>{eur(st.net)}</p><small>ebből díj {eur(st.fees)}, egy kötés átlaga {st.exp != null ? eur(st.exp, 1) : "–"}</small></Card>
       <Card t="Nyereség és veszteség hányadosa"><div className="rg"><Ring v={st.pf != null ? st.pf / (1 + st.pf) : 0} label="a nyerők része a teljes forgásból" gold /><p className="kp">{st.pf != null ? num(st.pf, 2) : "–"}<small>{st.pf == null ? "még nincs bukó" : st.pf > 1 ? "a nyerők többet hoztak, mint amennyit a bukók vittek" : "a bukók többet vittek, mint amennyit a nyerők hoztak"}</small></p></div></Card>
@@ -317,9 +319,10 @@ function Mind({ guest, list, own, notes, set, now, setOpen, save }: Pr & { save:
   if (enough && d && d.score >= 90) good.push(["A szabályaidat tartod", `A fegyelempontod ${Math.round(d.score)}%. Ez nem azt nézi, hogy nyertél-e, hanem azt, hogy rendben volt-e a döntés.`]);
   return (<>
     <Few n={st.n} />
-    <div className="sg tabs" role="tablist" aria-label="Szokások">{[["ar", "Szokásaid ára"], ["ki", "Kiszállás"], ["hol", "Mi hoz, mi visz"], ["all", "Állapotod"]].map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div>
+    <div className="sg tabs" role="tablist" aria-label="Szokások">{[["ar", "Szokásaid ára"], ["ki", "Kiszállás"], ["be", "Belépők"], ["hol", "Mi hoz, mi visz"], ["all", "Állapotod"]].map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div>
     {tab === "ar" && <Cost h={h} own={own} setOpen={setOpen} />}
     {tab === "ki" && <Exits list={list} minute={Math.floor(now / 60000)} setOpen={setOpen} />}
+    {tab === "be" && <Belepok list={list} own={own} notes={notes} set={set} save={save} now={now} />}
     {tab === "hol" && <Where list={list} />}
     {tab === "all" && <div className="g four">
       <Card t="Fegyelempont"><div className="rg"><Ring v={(d?.score ?? 0) / 100} label="" gold /><p className="kp">{d ? `${Math.round(d.score)}%` : "–"}<small>nem nézi, hogy nyert-e</small></p></div></Card>
@@ -434,6 +437,7 @@ function Detail({ t, own, notes, set, save, close }: Pr & { t: J.Trade; save: (i
     <p className={`kp ${t.close ? tone(J.net(t)) : ""}`}>{t.close ? eur(J.net(t), 2) : "Nyitva"}</p>
     <dl className="kv"><div><dt>Belépő</dt><dd>{num(t.in, dg)}</dd></div><div><dt>Kilépő</dt><dd>{t.out ? num(t.out, dg) : "–"}</dd></div><div><dt>Stop</dt><dd>{t.sl ? num(t.sl, dg) : "nem volt"}</dd></div><div><dt>Cél</dt><dd>{t.tp ? num(t.tp, dg) : "nem volt"}</dd></div><div><dt>Lot</dt><dd>{num(t.lots, 2)}</dd></div><div><dt>Díj</dt><dd>{eur((t.fee ?? 0) + (t.swap ?? 0), 2)}</dd></div></dl>
     <div className="co"><b className={`gr ${c.grade}`}>{c.grade}</b><div><strong>{c.head}</strong>{c.good.map((x) => <p key={x} className="ok">{x}</p>)}{c.bad.map((x) => <p key={x} className="no">{x}</p>)}</div></div>
+    {!t.magic && <fieldset><legend>Miért léptél be?</legend><WhyPick set={set} value={n.why} pick={(v) => setN({ ...n, why: v, whyAt: v ? new Date().toISOString() : undefined })} /></fieldset>}
     {st("setup", "Milyen jó volt a helyzet?")}{st("exec", "Milyen jól csináltad végig?")}
     <fieldset><legend>A tervedet követted?</legend><div className="pk">{(["igen", "részben", "nem"] as const).map((v) => <button type="button" key={v} aria-pressed={n.plan === v} onClick={() => setN({ ...n, plan: v })}>{v}</button>)}</div></fieldset>
     <fieldset><legend>Hogyan érezted magad?</legend><div className="pk">{J.FEELINGS.map((v) => <button type="button" key={v} aria-pressed={n.feel === v} onClick={() => setN({ ...n, feel: v })}>{v}</button>)}</div></fieldset>

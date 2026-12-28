@@ -206,3 +206,9 @@
 .nj .pne{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
 .nj .pnt dl{display:grid;gap:7px}.nj .pnt dl div{display:grid;grid-template-columns:72px 92px minmax(0,1fr);gap:10px;align-items:center;font-size:14px}.nj .pnt dt{color:var(--mut)}.nj .pns{display:flex;gap:3px}.nj .pns i{flex:1;height:4px;border-radius:2px;background:#26332f}.nj .pns i.up{background:var(--up)}.nj .pns i.dn{background:var(--dn)}.nj .pns i.on{background:var(--mut)}
 .nj .tfs.four{grid-template-columns:repeat(4,1fr)}.nj .tfs.four span:not(.up):not(.dn){color:var(--mut)}.nj .tfs.four .up{color:var(--up)}.nj .tfs.four .dn{color:var(--dn)}
+/* why did you get in: one-tap mark, and what each kind of entry made */
+.nj .why{display:grid;gap:12px}.nj .why>header{display:flex;gap:4px 14px;align-items:baseline;flex-wrap:wrap}.nj .why>header p{color:var(--mut);font-size:14px;flex:1 1 220px}.nj .why>header b{font-weight:600}.nj .why>header b.up{color:var(--up)}.nj .why>header b.dn{color:var(--dn)}.nj .pk button:disabled{opacity:.5}
+.nj .bel{display:grid;gap:18px;margin:14px 0}.nj .bel li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 16px;align-items:baseline;font-size:16px}.nj .bel b{font-weight:600}.nj .bel em{font-style:normal;font-weight:600}.nj .bel span{font-size:14px;color:var(--mut)}.nj .bel span+span{text-align:right}.nj .bel i{grid-column:1/-1;height:4px;border-radius:2px;background:currentColor;min-width:2px;margin-top:5px}.nj .bel .thin{opacity:.65}
+.nj .bll{display:flex;flex-wrap:wrap;gap:8px 26px;font-size:15px}.nj .bll li{display:flex;gap:10px;align-items:baseline}.nj .bln{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0 8px}
+@media (max-width:760px){.nj .bel li{grid-template-columns:minmax(0,1fr) auto}.nj .bel span{grid-column:1/-1}.nj .bel span+span{text-align:left}}
+.nj .bel em{text-align:right}.nj .bln input{flex:0 1 320px;width:auto;min-width:0}.nj .why>header b{white-space:nowrap}
