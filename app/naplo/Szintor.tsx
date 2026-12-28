@@ -19,10 +19,10 @@ export function ring(up: boolean, text: string) {
   try { const u = new SpeechSynthesisUtterance(text); u.lang = "hu-HU"; const v = speechSynthesis.getVoices().find((x) => x.lang.startsWith("hu")); if (v) u.voice = v; setTimeout(() => speechSynthesis.speak(u), 450); } catch { /* no voice here */ }
 }
 /** Watches the levels of one market and says in one sentence what to look at; loud only when a five-minute candle has decided at a level that held before. */
-export default function Szintor({ k, trades, now, sync }: { k: string; trades: J.Trade[]; now: number; sync: Quotes }) {
+export default function Szintor({ k, trades, now, sync, small = false, btn = true }: { k: string; trades: J.Trade[]; now: number; sync: Quotes; small?: boolean; btn?: boolean }) {
   const inst = P.inst(k)!, { gap, live: off } = useGap(k, trades, sync), [b5, set5] = useState<Bar[]>([]), [h1, setH1] = useState<Bar[]>([]), [loud, setLoud] = useState(false), [more, setMore] = useState(false), told = useRef<number | null>(null);
   const num = (x: number) => x.toLocaleString("hu-HU", { minimumFractionDigits: inst.digits, maximumFractionDigits: inst.digits }), f = (x: number) => num(x + gap);
-  useEffect(() => { try { setLoud(localStorage.getItem(KEY) === "1"); } catch { /* private mode */ } }, []);
+  useEffect(() => { const read = () => setLoud(loudOn()); read(); window.addEventListener("naplo-hang", read); return () => window.removeEventListener("naplo-hang", read); }, []);   // several strips share one switch
   useEffect(() => {
     let stop = false; const load = () => { loadBars(inst.binance, "5m", 900).then((b) => { if (!stop) set5(b); }).catch(() => {}); loadBars(inst.binance, "1h", 300).then((b) => { if (!stop) setH1(b); }).catch(() => {}); };
     load(); const off = streamInst(inst, "5m" as TF, (b) => { if (!stop) set5((a) => { const l = a[a.length - 1]; if (!l || b.time < l.time - ORZO.sec) return a; const i = a.length - 1; if (b.time === l.time) return [...a.slice(0, -1), b]; if (b.time > l.time) return [...a, b]; return a[i - 1]?.time === b.time ? [...a.slice(0, i - 1), b, l] : a; }); });
@@ -43,15 +43,16 @@ export default function Szintor({ k, trades, now, sync }: { k: string; trades: J
     if (!calc) return; const t = top?.at ?? 0; if (told.current == null) { told.current = t; return; } if (!top || t <= told.current) return; told.current = t;
     if (loud && Date.now() / 1000 - t < 3 * ORZO.sec) { const s = say(top, (x) => Math.round(x + gap).toString(), h1); ring((top.side === "tető") === (top.kind === "tores"), `${P.inst(k)!.label}. ${s.head}.`); }
   }, [calc, top, loud, gap, h1, k]);
-  if (!calc || !live) return <div className="szo"><p className="szs">Nézem a szinteket…</p></div>;
+  const name = small ? <h3>Szintek · {inst.label}</h3> : null;
+  if (!calc || !live) return <div className={`szo${small ? " sm" : ""}`}>{name}<p className="szs">Nézem a szinteket…</p></div>;
   const rest = Math.max(0, Math.ceil(live.time + ORZO.sec - now / 1000)), px = live.close + off - gap, n = shut ? null : nowLine(calc.m, px, calc.u, f, `${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, "0")}`, end);
   if (n && n.tone !== "folotte" && n.tone !== "kozel") n.hint = "Itt nincs mit nézni. Szólok, ha történik valami.";
-  const list = calc.ev.slice(0, more ? undefined : 2), way = (x: number) => num(Math.abs(x));
-  return <div className={`szo ${n?.tone ?? ""}`}>
-    <div className="szt"><div role="status"><p className="szs">{n ? n.text : "A piac zárva."}</p>{n && <p className="szh">{n.hint}</p>}</div>
+  const list = calc.ev.slice(0, more ? undefined : small ? 1 : 2), few = small ? 1 : 2, way = (x: number) => num(Math.abs(x));
+  return <div className={`szo ${n?.tone ?? ""}${small ? " sm" : ""}`}>
+    {name}<div className="szt"><div role="status"><p className="szs">{n ? n.text : "A piac zárva."}</p>{n && !(small && n.tone === "csend") && <p className="szh">{n.hint}</p>}</div>
       <dl><div><dt>Tető</dt><dd>{calc.m.up ? f(calc.m.up.price) : "–"}</dd><dd>{calc.m.up ? `${way(calc.m.up.price - px)} ${calc.m.up.price >= px ? "van fölötte" : "ennyivel fölötte jár"}` : ""}</dd></div><div><dt>Padló</dt><dd>{calc.m.dn ? f(calc.m.dn.price) : "–"}</dd><dd>{calc.m.dn ? `${way(px - calc.m.dn.price)} ${px >= calc.m.dn.price ? "van alatta" : "ennyivel alatta jár"}` : ""}</dd></div></dl>
-      <button className="gh" aria-pressed={loud} onClick={() => { const v = !loud; setLoud(v); try { localStorage.setItem(KEY, v ? "1" : "0"); } catch { /* private mode */ } if (v) { wake(); setTimeout(() => ring(true, "Rendben, szólok."), 80); } }}>{loud ? "Hang bekapcsolva" : "Szóljon hangosan"}</button></div>
+      {btn && <button className="gh" aria-pressed={loud} onClick={() => { const v = !loud; setLoud(v); try { localStorage.setItem(KEY, v ? "1" : "0"); } catch { /* private mode */ } window.dispatchEvent(new Event("naplo-hang")); if (v) { wake(); setTimeout(() => ring(true, "Rendben, szólok."), 80); } }}>{loud ? "Hang bekapcsolva" : "Szóljon hangosan"}</button>}</div>
     {list.length > 0 && <ul>{list.map((e) => { const s = say(e, f, h1); return <li key={`${e.at}${e.level}`} className={(e.side === "tető") === (e.kind === "tores") ? "up" : "dn"}><time>{hhmm(e.at + ORZO.sec)}</time><p><b>{s.head}.</b> {s.body}</p></li>; })}</ul>}
-    <p className="few">{calc.ev.length > 2 && <button className="ln" onClick={() => setMore(!more)}>{more ? "Kevesebb" : `Ma mind a ${calc.ev.length}`}</button>} Azt írja le, mi történt, nem azt, mi lesz: aranyon az ilyen áttörések nagyjából fele ment tovább.</p>
+    <p className="few">{calc.ev.length > few && <button className="ln" onClick={() => setMore(!more)}>{more ? "Kevesebb" : `Ma mind a ${calc.ev.length}`}</button>} {small ? "" : `Azt írja le, mi történt, nem azt, mi lesz${k === "GOLD" ? ": aranyon az ilyen áttörések nagyjából fele ment tovább" : ""}.`}</p>
   </div>;
 }
