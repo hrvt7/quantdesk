@@ -5,3 +5,4 @@ Stop: a gyertya széle + 0,05 U, legalább 0,28 U (mai jelzés: 1,4 $ / U≈5). 
 Elfogadás: díjjal > +50 €, ≥ 200 kötés, mindkét fél pozitív, t ≥ 3.
 Mai pillanat alapján még a mérés előtt hozzátéve (09:38): ÁTLAG = az ár az 1 perces EMA20, EMA50 és EMA200 alatt van a belépéskor (tükrözve fölött); MIND = irány + csúcsok + átlag; MIND+REGGEL. A forgalmat az arany-adat nem tartalmazza, ezért nem mérhető.
 Utólagos változat (09:44), hogy a mai 8:06-os padlót is lássa: 60 perces ablak, a fordulópontok közt legalább 5 perc és 0,3 U emelkedés. Minden más ugyanaz. Azt nézi, hogy a szűrők és a reggel hatása ezen is megmarad-e.
+E eset (Ádám, 09:34, leírva a mérés előtt): egy gyertya alászúr, de a padló fölött zár, és a rá következő gyertya (E1), illetve a következő három egyike (E3) már alatta zár: eladás a következő nyitón. Stop, cél, szűrők, díj változatlan, mindkét padló-meghatározással.
