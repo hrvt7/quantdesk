@@ -1,0 +1,6 @@
+import { readFileSync } from "node:fs"; import { events } from "/home/claude/quantdesk/lib/szintor";
+const r=readFileSync("/tmp/g1m.bin"), d=new Float64Array(r.buffer,r.byteOffset,r.length/8), Y=+process.argv[2]; const a=Date.UTC(Y,0,1)/1000,z=Date.UTC(Y+1,0,1)/1000;
+const m:any[]=[],o:any[]=[];for(let i=0;i<d.length;i+=5){if(d[i]<a-3*86400||d[i]>=z)continue;const t=Math.floor(d[i]/300)*300,l=m[m.length-1];if(l?.time===t){l.high=Math.max(l.high,d[i+2]);l.low=Math.min(l.low,d[i+3]);l.close=d[i+4]}else m.push({time:t,open:d[i+1],high:d[i+2],low:d[i+3],close:d[i+4],volume:1});}
+const e=events(m,a),ix=new Map(m.map((x,i)=>[x.time,i])),days=new Set(m.filter(x=>x.time>=a).map(x=>Math.floor(x.time/86400))).size;
+const s:any={};for(const x of e){const i=ix.get(x.at)!,up=(x.side==="tető")===(x.kind==="tores"),k=x.unit*.5;let w=0;for(let j=i+1;j<Math.min(m.length,i+145);j++){const A=up?m[j].high-x.close:x.close-m[j].low,B=up?x.close-m[j].low:m[j].high-x.close;if(B>=k){w=-1;break}if(A>=k){w=1;break}}const q=(s[x.kind]??=[0,0,0]);q[0]++;if(w>0)q[1]++;if(w)q[2]++}
+console.log(Y,"nap",days,"esemeny/nap",(e.length/days).toFixed(1),Object.entries(s).map(([k,q]:any)=>`${k} ${q[0]} folytatta ${(100*q[1]/q[2]).toFixed(1)}%`).join(" | "));

@@ -8,7 +8,7 @@
 //| Needs a chart of its own: one chart holds one Expert Advisor.    |
 //+------------------------------------------------------------------+
 #property copyright "HRVT Trading"
-#property version   "1.15"
+#property version   "1.16"
 #property description "Moves the stop of trades opened by hand: first to the entry plus costs, then behind the price. Never opens or closes a trade. Put it on a chart of its own."
 #include <Trade\Trade.mqh>
 #include "HRVT_Follow.mqh"
@@ -102,6 +102,18 @@ long   gSentId[]; string gSent[]; ulong gNext=0,gBeat=0; bool gDown=false; strin
 string Num(double v,int d) { return DoubleToString(v,d); }
 long   Utc(datetime t) { return (long)t-(long)(MathRound((double)(TimeTradeServer()-TimeGMT())/1800)*1800); }
 int    Known(long id) { for(int i=ArraySize(gSentId)-1;i>=0;i--) if(gSentId[i]==id) return i; return -1; }
+//--- the broker's own price of the markets he looks at, so that the chart of the journal shows the same number (Dec 28, Ádám: "nem is mutatja jól az árat")
+string Quotes()
+  {
+   string s[]; int n=0; string want[]={"XAUUSD","BTCUSD",""}; want[2]=_Symbol;
+   for(int i=0;i<3+PositionsTotal() && n<10;i++)
+     {
+      string x=i<3 ? want[i] : PositionGetSymbol(i-3); bool had=x==""; for(int j=0;j<n;j++) if(s[j]==x) had=true;
+      if(!had && SymbolInfoInteger(x,SYMBOL_SELECT)!=0) { ArrayResize(s,n+1); s[n++]=x; }
+     }
+   string o=""; for(int i=0;i<n;i++) { double b=SymbolInfoDouble(s[i],SYMBOL_BID),a=SymbolInfoDouble(s[i],SYMBOL_ASK); long age=(long)TimeTradeServer()-SymbolInfoInteger(s[i],SYMBOL_TIME); if(b>0 && a>0 && age<10) o+=(o=="" ? "" : ",")+"\""+s[i]+"\":"+DoubleToString((a+b)/2,(int)SymbolInfoInteger(s[i],SYMBOL_DIGITS)+1); }
+   return o;
+  }
 void Journal()
   {
    if(!InpJournal || MQLInfoInteger(MQL_TESTER)) { gSync="journal: off"; return; }
@@ -138,8 +150,8 @@ void Journal()
       int k=Known(a[i].id); if(k>=0 && gSent[k]==r) continue;
       ArrayResize(ids,c+1); ArrayResize(now,c+1); ids[c]=a[i].id; now[c]=r; rows+=(c>0 ? "," : "")+r; c++;
      }
-   if(c==0 && gBeat>0 && GetTickCount64()-gBeat<(ulong)(PositionsTotal()>0 ? 1900 : 60000)) return;   // nothing new: a sign of life every minute; while a trade is open the equity goes every two seconds (Dec 28, Ádám: "minden valós időben")
-   string j="{\"p\":{\"login\":"+IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN))+",\"cur\":\""+AccountInfoString(ACCOUNT_CURRENCY)+"\",\"balance\":"+Num(AccountInfoDouble(ACCOUNT_BALANCE),2)+",\"equity\":"+Num(AccountInfoDouble(ACCOUNT_EQUITY),2)+",\"rows\":["+rows+"]}}";
+   string px=Quotes(); if(c==0 && gBeat>0 && GetTickCount64()-gBeat<(ulong)(PositionsTotal()>0 || px!="" ? 1900 : 60000)) return;   // nothing new: a sign of life every minute; while a trade is open the equity goes every two seconds (Dec 28, Ádám: "minden valós időben")
+   string j="{\"p\":{\"login\":"+IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN))+",\"cur\":\""+AccountInfoString(ACCOUNT_CURRENCY)+"\",\"balance\":"+Num(AccountInfoDouble(ACCOUNT_BALANCE),2)+",\"equity\":"+Num(AccountInfoDouble(ACCOUNT_EQUITY),2)+(px=="" ? "" : ",\"px\":{"+px+"}")+",\"rows\":["+rows+"]}}";
    char post[],res[]; string head; int len=StringToCharArray(j,post,0,WHOLE_ARRAY,CP_UTF8); if(len>0) ArrayResize(post,len-1);
    ResetLastError(); int code=WebRequest("POST",SYNC_URL,"apikey: "+SYNC_KEY+"\r\nContent-Type: application/json\r\n",2000,post,res,head); int e=GetLastError(); string back=CharArrayToString(res);
    if(code==200 && StringFind(back,"\"ok\"")>=0)
@@ -161,9 +173,9 @@ int OnInit()
   {
    if(!Demo()) { Alert("HRVT Follow starts on simulated accounts only."); return INIT_FAILED; }
    if(InpStart<=0 || InpDist<0 || InpAtr<=0) { Alert("HRVT Follow: the settings are out of range."); return INIT_PARAMETERS_INCORRECT; }
-   EventSetTimer(1); Sweep(); Print("HRVT Follow 1.15 started: costs covered at ",DoubleToString(InpStart,1)," risk, then ",DoubleToString(InpDist,1)," behind the best price"); return INIT_SUCCEEDED;
+   EventSetTimer(1); Sweep(); Print("HRVT Follow 1.16 started: costs covered at ",DoubleToString(InpStart,1)," risk, then ",DoubleToString(InpDist,1)," behind the best price"); return INIT_SUCCEEDED;
   }
 void OnDeinit(const int reason) { EventKillTimer(); Comment(""); }
 void OnTick() { Look(); }
 void OnTrade() { if(!gDown) gNext=0; }                                          // an opening, a closing or a moved stop goes out with the next second
-void OnTimer() { Look(); Journal(); Comment("HRVT Follow 1.15: ",gNote,"\n",gSync); }
+void OnTimer() { Look(); Journal(); Comment("HRVT Follow 1.16: ",gNote,"\n",gSync); }

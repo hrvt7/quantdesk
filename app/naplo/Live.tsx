@@ -10,6 +10,8 @@ import * as I from "@/lib/mutatok";
 import { Board, clean, COLORS, type Draw, type Kind, type Tool } from "./board";
 import { HrvtCandles } from "./candles";
 import { levelsNow } from "@/lib/floor";
+import { heard, useGap, type Quotes } from "./gap";
+import Szintor from "./Szintor";
 import { cvd, dayLines, type Line } from "@/lib/napszintek";
 
 const TFS = [["1m", "1p", 60], ["5m", "5p", 300], ["15m", "15p", 900], ["1h", "1ó", 3600], ["4h", "4ó", 14400], ["1d", "Nap", 86400]] as const;
@@ -53,21 +55,15 @@ const Act = ({ n, d, on, off, go }: { n: string; d: string; on?: boolean; off?: 
 /** Time left of the running candle. */
 export const left = (s: number) => { const x = Math.max(0, Math.ceil(s)), h = Math.floor(x / 3600), two = (n: number) => String(n).padStart(2, "0"); return h ? `${h}:${two(Math.floor(x / 60) % 60)}:${two(x % 60)}` : `${Math.floor(x / 60)}:${two(x % 60)}`; };
 
-type PaneP = { did: string; bd: Board; solo: boolean; active: boolean; k: string; tf: string; setTf: (t: string) => void; act: () => void; vals: (v: Record<string, number | null>) => void; pf: Prefs; trades: J.Trade[]; now: number; notes: Notes; save: Save; risk: number; pick: (t: Tool) => void };
+type PaneP = { did: string; bd: Board; solo: boolean; active: boolean; k: string; tf: string; setTf: (t: string) => void; act: () => void; vals: (v: Record<string, number | null>) => void; pf: Prefs; trades: J.Trade[]; now: number; notes: Notes; save: Save; risk: number; pick: (t: Tool) => void; sync: Quotes };
 /** One window: its own market, candle length, countdown and drawings layer. */
-function Pane({ did, bd, solo, active, k: key, tf: want, setTf, act, vals, pf, trades, now, notes, save, risk, pick }: PaneP) {
-  const [raw, setBars] = useState<Bar[]>([]), [err, setErr] = useState(false), [seen, setSeen] = useState(0), [hov, setHov] = useState<Bar | null>(null), [yd0, setYd] = useState<{ h: number; l: number } | null>(null), [text, setText] = useState(""), [early0, setEarly] = useState<Bar[]>([]), [dl0, setDl] = useState<Line[]>([]), [gap, setGap] = useState(0);
+function Pane({ did, bd, solo, active, k: key, tf: want, setTf, act, vals, pf, trades, now, notes, save, risk, pick, sync }: PaneP) {
+  const [raw, setBars] = useState<Bar[]>([]), [err, setErr] = useState(false), [seen, setSeen] = useState(0), [hov, setHov] = useState<Bar | null>(null), [yd0, setYd] = useState<{ h: number; l: number } | null>(null), [text, setText] = useState(""), [early0, setEarly] = useState<Bar[]>([]), [dl0, setDl] = useState<Line[]>([]), gap = useGap(key, trades, sync);
   const on = useMemo(() => Object.fromEntries(pf.on.map((k) => [k, true])) as Partial<Record<Key, true>>, [pf.on]), len = (k: Key) => pf.len[k] ?? base(k), low = LOWER.filter((k) => on[k]), tf = can(key, want) ? want : "1h";
   const inst = P.inst(key)!, sec = TFS.find(([k]) => k === tf)![2], dig = inst.digits, num = (x: number) => x.toLocaleString("hu-HU", { minimumFractionDigits: dig, maximumFractionDigits: dig });
   // everything on the chart is moved to the broker's own price, so a level read here is the level in the trading program
   const lift = (l: Bar[]) => (gap ? l.map((b) => ({ ...b, open: b.open + gap, high: b.high + gap, low: b.low + gap, close: b.close + gap })) : l);
   const bars = useMemo(() => lift(raw), [raw, gap]), early = useMemo(() => lift(early0), [early0, gap]), yd = useMemo(() => yd0 && { h: yd0.h + gap, l: yd0.l + gap }, [yd0, gap]), dl = useMemo(() => dl0.map((x) => ({ ...x, price: x.price + gap })), [dl0, gap]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const fills = useRef(trades); fills.current = trades; const busy = trades.length;
-  useEffect(() => {
-    let stop = false; const slot = `naplo.gap.${key}`; setGap(read<number>(slot, 0)); if (!can(key, "1m")) return;
-    const go = () => { const own = fills.current.filter((t) => J.marketOf(t.sym) === key); if (own.length) loadBars(inst.binance, "1m" as TF, 1000).then((b) => { const g = J.brokerGap(own, b); if (!stop && g != null) { setGap(g); keep(slot, g); } }).catch(() => {}); };
-    go(); const t = setInterval(go, 300000); return () => { stop = true; clearInterval(t); };
-  }, [inst, key, busy]);
   const box = useRef<HTMLDivElement>(null), ch = useRef<IChartApi | null>(null), c = useRef<ISeriesApi<"Custom"> | null>(null), cv = useRef<HrvtCandles | null>(null), extra = useRef(new Map<string, ISeriesApi<"Line"> | ISeriesApi<"Histogram">>()), lines = useRef<IPriceLine[]>([]), fit = useRef(""), map = useRef(new Map<number, Bar>()), take = useRef(act); take.current = act;
 
   useEffect(() => {
@@ -111,11 +107,11 @@ function Pane({ did, bd, solo, active, k: key, tf: want, setTf, act, vals, pf, t
     let stop = false; setBars([]); setErr(false); setHov(null); setYd(null); setDl([]);
     const load = () => loadBars(inst.binance, tf as TF, 1000).then((b) => { if (!stop) { setBars(b); setErr(false); setSeen(Date.now()); } }).catch(() => { if (!stop) setErr(true); }), days = () => { if (can(key, "15m")) loadBars(inst.binance, "15m", 480).then((b) => { if (!stop) setDl(dayLines(b, Date.now() / 1000)); }).catch(() => {}); };
     load(); days(); loadBars(inst.binance, "1d", 3).then((d) => { const y = d[d.length - 2]; if (!stop && y) setYd({ h: y.high, l: y.low }); }).catch(() => {});
-    const off = streamInst(inst, tf as TF, (b) => { if (stop) return; setSeen(Date.now()); setBars((a) => { const l = a[a.length - 1]; if (!l || b.time < l.time) return a; return b.time === l.time ? [...a.slice(0, -1), b] : [...a, b]; }); });
+    const off = streamInst(inst, tf as TF, (b) => { if (stop) return; setSeen(Date.now()); heard(key, b.close); setBars((a) => { const l = a[a.length - 1]; if (!l || b.time < l.time) return a; return b.time === l.time ? [...a.slice(0, -1), b] : [...a, b]; }); });
     const back = () => { if (document.visibilityState === "visible") load(); }, t = setInterval(() => { load(); days(); }, 300000);   // a sleeping phone misses candles: fetch them again
     document.addEventListener("visibilitychange", back);
     return () => { stop = true; off(); clearInterval(t); document.removeEventListener("visibilitychange", back); };
-  }, [inst, tf]);
+  }, [inst, tf]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const start = bars[0]?.time ?? 0;   // the average price of the day needs the day's candles from midnight UTC
   useEffect(() => { setEarly([]); if (!on.w || !start || start % 86400 === 0 || sec >= 3600) return; let stop = false; loadBetween(inst.binance, Math.floor(start / 86400) * 86400, start - 1).then((b) => { if (!stop) setEarly(b); }).catch(() => {}); return () => { stop = true; }; }, [on.w, start, sec, inst]);
@@ -222,7 +218,7 @@ function Pane({ did, bd, solo, active, k: key, tf: want, setTf, act, vals, pf, t
 
 type Win = { k: string; tf: string };
 const wins = (KEYS: string[], first?: string): Win[] => { const v = read<Win[]>("naplo.ch.wins", []), k0 = first ?? v[0]?.k ?? read("naplo.ch.k", KEYS[0]), ok = (w?: Win) => !!w && KEYS.includes(w.k) && TFS.some(([t]) => t === w.tf); return ["15m", "1h", "4h", "1d"].map((tf, i) => (i === 0 ? { k: KEYS.includes(k0) ? k0 : KEYS[0], tf: ok(v[0]) ? v[0].tf : tf } : ok(v[i]) ? v[i] : { k: KEYS.includes(k0) ? k0 : KEYS[0], tf })); };
-export default function Live({ fo, choose, trades, now, first, notes, save, risk }: { fo: P.Follow; choose: () => void; trades: J.Trade[]; now: number; first?: string; notes: Notes; save: Save; risk: number }) {
+export default function Live({ fo, choose, trades, now, first, notes, save, risk, sync }: { sync: Quotes; fo: P.Follow; choose: () => void; trades: J.Trade[]; now: number; first?: string; notes: Notes; save: Save; risk: number }) {
   const KEYS = fo.list.map(([k]) => k), noteOf = (k: string) => P.noteOf(k, fo.slots) ?? "99";
   const [win0, setWin] = useState(() => { const w = wins(KEYS, first); return first && read("naplo.ch.one", true) ? w.map((x) => ({ ...x, k: first })) : w; }), [count, setCount] = useState<1 | 2 | 4>(() => { const n: number = read<number>("naplo.ch.count", 1); return n === 2 || n === 4 ? n : 1; }), [one, setOne] = useState<boolean>(() => read("naplo.ch.one", true)), [cur, setCur] = useState(0);
   const [pf, setPf] = useState<Prefs>(() => prefs(newest("10", notes)?.v ?? START)), [menu, setMenu] = useState(false), [full, setFull] = useState(false), [, bump] = useState(0), [vals, setVals] = useState<Record<string, number | null>>({});
@@ -256,14 +252,15 @@ export default function Live({ fo, choose, trades, now, first, notes, save, risk
         <div className="sg" role="group" aria-label="Rajzmód">{([["gyertya", "Gyertya"], ["heikin", "Heikin Ashi"], ["vonal", "Vonal"]] as const).map(([k, l]) => <button key={k} aria-pressed={pf.view === k} onClick={() => put({ view: k })}>{l}</button>)}</div>
         {(["ar", "alul"] as const).map((g) => <section key={g}><h3>{g === "ar" ? "Az áron" : "Külön sávban, az ár alatt"}</h3>{I.LIST.filter((l) => l.g === g).map((l) => <div className="irow" key={l.k}><label><input type="checkbox" checked={!!on[l.k]} onChange={() => flip(l.k)} /><i style={{ background: l.col }} /><span><b>{l.n}</b><small>{l.why}</small></span></label>{"len" in l && on[l.k] && <input inputMode="numeric" aria-label={`${l.n}, hány gyertya`} title="Hány gyertyából számolja" key={len(l.k)} defaultValue={len(l.k)} onBlur={(e) => { const n = Math.round(+e.target.value); if (n >= 2 && n <= 500) put({ len: { ...pf.len, [l.k]: n } }); else e.target.value = String(len(l.k)); }} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />}</div>)}</section>)}
         <button className="ln" onClick={() => put(START)}>Alapbeállítás</button></div></>}
+      {can(key, "5m") && <Szintor key={key} k={key} trades={trades} now={now} sync={sync} />}
       <div className="lvm">
         <div className="tb" role="toolbar" aria-label="Rajzeszközök">{TOOLS.map((t) => <button key={t.k} type="button" className="ib" data-tip={t.n} aria-label={t.n} aria-pressed={bd.tool === t.k} onClick={() => pick(t.k)}><Ic d={t.d} /></button>)}<hr />
           <Act n="Mágnes: a gyertya széléhez ugrik" d="M6 4v8a6 6 0 0012 0V4h-4v8a2 2 0 01-4 0V4zM6 8h4M14 8h4" on={bd.magnet} go={() => all("magnet")} /><Act n="Rajzok zárolása" d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 017 0v3" on={bd.locked} go={() => all("locked")} /><Act n="Rajzok elrejtése" d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM4 20L20 4" on={bd.hidden} go={() => all("hidden")} />
           <Act n="Visszavonás" d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-3" off={!bd.can.undo} go={() => bd.undo()} /><Act n="Mégis" d="M16 5l4 4-4 4M20 9H10a5 5 0 000 10h3" off={!bd.can.redo} go={() => bd.redo()} /><Act n="Minden rajz törlése" d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" off={!bd.list.length} go={() => bd.clear()} /><Act n="Kép mentése" d="M4 8h4l1.5-3h5L16 8h4v11H4zM12 13m-3 0a3 3 0 106 0 3 3 0 10-6 0" go={shot} /></div>
-        <div className="panes">{win.slice(0, count).map((w, i) => <Pane key={i} did={noteOf(w.k)} bd={boards[i]} solo={count === 1} active={i === at} k={w.k} tf={w.tf} setTf={(tf) => setWin((x) => x.map((y, j) => (j === i ? { ...y, tf } : y)))} act={() => setCur(i)} vals={setVals} pf={pf} trades={trades} now={now} notes={notes} save={save} risk={risk} pick={pick} />)}</div>
+        <div className="panes">{win.slice(0, count).map((w, i) => <Pane key={i} did={noteOf(w.k)} bd={boards[i]} solo={count === 1} active={i === at} k={w.k} tf={w.tf} setTf={(tf) => setWin((x) => x.map((y, j) => (j === i ? { ...y, tf } : y)))} act={() => setCur(i)} vals={setVals} pf={pf} trades={trades} now={now} notes={notes} save={save} risk={risk} pick={pick} sync={sync} />)}</div>
       </div>
       <div className="lvl" role="group" aria-label="Bekapcsolt indikátorok">{I.LIST.filter((l) => on[l.k]).map((l) => { const a = vals[l.k]; return <button key={l.k} aria-label={`${l.n} kikapcsolása`} onClick={() => flip(l.k)}><i style={{ background: l.col }} />{l.n}{"len" in l ? `, ${len(l.k)}` : ""}{a != null ? <em>{num(a)}</em> : null}<span aria-hidden="true">×</span></button>; })}<button className="add" onClick={() => setMenu(true)}>+ Indikátor</button></div>
-      <p className="few">{F && S ? <>A gyors átlag a lassú <b>{F > S ? "fölött" : "alatt"}</b> van ezen az idősíkon. </> : null}{on.w && sec >= 86400 ? "A VWAP egy napon belül számol, a napi gyertyákon nincs értelme. " : ""}{open ? `${open} nyitott kötésed van ezen a piacon. ` : ""}Az ár {P.isFx(inst) ? "a Twelve Data-tól jön, óránként frissül" : okx ? "az OKX-ről jön, öt másodpercenként frissül" : "a Binance-ről jön, élőben"}. A brókered ára ettől kicsit eltér, és ott a négyórás gyertya is máskor zárhat.</p>
+      <p className="few">{F && S ? <>A gyors átlag a lassú <b>{F > S ? "fölött" : "alatt"}</b> van ezen az idősíkon. </> : null}{on.w && sec >= 86400 ? "A VWAP egy napon belül számol, a napi gyertyákon nincs értelme. " : ""}{open ? `${open} nyitott kötésed van ezen a piacon. ` : ""}Az ár {P.isFx(inst) ? "a Twelve Data-tól jön, óránként frissül" : okx ? "az OKX-ről jön, élőben" : "a Binance-ről jön, élőben"}. A brókered árához igazítom, ezért pár tizeddel eltérhet attól, amit a telefonodon látsz.</p>
     </section>
   );
 }

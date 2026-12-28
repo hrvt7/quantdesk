@@ -152,11 +152,24 @@ export function streamInst(inst: Instrument, tf: TF, onBar: (b: Bar, closed: boo
     return () => { stop = true; clearInterval(t); };
   }
   if (inst.binance.startsWith("OKX:")) {
-    // OKX: the last two bars every second (it allows twenty requests a second), so the closed one gets its final price as well; one request at a time, none on a hidden page
-    let stop = false, busy = false, seen = "";
-    const poll = async () => { if (busy || (typeof document !== "undefined" && document.visibilityState === "hidden")) return; busy = true; try { const b = await loadBars(inst.binance, tf, 2), key = JSON.stringify(b); if (!stop && b.length) { if (key !== seen) b.forEach((x, i) => onBar(x, i < b.length - 1)); else onBar(b[b.length - 1], false); seen = key; } } catch { /* keep polling */ } finally { busy = false; } };
-    const t = setInterval(poll, 1000);
-    return () => { stop = true; clearInterval(t); };
+    // OKX: the quote is pushed several times a second (Dec 28, Ádám: "késik az ár": the last trade alone stands still when nobody trades), the bars themselves are asked for every second; nothing runs on a hidden page
+    let stop = false, busy = false, seen = "", ws: WebSocket | null = null, again: ReturnType<typeof setTimeout> | null = null, cur: Bar | null = null, mid = 0, got = 0, told = 0, beat = 0;
+    const id = inst.binance.slice(4), sec = (TF_SEC as Record<string, number>)[tf] ?? 60, hidden = () => typeof document !== "undefined" && document.visibilityState === "hidden";
+    const live = (b: Bar): Bar => (mid && Date.now() - got < 5000 ? { ...b, close: mid, high: Math.max(b.high, mid), low: Math.min(b.low, mid) } : b);
+    const poll = async () => { if (busy || hidden()) return; busy = true; try { const b = await loadBars(inst.binance, tf, 2), key = JSON.stringify(b); if (!stop && b.length) { cur = b[b.length - 1]; if (key !== seen) b.slice(0, -1).forEach((x) => onBar(x, true)); onBar(live(cur), false); seen = key; } } catch { /* keep polling */ } finally { busy = false; } };
+    const open = () => {
+      if (stop || typeof WebSocket === "undefined") return; ws = new WebSocket("wss://ws.okx.com/ws/v5/public"); beat = Date.now();
+      ws.onopen = () => ws?.send(JSON.stringify({ op: "subscribe", args: [{ channel: "tickers", instId: id }] }));
+      ws.onmessage = (e) => {
+        beat = Date.now(); if (typeof e.data !== "string" || e.data === "pong") return; let x: { bidPx?: string; askPx?: string } | undefined; try { x = JSON.parse(e.data).data?.[0]; } catch { return; }
+        const m = (Number(x?.bidPx) + Number(x?.askPx)) / 2; if (!(m > 0)) return; mid = m; got = Date.now();
+        if (stop || !cur || hidden() || got - told < 300 || got / 1000 >= cur.time + sec) return; told = got; onBar(live(cur), false);   // a new candle starts with the next question
+      };
+      ws.onclose = () => { if (!stop) again = setTimeout(open, 3000); };
+    };
+    const care = setInterval(() => { if (!ws || ws.readyState !== 1) return; if (Date.now() - beat > 40000) ws.close(); else if (Date.now() - beat > 15000) ws.send("ping"); }, 5000);
+    open(); const t = setInterval(poll, 1000);
+    return () => { stop = true; clearInterval(t); clearInterval(care); if (again) clearTimeout(again); ws?.close(); };
   }
   if (!inst.stock) return streamBars(inst.binance, tf, onBar);
   let stop = false;
