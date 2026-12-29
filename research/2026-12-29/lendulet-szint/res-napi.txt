@@ -1,0 +1,56 @@
+ 5 ora >= 1.4% (49$) ESES n=291 (2026: 52)
+   + 1 ora: tovabb ment 45%, atlag +0.3$ median -1.0$ t 0.4
+   + 4 ora: tovabb ment 45%, atlag +0.3$ median -2.1$ t 0.2
+   +12 ora: tovabb ment 43%, atlag -0.6$ median -4.1$ t -0.3
+   +24 ora: tovabb ment 46%, atlag +1.0$ median -3.5$ t 0.3
+   +48 ora: tovabb ment 48%, atlag -2.4$ median -1.9$ t -0.5
+   fordulat elott meg: kvart/median/kvart [ 5. 14. 28.] $, ora [1. 1. 3.]  kotes -0.077R t -1.02 09-17 +0.03 18-26 -0.14 2022+ -0.13
+10 ora >= 2.1% (74$) ESES n=153 (2026: 34)
+   + 1 ora: tovabb ment 38%, atlag -1.3$ median -3.1$ t -0.9
+   + 4 ora: tovabb ment 37%, atlag -1.6$ median -6.4$ t -0.7
+   +12 ora: tovabb ment 47%, atlag -0.2$ median -2.9$ t -0.1
+   +24 ora: tovabb ment 52%, atlag +3.8$ median +1.0$ t 0.8
+   +48 ora: tovabb ment 46%, atlag -3.2$ median -3.4$ t -0.5
+   fordulat elott meg: kvart/median/kvart [ 6. 22. 43.] $, ora [1. 2. 8.]  kotes -0.006R t -0.05 09-17 +0.01 18-26 -0.01 2022+ -0.02
+10 ora >= 1.5% (53$) ESES n=385 (2026: 62)
+   + 1 ora: tovabb ment 43%, atlag -0.1$ median -1.3$ t -0.1
+   + 4 ora: tovabb ment 44%, atlag +0.4$ median -2.1$ t 0.3
+   +12 ora: tovabb ment 43%, atlag +0.1$ median -4.0$ t 0.0
+   +24 ora: tovabb ment 45%, atlag -0.8$ median -4.3$ t -0.3
+   +48 ora: tovabb ment 46%, atlag -4.6$ median -4.4$ t -1.2
+   fordulat elott meg: kvart/median/kvart [ 5. 14. 29.] $, ora [1. 2. 5.]  kotes -0.124R t -1.91 09-17 -0.11 18-26 -0.13 2022+ -0.11
+ 5 ora >= 2.0% (71$) ESES n=108 (2026: 26)
+   + 1 ora: tovabb ment 44%, atlag -0.7$ median -2.9$ t -0.4
+   + 4 ora: tovabb ment 50%, atlag +2.7$ median -0.3$ t 0.9
+   +12 ora: tovabb ment 51%, atlag +3.3$ median +0.1$ t 0.7
+   +24 ora: tovabb ment 50%, atlag +6.6$ median +0.2$ t 1.1
+   +48 ora: tovabb ment 49%, atlag +4.6$ median -1.3$ t 0.6
+   fordulat elott meg: kvart/median/kvart [ 7. 24. 48.] $, ora [1. 1. 5.]  kotes +0.120R t 0.93 09-17 +0.20 18-26 +0.07 2022+ -0.02
+ 5 ora >= 1.4% (49$) EMELKEDES n=310 (2026: 54)
+   + 1 ora: tovabb ment 51%, atlag +2.3$ median +0.1$ t 2.8
+   + 4 ora: tovabb ment 55%, atlag +4.0$ median +2.2$ t 3.1
+   +12 ora: tovabb ment 56%, atlag +4.5$ median +2.6$ t 2.3
+   +24 ora: tovabb ment 55%, atlag +5.7$ median +4.2$ t 2.0
+   +48 ora: tovabb ment 55%, atlag +7.7$ median +7.4$ t 2.0
+   fordulat elott meg: kvart/median/kvart [ 5. 17. 33.] $, ora [1. 2. 6.]  kotes +0.222R t 2.89 09-17 +0.16 18-26 +0.26 2022+ +0.31
+10 ora >= 2.1% (74$) EMELKEDES n=160 (2026: 35)
+   + 1 ora: tovabb ment 58%, atlag +2.6$ median +1.1$ t 2.0
+   + 4 ora: tovabb ment 52%, atlag +3.4$ median +0.6$ t 2.0
+   +12 ora: tovabb ment 52%, atlag -0.0$ median +2.4$ t -0.0
+   +24 ora: tovabb ment 53%, atlag +0.6$ median +1.7$ t 0.1
+   +48 ora: tovabb ment 57%, atlag +5.7$ median +12.8$ t 0.9
+   fordulat elott meg: kvart/median/kvart [12. 25. 46.] $, ora [ 1.  5. 12.]  kotes +0.254R t 2.37 09-17 +0.19 18-26 +0.29 2022+ +0.37
+10 ora >= 1.5% (53$) EMELKEDES n=410 (2026: 66)
+   + 1 ora: tovabb ment 52%, atlag +1.6$ median +0.4$ t 2.4
+   + 4 ora: tovabb ment 54%, atlag +3.1$ median +1.4$ t 2.8
+   +12 ora: tovabb ment 56%, atlag +4.7$ median +2.5$ t 3.2
+   +24 ora: tovabb ment 55%, atlag +5.0$ median +3.5$ t 2.1
+   +48 ora: tovabb ment 55%, atlag +4.7$ median +4.9$ t 1.5
+   fordulat elott meg: kvart/median/kvart [ 7. 16. 32.] $, ora [1.   3.   8.75]  kotes +0.199R t 2.99 09-17 +0.08 18-26 +0.29 2022+ +0.26
+ 5 ora >= 2.0% (71$) EMELKEDES n=96 (2026: 27)
+   + 1 ora: tovabb ment 58%, atlag +3.6$ median +1.6$ t 1.8
+   + 4 ora: tovabb ment 53%, atlag +5.6$ median +1.3$ t 2.0
+   +12 ora: tovabb ment 48%, atlag +1.5$ median -2.0$ t 0.4
+   +24 ora: tovabb ment 54%, atlag -3.3$ median +3.8$ t -0.5
+   +48 ora: tovabb ment 54%, atlag +1.8$ median +12.1$ t 0.2
+   fordulat elott meg: kvart/median/kvart [12. 24. 40.] $, ora [1. 3. 8.]  kotes +0.126R t 0.95 09-17 +0.31 18-26 +0.02 2022+ +0.06
