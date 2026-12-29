@@ -15,6 +15,7 @@ import { ketTable } from "@/lib/ketindex";
 import { DOVY, directions, nyOf, replay, waiting } from "@/lib/dovy";
 import { IDEAS, noiseReplay, NOISE, noiseNow, sameVolume } from "@/lib/noiseband";
 import { VARIANTS, tightTable, wickReplay } from "@/lib/wicktheory";
+import { intoWick } from "@/lib/kanocba";
 import { LIQ, latestLiq } from "@/lib/liq";
 import { fundingRate, okxPositioning, topTrader } from "@/lib/deriv";
 import { bybitOI, bybitRatio } from "@/lib/bybit";
@@ -159,6 +160,10 @@ export async function GET(req: Request) {
   { const w = new URL(req.url).searchParams.get("noise"); if (w && /^[A-Z]{1,5}$/.test(w)) { const start = Date.parse(new URL(req.url).searchParams.get("from") ?? "2025-06-18") / 1000, end = Date.parse(new URL(req.url).searchParams.get("to") ?? "2100-01-01") / 1000;
     const b = await stockRange(w, "5m", start - 45 * 86400, Math.min(end, Math.floor(t0 / 300000) * 300 - 1200), "sip").catch((e) => String(e)); if (typeof b === "string") return Response.json({ error: b });
     return Response.json({ noise: w, bars: b.length, last: b.at(-1)?.time, v: Object.fromEntries(IDEAS.map(([n, o]) => [n, noiseReplay(b, { ...o, cost: 0.0001 }).filter((x) => x.time >= start).map((x) => [x.time, x.side, +x.r.toFixed(3), +x.g.toFixed(3)])])) }); } }
+  // "Trade Into the Wick" (lib/kanocba.ts), half a year of QQQ 1m candles at a time: ?into=2016-01 -> sums per cell, nothing is opened
+  { const w = new URL(req.url).searchParams.get("into"); if (w) { const from = Date.parse(`${w}-01`) / 1000, d = new Date(from * 1000); d.setUTCMonth(d.getUTCMonth() + 6); const to = Math.min(d.getTime() / 1000, Math.floor(t0 / 60000) * 60 - 1200);
+    const b = await stockRange("QQQ", "1m", from - 6 * 86400, to, "sip").catch((e) => String(e)); if (typeof b === "string") return Response.json({ error: b });
+    const r = intoWick(b, nyOf, 0.000041, from); return Response.json({ into: w, bars: b.length, last: b.at(-1)?.time, magnet: r.magnet, v: Object.fromEntries(Object.entries(r.v).map(([k, q]) => [k, q.map((x) => +x.toFixed(3))])) }); } }
   // the wick theory as its author says it (lib/wicktheory.ts), half a year of QQQ 1m candles at a time: ?wick=2016-01 -> per variant [name, n, wins, sum R, sum R², sum R before costs]
   { const w = new URL(req.url).searchParams.get("wick"); if (w) { const from = Date.parse(`${w}-01`) / 1000, d = new Date(from * 1000); d.setUTCMonth(d.getUTCMonth() + 6); const to = Math.min(d.getTime() / 1000, Math.floor(t0 / 60000) * 60 - 1200);
     const b = await stockRange("QQQ", "1m", from - 6 * 86400, to, "sip").catch((e) => String(e)); if (typeof b === "string") return Response.json({ error: b });

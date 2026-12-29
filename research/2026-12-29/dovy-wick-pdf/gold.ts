@@ -1,0 +1,8 @@
+// npx tsx research/2026-12-29/dovy-wick-pdf/gold.ts  (reads /tmp/goldm1.csv: ny-epoch,o,h,l,c)
+import { readFileSync } from "fs"; import { intoWick } from "../../../lib/kanocba";
+const rows = readFileSync("/tmp/goldm1.csv", "utf8").trim().split("\n"), b = rows.map((l) => { const [t, o, h, lo, c] = l.split(",").map(Number); return { time: t, open: o, high: h, low: lo, close: c, volume: 0 }; });
+const day = new Map<number, string>(), clock = (t: number) => { const h = Math.floor(t / 3600); let d = day.get(h); if (!d) day.set(h, (d = new Date((h + 6) * 3600000).toISOString().slice(0, 10))); return { day: d, min: Math.floor((t % 86400) / 60) }; };
+const S: Record<string, number[][]> = {}, M: Record<string, number[]> = {}; const cut = [b.length >> 1];
+for (const [h, part] of [b.slice(0, cut[0]), b.slice(cut[0])].entries()) { const r = intoWick(part, clock, 0.00013, 0, { NY: [570, 660], DAY: [570, 900], ALL: [0, 1440] }); for (const [k, v] of Object.entries(r.v)) (S[k] ??= [])[h] = v; for (const [k, v] of Object.entries(r.magnet)) M[k] = v.map((x, i) => x + (M[k]?.[i] ?? 0)); }
+for (const [k, v] of Object.entries(M)) console.log("magnet", k, v.join("/"), "tip first", ((100 * v[0]) / (v[0] + v[1])).toFixed(1) + "%");
+for (const k of Object.keys(S)) { const a = S[k][0] ?? Array(6).fill(0), z = S[k][1] ?? Array(6).fill(0), t = a.map((x, i) => x + z[i]), m = t[2] / t[0], sd = Math.sqrt(t[3] / t[0] - m * m); console.log(k.padEnd(12), "n", t[0], "win", ((100 * t[1]) / t[0]).toFixed(0) + "%", "R", m.toFixed(3), "t", ((m / sd) * Math.sqrt(t[0])).toFixed(1), "halves", (a[2] / a[0]).toFixed(2), (z[2] / z[0]).toFixed(2), "nofee", (t[4] / t[0]).toFixed(3), "target", (t[5] / t[0]).toFixed(1) + "R"); }
