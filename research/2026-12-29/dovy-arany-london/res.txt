@@ -1,0 +1,32 @@
+2009-03-15 17:00:00 2026-12-25 16:59:00 4075 days
+none SWEEP A 2R n= 357 win 34% R -0.189 t=-2.7 halves -0.20/-0.18 buy -0.15 sell -0.23 nofee -0.080 2025-26 -0.03
+none SWEEP A 4R n= 357 win 29% R -0.085 t=-0.9 halves -0.06/-0.11 buy -0.02 sell -0.16 nofee +0.024 2025-26 +0.03
+none SWEEP A 6R n= 357 win 27% R -0.107 t=-1.0 halves -0.10/-0.12 buy -0.15 sell -0.06 nofee +0.002 2025-26 +0.05
+none SWEEP B 2R n= 328 win 36% R -0.128 t=-1.8 halves -0.18/-0.08 buy -0.12 sell -0.13 nofee -0.037 2025-26 -0.11
+none SWEEP B 4R n= 328 win 32% R -0.044 t=-0.5 halves -0.11/+0.02 buy -0.09 sell +0.01 nofee +0.047 2025-26 +0.32
+none SWEEP B 6R n= 328 win 30% R -0.156 t=-1.7 halves -0.24/-0.08 buy -0.23 sell -0.08 nofee -0.065 2025-26 +0.15
+none free  A 2R n=1080 win 35% R -0.119 t=-2.8 halves -0.15/-0.09 buy -0.13 sell -0.11 nofee +0.028 2025-26 -0.24
+none free  A 4R n=1080 win 26% R -0.058 t=-1.0 halves -0.05/-0.06 buy -0.14 sell +0.02 nofee +0.089 2025-26 -0.24
+none free  A 6R n=1080 win 24% R -0.024 t=-0.3 halves -0.05/+0.00 buy -0.16 sell +0.10 nofee +0.123 2025-26 -0.16
+none free  B 2R n= 987 win 38% R -0.014 t=-0.3 halves -0.01/-0.02 buy -0.10 sell +0.06 nofee +0.113 2025-26 -0.14
+none free  B 4R n= 987 win 29% R +0.019 t=+0.3 halves +0.01/+0.03 buy -0.06 sell +0.09 nofee +0.147 2025-26 -0.09
+none free  B 6R n= 987 win 26% R +0.010 t=+0.1 halves -0.01/+0.03 buy -0.07 sell +0.09 nofee +0.138 2025-26 -0.15
+BIAS SWEEP A 2R n= 131 win 36% R -0.153 t=-1.3 halves -0.13/-0.18 buy +0.06 sell -0.40 nofee -0.045 2025-26 -0.19
+BIAS SWEEP A 4R n= 131 win 32% R -0.071 t=-0.5 halves -0.00/-0.14 buy +0.10 sell -0.27 nofee +0.037 2025-26 -0.24
+BIAS SWEEP A 6R n= 131 win 30% R -0.114 t=-0.7 halves -0.07/-0.16 buy +0.00 sell -0.25 nofee -0.006 2025-26 -0.33
+BIAS SWEEP B 2R n= 119 win 37% R -0.081 t=-0.7 halves -0.14/-0.02 buy +0.09 sell -0.29 nofee +0.011 2025-26 -0.36
+BIAS SWEEP B 4R n= 119 win 34% R -0.007 t=-0.0 halves -0.02/+0.00 buy +0.13 sell -0.18 nofee +0.085 2025-26 -0.09
+BIAS SWEEP B 6R n= 119 win 32% R -0.064 t=-0.4 halves -0.06/-0.07 buy +0.05 sell -0.20 nofee +0.028 2025-26 -0.17
+BIAS free  A 2R n= 396 win 38% R -0.043 t=-0.6 halves -0.08/-0.01 buy -0.01 sell -0.08 nofee +0.107 2025-26 -0.07
+BIAS free  A 4R n= 396 win 30% R +0.076 t=+0.8 halves +0.05/+0.10 buy -0.00 sell +0.18 nofee +0.227 2025-26 -0.01
+BIAS free  A 6R n= 396 win 27% R +0.095 t=+0.8 halves +0.12/+0.08 buy +0.01 sell +0.20 nofee +0.245 2025-26 -0.08
+BIAS free  B 2R n= 354 win 40% R +0.043 t=+0.6 halves +0.07/+0.02 buy +0.05 sell +0.03 nofee +0.171 2025-26 -0.26
+BIAS free  B 4R n= 354 win 33% R +0.139 t=+1.3 halves +0.18/+0.10 buy +0.13 sell +0.15 nofee +0.266 2025-26 -0.17
+BIAS free  B 6R n= 354 win 30% R +0.167 t=+1.4 halves +0.19/+0.14 buy +0.15 sell +0.19 nofee +0.294 2025-26 -0.14
+                       t  side  bias  sweep conf  tgt         R   R0         e      stop      risk
+7272 2025-02-04 03:15:00     1     1      0    A    2  1.896075  2.0  2813.935  2809.332  0.001636
+7273 2025-02-04 03:15:00     1     1      0    A    4  3.896075  4.0  2813.935  2809.332  0.001636
+7274 2025-02-04 03:15:00     1     1      0    A    6  5.896075  6.0  2813.935  2809.332  0.001636
+7275 2025-02-04 03:15:00     1     1      0    B    2  1.896075  2.0  2813.935  2809.332  0.001636
+7276 2025-02-04 03:15:00     1     1      0    B    4  3.896075  4.0  2813.935  2809.332  0.001636
+7277 2025-02-04 03:15:00     1     1      0    B    6  5.896075  6.0  2813.935  2809.332  0.001636
