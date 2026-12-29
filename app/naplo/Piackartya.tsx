@@ -8,6 +8,7 @@ import * as J from "@/lib/naplo";
 import * as P from "@/lib/piacok";
 import { score } from "@/lib/pontozas";
 import { useGap, type Quotes } from "./gap";
+import Elemzes, { type Feed } from "./Elemzes";
 
 const BP = { timeZone: "Europe/Budapest" } as const, hhmm = (t: number) => new Date(t).toLocaleTimeString("hu-HU", { ...BP, hour: "2-digit", minute: "2-digit" });
 const until = (ms: number) => { const m = Math.round(ms / 6e4); return m < 60 ? `${m} perc múlva` : m < 2880 ? `${Math.round(m / 60)} óra múlva` : `${Math.round(m / 1440)} nap múlva`; };
@@ -18,7 +19,7 @@ export function quarters(b: Bar[]): Bar[] {
   return out;
 }
 /** The lower half of a market card: quarter-hour direction, nearest levels, the next release and the freshest headline of this market. n staggers the loading so the sources are not asked all at once. */
-export default function Reszlet({ k, n, now, trades, sync, st }: { k: string; n: number; now: number; trades: J.Trade[]; sync: Quotes; st: { tr: number[]; ch: number; typ: number; ratio: number | null; shut: boolean } }) {
+export default function Reszlet({ k, n, now, trades, sync, st, el, elOn, setEl }: { k: string; n: number; now: number; trades: J.Trade[]; sync: Quotes; st: { tr: number[]; ch: number; typ: number; ratio: number | null; shut: boolean }; el: Feed; elOn: boolean; setEl: (on: boolean) => void }) {
   const inst = P.inst(k)!, fx = P.isFx(inst), { gap } = useGap(k, trades, sync), [b5, set5] = useState<Bar[]>([]), [news, setNews] = useState<Item[] | null>(null);
   useEffect(() => {
     if (fx) return; let stop = false; const load = () => { if (document.visibilityState === "visible") loadBars(inst.binance, "5m", 900).then((b) => { if (!stop) set5(b); }).catch(() => {}); };
@@ -34,6 +35,7 @@ export default function Reszlet({ k, n, now, trades, sync, st }: { k: string; n:
   const big = MACRO.find((e) => e.impact === "magas" && Date.parse(e.at) > now && (e.hits.includes("*") || e.hits.includes(k))), hot = !!news?.some((x) => now - x.at < 3 * 36e5 && kindOf(x.title, x.feed) === "tamadas");
   const sc = st.shut ? null : score({ tr: [q, ...st.tr], ch: st.ch, typ: st.typ, ratio: st.ratio, soon: big ? (Date.parse(big.at) - now) / 36e5 : null, hot }), cls = (d: number) => (d > 0 ? "up" : d < 0 ? "dn" : "");
   return <div className="mkx">
+    <Elemzes k={k} feed={el} gap={gap} on={elOn} setOn={setEl} trades={trades} />
     {sc ? <div className="pnt"><p className="pnw"><b className={cls(sc.side)}>{sc.word}</b><span>{sc.v > 0 ? "+" : sc.v < 0 ? "−" : ""}{Math.abs(sc.v)} pont</span></p>
       <div className="pnb" role="img" aria-label={`${sc.v} pont a −100 és +100 közötti skálán`}><i style={{ left: `${(sc.v + 100) / 2}%` }} /></div><p className="pne"><span>Esik</span><span>Emelkedik</span></p>
       <dl>{sc.rows.map((r) => <div key={r.key}><dt>{r.key}</dt><dd className="pns" aria-hidden="true">{Array.from({ length: r.of }, (_, i) => <i key={i} className={i < r.on ? cls(r.side) || "on" : ""} />)}</dd><dd>{r.word}</dd></div>)}</dl></div> : <p className="few">{st.shut ? "A piac zárva, nyitás után pontozom." : "Még kevés az adat a pontozáshoz."}</p>}

@@ -14,6 +14,7 @@ import Live from "./Live";
 import Exits from "./Exits";
 import Kozossegi from "./Kozossegi";
 import Reszlet from "./Piackartya";
+import { Fordul, useElemzes } from "./Elemzes";
 import { Belepok, Miert, WhyPick } from "./Belepo";
 import Riport from "./Riport";
 import * as X from "@/lib/esely";
@@ -254,16 +255,17 @@ function Asst({ m, close }: { m: Mk; close: () => void }) {
 const Mini = ({ m, chart }: { m: Mk; chart: (k: string) => void }) => <div className="mk"><header><button className="mkb" onClick={() => chart(m.key)} title="Megnyitás a charton">{m.label}</button><Tip label="Mit jelent a nyíl?" text="A nyíl a négyórás irány, a két pötty az egyórás és a napi. Zöld: fölfelé, piros: lefelé. A 20-as és a 200-as átlag állásából jön. Háttér, nem belépőjel."><Dir tr={m.tr} /></Tip></header><p><strong>{num(m.px, m.digits > 3 ? 4 : m.digits)}</strong>{m.shut ? <span className="few">zárva</span> : <span className={tone(m.ch)}>{pct(m.ch)}</span>}<Dots tr={m.tr} /></p><Spark v={m.spark} up={m.ch >= 0} label={`${m.label}, utolsó két nap`} /><Ask m={m} /></div>;
 
 function Markets({ mk, out, err, chart, choose, now, trades, sync }: { mk: Mk[]; out: string[]; err: boolean; chart: (k: string) => void; choose: () => void; now: number; trades: J.Trade[]; sync: Data["sync"] }) {
-  const anti = mk.filter((m) => !m.shut && m.tr[1] * m.ch < 0 && Math.abs(m.ch) >= m.typ / 2);
+  const anti = mk.filter((m) => !m.shut && m.tr[1] * m.ch < 0 && Math.abs(m.ch) >= m.typ / 2), el = useElemzes(), [ek, setEk] = useState<string | null>(null);
   if (!mk.length) return <p className="few">{err ? "Az árak most nem érhetők el, percenként újra próbálom." : "Árak betöltése…"}</p>;
   return (<>
     <div className="mkh"><p className="few">{out.length ? `Most nem jön ár: ${out.map((k) => P.inst(k)?.label).join(", ")}. Percenként újra próbálom.` : ""}</p><button className="gh" onClick={choose}>Piacok beállítása</button></div>
     <section className="cd strip"><h2>24 óra alatt</h2><Flow rows={[...mk].sort((a, b) => Number(a.shut) - Number(b.shut) || Math.abs(b.ch) - Math.abs(a.ch)).map((m) => ({ k: m.label, v: m.shut ? null : m.ch }))} /></section>
     <section className={`cd strip ${anti.length ? "warn" : ""}`}><h2><Tip label="Mit jelent ez?" text="A négyórás irány még az egyik felé mutat, de az ár 24 óra alatt a másik felé ment, érezhetően. Lehet visszahúzódás, lehet a fordulat eleje. Csak szól, hogy nézd meg a chartot."><u>Az irányával szemben</u></Tip></h2>{anti.length ? <ul className="at">{anti.map((m) => <li key={m.key}><button className="ln" onClick={() => chart(m.key)}>{m.label}</button><span>négy órán {m.tr[1] > 0 ? "fölfelé" : "lefelé"}, mégis</span><em className={tone(m.ch)}>{pct(m.ch)}</em></li>)}</ul> : <p className="few">Most egyik piac sem.</p>}</section>
+    <Fordul feed={el} keys={mk.map((m) => m.key)} open={setEk} />
     <p className="few">A pontszám azt mutatja, hol áll most a piac: fele az irány négy idősíkon, fele az, mekkorát ment 24 óra alatt a szokásoshoz képest. Nem jóslat; hogy a négyórás irány eddig hányszor vált be, a kártya alján látod.</p>
     <div className="g mkg">{mk.map((m, i) => <Card key={m.key} cls="mkc">
       <Mini m={m} chart={chart} />
-      <Reszlet k={m.key} n={i} now={now} trades={trades} sync={sync} st={{ tr: m.tr, ch: m.ch, typ: m.typ, ratio: m.move?.ratio ?? null, shut: m.shut }} />
+      <Reszlet k={m.key} n={i} now={now} trades={trades} sync={sync} st={{ tr: m.tr, ch: m.ch, typ: m.typ, ratio: m.move?.ratio ?? null, shut: m.shut }} el={el} elOn={ek === m.key} setEl={(on) => setEk(on ? m.key : null)} />
       <dl className="kv"><div><dt><Tip label="Mit jelent a mozgás?" text="Mekkorát mozog óránként az utolsó négy órában. Ugyanennek a piacnak az elmúlt hetekben, ugyanezekben az órákban mért mozgásához hasonlítom."><u>Mozgás</u></Tip></dt><dd>{m.shut ? "zárva" : m.move ? <>{J.moveWord(m.move)}<small> a szokásos {Math.round(m.move.ratio * 100)}%-a</small></> : "nyitás után pár órával"}</dd></div><div><dt>Hányszor volt igaza</dt><dd>{m.rec.n ? `${Math.round((m.rec.ok / m.rec.n) * 100)}% (${m.rec.n} mérés)` : "kevés adat"}</dd></div></dl>
       <p className="few">{m.rec.n ? `A négyórás irány 24 órával később ennyiszer volt jó. Fej vagy írás az 50%.` : "Még nincs elég gyertya a méréshez."}</p>
     </Card>)}</div>

@@ -218,3 +218,8 @@
 .nj .lor{display:flex;gap:4px 12px;flex-wrap:wrap;align-items:baseline;font-size:14px;color:var(--mut);flex:1 1 260px}.nj .lor b{font-size:20px;font-weight:600;color:var(--gold)}.nj .lot .few{flex:1 1 100%}.nj .lot .few b{color:var(--dn)}
 .nj .lv.full .lot{display:none}
 @media (max-width:760px){.nj .lot h3,.nj .lot label{flex:1 1 100%}.nj .lot label{justify-content:space-between}}
+.nj .elz{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center}.nj .elw b{display:block;font-size:17px;font-weight:600}.nj .elw b.up{color:var(--up)}.nj .elw b.dn{color:var(--dn)}.nj .elw small{display:block;font-size:13px;color:var(--mut);margin-top:1px}.nj .elz .elc,.nj .elz>.few{grid-column:1/-1;font-size:14px;line-height:1.45}
+.nj .mkx .elz{border-bottom:1px solid var(--l);padding-bottom:12px;margin-bottom:2px}
+.nj .ell{display:grid;gap:10px;list-style:none;margin:0;padding:0}.nj .ell li{font-size:15px;line-height:1.45;padding-left:12px;border-left:2px solid var(--l)}.nj .ell.eu li{border-left-color:var(--up)}.nj .ell.ed li{border-left-color:var(--dn)}.nj .ell small{display:block;font-size:13px;line-height:1.4;color:var(--mut);margin-top:3px}
+.nj .elv dt{order:2;text-align:right;font-size:14px}.nj .elv dd{order:1;text-align:left;font-variant-numeric:tabular-nums}.nj .elv .now dt,.nj .elv .now dd{color:var(--gold)}
+.nj .at em.up{color:var(--up)}.nj .at em.dn{color:var(--dn)}
