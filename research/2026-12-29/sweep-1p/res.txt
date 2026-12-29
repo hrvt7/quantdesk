@@ -1,0 +1,17 @@
+2025-04-09 12:01:00+02:00 2026-12-27 23:59:00+01:00 903659
+4h K 2R all  n= 156 win 34% R -0.148 t=-1.3 halves -0.23/-0.09 long -0.05 short -0.25 nofee +0.004
+4h K 2R 8-22 n=  95 win 27% R -0.347 t=-2.6 halves -0.42/-0.30 long -0.24 short -0.48 nofee -0.203
+4h K 4R all  n= 154 win 24% R -0.094 t=-0.6 halves -0.19/-0.02 long +0.04 short -0.24 nofee +0.058
+4h K 4R 8-22 n=  93 win 20% R -0.304 t=-1.7 halves -0.51/-0.16 long -0.35 short -0.24 nofee -0.160
+4h S 2R all  n= 171 win 36% R -0.065 t=-0.6 halves -0.18/+0.05 long -0.07 short -0.06 nofee +0.026
+4h S 2R 8-22 n= 100 win 29% R -0.296 t=-2.5 halves -0.37/-0.24 long -0.28 short -0.32 nofee -0.219
+4h S 4R all  n= 169 win 30% R -0.086 t=-0.7 halves -0.25/+0.07 long -0.04 short -0.13 nofee +0.006
+4h S 4R 8-22 n=  98 win 26% R -0.290 t=-1.9 halves -0.32/-0.26 long -0.37 short -0.19 nofee -0.212
+1h K 2R all  n= 595 win 38% R -0.041 t=-0.7 halves -0.09/-0.00 long -0.00 short -0.08 nofee +0.143
+1h K 2R 8-22 n= 363 win 37% R -0.090 t=-1.2 halves -0.10/-0.08 long -0.06 short -0.12 nofee +0.082
+1h K 4R all  n= 591 win 26% R +0.018 t=+0.2 halves -0.00/+0.03 long +0.05 short -0.01 nofee +0.201
+1h K 4R 8-22 n= 360 win 25% R -0.053 t=-0.5 halves -0.11/-0.01 long -0.10 short -0.01 nofee +0.120
+1h S 2R all  n= 640 win 38% R -0.016 t=-0.3 halves -0.12/+0.08 long -0.06 short +0.02 nofee +0.092
+1h S 2R 8-22 n= 385 win 38% R -0.046 t=-0.7 halves -0.10/+0.01 long -0.08 short -0.02 nofee +0.053
+1h S 4R all  n= 621 win 29% R -0.028 t=-0.4 halves -0.10/+0.04 long -0.08 short +0.02 nofee +0.079
+1h S 4R 8-22 n= 376 win 27% R -0.130 t=-1.5 halves -0.18/-0.08 long -0.18 short -0.08 nofee -0.031
