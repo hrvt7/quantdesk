@@ -1,0 +1,16 @@
+== eladas 65
+ 10 $ tovabb 48 oran belul: 56 86% | 26 $ visszapattanas elott: 49 75%
+ 20 $ tovabb 48 oran belul: 48 74% | 26 $ visszapattanas elott: 36 55%
+ 30 $ tovabb 48 oran belul: 38 58% | 26 $ visszapattanas elott: 27 42%
+ 40 $ tovabb 48 oran belul: 32 49% | 26 $ visszapattanas elott: 23 35%
+ 50 $ tovabb 48 oran belul: 21 32% | 26 $ visszapattanas elott: 19 29%
+ 80 $ tovabb 48 oran belul: 8 12% | 26 $ visszapattanas elott: 7 11%
+kozepso (visszapattanas elott) 24 48 ora mulva arra all 33
+== vetel 99
+ 10 $ tovabb 48 oran belul: 89 90% | 26 $ visszapattanas elott: 75 76%
+ 20 $ tovabb 48 oran belul: 75 76% | 26 $ visszapattanas elott: 60 61%
+ 30 $ tovabb 48 oran belul: 67 68% | 26 $ visszapattanas elott: 49 49%
+ 40 $ tovabb 48 oran belul: 55 56% | 26 $ visszapattanas elott: 42 42%
+ 50 $ tovabb 48 oran belul: 45 45% | 26 $ visszapattanas elott: 35 35%
+ 80 $ tovabb 48 oran belul: 23 23% | 26 $ visszapattanas elott: 18 18%
+kozepso (visszapattanas elott) 30 48 ora mulva arra all 59
