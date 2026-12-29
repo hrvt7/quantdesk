@@ -1,0 +1,35 @@
+import pandas as pd,numpy as np
+d=pd.read_csv('/tmp/goldm1.csv',header=None,names=list('tohlc'))
+d['H']=d.t//3600
+g=d.groupby('H').agg(o=('o','first'),h=('h','max'),l=('l','min'),c=('c','last'))
+ix=pd.to_datetime(g.index*3600,unit='s',utc=True);ny=ix.tz_convert('America/New_York');v=ix.tz_convert('Europe/Vienna')
+wd,hr=ny.weekday,ny.hour
+ok=~((wd==5)|((wd==4)&(hr>=17))|((wd==6)&(hr<18))|(hr==17))
+g=g[ok];vh=v[ok].hour.values;yr=v[ok].year.values;H=g.index.values
+h,l,c=g.h.values,g.l.values,g.c.values;n=len(c)
+pc=np.r_[c[0],c[:-1]];tr=np.maximum(h,pc)-np.minimum(l,pc);atr=pd.Series(tr).rolling(14).mean().values
+def run(side):
+  R=[];i=60
+  while i<n-48:
+    a=atr[i];x=(c[i]-c[i-16])/(a*4) if a>0 else 0
+    if H[i]-H[i-16]<24*5 and H[i+48]-H[i]<24*6 and 8<=(vh[i]+1)<=20 and x*side>1.2:
+      s=side;fav=0;adv=0;res='ido';k=None;px=None
+      F=[s*( (h if s>0 else l)[i+1:i+m+1]-c[i])/a for m in(48,)][0];A=-s*((l if s>0 else h)[i+1:i+49]-c[i])/a
+      for j in range(48):
+        if A[j]>=2: res='stop';break
+        if F[j]>=4: res='cel';break
+      cl=[s*(c[i+m]-c[i])/a for m in(4,12,24,48)]
+      r=-1 if res=='stop' else 2 if res=='cel' else cl[3]/2
+      R.append((yr[i],F[:4].max(),F[:12].max(),F[:24].max(),F.max(),A.max(),*cl,res,r,j)); i+=j+1
+    else:i+=1
+  return pd.DataFrame(R,columns='y f4 f12 f24 f48 a48 c4 c12 c24 c48 res r j'.split())
+U=12.9
+for s,nm in((-1,'eses'),(1,'emelkedes')):
+  R=run(s);print(nm,len(R),R.y.min(),R.y.max());print('median tovabb $',(R[['f4','f12','f24','f48','a48']].median()*U).round(1).to_dict())
+  print('kvartilis f48 $',(R.f48.quantile([.25,.75])*U).round(1).tolist())
+  print('zaras arra %',{k:round((R[k]>0).mean()*100,1) for k in('c4','c12','c24','c48')},'atlag $',(R[['c4','c12','c24','c48']].mean()*U).round(2).to_dict())
+  print((R.res.value_counts(normalize=True)*100).round(1).to_dict(),'R',round(R.r.mean(),3),'t',round(R.r.mean()/R.r.std()*len(R)**.5,2))
+  print('f48>= 10,20,30,52$ %',[round((R.f48*U>=q).mean()*100) for q in(10,20,30,51.6)])
+# baseline: every eligible hour, short
+b=[i for i in range(60,n-48,7) if H[i+48]-H[i]<144 and 8<=vh[i]+1<=20 and atr[i]>0]
+f=np.array([(c[i]-l[i+1:i+49].min())/atr[i] for i in b])*U;print('barmikor f48 median',round(np.median(f),1),'le %',round(np.mean([c[i+48]<c[i] for i in b])*100,1),len(b))
