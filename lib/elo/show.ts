@@ -1,6 +1,7 @@
 // The public account (Dec 23, Ádám): one clean virtual account from 100 000 €, shown on /elo and on the live stream.
 // Rules were written down before the first trade: research/2026-12-23/show-account/RULES.md. Trades are never deleted and the account is never reset.
 import type { Week } from "./week";
+import { ownPx } from "./en";
 export const SHOW_ID = "elo", SHOW_EUR = 100_000, SHOW_RISK = 0.01, TEST_RISK = 0.0025;
 export type ShowRule = { key: string; strategy: string; symbol: string; tf: string; name: string; how: string; bt: [number, number]; test?: true };
 /** In order of priority when two signal in the same minute. bt: [trades, average R after costs]. */
@@ -41,7 +42,7 @@ export type ShowNote = { id: string; ts: string; kind: "gondolat" | "döntés" |
 export type Stat = { n: number; wins: number; pnl: number; avgR: number };
 export function stat(tr: ShowTrade[]): Stat { const c = tr.filter((t) => t.closed_at), n = c.length; return { n, wins: c.filter((t) => Number(t.pnl) > 0).length, pnl: c.reduce((a, t) => a + Number(t.pnl), 0), avgR: n ? c.reduce((a, t) => a + Number(t.r), 0) / n : 0 }; }
 /** Result of an open trade at a price, in euro, before the closing costs. */
-export const openPnl = (t: ShowTrade, px: number, fx: number) => ((t.side === "buy" ? 1 : -1) * (px - t.entry) * t.qty) / fx;
+export const openPnl = (t: ShowTrade, px: number, fx: number) => ((t.side === "buy" ? 1 : -1) * (ownPx(t, px) - t.entry) * t.qty) / fx;
 /** Why a trade ended, in a sentence. */
 export function reason(t: ShowTrade) {
   const w = String(t.exit_reason ?? "");

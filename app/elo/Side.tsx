@@ -5,7 +5,7 @@ import type { Bar } from "@/lib/market";
 import { onTicks } from "@/lib/ticks";
 import type { Read } from "@/lib/elo/candle";
 import { labelOf, type Count, type Rating } from "@/lib/elo/rating";
-import { eur, fpx, gapOf, mkt, tpx } from "@/lib/elo/en";
+import { eur, fpx, gapOf, mkt, ownPx, tpx } from "@/lib/elo/en";
 import { clockTo, dayRef, nextBig, until, type Ev, type News } from "@/lib/elo/events";
 import { isTest, openPnl, reason, stat, type ShowData, type ShowTrade } from "@/lib/elo/show";
 import { nearest, type Trigger } from "@/lib/elo/near";
@@ -35,7 +35,7 @@ function Way({ from, to, up, n = 26 }: { from: number; to: number; up: boolean; 
   return <span className="way" data-up={up} aria-hidden="true"><svg viewBox={`0 0 ${n * 10} 24`} preserveAspectRatio="none">{Array.from({ length: n }, (_, j) => { const now = j === z, [y, h, w, b] = now ? [4, 14, 3, 4] : SHAPE[(j * 3) % 7]; return <g key={j} data-on={j >= lo && j <= hi} data-now={now || undefined}><rect x={j * 10 + 4.3} y={Math.max(0, y - w)} width="1.4" height={h + w + b} /><rect x={j * 10 + (now ? 1 : 1.6)} y={y} width={now ? 8 : 6.8} height={h} rx="1.4" /></g>; })}</svg></span>;
 }
 function Position({ t, d, px, market }: { t: ShowTrade; d: ShowData; px: number | null; market: string }) {
-  const here = t.symbol === market && px != null, p = here ? openPnl(t, px, d.fx) : Number(t.upnl ?? 0), at = here ? px : t.entry + ((t.side === "buy" ? 1 : -1) * p * d.fx) / t.qty, w = (x: number) => Math.max(0, Math.min(100, ((x - t.stop) / (t.target - t.stop)) * 100)), a = w(t.entry), b = w(at);
+  const here = t.symbol === market && px != null, p = here ? openPnl(t, px, d.fx) : Number(t.upnl ?? 0), at = here ? ownPx(t, px) : t.entry + ((t.side === "buy" ? 1 : -1) * p * d.fx) / t.qty, w = (x: number) => Math.max(0, Math.min(100, ((x - t.stop) / (t.target - t.stop)) * 100)), a = w(t.entry), b = w(at);
   const left = b >= a ? (100 - b) / (100 - a || 1) : b / (a || 1), near = left < 0.2 ? (b >= a ? "tp" : "sl") : undefined;   // the last fifth of the way: the card starts to breathe in the colour of the side that is close
   const x = excursion(t, d.fx);
   return <div className="ps" data-near={near} data-up={p >= 0} style={{ "--g": (0.25 + 0.75 * (1 - left)).toFixed(2) } as React.CSSProperties}><p><b><Badge k={t.symbol} />{mkt(t.symbol)} {dir(t).toLowerCase()}{isTest(t) && <i className="tst">Test</i>}{near && <i className="nr">{near === "tp" ? "Close to target" : "Close to stop"}</i>}</b><strong className={p >= 0 ? "up" : "dn"}>{eur(p, true)}</strong></p>

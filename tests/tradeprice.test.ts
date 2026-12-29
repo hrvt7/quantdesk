@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { setGap, tpx } from "../lib/elo/en";
+import { ownPx, setGap, tpx } from "../lib/elo/en";
 import { untilExit, withGap } from "../lib/elo/gaps";
 import { closePost, closeRows, openPost, type PostTrade } from "../lib/elo/post";
 import { wayPost } from "../lib/elo/pulse";
@@ -29,4 +29,14 @@ test("the picture ends with the candle as it stood at the exit", () => {
 });
 test("no code for the public prints a trade's own price with the gap of the moment", () => {
   for (const d of ["lib/elo", "app/elo", "app/api/elo/brain"]) for (const f of readdirSync(d).filter((x) => /\.tsx?$/.test(x))) assert.doesNotMatch(readFileSync(`${d}/${f}`, "utf8"), /fpx\([\w.]+, (Number\()?(t|x|open|held|pos)\.(entry|stop|init_stop|target|exit)\b/, `${d}/${f}: use tpx`);
+});
+test("a public gold trade is done when the broker reaches the announced price (Dec 29: spot was there, the contract missed by 30 cents)", () => {
+  const t = { symbol: "GOLD", opened_at: "2026-12-30T14:46:00Z", gap: 6.6 }, target = 3550.7, stop = 3605.9;   // announced: target 3,544.1, stop 3,599.3
+  assert.ok(Math.abs(ownPx(t, 3551.0, 8.2) - 3549.4) < 1e-9);          // spot 3,542.8 is below the announced target
+  assert.ok(ownPx(t, 3551.0, 8.2) <= target && 3551.0 > target);
+  assert.ok(ownPx(t, 3606.5, 8.2) < stop && ownPx(t, 3607.6, 8.2) >= stop);   // the stop moves the same way
+  assert.equal(ownPx({ ...t, opened_at: "2026-12-29T14:46:10Z" }, 3551, 8.2), 3551);   // the trade that was open that day keeps its old rule
+  assert.equal(ownPx({ ...t, gap: null }, 3551, 8.2), 3551); assert.equal(ownPx(t, 3551, 0), 3551);
+  assert.equal(ownPx(t, 3551, 40), 3551);                              // a broken quote must not close a trade
+  assert.equal(ownPx({ ...t, symbol: "SILVER" }, 41, 1), 41);
 });

@@ -4,7 +4,7 @@
 import type { Bar } from "../market";
 import { read, newsFor, STATE, type Scene } from "./events";
 import { fourTrends } from "../earlyrange";
-import { TREND, eur, fpx, gapOf, mkt, tgap, tpx } from "./en";
+import { TREND, eur, fpx, gapOf, mkt, ownPx, tgap, tpx } from "./en";
 import { isTest, reason, ruleOf, stat, type ShowTrade } from "./show";
 
 export const DECIDER = "claude-sonnet-5-6", NARRATOR = "claude-haiku-5-5";
@@ -54,11 +54,11 @@ export function aiValue(ds: Decision[], labR: Record<string, number>) {
   const d = ds.filter((x) => x.lab in labR && x.weight < 1); return { judged: ds.filter((x) => x.lab in labR).length, changed: d.length, r: d.reduce((a, x) => a + (x.weight - 1) * labR[x.lab], 0) };
 }
 
-type Held = { symbol: string; side: string; entry: number | string; stop: number | string; init_stop?: number | string | null; target: number | string; qty: number | string; gap?: number | null };
+type Held = { symbol: string; side: string; entry: number | string; stop: number | string; init_stop?: number | string | null; target: number | string; qty: number | string; gap?: number | null; opened_at?: string | null };
 const share = (x: number) => x < 0.1 ? "almost none" : x < 0.38 ? "about a quarter" : x < 0.62 ? "about half" : x < 0.88 ? "about three quarters" : "almost all";
 /** How an open trade stands, in facts the narrator can say aloud. `perEur` = dollars per euro. */
 export function holdView(t: Held, px: number, perEur: number, f: (k: string, x: number) => string) {
-  const d = t.side === "buy" ? 1 : -1, e = Number(t.entry), move = d * (px - e), won = move >= 0, way = Math.abs((won ? Number(t.target) : Number(t.stop)) - e), own = (x: number) => f(t.symbol, x - tgap(t) + gapOf(t.symbol));
+  const d = t.side === "buy" ? 1 : -1, e = Number(t.entry), move = d * (ownPx(t, px) - e), won = move >= 0, way = Math.abs((won ? Number(t.target) : Number(t.stop)) - e), own = (x: number) => f(t.symbol, x - tgap(t) + gapOf(t.symbol));
   return { market: t.symbol, direction: d > 0 ? "long" : "short", entry: own(e), now: f(t.symbol, px), stop: own(Number(t.stop)), target: own(Number(t.target)), "open result": `${won ? "+" : "-"}€${Math.round(Math.abs(move) * Number(t.qty) / perEur).toLocaleString("en-US")}`, standing: way > 0 ? `${won ? "in profit" : "losing"}, ${share(Math.abs(move) / way)} of the way to the ${won ? "target" : "stop"}` : won ? "in profit" : "losing" };
 }
 /** A comment on a market with an open trade has to mention the trade. If the narrator forgot, the fact goes in front. */

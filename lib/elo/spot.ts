@@ -1,5 +1,5 @@
 // Gold on the public page is shown as spot, like brokers and TradingView show it. Our bars and trades come from the OKX gold contract, which stands
-// a few dollars away from spot; this measures the gap. Trading, stops and results stay on the contract, only the printed prices move.
+// a few dollars away from spot; this measures the gap. Signals and the lab stay on the contract; the public accounts' gold trades leave at the announced spot prices since Dec 29 (SPOT_FROM in lib/elo/en.ts).
 export type Q = { ts: number; spreadProfilePrices: { bid: number; ask: number }[] };
 const BANK = "https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/XAU/USD";
 const get = async (u: string) => { const r = await fetch(u, { cache: "no-store", signal: AbortSignal.timeout(4000) }); if (!r.ok) throw new Error(String(r.status)); return r.json(); };

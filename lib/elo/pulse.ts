@@ -1,6 +1,6 @@
 // Posts between two trades (Dec 24, Ádám): a level is close, it came to nothing, a signal was passed, a trade is halfway, the morning and the evening.
 // Written from numbers only: no model, no cost, nothing made up. A heads-up is not a trade and says so.
-import { fpx, tpx } from "./en";
+import { fpx, ownPx, tpx } from "./en";
 import type { Trigger } from "./near";
 import { clock, usd, type PostTrade } from "./post";
 import { openPnl } from "./show";
@@ -21,7 +21,7 @@ export function missPost(h: Heads, close: number): string | null {
 export const passPost = (side: string, why: string) => [`✋ <b>Signal, but no trade: XAU/USD ${side === "buy" ? "LONG" : "SHORT"}</b>`, why.replace(/[<>&]/g, " "), PAPER].join("\n");
 /** Once per trade each: half of the way to the target, three quarters of the way to the stop. */
 export function wayPost(t: PostTrade, p: number): { k: "half" | "stop"; text: string } | null {
-  const e = Number(t.entry), s = Number(t.init_stop ?? t.stop), g = Number(t.target), up = (p - e) / (g - e), dn = (p - e) / (s - e), m = usd(openPnl(t, p, 1)), head = `XAU/USD ${t.side === "buy" ? "LONG" : "SHORT"}`;
+  const e = Number(t.entry), s = Number(t.init_stop ?? t.stop), g = Number(t.target), q = ownPx(t, p), up = (q - e) / (g - e), dn = (q - e) / (s - e), m = usd(openPnl(t, p, 1)), head = `XAU/USD ${t.side === "buy" ? "LONG" : "SHORT"}`;
   if (up >= 0.5) return { k: "half", text: [`🎯 <b>${head}: halfway to the target, ${m}</b>`, `Gold is at ${px(p)}. Target ${tpx(t, g)}, stop ${tpx(t, s)}. Both stay where they are.`, PAPER].join("\n") };
   if (dn >= 0.75) return { k: "stop", text: [`⚠️ <b>${head}: close to the stop, ${m}</b>`, `Gold is at ${px(p)}, the stop is at ${tpx(t, s)}. I do not move it: the risk was fixed before the entry.`, PAPER].join("\n") };
   return null;

@@ -6,6 +6,8 @@ import { alarm, guard, type Prop, type Sync } from "@/lib/prop";
 import type { Trade } from "@/lib/naplo";
 import { AI2K, ai2kSignals } from "@/lib/ai2k";
 import { goldGap } from "@/lib/elo/spot";
+import { onSpot, ownPx } from "@/lib/elo/en";
+import { gapNotes, withGap } from "@/lib/elo/gaps";
 import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
 import { loadBars, type Bar, type TF } from "@/lib/market";
@@ -382,8 +384,13 @@ export async function GET(req: Request) {
       // gold trades opened on PAXG prices before the switch keep being managed on PAXG
       if (k === "GOLD") { const p1 = (await loadBars("PAXGUSDT", "1m" as unknown as TF, 5).catch(() => [] as Bar[])).filter((b) => b.time + 60 <= nowS); if (p1.length) last.set("GOLD_PAXG", p1[p1.length - 1]); }
     }
+    // the public accounts' gold trades: minute candles in the frame of the announced prices, so a target or stop is reached when the broker's price reaches it (ownPx)
+    const pub = ((open ?? []) as Open[]).filter((o) => (o.account === SHOW_ID || o.account === AI2K) && onSpot(o)), gapNow = pub.length ? await goldGap().catch(() => null) : null;
+    const own = new Map(gapNow == null ? [] : withGap(pub, (await sb.from("elo_notes").select("id,data").in("id", pub.flatMap((o) => gapNotes(o.id)))).data).map((o) => [o.id, o] as const));
+    if (pub.length && gapNow == null) no("manage:no_spot_gap");
     for (const o of ((open ?? []) as Open[]).filter((x) => LIVE.has(x.account))) {
-      const b = last.get(o.symbol === "GOLD" && Date.parse(String((o as unknown as { opened_at: string }).opened_at)) < GOLD_OKX_FROM ? "GOLD_PAXG" : o.symbol), sec = SEC[o.timeframe], d = [...SYMS, ...MX_COINS, ...BIG_EXTRA].find((x) => x.key === o.symbol)?.d ?? 2;
+      const b0 = last.get(o.symbol === "GOLD" && Date.parse(String((o as unknown as { opened_at: string }).opened_at)) < GOLD_OKX_FROM ? "GOLD_PAXG" : o.symbol), sec = SEC[o.timeframe], d = [...SYMS, ...MX_COINS, ...BIG_EXTRA].find((x) => x.key === o.symbol)?.d ?? 2;
+      const mineAt = own.get(o.id), sh = (v: number) => (mineAt && gapNow != null ? ownPx(mineAt, v, gapNow) : v), b = b0 && mineAt ? { ...b0, open: sh(b0.open), high: sh(b0.high), low: sh(b0.low), close: sh(b0.close) } : b0;
       if (!b || !sec || b.time < Number(o.entry_bar) + sec) continue;            // the trade opened at the signal bar's close
       const side = o.side === "buy" ? 1 : -1, qty = Number(o.qty), entry = Number(o.entry), init = Number(o.init_stop ?? o.stop);
       const cv = cvOf(o, b.close); if (cv === null) { no("manage:no_fx_rate"); continue; }
