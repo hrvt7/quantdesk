@@ -1,0 +1,34 @@
+== mind
+osszes savkitores                   1884 R -0.016 t -0.68 09-17 -0.043 18-26 0.003 22+ 0.058 nyero 44% cel 13% stop 33%
+A lendulet -99..0                    245 R -0.083 t -1.19 09-17 -0.184 18-26 -0.012 22+ 0.006 nyero 40% cel 14% stop 42%
+A lendulet 0..0.4                    456 R 0.002 t 0.03 09-17 -0.021 18-26 0.018 22+ 0.127 nyero 43% cel 16% stop 35%
+A lendulet 0.4..0.8                  529 R -0.017 t -0.39 09-17 -0.018 18-26 -0.017 22+ 0.073 nyero 43% cel 13% stop 35%
+A lendulet 0.8..1.2                  378 R 0.008 t 0.16 09-17 -0.036 18-26 0.040 22+ 0.061 nyero 46% cel 10% stop 28%
+A lendulet 1.2..99                   276 R -0.015 t -0.27 09-17 -0.011 18-26 -0.018 22+ -0.060 nyero 47% cel 11% stop 28%
+B kozben jelez a lendulet: sav       164 R 0.510 t 6.98 09-17 0.540 18-26 0.491 22+ 0.359 nyero 74% cel 18% stop 13%
+  a savkotes a jelzesig              164 R 0.530 t 13.68 09-17 0.521 18-26 0.536 22+ 0.543 nyero 90% cel 18% stop 13%
+  a savkotes a jelzestol             164 R 0.028 t 0.43 09-17 0.067 18-26 0.003 22+ -0.145 nyero 51% cel 18% stop 13%
+  uj belepo a jelzesnel              164 R 0.095 t 0.89 09-17 0.111 18-26 0.085 22+ -0.259 nyero 41% cel 18% stop 13%
+== eladas
+osszes savkitores                    889 R -0.047 t -1.39 09-17 -0.059 18-26 -0.038 22+ 0.040 nyero 43% cel 11% stop 34%
+A lendulet -99..0                    126 R -0.044 t -0.45 09-17 -0.150 18-26 0.031 22+ 0.139 nyero 44% cel 13% stop 40%
+A lendulet 0..0.4                    227 R -0.041 t -0.57 09-17 -0.060 18-26 -0.027 22+ 0.113 nyero 42% cel 15% stop 38%
+A lendulet 0.4..0.8                  237 R -0.003 t -0.04 09-17 -0.004 18-26 -0.001 22+ 0.080 nyero 46% cel 11% stop 32%
+A lendulet 0.8..1.2                  170 R -0.081 t -1.16 09-17 -0.046 18-26 -0.107 22+ -0.078 nyero 39% cel 9% stop 29%
+A lendulet 1.2..99                   129 R -0.097 t -1.23 09-17 -0.090 18-26 -0.104 22+ -0.136 nyero 45% cel 9% stop 30%
+B kozben jelez a lendulet: sav        65 R 0.441 t 3.76 09-17 0.389 18-26 0.485 22+ 0.509 nyero 72% cel 17% stop 15%
+  a savkotes a jelzesig               65 R 0.476 t 7.67 09-17 0.482 18-26 0.471 22+ 0.547 nyero 86% cel 17% stop 15%
+  a savkotes a jelzestol              65 R 0.008 t 0.08 09-17 -0.050 18-26 0.058 22+ -0.001 nyero 52% cel 17% stop 15%
+  uj belepo a jelzesnel               65 R 0.011 t 0.07 09-17 -0.035 18-26 0.051 22+ -0.207 nyero 38% cel 17% stop 15%
+== vetel
+osszes savkitores                    995 R 0.012 t 0.35 09-17 -0.027 18-26 0.038 22+ 0.074 nyero 45% cel 14% stop 33%
+A lendulet -99..0                    119 R -0.125 t -1.25 09-17 -0.220 18-26 -0.058 22+ -0.136 nyero 36% cel 15% stop 43%
+A lendulet 0..0.4                    229 R 0.044 t 0.61 09-17 0.017 18-26 0.064 22+ 0.140 nyero 45% cel 17% stop 32%
+A lendulet 0.4..0.8                  292 R -0.029 t -0.47 09-17 -0.032 18-26 -0.028 22+ 0.068 nyero 41% cel 14% stop 37%
+A lendulet 0.8..1.2                  208 R 0.080 t 1.18 09-17 -0.028 18-26 0.159 22+ 0.176 nyero 52% cel 11% stop 26%
+A lendulet 1.2..99                   147 R 0.057 t 0.71 09-17 0.074 18-26 0.046 22+ -0.010 nyero 48% cel 13% stop 27%
+B kozben jelez a lendulet: sav        99 R 0.556 t 5.95 09-17 0.673 18-26 0.495 22+ 0.267 nyero 76% cel 18% stop 11%
+  a savkotes a jelzesig               99 R 0.566 t 11.48 09-17 0.556 18-26 0.572 22+ 0.541 nyero 92% cel 18% stop 11%
+  a savkotes a jelzestol              99 R 0.041 t 0.48 09-17 0.171 18-26 -0.027 22+ -0.234 nyero 51% cel 18% stop 11%
+  uj belepo a jelzesnel               99 R 0.151 t 1.08 09-17 0.240 18-26 0.104 22+ -0.291 nyero 42% cel 18% stop 11%
+utolso 2026-12-23T15:00:00.000Z evente B 9.6

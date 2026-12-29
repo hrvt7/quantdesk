@@ -19,3 +19,7 @@ Mérjük: záróár 1, 4, 12, 24, 48 óra múlva; meddig megy tovább, mielőtt 
 
 Eredmény (res-napi.txt): 10 óra alatt legalább 2,1 % esés 153-szor volt (2026-ban 34-szer). Utána 4 órával 37 %, 48 órával 46 % állt lejjebb; a kötés -0,01R. Esésnél nincs folytatás, sehol.
 Emelkedésnél 5 óra / 1,4 %: 310 eset, +0,22R, t 2,89; 10 óra / 1,5 %: 410 eset, +0,20R, t 2,99; mindkét félben plusz. Az elfogadási határt (t ≥ 3) épp nem éri el, jelölt.
+
+## JAVÍTÁS (2026-12-29 este)
+Az első futás hibás volt: a /tmp/goldm1.csv New York-i helyi idő, UTC-nek olvastam, így a 8–20 órás szűrő és a hétvége kb. 5–6 órát csúszott. A fenti két "Eredmény" bekezdés számai érvénytelenek, a res.txt és a res-napi.txt már a javított futás (/tmp/goldutc.csv).
+Javítva: továbbra sem felel meg semmi. 16 óra / 80 $: vétel +0,15R (276, t 1,76), eladás +0,22R (178, t 2,09). Vétel 8 óra / 62 $: +0,26R (223, t 2,71). 5 óra / 1,4 % emelkedés: +0,11R (t 1,51), már nem jelölt. 10 óra / 2,1 % esés után 4 órával 41 %, 48 órával 53 % állt lejjebb, kötés +0,04R. Az "esésnél nem működik, csak emelkedésnél" állítás visszavonva.
