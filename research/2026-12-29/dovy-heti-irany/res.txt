@@ -1,0 +1,31 @@
+1. next week
+B    n= 6577 jo irany 50.5% | drift nelkul -0.005 t=-0.1 halves -0.004/-0.007 | fel 54.4% le 45.5%
+B+D  n= 5039 jo irany 50.4% | drift nelkul -0.011 t=-0.0 halves -0.009/-0.014 | fel 53.7% le 45.6%
+E    n= 3439 jo irany 48.8% | drift nelkul -0.014 t=-1.1 halves -0.017/-0.011 | fel 53.0% le 44.4%
+E+D  n= 2489 jo irany 48.9% | drift nelkul -0.018 t=-1.4 halves -0.023/-0.013 | fel 53.1% le 44.1%
+2. trades
+B   M n= 6577 win 42% R -0.013 t=-0.2 halves -0.039/+0.011 | AGAINST -0.019 win 41% | sav -0.001 (3138) nem sav -0.025 (3439)
+B   P n= 4625 win 42% R -0.080 t=-1.6 halves -0.072/-0.088 | AGAINST -0.108 win 40% | sav -0.117 (2160) nem sav -0.047 (2465)
+B+D M n= 5039 win 42% R -0.017 t=+0.5 halves -0.039/+0.004 | AGAINST -0.016 win 41% | sav +0.001 (2274) nem sav -0.032 (2765)
+B+D P n= 3566 win 41% R -0.087 t=-1.7 halves -0.080/-0.093 | AGAINST -0.104 win 40% | sav -0.117 (1557) nem sav -0.063 (2009)
+E   M n= 3439 win 41% R -0.038 t=-1.6 halves -0.074/-0.005 | AGAINST +0.025 win 43% | sav -0.021 (2088) nem sav -0.065 (1351)
+E   P n= 2416 win 41% R -0.094 t=-2.1 halves -0.100/-0.088 | AGAINST -0.071 win 41% | sav -0.120 (1447) nem sav -0.054 (969)
+E+D M n= 2489 win 41% R -0.037 t=-1.3 halves -0.068/-0.009 | AGAINST +0.030 win 43% | sav -0.022 (1506) nem sav -0.060 (983)
+E+D P n= 1753 win 41% R -0.079 t=-1.4 halves -0.073/-0.084 | AGAINST -0.076 win 40% | sav -0.103 (1044) nem sav -0.043 (709)
+by market B+D M / E+D M
+         mean        size     
+sig       B+D    E+D  B+D  E+D
+mkt                           
+AUDUSD -0.030 -0.084  329  184
+BTC     0.309  0.274  262  133
+DAX    -0.091 -0.126  474  239
+EURJPY -0.067 -0.016  399  230
+EURUSD -0.097 -0.176  379  217
+GBPUSD -0.028  0.031  398  211
+QQQ    -0.122 -0.122  467  217
+SP500  -0.101  0.002  496  234
+USDJPY -0.063  0.030  384  231
+arany   0.052 -0.004  472  184
+ezust   0.124 -0.043  548  220
+olaj   -0.002 -0.096  431  189
+4. best ('B', 'M') all -88.2 maxdd 186.1 | with cut-off -81.1 maxdd 180.5
