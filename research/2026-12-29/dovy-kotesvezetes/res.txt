@@ -1,0 +1,36 @@
+
+GOLD 2009-03 .. 2026-12  4075 days
+ entry Z: 4049 trades, median stop 0.15%
+  F2   R -0.099 t=-4.3 halves -0.14/-0.06 win>0.3R 35% zero 0% avgwin 1.9R vs F4 -0.035 t=-1.5 | top5% +0.09R/trade, rest -0.19 | dry run 15
+  F4   R -0.064 t=-2.0 halves -0.08/-0.05 win>0.3R 22% zero 0% avgwin 3.8R vs F4 +0.000 t=+0.0 | top5% +0.19R/trade, rest -0.26 | dry run 28
+  B4   R -0.085 t=-3.3 halves -0.10/-0.07 win>0.3R 14% zero 36% avgwin 3.8R vs F4 -0.021 t=-1.1 | top5% +0.19R/trade, rest -0.28 | dry run 48
+  HOLD R -0.134 t=-1.6 halves -0.22/-0.05 win>0.3R 9% zero 0% avgwin 11.6R vs F4 -0.070 t=-0.9 | top5% +0.82R/trade, rest -0.96 | dry run 68
+  RUN  R -0.145 t=-2.0 halves -0.21/-0.08 win>0.3R 4% zero 44% avgwin 12.7R vs F4 -0.081 t=-1.1 | top5% +0.55R/trade, rest -0.70 | dry run 118
+  RUNT R -0.146 t=-2.1 halves -0.18/-0.11 win>0.3R 7% zero 43% avgwin 8.0R vs F4 -0.082 t=-1.2 | top5% +0.52R/trade, rest -0.67 | dry run 75
+  HALF R -0.136 t=-3.5 halves -0.19/-0.09 win>0.3R 27% zero 24% avgwin 1.9R vs F4 -0.072 t=-1.8 | top5% +0.32R/trade, rest -0.45 | dry run 24
+ entry S: 3258 trades, median stop 0.20%
+  F2   R -0.091 t=-3.6 halves -0.06/-0.12 win>0.3R 35% zero 0% avgwin 1.9R vs F2 +0.000 t=+0.0 | top5% +0.10R/trade, rest -0.19 | dry run 18
+  F4   R -0.098 t=-2.8 halves -0.10/-0.10 win>0.3R 21% zero 0% avgwin 3.8R vs F2 -0.007 t=-0.3 | top5% +0.20R/trade, rest -0.29 | dry run 32
+  B4   R -0.109 t=-3.8 halves -0.11/-0.11 win>0.3R 13% zero 37% avgwin 3.9R vs F2 -0.017 t=-0.8 | top5% +0.19R/trade, rest -0.30 | dry run 46
+  HOLD R +0.141 t=+1.6 halves +0.19/+0.09 win>0.3R 12% zero 0% avgwin 9.9R vs F2 +0.232 t=+2.8 | top5% +0.87R/trade, rest -0.72 | dry run 53
+  RUN  R +0.087 t=+1.2 halves +0.12/+0.06 win>0.3R 6% zero 42% avgwin 11.6R vs F2 +0.178 t=+2.5 | top5% +0.68R/trade, rest -0.59 | dry run 105
+  RUNT R +0.072 t=+1.0 halves +0.09/+0.05 win>0.3R 8% zero 41% avgwin 8.2R vs F2 +0.163 t=+2.4 | top5% +0.63R/trade, rest -0.56 | dry run 56
+  HALF R -0.016 t=-0.4 halves +0.02/-0.05 win>0.3R 26% zero 24% avgwin 2.2R vs F2 +0.076 t=+2.0 | top5% +0.38R/trade, rest -0.40 | dry run 20
+
+QQQ 2016-01 .. 2025-06  2378 days
+ entry Z: 2354 trades, median stop 0.15%
+  F2   R -0.087 t=-3.0 halves -0.08/-0.10 win>0.3R 33% zero 0% avgwin 1.9R vs F4 -0.048 t=-1.7 | top5% +0.10R/trade, rest -0.18 | dry run 19
+  F4   R -0.039 t=-0.9 halves -0.05/-0.03 win>0.3R 21% zero 0% avgwin 3.9R vs F4 +0.000 t=+0.0 | top5% +0.20R/trade, rest -0.23 | dry run 25
+  B4   R -0.009 t=-0.3 halves -0.02/+0.00 win>0.3R 15% zero 32% avgwin 3.9R vs F4 +0.030 t=+1.3 | top5% +0.20R/trade, rest -0.20 | dry run 48
+  HOLD R -0.047 t=-0.5 halves -0.03/-0.06 win>0.3R 7% zero 0% avgwin 14.7R vs F4 -0.008 t=-0.1 | top5% +0.91R/trade, rest -0.96 | dry run 82
+  RUN  R +0.033 t=+0.4 halves +0.06/+0.01 win>0.3R 4% zero 42% avgwin 15.1R vs F4 +0.072 t=+1.0 | top5% +0.64R/trade, rest -0.61 | dry run 95
+  RUNT R +0.023 t=+0.3 halves +0.02/+0.02 win>0.3R 6% zero 40% avgwin 10.3R vs F4 +0.063 t=+0.9 | top5% +0.61R/trade, rest -0.59 | dry run 68
+  HALF R -0.025 t=-0.5 halves -0.00/-0.05 win>0.3R 26% zero 20% avgwin 2.1R vs F4 +0.014 t=+0.3 | top5% +0.36R/trade, rest -0.39 | dry run 23
+ entry S: 532 trades, median stop 0.34%
+  F2   R -0.019 t=-0.3 halves -0.08/+0.04 win>0.3R 35% zero 0% avgwin 1.9R vs F2 +0.000 t=+0.0 | top5% +0.10R/trade, rest -0.12 | dry run 9
+  F4   R -0.093 t=-1.1 halves -0.11/-0.07 win>0.3R 21% zero 1% avgwin 3.6R vs F2 -0.074 t=-1.2 | top5% +0.19R/trade, rest -0.29 | dry run 21
+  B4   R -0.131 t=-2.0 halves -0.07/-0.19 win>0.3R 12% zero 37% avgwin 3.7R vs F2 -0.112 t=-2.0 | top5% +0.19R/trade, rest -0.32 | dry run 32
+  HOLD R -0.255 t=-2.4 halves -0.27/-0.24 win>0.3R 14% zero 2% avgwin 4.7R vs F2 -0.236 t=-2.5 | top5% +0.41R/trade, rest -0.66 | dry run 34
+  RUN  R -0.154 t=-1.8 halves -0.13/-0.18 win>0.3R 8% zero 41% avgwin 5.4R vs F2 -0.135 t=-1.7 | top5% +0.35R/trade, rest -0.50 | dry run 59
+  RUNT R -0.166 t=-2.1 halves -0.18/-0.15 win>0.3R 12% zero 37% avgwin 3.2R vs F2 -0.147 t=-2.0 | top5% +0.30R/trade, rest -0.47 | dry run 34
+  HALF R -0.103 t=-1.7 halves -0.10/-0.10 win>0.3R 26% zero 24% avgwin 1.7R vs F2 -0.084 t=-1.7 | top5% +0.22R/trade, rest -0.32 | dry run 20
