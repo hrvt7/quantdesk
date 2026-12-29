@@ -14,3 +14,6 @@ Control K: the same inverted gap when there is NO fresh wick on that side, targe
 Magnet test, without any trade: after a wick candle closes, is the tip reached within three candles before the price moves the same distance the other way? A magnet needs clearly more than 50 % (of those that reached one of the two).
 Data: QQQ 1-minute 2016-01 to 2026-12 (all exchanges), gold 1-minute 2009-2026 (as in dovy-arany-london). Cost round trip: QQQ 0.0041 % (futures), gold 0.013 %.
 Accept: > +0.05R, 100+ trades, both halves positive, t >= 3, and better than K. Main cell: QQQ, NY, P+E, T.
+
+Result (2026-12-29): REJECTED. Main cell (QQQ, NY, P+E, tip): 850 trades, 16 % winners, -0.106R, t -1.1. Every valid cell is negative on both markets (QQQ -0.04 to -0.15R, gold NY/DAY -0.07 to -0.26R). Not a magnet: the tip comes first 51.0 % / 50.6 % (QQQ 15m / 30m) and 50.2 % / 49.6 % (gold).
+The gold "ALL hours" cells with E are NOT valid: before 9:30 they use that day's opening price, which is not known yet. They are left in res-arany.txt only as a record.
