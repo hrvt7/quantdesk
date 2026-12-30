@@ -997,7 +997,7 @@ export async function GET(req: Request) {
       const x: Jel = { rule: String(o.strategy), tf: String(o.timeframe), side: o.side === "buy" ? 1 : -1, entry: Number(o.entry), stop: Number(o.stop), targets: (o.targets as number[] | undefined)?.map(Number) ?? [Number(o.target)] };
       if (await once(`${x.tf}_${x.rule}`, Number(o.entry_bar), x.side)) jel.push(x);
     }
-    if (!offHours("GOLD") && marketOpen("GOLD", M - 60) && marketOpen("GOLD", M)) {
+    if (!offHours("GOLD") && marketOpen("GOLD", M - 60) && marketOpen("GOLD", M)) try {   // a missing candle never holds back the lab's own signals
       const g = SYMS.find((x) => x.key === "GOLD")!, [m1, m5, h1] = await Promise.all([barsOf(g, "1m", 600), nowS - F5 < 120 ? barsOf(g, "5m", 600) : [], barsOf(g, "1h", 480)]), adr = dayRange(goldBars(h1), M);
       const b1 = m1.filter((x) => x.time + 60 <= M), b5 = (m5 as Bar[]).filter((x) => x.time + 300 <= F5), d0 = M - berlinMin(M) * 60;
       const before = (b: Bar[]) => { const d = h1.filter((x) => x.time >= d0 && x.time + 3600 <= (b[0]?.time ?? 0)); return d.length ? { low: Math.min(...d.map((x) => x.low)), high: Math.max(...d.map((x) => x.high)) } : undefined; };
@@ -1007,7 +1007,7 @@ export async function GET(req: Request) {
         if (x && (await once(`fast_${tf}`, x.first, x.side))) jel.push({ rule: "fast_double", tf, side: x.side, entry: x.entry, stop: x.stop, targets: x.targets });
       }
       if (b5.at(-1)?.time === F5 - 300) for (const x of fiveMin(b5)) if (await once(`5m_${x.rule}`, Math.floor((F5 - 300) / 3600) * 3600, x.side)) jel.push(x);   // the same pattern and direction at most once an hour
-    }
+    } catch (e) { no(`jel:candles ${String(e).slice(0, 60)}`); }
     const done = closes.flatMap((c) => { const o = ((open ?? []) as Open[]).find((x) => x.id === c.id); return o && o.account === "lab" && o.symbol === "GOLD" && !twin(String(o.strategy)) && Date.parse(String((o as unknown as { opened_at: string }).opened_at)) >= JEL_FROM ? [{ rule: String(o.strategy), tf: o.timeframe, side: (o.side === "buy" ? 1 : -1) as 1 | -1, entry: Number(o.entry), exit: Number(c.exit), why: String(c.exit_reason) }] : []; });
     const gap = jel.length ? await goldGap().catch(() => null) : null;
     for (const s of [1, -1] as const) { const l = jel.filter((x) => x.side === s); for (let i = 0; i < l.length; i += 6) await telegram(jelText(l.slice(i, i + 6), nowS, gap)).catch(() => false); }
