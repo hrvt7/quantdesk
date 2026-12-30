@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { twoShift, mixBars } from "/home/claude/quantdesk/lib/ketvaltas";
+import { twoShift, mixBars } from "../../../lib/ketvaltas";
 const b = readFileSync("/tmp/gold15utc.csv","utf8").trim().split("\n").map(l=>l.split(",").map(Number)).filter(x=>x[0]>0&&x[4]>0).map(x=>({time:x[0],open:x[1],high:x[2],low:x[3],close:x[4],volume:1,sec:900}));
 const ev = twoShift(b, b.at(-1)!.time+900);
 const vh=(t:number)=>+new Date(t*1000).toLocaleString("en-GB",{timeZone:"Europe/Vienna",hour:"2-digit",hourCycle:"h23"});
