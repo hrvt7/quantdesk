@@ -1,0 +1,9 @@
+372828 candles 2009 2026
+ATR 7 k 2 db 21278 brutto -0.024 netto -0.122 t -9.05 felek -0.141 -0.108 2022- -0.099 brutto -0.013 nyero 34% 1h jo 46.5% 4h jo 48.4% eladas 4h 47.0%
+ATR 7 k 3 db 12147 brutto -0.009 netto -0.075 t -4.17 felek -0.110 -0.048 2022- -0.043 brutto +0.015 nyero 34% 1h jo 45.9% 4h jo 48.2% eladas 4h 45.9%
+ATR 10 k 2 db 20600 brutto -0.014 netto -0.110 t -7.96 felek -0.125 -0.098 2022- -0.090 brutto -0.006 nyero 35% 1h jo 46.6% 4h jo 48.5% eladas 4h 47.3%
+ATR 10 k 3 db 11685 brutto +0.001 netto -0.063 t -3.48 felek -0.101 -0.033 2022- -0.035 brutto +0.021 nyero 34% 1h jo 46.3% 4h jo 48.6% eladas 4h 46.3%
+ATR 14 k 2 db 20110 brutto -0.007 netto -0.100 t -7.56 felek -0.123 -0.083 2022- -0.077 brutto +0.004 nyero 35% 1h jo 46.6% 4h jo 48.3% eladas 4h 47.1%
+ATR 14 k 3 db 11459 brutto -0.006 netto -0.068 t -3.70 felek -0.100 -0.043 2022- -0.051 brutto +0.004 nyero 34% 1h jo 46.2% 4h jo 48.3% eladas 4h 46.3%
+ATR 20 k 2 db 19787 brutto -0.005 netto -0.096 t -7.19 felek -0.112 -0.083 2022- -0.082 brutto -0.002 nyero 35% 1h jo 46.7% 4h jo 48.5% eladas 4h 47.4%
+ATR 20 k 3 db 11225 brutto -0.006 netto -0.067 t -3.57 felek -0.096 -0.044 2022- -0.036 brutto +0.018 nyero 34% 1h jo 46.2% 4h jo 48.2% eladas 4h 46.2%
