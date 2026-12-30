@@ -1,0 +1,60 @@
+M5  2ATR LADDER CLEAN mind     10767 netto -0.149 t -12.01 brutto -0.003 | 09-17 -0.151 18-26 -0.147 22-26 -0.155 (3368) | nyer 34% stop 0.15% vetel -0.155 eladas -0.142
+M5  2ATR LADDER CLEAN OPEN       800 netto -0.112 t -2.51 brutto +0.008 | 09-17 -0.048 18-26 -0.162 22-26 -0.148 (247) | nyer 34% stop 0.18% vetel -0.045 eladas -0.188
+M5  2ATR LADDER CLEAN BLOCKED   9967 netto -0.152 t -11.77 brutto -0.004 | 09-17 -0.159 18-26 -0.146 22-26 -0.156 (3121) | nyer 34% stop 0.15% vetel -0.165 eladas -0.139
+M5  2ATR LADDER EARLY          10348 netto -0.144 t -11.43 brutto +0.001 | 09-17 -0.153 18-26 -0.138 22-26 -0.148 (3261) | nyer 34% stop 0.15% vetel -0.148 eladas -0.141
+M5  2ATR LADDER CHASE           7572 netto -0.204 t -14.21 brutto -0.051 | 09-17 -0.227 18-26 -0.187 22-26 -0.185 (2382) | nyer 32% stop 0.14% vetel -0.194 eladas -0.215
+M5  2ATR 3R     CLEAN mind     10767 netto -0.152 t -9.07 brutto -0.007 | 09-17 -0.143 18-26 -0.160 22-26 -0.165 (3368) | nyer 25% stop 0.15% vetel -0.166 eladas -0.138
+M5  2ATR 3R     CLEAN OPEN       800 netto -0.134 t -2.21 brutto -0.014 | 09-17 -0.033 18-26 -0.212 22-26 -0.180 (247) | nyer 25% stop 0.18% vetel -0.079 eladas -0.196
+M5  2ATR 3R     CLEAN BLOCKED   9967 netto -0.154 t -8.80 brutto -0.006 | 09-17 -0.151 18-26 -0.156 22-26 -0.164 (3121) | nyer 25% stop 0.15% vetel -0.174 eladas -0.134
+M5  2ATR 3R     EARLY          10348 netto -0.140 t -8.18 brutto +0.006 | 09-17 -0.140 18-26 -0.140 22-26 -0.130 (3261) | nyer 26% stop 0.15% vetel -0.147 eladas -0.132
+M5  2ATR 3R     CHASE           7572 netto -0.224 t -11.47 brutto -0.070 | 09-17 -0.240 18-26 -0.211 22-26 -0.211 (2382) | nyer 24% stop 0.14% vetel -0.207 eladas -0.240
+M5  4ATR LADDER CLEAN mind      7321 netto -0.056 t -3.79 brutto +0.016 | 09-17 -0.059 18-26 -0.053 22-26 -0.065 (2367) | nyer 35% stop 0.31% vetel -0.041 eladas -0.071
+M5  4ATR LADDER CLEAN OPEN       539 netto -0.073 t -1.44 brutto -0.018 | 09-17 +0.002 18-26 -0.131 22-26 -0.137 (168) | nyer 36% stop 0.39% vetel +0.005 eladas -0.173
+M5  4ATR LADDER CLEAN BLOCKED   6782 netto -0.054 t -3.54 brutto +0.019 | 09-17 -0.064 18-26 -0.047 22-26 -0.060 (2199) | nyer 35% stop 0.30% vetel -0.045 eladas -0.063
+M5  4ATR LADDER EARLY           7179 netto -0.069 t -4.70 brutto +0.002 | 09-17 -0.074 18-26 -0.066 22-26 -0.076 (2323) | nyer 35% stop 0.30% vetel -0.059 eladas -0.080
+M5  4ATR LADDER CHASE           1372 netto -0.028 t -0.81 brutto +0.037 | 09-17 -0.029 18-26 -0.027 22-26 -0.062 (413) | nyer 37% stop 0.35% vetel +0.034 eladas -0.089
+M5  4ATR 3R     CLEAN mind      7321 netto -0.052 t -2.64 brutto +0.020 | 09-17 -0.066 18-26 -0.041 22-26 -0.044 (2367) | nyer 29% stop 0.31% vetel -0.013 eladas -0.092
+M5  4ATR 3R     CLEAN OPEN       539 netto -0.101 t -1.53 brutto -0.045 | 09-17 -0.031 18-26 -0.156 22-26 -0.173 (168) | nyer 29% stop 0.39% vetel -0.005 eladas -0.224
+M5  4ATR 3R     CLEAN BLOCKED   6782 netto -0.048 t -2.33 brutto +0.025 | 09-17 -0.068 18-26 -0.032 22-26 -0.035 (2199) | nyer 29% stop 0.30% vetel -0.013 eladas -0.082
+M5  4ATR 3R     EARLY           7179 netto -0.072 t -3.69 brutto -0.001 | 09-17 -0.093 18-26 -0.056 22-26 -0.062 (2323) | nyer 28% stop 0.30% vetel -0.033 eladas -0.113
+M5  4ATR 3R     CHASE           1372 netto -0.020 t -0.44 brutto +0.045 | 09-17 -0.066 18-26 +0.022 22-26 -0.034 (413) | nyer 30% stop 0.35% vetel +0.064 eladas -0.104
+M15 2ATR LADDER CLEAN mind      3774 netto -0.060 t -2.92 brutto +0.026 | 09-17 -0.056 18-26 -0.063 22-26 -0.010 (1142) | nyer 35% stop 0.25% vetel -0.061 eladas -0.059
+M15 2ATR LADDER CLEAN OPEN       199 netto -0.168 t -1.91 brutto -0.083 | 09-17 -0.335 18-26 -0.037 22-26 +0.171 (53) | nyer 32% stop 0.25% vetel -0.147 eladas -0.206
+M15 2ATR LADDER CLEAN BLOCKED   3575 netto -0.054 t -2.55 brutto +0.032 | 09-17 -0.040 18-26 -0.065 22-26 -0.019 (1089) | nyer 35% stop 0.25% vetel -0.055 eladas -0.053
+M15 2ATR LADDER EARLY           3652 netto -0.085 t -4.08 brutto -0.002 | 09-17 -0.059 18-26 -0.104 22-26 -0.088 (1099) | nyer 34% stop 0.26% vetel -0.077 eladas -0.092
+M15 2ATR LADDER CHASE           2606 netto -0.094 t -3.78 brutto -0.007 | 09-17 -0.058 18-26 -0.120 22-26 -0.109 (819) | nyer 34% stop 0.25% vetel -0.061 eladas -0.125
+M15 2ATR 3R     CLEAN mind      3774 netto -0.055 t -1.96 brutto +0.031 | 09-17 -0.055 18-26 -0.055 22-26 +0.026 (1142) | nyer 28% stop 0.25% vetel -0.050 eladas -0.059
+M15 2ATR 3R     CLEAN OPEN       199 netto -0.200 t -1.72 brutto -0.115 | 09-17 -0.423 18-26 -0.023 22-26 +0.268 (53) | nyer 25% stop 0.25% vetel -0.188 eladas -0.222
+M15 2ATR 3R     CLEAN BLOCKED   3575 netto -0.047 t -1.62 brutto +0.039 | 09-17 -0.034 18-26 -0.056 22-26 +0.015 (1089) | nyer 28% stop 0.25% vetel -0.040 eladas -0.053
+M15 2ATR 3R     EARLY           3652 netto -0.082 t -2.92 brutto +0.001 | 09-17 -0.053 18-26 -0.104 22-26 -0.079 (1099) | nyer 27% stop 0.26% vetel -0.051 eladas -0.112
+M15 2ATR 3R     CHASE           2606 netto -0.085 t -2.53 brutto +0.003 | 09-17 -0.026 18-26 -0.127 22-26 -0.097 (819) | nyer 26% stop 0.25% vetel -0.044 eladas -0.123
+M15 4ATR LADDER CLEAN mind      3015 netto -0.012 t -0.56 brutto +0.031 | 09-17 +0.006 18-26 -0.026 22-26 +0.008 (932) | nyer 38% stop 0.50% vetel +0.006 eladas -0.031
+M15 4ATR LADDER CLEAN OPEN       117 netto -0.051 t -0.48 brutto -0.010 | 09-17 -0.191 18-26 +0.098 22-26 +0.465 (25) | nyer 38% stop 0.54% vetel +0.055 eladas -0.232
+M15 4ATR LADDER CLEAN BLOCKED   2898 netto -0.011 t -0.48 brutto +0.033 | 09-17 +0.016 18-26 -0.030 22-26 -0.004 (907) | nyer 38% stop 0.50% vetel +0.004 eladas -0.025
+M15 4ATR LADDER EARLY           2927 netto -0.013 t -0.59 brutto +0.029 | 09-17 +0.023 18-26 -0.040 22-26 -0.021 (893) | nyer 39% stop 0.53% vetel +0.013 eladas -0.039
+M15 4ATR LADDER CHASE            540 netto +0.138 t +2.68 brutto +0.176 | 09-17 +0.085 18-26 +0.190 22-26 +0.089 (154) | nyer 46% stop 0.60% vetel +0.190 eladas +0.085
+M15 4ATR 3R     CLEAN mind      3015 netto +0.005 t +0.17 brutto +0.048 | 09-17 +0.031 18-26 -0.015 22-26 +0.039 (932) | nyer 34% stop 0.50% vetel +0.033 eladas -0.024
+M15 4ATR 3R     CLEAN OPEN       117 netto -0.114 t -0.88 brutto -0.073 | 09-17 -0.212 18-26 -0.010 22-26 +0.340 (25) | nyer 33% stop 0.54% vetel -0.014 eladas -0.286
+M15 4ATR 3R     CLEAN BLOCKED   2898 netto +0.010 t +0.34 brutto +0.053 | 09-17 +0.042 18-26 -0.015 22-26 +0.031 (907) | nyer 34% stop 0.50% vetel +0.036 eladas -0.016
+M15 4ATR 3R     EARLY           2927 netto +0.010 t +0.35 brutto +0.051 | 09-17 +0.050 18-26 -0.021 22-26 +0.011 (893) | nyer 35% stop 0.53% vetel +0.043 eladas -0.023
+M15 4ATR 3R     CHASE            540 netto +0.164 t +2.48 brutto +0.202 | 09-17 +0.081 18-26 +0.245 22-26 +0.158 (154) | nyer 41% stop 0.60% vetel +0.221 eladas +0.105
+M60 2ATR LADDER CLEAN mind      1089 netto -0.035 t -0.93 brutto +0.013 | 09-17 -0.038 18-26 -0.033 22-26 -0.018 (289) | nyer 37% stop 0.44% vetel -0.047 eladas -0.023
+M60 2ATR LADDER CLEAN OPEN        88 netto +0.002 t +0.01 brutto +0.050 | 09-17 -0.071 18-26 +0.117 22-26 +0.042 (20) | nyer 38% stop 0.44% vetel +0.103 eladas -0.195
+M60 2ATR LADDER CLEAN BLOCKED   1001 netto -0.039 t -0.98 brutto +0.010 | 09-17 -0.034 18-26 -0.042 22-26 -0.022 (269) | nyer 37% stop 0.44% vetel -0.065 eladas -0.014
+M60 2ATR LADDER EARLY            873 netto -0.085 t -2.03 brutto -0.037 | 09-17 -0.100 18-26 -0.072 22-26 -0.042 (247) | nyer 35% stop 0.43% vetel -0.094 eladas -0.076
+M60 2ATR LADDER CHASE            849 netto +0.033 t +0.77 brutto +0.079 | 09-17 +0.071 18-26 +0.002 22-26 +0.026 (246) | nyer 40% stop 0.46% vetel +0.071 eladas -0.007
+M60 2ATR 3R     CLEAN mind      1089 netto -0.011 t -0.21 brutto +0.038 | 09-17 -0.017 18-26 -0.005 22-26 -0.027 (289) | nyer 31% stop 0.44% vetel +0.006 eladas -0.027
+M60 2ATR 3R     CLEAN OPEN        88 netto +0.031 t +0.17 brutto +0.079 | 09-17 -0.110 18-26 +0.255 22-26 +0.080 (20) | nyer 31% stop 0.44% vetel +0.157 eladas -0.212
+M60 2ATR 3R     CLEAN BLOCKED   1001 netto -0.014 t -0.28 brutto +0.034 | 09-17 -0.005 18-26 -0.021 22-26 -0.035 (269) | nyer 31% stop 0.44% vetel -0.012 eladas -0.017
+M60 2ATR 3R     EARLY            873 netto -0.069 t -1.27 brutto -0.021 | 09-17 -0.096 18-26 -0.046 22-26 -0.019 (247) | nyer 30% stop 0.43% vetel -0.049 eladas -0.089
+M60 2ATR 3R     CHASE            849 netto +0.047 t +0.86 brutto +0.093 | 09-17 +0.044 18-26 +0.049 22-26 +0.121 (246) | nyer 35% stop 0.46% vetel +0.080 eladas +0.013
+M60 4ATR LADDER CLEAN mind      1016 netto -0.004 t -0.13 brutto +0.020 | 09-17 -0.014 18-26 +0.004 22-26 -0.008 (268) | nyer 44% stop 0.88% vetel +0.067 eladas -0.077
+M60 4ATR LADDER CLEAN OPEN        69 netto +0.125 t +1.00 brutto +0.149 | 09-17 +0.051 18-26 +0.241 22-26 +0.018 (15) | nyer 52% stop 0.95% vetel +0.184 eladas +0.007
+M60 4ATR LADDER CLEAN BLOCKED    947 netto -0.014 t -0.40 brutto +0.011 | 09-17 -0.020 18-26 -0.009 22-26 -0.009 (253) | nyer 44% stop 0.88% vetel +0.056 eladas -0.081
+M60 4ATR LADDER EARLY            820 netto -0.013 t -0.35 brutto +0.011 | 09-17 +0.004 18-26 -0.027 22-26 -0.011 (234) | nyer 44% stop 0.86% vetel +0.047 eladas -0.074
+M60 4ATR LADDER CHASE            215 netto +0.184 t +2.64 brutto +0.206 | 09-17 +0.198 18-26 +0.170 22-26 +0.229 (52) | nyer 54% stop 0.91% vetel +0.160 eladas +0.215
+M60 4ATR 3R     CLEAN mind      1016 netto -0.014 t -0.37 brutto +0.010 | 09-17 -0.019 18-26 -0.010 22-26 -0.013 (268) | nyer 41% stop 0.88% vetel +0.080 eladas -0.109
+M60 4ATR 3R     CLEAN OPEN        69 netto +0.083 t +0.62 brutto +0.106 | 09-17 -0.053 18-26 +0.295 22-26 +0.069 (15) | nyer 49% stop 0.95% vetel +0.141 eladas -0.033
+M60 4ATR 3R     CLEAN BLOCKED    947 netto -0.021 t -0.54 brutto +0.003 | 09-17 -0.015 18-26 -0.026 22-26 -0.018 (253) | nyer 41% stop 0.88% vetel +0.074 eladas -0.113
+M60 4ATR 3R     EARLY            820 netto -0.007 t -0.16 brutto +0.018 | 09-17 +0.022 18-26 -0.030 22-26 -0.012 (234) | nyer 42% stop 0.86% vetel +0.081 eladas -0.095
+M60 4ATR 3R     CHASE            215 netto +0.233 t +2.81 brutto +0.255 | 09-17 +0.244 18-26 +0.223 22-26 +0.283 (52) | nyer 52% stop 0.91% vetel +0.236 eladas +0.230
