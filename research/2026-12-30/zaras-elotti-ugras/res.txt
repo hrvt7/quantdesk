@@ -1,0 +1,44 @@
+220525 gyertya
+perc  atlagos kilenges  3x-nal nagyobb
+ 0  1.169  1.15%
+ 1  1.054  0.47%
+ 2  1.022  0.39%
+ 3  0.997  0.36%
+ 4  0.982  0.33%
+ 5  1.040  0.49%
+ 6  0.993  0.36%
+ 7  0.977  0.34%
+ 8  0.958  0.31%
+ 9  0.957  0.36%
+10  1.001  0.44%
+11  0.960  0.38%
+12  0.957  0.41%
+13  0.949  0.48%
+14  0.983  0.73%
+ora vege (45-60) utolso 2 perc 1.008  elso 2 perc 1.050
+ora kozben utolso 2 perc 0.952  elso 2 perc 1.132
+
+UTOLSO 2 PERC
+TREND          220525  arra 49.9%  atlag +0.0003 ATR  +0.00005%  t  +0.5 | 09-17 49.8% 18-26 50.0% 22-26 49.9% | dij utan -0.0199%
+CANDLE         219318  arra 48.5%  atlag -0.0024 ATR  -0.00041%  t  -4.2 | 09-17 47.9% 18-26 48.9% 22-26 49.1% | dij utan -0.0204%
+STRONG          26462  arra 46.3%  atlag -0.0071 ATR  -0.00094%  t  -2.7 | 09-17 44.2% 18-26 48.0% 22-26 48.5% | dij utan -0.0209%
+BIG            220525  arra 50.4%  atlag +0.0015 ATR  +0.00024%  t  +2.5 | 09-17 50.5% 18-26 50.3% 22-26 50.3% | dij utan -0.0198%
+PREV           219386  arra 49.5%  atlag -0.0009 ATR  -0.00008%  t  -1.6 | 09-17 49.0% 18-26 49.8% 22-26 49.7% | dij utan -0.0201%
+TREND+CANDLE   107714  arra 48.4%  atlag -0.0021 ATR  -0.00035%  t  -2.4 | 09-17 47.6% 18-26 49.0% 22-26 49.1% | dij utan -0.0204%
+
+KOVETKEZO GYERTYA ELSO 2 PERCE
+TREND          217751  arra 50.4%  atlag +0.0044 ATR  +0.00058%  t  +5.5 | 09-17 50.4% 18-26 50.3% 22-26 50.3% | dij utan -0.0194%
+CANDLE         216596  arra 49.1%  atlag +0.0002 ATR  -0.00002%  t  +0.2 | 09-17 48.8% 18-26 49.2% 22-26 49.7% | dij utan -0.0200%
+STRONG          26233  arra 49.1%  atlag +0.0120 ATR  +0.00146%  t  +3.4 | 09-17 48.8% 18-26 49.3% 22-26 50.2% | dij utan -0.0185%
+BIG            217751  arra 50.3%  atlag +0.0001 ATR  +0.00001%  t  +0.2 | 09-17 50.2% 18-26 50.4% 22-26 50.3% | dij utan -0.0200%
+PREV           216664  arra 49.8%  atlag +0.0012 ATR  +0.00014%  t  +1.5 | 09-17 49.5% 18-26 50.1% 22-26 50.4% | dij utan -0.0199%
+TREND+CANDLE   106476  arra 49.4%  atlag +0.0046 ATR  +0.00057%  t  +3.9 | 09-17 49.3% 18-26 49.5% 22-26 50.0% | dij utan -0.0194%
+
+Nagy ugras (>0,5 ATR) az utolso 2 percben: 5.9% a gyertyaknak
+  TREND         arra 50.4% (12950)
+  CANDLE        arra 52.6% (12893)
+  STRONG        arra 50.5% (4138)
+  BIG           arra 49.9% (12950)
+  PREV          arra 50.6% (12877)
+  TREND+CANDLE  arra 52.8% (6987)
+  utana az elso 2 perc folytatja: 44.1%, atlag -0.0423 ATR
