@@ -35,6 +35,7 @@ import { BIG, BIG_ALL, BIG_EXTRA, bigEntry } from "@/lib/bigcandle";
 import { MX_ALL, MX_COINS, MX_RULES, mxEntry, mxExit, mxNervous } from "@/lib/macross";
 import { PUSH, push16 } from "@/lib/push16";
 import { BK3, breakThree } from "@/lib/breakthree";
+import { KV, KV_FULL, KV_HALF, kvText, mixBars, twoShift } from "@/lib/ketvaltas";
 import { HAND_LEAD, HAND_RULES, handSignals, nowText, offText, readyText, type Hand } from "@/lib/handsignal";
 import { FLOOR, floorSignal } from "@/lib/floor";
 import { TOLL, tollDay, tollSignals, tollTime } from "@/lib/toll";
@@ -794,6 +795,25 @@ export async function GET(req: Request) {
           max_bars: BK3.maxBars, entry_bar: at, account: more ? "labx" : "lab", regime: `három órás zárás ${x.level.toFixed(1)} ${x.side > 0 ? "fölött" : "alatt"}, az 1 és a 4 órás irány is ${x.side > 0 ? "emelkedő" : "eső"}` }); }
     }
   } catch (e) { no(`lab:break_three ${String(e).slice(0, 80)}`); }
+  // two shifts, two 50 % pullbacks (lib/ketvaltas.ts), right after a 15m close: lab only, a tenth of the risk, 8:00 to 22:00 Vienna; the private message comes at any hour
+  try {
+    const Q = Math.floor(nowS / 900) * 900;
+    if (nowS - Q < 150 && marketOpen("GOLD", Q - 60)) {
+      const g = SYMS.find((x) => x.key === "GOLD")!, [h1, m15] = await Promise.all([barsOf(g, "1h", KV.need60), barsOf(g, "15m", KV.need15)]), b15 = m15.filter((x) => x.time + 900 <= Q && marketOpen("GOLD", x.time + 450));
+      if (b15.at(-1)?.time !== Q - 900) no("lab:two_shift_no_data");
+      else for (const x of twoShift(mixBars(goldBars(h1).filter((q) => q.time + 3600 <= Q), b15), Q).filter((q) => q.end === Q)) {
+        const key = x.kind === "full" ? KV_FULL : KV_HALF, id = `KV${x.kind === "full" ? "F" : "H"}-GOLD-${x.shift}`, k = Math.abs(x.entry - x.stop);
+        if (!offHours("GOLD") && !goldClosed()) {
+          const { data: was, error: e } = await sb.from("scalp_trades").select("id").eq("id", id); if (e) throw e;
+          const more = ((open ?? []) as Open[]).some((o) => o.account === "lab" && (o.strategy as string) === key && !closes.some((c) => c.id === o.id));
+          if (!was!.length) opens.push({ id, strategy: key, symbol: "GOLD", timeframe: "15m", side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK * KV.risk) / k, (bal * MAX_LEV) / x.entry, freeQty("GOLD", bal, x.entry, 0)).toFixed(6), entry: x.entry, stop: +x.stop.toFixed(g.d), target: +x.target.toFixed(g.d),
+            max_bars: KV.maxBars, entry_bar: x.time, account: more ? "labx" : "lab", regime: `4 órás váltás ${x.side > 0 ? "felfelé" : "lefelé"}, a mozgás ${x.low.toFixed(1)} és ${x.high.toFixed(1)} között${x.kind === "full" ? ", a 15 perces váltás és a kis 50 % is megvolt" : ", az ár a felénél"}` });
+        }
+        const { data: first, error: e2 } = await sb.rpc("hand_note", { token, kind: "now", close_at: Q, rule: key, side: x.side }); if (e2) throw e2;
+        if (first === true) await telegram(kvText(x, await goldGap().catch(() => null))).catch(() => false);
+      }
+    }
+  } catch (e) { no(`lab:two_shift ${String(e).slice(0, 80)}`); }
   // the two gold rules he may follow by hand (lib/handsignal.ts), to his private chat: a warning five minutes before the hourly close, then "now" or "it did not come"
   try {
     const H = Math.floor(nowS / 3600) * 3600, into = nowS - H, held = (rule: string) => ((open ?? []) as Open[]).some((o) => o.account === "lab" && (o.strategy as string) === rule && !closes.some((c) => c.id === o.id));
