@@ -48,6 +48,7 @@ import { ALL_RULES, SHOW_ID, pickShow, placeOf } from "@/lib/elo/show";
 import { SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
 import { checkAlerts, telegram } from "@/lib/alerts";
 import { CHASE, emaChase } from "@/lib/elszaladt";
+import { EARLY2, EARLY2_RISK, levels as earlyLevels, touch as earlyTouch, type EarlyLevels } from "@/lib/elobb";
 import { endText, JEL_FROM, jelText, OWN_MSG, pays, twin, type Jel } from "@/lib/jelzes";
 import { MACRO, blackout, fmtHu, offHours } from "@/lib/macro";
 import { regimeSeries } from "@/lib/regime";
@@ -88,6 +89,7 @@ const barsOf = (s: { bin: string; stock?: string }, tf: string, n: number): Prom
 const SEC: Record<string, number> = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400 };
 const TFS = ["1m", "5m", "15m", "1h", "4h", "1d"] as const;
 const OPEN_TF = new Set<string>(["15m", "1h", "4h", "1d"]);   // 1m and 5m stopped Dec 20 (fees > moves); their trades are archived
+const earlyCache = new Map<string, EarlyLevels>();
 const MAX_LEV = 3;                         // notional at most 3× the lab balance
 
 // gold trades only while the real (spot/futures) gold market is open: PAXG trades 24/7 but barely moves at weekends
@@ -830,6 +832,17 @@ export async function GET(req: Request) {
       }
     }
   } catch (e) { no(`lab:ema_chase ${String(e).slice(0, 80)}`); }
+  // a little before the breakout candle closes (lib/elobb.ts): looked at every minute, the levels are read once per candle
+  if (marketOpen("GOLD", nowS - 60) && !offHours("GOLD") && !goldClosed()) for (const r of EARLY2) try {
+    const Q = Math.floor(nowS / r.sec) * r.sec, slot = `${r.key}|${Q}`, id = `EL-${r.key}-${Q}`, g = SYMS.find((x) => x.key === "GOLD")!;
+    if (nowS - Q < 60 || ((open ?? []) as Open[]).some((o) => o.account === "lab" && (o.strategy as string) === r.key && !closes.some((c) => c.id === o.id))) continue;
+    let l = earlyCache.get(slot);
+    if (!l) { const b = (await barsOf(g, r.tf, 150)).filter((x) => x.time + r.sec <= Q && marketOpen("GOLD", x.time + r.sec / 2)), v = earlyLevels(r, b); if (!v || (marketOpen("GOLD", Q - 60) && b.at(-1)?.time !== Q - r.sec)) { no(`lab:${r.key}_no_data`); continue; } if (earlyCache.size > 8) earlyCache.clear(); earlyCache.set(slot, (l = v)); }
+    const m = (await barsOf(g, "1m", 5)).filter((x) => x.time + 60 <= nowS && x.time >= Q).at(-1), x = m && nowS - m.time < 180 ? earlyTouch(r, l, m) : null; if (!x) continue;
+    const { data: was, error: e } = await sb.from("scalp_trades").select("id").eq("id", id); if (e) throw e; if (was!.length) continue;
+    opens.push({ id, strategy: r.key, symbol: "GOLD", timeframe: r.tf, side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK * EARLY2_RISK) / Math.abs(x.entry - x.stop), (bal * MAX_LEV) / x.entry, freeQty("GOLD", bal, x.entry, 0)).toFixed(6), entry: x.entry, stop: +x.stop.toFixed(g.d), target: +x.target.toFixed(g.d),
+      max_bars: r.maxBars, entry_bar: m!.time + 60 - r.sec, account: "lab", regime: `a gyertya zárása előtt, a ${x.level.toFixed(1)}-es szint közelében` });
+  } catch (e) { no(`lab:${r.key} ${String(e).slice(0, 80)}`); }
   // the two gold rules he may follow by hand (lib/handsignal.ts), to his private chat: a warning five minutes before the hourly close, then "now" or "it did not come"
   try {
     const H = Math.floor(nowS / 3600) * 3600, into = nowS - H, held = (rule: string) => ((open ?? []) as Open[]).some((o) => o.account === "lab" && (o.strategy as string) === rule && !closes.some((c) => c.id === o.id));
