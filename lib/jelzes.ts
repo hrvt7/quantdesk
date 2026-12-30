@@ -4,6 +4,7 @@
 // (research/2026-12-30/gyors-dupla-alj: it loses over 17 years, −0.09R, and the message says so).
 import { BT_REF } from "./btref";
 import type { Bar } from "./market";
+import { CANDLES } from "./candles";
 import { NAMES } from "./names";
 import { berlinMin, prepare, signal, type ScalpKey } from "./scalp";
 
@@ -92,17 +93,19 @@ export const jelName = (r: string) => (r === "fast_double" ? "Gyors dupla alj / 
 export const refOf = (rule: string, tf: string): [number, number] | null => { const c = BT_REF[`${rule}|GOLD|${tf}`]; return REF[`${rule}|${tf}`] ?? (c ? [c[0], c[1]] : null); };
 /** The long test in one line: euros per trade at 100 € of risk. */
 export function past(rule: string, tf: string): string {
+  const cd = CANDLES.find((x) => x.key === rule)?.idea.match(/teszt: ([−+-]?)([\d,]+)R/), cr = cd ? (cd[1] === "+" || !cd[1] ? 1 : -1) * Math.round(Number(cd[2].replace(",", ".")) * 100) : null;   // candle patterns were tested over all markets together (research/2026-12-23/candles)
+  if (cr !== null) return `${cr >= 5 ? "🟢 Teszt: hosszú távon pluszos" : cr <= -5 ? "🔴 Teszt: hosszú távon veszít" : "🟡 Teszt: hosszú távon nagyjából nulla"} (${cr > 0 ? "+" : cr < 0 ? "−" : ""}${Math.abs(cr)} € kötésenként, 100 € kockázattal, minden piacon együtt)`;
   const r = refOf(rule, tf); if (!r) return "⚪ Teszt: még nincs elég adat";
   const e = Math.round(r[1] * 100);
   return `${e >= 5 ? "🟢 Teszt: hosszú távon pluszos" : e <= -5 ? "🔴 Teszt: hosszú távon veszít" : "🟡 Teszt: hosszú távon nagyjából nulla"} (${e > 0 ? "+" : e < 0 ? "−" : ""}${Math.abs(e)} € kötésenként, 100 € kockázattal, ${n0(r[0])} kötés)`;
 }
-const rank = (x: Jel) => refOf(x.rule, x.tf)?.[1] ?? -0.04;
+const rank = (x: Jel) => (CANDLES.some((c) => c.key === x.rule) ? -0.3 : refOf(x.rule, x.tf)?.[1] ?? -0.04);
 const open50 = (x: Jel, t: number) => Math.abs(t - x.entry) > 20 * Math.abs(x.entry - x.stop);     // rules without a target store a far one
 /** One private message for the signals of one direction at one moment, the best tested first. gap: contract price minus broker price. */
 export function jelText(list: Jel[], at: number, gap: number | null): string {
   const g = gap ?? 0, p = (v: number) => n1(v - g), L = [...list].sort((a, b) => rank(b) - rank(a)), s = L[0].side;
   const one = (x: Jel) => {
-    const k = Math.abs(x.entry - x.stop), t = x.targets.filter((v) => !open50(x, v)), seen = SEEN[x.rule]?.(x.side);
+    const k = Math.abs(x.entry - x.stop), t = x.targets.filter((v) => !open50(x, v)), cd = CANDLES.find((c) => c.key === x.rule)?.idea.split(/;| \(/)[0], seen = SEEN[x.rule]?.(x.side) ?? (cd ? `Gyertyaminta: ${cd}.` : undefined);
     return `<b>${jelName(x.rule)}</b> · ${TFN[x.tf] ?? x.tf}\n${seen ? `${seen}\n` : ""}\n➡️ Belépő: <b>${p(x.entry)}</b>\n🛑 Stop: <b>${p(x.stop)}</b> (${n1(k)} $)\n${t.length ? t.map((v, i) => `🎯 ${t.length > 1 ? `${i + 1}. cél` : "Cél"}: <b>${p(v)}</b> (${n1(Math.abs(v - x.entry))} $)`).join("\n") : "🎯 Cél: nincs fix cél, a szabály a stopot húzza"}\n0,10 lot: stop −${n0(k * 10)} $${t.length ? `, cél +${n0(Math.abs(t[t.length - 1] - x.entry) * 10)} $` : ""}\n${past(x.rule, x.tf)}`;
   };
   return `${s > 0 ? "📈 <b>Arany VÉTEL</b>" : "📉 <b>Arany ELADÁS</b>"} · ${hm(at)}${L.length > 1 ? ` · ${L.length} szabály` : ""}\n\n${L.map(one).join("\n\n———\n\n")}\n\n${gap === null ? "A tőzsdei arany ára, az MT5 pár dollárral eltér." : "MT5-árak. Más platformon a zárójeles távolságot számold a belépődtől."}\nCsak jelzés, te döntesz. Nem befektetési tanács.`;

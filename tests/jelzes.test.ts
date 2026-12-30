@@ -17,6 +17,7 @@ test("the mirror gives a sell; a small move gives nothing", () => {
 test("message: broker prices, stop, target and the honest test line", () => {
   const t = jelText([{ rule: "flag", tf: "5m", side: -1, entry: 3550, stop: 3560, targets: [3530] }, { rule: "day_range", tf: "15m", side: -1, entry: 3550, stop: 3580, targets: [3490] }], T0, 7);
   assert.ok(t.indexOf("Napi sávkitörés") < t.indexOf("Zászló")); assert.match(t, /ELADÁS/); assert.match(t, /3\s543,0/); assert.match(t, /3\s573,0/); assert.match(t, /🟢/); assert.match(t, /🔴/); assert.match(t, /Nem befektetési tanács/); assert.ok(!/https?:/.test(t));
+  assert.match(past("c_tweezer", "15m"), /🔴.*−40 €/); assert.match(jelText([{ rule: "c_piercing", tf: "15m", side: -1, entry: 3550, stop: 3560, targets: [3530] }], T0, 7), /Gyertyaminta/);
   assert.match(past("nincs_ilyen", "1h"), /nincs elég adat/); assert.ok(twin("turtle55_trend") && twin("orb_35") && !twin("turtle55"));
   assert.match(jelText([{ rule: "supertrend", tf: "1h", side: 1, entry: 3550, stop: 3500, targets: [6050] }], T0, null), /nincs fix cél/);
   assert.match(endText([{ rule: "turtle55", tf: "1h", side: -1, entry: 3582.1, exit: 3529.2, why: "cél" }], T0), /\+52,9 \$ mozgás, 0,10 lottal kb. \+529 \$/);
