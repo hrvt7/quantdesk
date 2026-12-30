@@ -1,0 +1,24 @@
+import assert from "node:assert/strict"; import { test } from "node:test";
+import { dayRange, endText, fastDouble, jelText, past, twin } from "../lib/jelzes"; import type { Bar } from "../lib/market";
+const T0 = Date.parse("2026-12-29T23:00:00Z") / 1000 + 9 * 3600;   // 9:00 Vienna
+const path = (p: number[]): Bar[] => p.map((c, i) => { const o = i ? p[i - 1] : c; return { time: T0 + i * 60, open: o, high: Math.max(o, c) + 0.1, low: Math.min(o, c) - 0.1, close: c, volume: 1 }; });
+const line = (a: number, b: number, n: number) => Array.from({ length: n }, (_, i) => a + ((b - a) * (i + 1)) / n);
+const drop = [...Array(245).fill(3600), ...line(3600, 3560, 40), ...line(3560, 3572, 10), ...line(3572, 3561, 10), ...line(3561, 3571, 8)];
+test("double bottom after a big fall: only on the candle that closes above the neck", () => {
+  assert.equal(fastDouble(path(drop), 60), null);
+  const x = fastDouble(path([...drop, 3573]), 60)!; assert.equal(x.side, 1); assert.equal(x.entry, 3573); assert.ok(x.stop < 3560 && x.stop > 3557); assert.ok(Math.abs(x.targets[0] - x.entry - 2 * (x.entry - x.stop)) < 1e-6);
+  assert.equal(fastDouble(path([...drop, 3573, 3574]), 60), null);                       // once
+});
+test("the mirror gives a sell; a small move gives nothing", () => {
+  const m = [...drop, 3573].map((v) => 7200 - v), x = fastDouble(path(m), 60)!; assert.equal(x.side, -1); assert.ok(x.stop > x.entry && x.targets[0] < x.entry);
+  assert.equal(fastDouble(path([...drop, 3573]), 200), null);
+  assert.equal(fastDouble(path([...drop, 3573]), 60, { low: 3500, high: 3650 }), null);  // not the day's low
+});
+test("message: broker prices, stop, target and the honest test line", () => {
+  const t = jelText([{ rule: "flag", tf: "5m", side: -1, entry: 3550, stop: 3560, targets: [3530] }, { rule: "day_range", tf: "15m", side: -1, entry: 3550, stop: 3580, targets: [3490] }], T0, 7);
+  assert.ok(t.indexOf("Napi sávkitörés") < t.indexOf("Zászló")); assert.match(t, /ELADÁS/); assert.match(t, /3\s543,0/); assert.match(t, /3\s573,0/); assert.match(t, /🟢/); assert.match(t, /🔴/); assert.match(t, /Nem befektetési tanács/); assert.ok(!/https?:/.test(t));
+  assert.match(past("nincs_ilyen", "1h"), /nincs elég adat/); assert.ok(twin("turtle55_trend") && twin("orb_35") && !twin("turtle55"));
+  assert.match(jelText([{ rule: "supertrend", tf: "1h", side: 1, entry: 3550, stop: 3500, targets: [6050] }], T0, null), /nincs fix cél/);
+  assert.match(endText([{ rule: "turtle55", tf: "1h", side: -1, entry: 3582.1, exit: 3529.2, why: "cél" }], T0), /\+52,9 \$ mozgás, 0,10 lottal kb. \+529 \$/);
+});
+test("average day range", () => { const h: Bar[] = []; for (let d = 0; d < 20; d++) for (let k = 0; k < 24; k++) h.push({ time: T0 - 9 * 3600 + (d - 20) * 86400 + k * 3600, open: 1, high: 50, low: 10, close: 1, volume: 1 }); assert.equal(dayRange(h, T0), 40); });

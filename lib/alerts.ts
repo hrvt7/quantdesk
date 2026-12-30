@@ -46,7 +46,7 @@ export async function rangeSince(symbol: string, sinceMs: number): Promise<Range
 /** Keeps a sent message for the journal page; a failure here never matters to the sender. */
 const logged = async (kind: "own" | "channel", body: string) => { try { await sb.rpc("tg_log", { token: token(), kind, body }); } catch { /* the message itself is out */ } };
 
-export async function telegram(text: string): Promise<boolean> {
+export async function telegram(text: string, silent = false): Promise<boolean> {
   let bot = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT_ID;
   if (!bot || !chat) {
     const { data } = await sb.rpc("get_notify_config", { token: token() });
@@ -56,7 +56,7 @@ export async function telegram(text: string): Promise<boolean> {
   if (!bot || !chat) return false;
   const r = await fetch(`https://api.telegram.org/bot${bot}/sendMessage`, {
     method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true }),
+    body: JSON.stringify({ chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true, ...(silent ? { disable_notification: true } : {}) }),
   });
   if (r.ok) await logged("own", text);
   return r.ok;
