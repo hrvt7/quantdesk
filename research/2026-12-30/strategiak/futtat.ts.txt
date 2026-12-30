@@ -1,0 +1,18 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { prepare, signal } from "./scalp"; import { earlyRange, fourTrends, agree } from "./earlyrange";
+const [,, file, tf, keys, from, to, out] = process.argv; type B = any;
+const raw: B[] = readFileSync(file, "utf8").trim().split("\n").map((l) => { const q = l.split(",").map(Number); return { time: q[0], open: q[1], high: q[2], low: q[3], close: q[4], volume: 1 }; });
+const agg = (b: B[], s: number) => { const o: B[] = []; for (const x of b) { const t = Math.floor(x.time / s) * s, l = o[o.length - 1]; if (l && l.time === t) { l.high = Math.max(l.high, x.high); l.low = Math.min(l.low, x.low); l.close = x.close; } else o.push({ ...x, time: t }); } return o; };
+const sec = +tf, b = agg(raw, sec), f = Date.parse(from) / 1e3, t = Date.parse(to) / 1e3, res: B[] = [], ks = keys.split(","), busy: Record<string, number> = {};
+const h1 = agg(raw, 3600), h4 = agg(raw, 14400), d1 = agg(raw, 86400);
+const upto = (x: B[], tm: number, n: number) => { let lo = 0, hi = x.length; while (lo < hi) { const m = (lo + hi) >> 1; if (x[m].time < tm) lo = m + 1; else hi = m; } return x.slice(Math.max(0, lo - n), lo); };
+for (let i = 500; i < b.length - 1; i++) {
+  if (b[i].time < f || b[i].time >= t) continue; const w = b.slice(i - 499, i + 1); let p: any = null;
+  for (const k of ks) { if ((busy[k] ?? 0) > i) continue; let s: any;
+    if (k === "early_range") { const e = earlyRange(w); if (!e) continue; const now = b[i].time + sec, tr = fourTrends(upto(h1, now, 400), upto(h4, now, 400), upto(d1, now, 400), now); if (agree(tr, e.side) < 3) continue; s = { ...e, geo: { boxes: [[e.day, e.day + 27900, e.hi, e.lo]] } }; }
+    else { p ??= prepare(w); s = signal(k as any, p, 499); }
+    if (!s) continue; const en = b[i].close, rk = Math.abs(en - s.stop); if (!(rk > 0)) continue;
+    let j = i + 1, end = Math.min(i + s.maxBars, b.length - 1), x = b[end].close, why = "idő"; for (; j <= end; j++) { if (s.side > 0 ? b[j].low <= s.stop : b[j].high >= s.stop) { x = s.stop; why = "stop"; break; } if (s.side > 0 ? b[j].high >= s.target : b[j].low <= s.target) { x = s.target; why = "cél"; break; } }
+    j = Math.min(j, end); busy[k] = j; res.push({ k, t: b[i].time, side: s.side, en, stop: s.stop, target: s.target, x, tx: b[j].time, why, r: s.side * (x - en) / rk - 0.0002 * en / rk, geo: s.geo });
+  } }
+writeFileSync(out, JSON.stringify(res));

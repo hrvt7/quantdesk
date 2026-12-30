@@ -20,30 +20,31 @@ export const RULES: Rule[] = [
   { key: "ema_chase", tf: "1h", name: "Elszaladt ár", wait: "Friss 20/50-es kereszteződés utáni nagy lendületre vár." },
 ];
 export const SEC: Record<Tf, number> = { "15m": 900, "1h": 3600, "4h": 14400 };
-export type Near = { rule: Rule; hit: { side: 1 | -1; price: number } | null; at: number };
+export type Near = { rule: Rule; hit: { side: 1 | -1; price: number; stop: number; target: number } | null; at: number };
 const REACH = 0.015, STEPS = 30;
+type Sig = { side: 1 | -1; stop: number; target: number };
 /** Closed candles b, the one forming now, its price as if it closed at p. */
 const shut = (b: Bar[], now: Bar, p: number): Bar[] => [...b, { ...now, close: p, high: Math.max(now.high, p), low: Math.min(now.low, p) }];
 
-/** bars: per timeframe the closed candles and the forming one (last). trends: the four trends of lib/earlyrange.ts. Both directions are searched up to 1.5 % away; the nearer one is given. */
-export function nearest(bars: Record<Tf, Bar[]>, trends: number[] | null): Near[] {
+/** bars: per timeframe the closed candles and the forming one (last). trends: the four trends of lib/earlyrange.ts. Both directions are searched up to `reach` away; the nearer one is given, with the stop and the target the rule would set there. */
+export function nearest(bars: Record<Tf, Bar[]>, trends: number[] | null, list: Rule[] = RULES, reach = REACH): Near[] {
   const out: Near[] = [];
   for (const tf of ["15m", "1h", "4h"] as Tf[]) {
-    const all = bars[tf], cur = all[all.length - 1], b = all.slice(-300, -1), rules = RULES.filter((r) => r.tf === tf); if (!cur || b.length < 220) continue;
+    const all = bars[tf], cur = all[all.length - 1], b = all.slice(-300, -1), rules = list.filter((r) => r.tf === tf); if (!cur || b.length < 220) continue;
     const at = cur.time + SEC[tf], px = cur.close, memo = new Map<number, Bar[]>(), prep = new Map<number, ReturnType<typeof prepare>>();
-    const ask = (r: Rule, p: number): number => {
-      if (r.key === "ema_chase") return emaChase([...all.slice(0, -1), { ...cur, close: p, high: Math.max(cur.high, p), low: Math.min(cur.low, p) }])?.side ?? 0;
+    const ask = (r: Rule, p: number): Sig | null => {
+      if (r.key === "ema_chase") return emaChase([...all.slice(0, -1), { ...cur, close: p, high: Math.max(cur.high, p), low: Math.min(cur.low, p) }]);
       let x = memo.get(p); if (!x) memo.set(p, (x = shut(b, cur, p)));
-      if (r.key === "early_range") { const e = earlyRange(x); return e && trends && agree(trends, e.side) >= 3 ? e.side : 0; }
-      let q = prep.get(p); if (!q) prep.set(p, (q = prepare(x))); return signal(r.key as ScalpKey, q, x.length - 1)?.side ?? 0;
+      if (r.key === "early_range") { const e = earlyRange(x); return e && trends && agree(trends, e.side) >= 3 ? e : null; }
+      let q = prep.get(p); if (!q) prep.set(p, (q = prepare(x))); return signal(r.key as ScalpKey, q, x.length - 1) as Sig | null;
     };
     for (const r of rules) {
       let hit: Near["hit"] = null; const m = r.tf === "15m" ? berlinMin(cur.time) : 0;
       if (!(r.key === "day_range" || r.key === "early_range") || (m >= 480 && m < 960)) {
-        const s0 = ask(r, px); if (s0) hit = { side: s0 as 1 | -1, price: px };
+        const s0 = ask(r, px); if (s0) hit = { side: s0.side, price: px, stop: s0.stop, target: s0.target };
         for (let i = 1; !hit && i <= STEPS; i++) {
-          const found = ([1, -1] as const).map((d) => { const p = px * (1 + (d * REACH * i) / STEPS), s = ask(r, p); if (!s) return null;
-            let far = p, near = px * (1 + (d * REACH * (i - 1)) / STEPS); for (let k = 0; k < 9; k++) { const mid = (far + near) / 2; if (ask(r, mid) === s) far = mid; else near = mid; } return { side: s as 1 | -1, price: far }; }).filter((x) => x !== null);
+          const found = ([1, -1] as const).map((d) => { const p = px * (1 + (d * reach * i) / STEPS), s = ask(r, p); if (!s) return null;
+            let far = p, near = px * (1 + (d * reach * (i - 1)) / STEPS); for (let k = 0; k < 9; k++) { const mid = (far + near) / 2; if (ask(r, mid)?.side === s.side) far = mid; else near = mid; } const z = ask(r, far)!; return { side: z.side, price: far, stop: z.stop, target: z.target }; }).filter((x) => x !== null);
           if (found.length) hit = found.sort((a, c) => Math.abs(a.price - px) - Math.abs(c.price - px))[0];
         }
       }
