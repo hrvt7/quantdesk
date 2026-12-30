@@ -1,0 +1,22 @@
+
+===== ARANY esetek 88724 kitores jon 19.8% fel 52%
+  becsi ora, a kovetkezo 60 perc (perc szerint {0: 28934, 30: 22761, 45: 19894, 15: 17135} ): 0:12 1:19 2:26 3:22 4:13 5:10 6:16 7:25 8:29 9:26 10:18 11:16 12:18 13:28 14:41 15:35 16:25 17:15 18:12 19:12 20:12 21:11 22:5 23:5
+  doboz kozepen, esetek 25968 kitores 13%
+    utolso_ora           54% (1129) t +2.8 | 51 56
+    napi_trend           56% (1307) t +4.2 | 57 55
+    emelkedo_aljak       56% (1141) t +4.1 | 57 55
+    kanocok              48% (1235) t -1.5 | 49 47
+    utolso_szuras_alul   45% (1459) t -3.9 | 45 44
+    erintes_felul        51% (2504) t +1.1 | 52 51
+
+===== BTC esetek 60569 kitores jon 16.5% fel 51%
+  becsi ora, a kovetkezo 60 perc (perc szerint {0: 60569} ): 0:15 1:16 2:19 3:16 4:14 5:12 6:11 7:12 8:16 9:18 10:17 11:14 12:14 13:16 14:21 15:26 16:28 17:22 18:16 19:14 20:14 21:16 22:15 23:14
+  doboz kozepen, esetek 20139 kitores 10%
+    utolso_ora           57% (740) t +4.0 | 59 57
+    napi_trend           60% (770) t +5.3 | 60 59
+    emelkedo_aljak       65% (703) t +8.1 | 68 63
+    kanocok              42% (764) t -4.2 | 42 42
+    utolso_szuras_alul   42% (857) t -4.7 | 46 39
+    erintes_felul        50% (1498) t -0.1 | 53 48
+    delta_ora            55% (806) t +2.7 | 55 55
+    delta_16             60% (775) t +5.6 | 59 61

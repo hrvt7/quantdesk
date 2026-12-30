@@ -1,0 +1,43 @@
+
+===== ARANY esetek 88724 kitores jon 19.8% fel 52%
+A) jon-e kitores: esely %, leggyengebb otod -> legerosebb otod | 1. fel | 2. fel
+  szuk_doboz           16.6 -> 25.0 | 15.0 -> 23.8 | 17.8 -> 25.9
+  csendes_ora          24.1 -> 16.5 | 22.6 -> 16.4 | 25.2 -> 16.5
+  nagy_utolso          14.8 -> 26.5 | 14.3 -> 24.9 | 15.4 -> 27.9
+  belso_gyertya        20.3 -> 17.5 | 19.4 -> 16.8 | 21.0 -> 18.1
+  szelen_all           12.2 -> 33.4 | 12.2 -> 30.7 | 12.2 -> 34.8
+  ora (UTC): 0:30 1:20 2:12 3:9 4:14 5:26 6:28 7:27 8:19 9:16 10:18 11:28 12:38 13:35 14:26 15:16 16:12 17:13 18:13 19:10 20:6 21:10 22:9 23:18
+B) merre: a jel szerinti oldalon tort ki % | a jel iranyaba mozdulas ATR: 1 ora (t) fel1 fel2 | 4 ora (t)
+  hely_a_dobozban       96% (9957) | -0.014 (-1.7) -0.030 -0.003 | +0.014 (+0.3)
+  utolso_ora            90% (8306) | -0.039 (-4.2) -0.061 -0.022 | -0.017 (-0.4)
+  napi_trend            70% (7116) | +0.012 (+1.4) +0.003 +0.019 | +0.053 (+1.2)
+  emelkedo_aljak        90% (7339) | -0.015 (-1.7) -0.022 -0.011 | +0.021 (+0.5)
+  kanocok               41% (6871) | -0.014 (-1.5) -0.005 -0.020 | -0.055 (-1.2)
+  utolso_szuras_alul    14% (8956) | +0.004 (+0.5) +0.020 -0.008 | -0.032 (-1.0)
+  erintes_felul         48% (12856) | +0.015 (+2.5) +0.019 +0.012 | +0.011 (+0.4)
+C) egyutt, a 2. felen: JON-E AUC 0.726 | legbiztosabb tized 44%, leggyengebb tized 3%
+   MERRE (kitoresnel) AUC 0.943 | csak hely a dobozban AUC 0.941
+   KOV. ORA iranya AUC 0.517 | legbiztosabb otod: talalat 53.0%, +0.032 ATR (t +2.0), koltseg 0.172 ATR
+
+===== BTC esetek 60569 kitores jon 16.5% fel 51%
+A) jon-e kitores: esely %, leggyengebb otod -> legerosebb otod | 1. fel | 2. fel
+  szuk_doboz           14.9 -> 19.4 | 13.6 -> 20.4 | 15.7 -> 18.7
+  csendes_ora          19.9 -> 13.9 | 18.5 -> 14.7 | 20.8 -> 13.3
+  nagy_utolso          13.6 -> 22.2 | 13.8 -> 20.5 | 13.7 -> 23.5
+  belso_gyertya        16.8 -> 15.2 | 16.1 -> 14.7 | 17.4 -> 15.6
+  szelen_all            9.8 -> 28.6 |  9.9 -> 27.4 |  9.8 -> 29.5
+  no_forgalom          12.8 -> 20.9 | 13.7 -> 19.2 | 12.3 -> 22.1
+  ora (UTC): 0:18 1:15 2:13 3:10 4:12 5:14 6:16 7:17 8:16 9:14 10:15 11:18 12:24 13:29 14:24 15:18 16:14 17:14 18:15 19:16 20:14 21:15 22:15 23:19
+B) merre: a jel szerinti oldalon tort ki % | a jel iranyaba mozdulas ATR: 1 ora (t) fel1 fel2 | 4 ora (t)
+  hely_a_dobozban       96% (5739) | -0.015 (-1.5) +0.000 -0.026 | +0.011 (+0.3)
+  utolso_ora            91% (4876) | +0.002 (+0.1) +0.019 -0.011 | +0.013 (+0.3)
+  napi_trend            70% (3979) | +0.019 (+1.9) +0.033 +0.009 | +0.082 (+2.1)
+  emelkedo_aljak        90% (4316) | +0.033 (+3.1) +0.046 +0.024 | +0.065 (+1.5)
+  kanocok               36% (3999) | -0.034 (-3.2) -0.037 -0.031 | -0.095 (-2.2)
+  utolso_szuras_alul    14% (5010) | +0.001 (+0.1) +0.001 +0.001 | -0.011 (-0.3)
+  erintes_felul         50% (7005) | +0.000 (+0.0) -0.001 +0.001 | -0.028 (-0.9)
+  delta_ora             80% (4190) | +0.006 (+0.6) +0.027 -0.006 | +0.026 (+0.7)
+  delta_16              81% (4076) | +0.025 (+2.5) +0.040 +0.015 | +0.097 (+2.4)
+C) egyutt, a 2. felen: JON-E AUC 0.684 | legbiztosabb tized 36%, leggyengebb tized 4%
+   MERRE (kitoresnel) AUC 0.941 | csak hely a dobozban AUC 0.942
+   KOV. ORA iranya AUC 0.550 | legbiztosabb otod: talalat 58.0%, +0.062 ATR (t +3.3), koltseg 0.078 ATR
