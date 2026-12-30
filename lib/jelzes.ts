@@ -79,11 +79,12 @@ const SEEN: Record<string, (s: number) => string> = {
   ema_pullback: (s) => `${s > 0 ? "Emelkedő" : "Eső"} trendben visszajött a 20-as átlaghoz, és onnan továbbment.`,
   fib_pullback: (s) => `${s > 0 ? "Emelkedő" : "Eső"} trendben visszajött a mozgás 50–62 %-ához.`,
   macd_cross: (s) => `A MACD ${s > 0 ? "felfelé" : "lefelé"} keresztezett, a 200-as átlag irányába.`,
+  ema_chase: (s) => `A 20-as és az 50-es átlag friss kereszteződése után nagyon elszaladt ${s > 0 ? "felfelé" : "lefelé"}. Ilyenkor gyakran megy tovább.`,
   ema_cross: (s) => `A 9-es átlag ${s > 0 ? "a 21-es fölé" : "a 21-es alá"} ment, a trend irányába.`,
 };
 // [trades, average R after costs] where the lab's table has no cell: research/2026-12-30, early-range, own rules
 const REF: Record<string, [number, number]> = { "fast_double|1m": [1990, -0.091], "fast_double|5m": [1056, -0.082], "double_top|5m": [959, -0.01], "flag|5m": [757, -0.256], "head_shoulders|5m": [707, -0.124], "rsi_div|5m": [101, -0.1], "turtle55|5m": [2020, -0.128],
-  "early_range|15m": [645, 0.13], "stairs|1h": [526, 0.15], "second_chance|1h": [593, 0.14], "trend_pause|4h": [142, 0.37], "supertrend|1h": [216, 0.25], "nr7|15m": [101, 0.12] };
+  "early_range|15m": [645, 0.13], "stairs|1h": [526, 0.15], "second_chance|1h": [593, 0.14], "trend_pause|4h": [142, 0.37], "supertrend|1h": [216, 0.25], "ema_chase|15m": [540, 0.164], "ema_chase|1h": [215, 0.233], "nr7|15m": [101, 0.12] };
 const n1 = (v: number) => v.toLocaleString("hu-HU", { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: "always" } as Intl.NumberFormatOptions), n0 = (v: number) => Math.round(v).toLocaleString("hu-HU", { useGrouping: "always" } as Intl.NumberFormatOptions);
 const hm = (t: number) => new Date(t * 1000).toLocaleTimeString("hu-HU", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" });
 const TFN: Record<string, string> = { "1m": "1 perces", "5m": "5 perces", "15m": "15 perces", "1h": "1 órás", "4h": "4 órás", "1d": "napi" };

@@ -47,6 +47,7 @@ import { ownHourly } from "@/lib/own";
 import { ALL_RULES, SHOW_ID, pickShow, placeOf } from "@/lib/elo/show";
 import { berlinMin, SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
 import { checkAlerts, telegram } from "@/lib/alerts";
+import { CHASE, emaChase } from "@/lib/elszaladt";
 import { dayRange, endText, fastDouble, fiveMin, JEL_FROM, jelText, OWN_MSG, twin, type Jel } from "@/lib/jelzes";
 import { MACRO, blackout, fmtHu, offHours } from "@/lib/macro";
 import { regimeSeries } from "@/lib/regime";
@@ -815,6 +816,20 @@ export async function GET(req: Request) {
       }
     }
   } catch (e) { no(`lab:two_shift ${String(e).slice(0, 80)}`); }
+  // the price that ran away after a fresh 20/50 cross (lib/elszaladt.ts), right after a 15m and a 1h close: lab only, a tenth of the risk, 8:00 to 22:00 Vienna
+  for (const [tf, sec] of [["15m", 900], ["1h", 3600]] as const) try {
+    const Q = Math.floor(nowS / sec) * sec;
+    if (nowS - Q < 150 && marketOpen("GOLD", Q - 60) && !offHours("GOLD") && !goldClosed()) {
+      const g = SYMS.find((x) => x.key === "GOLD")!, b = (await barsOf(g, tf, CHASE.need)).filter((x) => x.time + sec <= Q && marketOpen("GOLD", x.time + sec / 2)), x = b.at(-1)?.time === Q - sec ? emaChase(b) : null, id = x ? `EC-GOLD-${tf}-${x.cross}` : "";
+      if (b.at(-1)?.time !== Q - sec) no("lab:ema_chase_no_data");
+      else if (x) {
+        const { data: was, error: e } = await sb.from("scalp_trades").select("id").eq("id", id); if (e) throw e;
+        const k = Math.abs(x.entry - x.stop), more = ((open ?? []) as Open[]).some((o) => o.account === "lab" && (o.strategy as string) === CHASE.key && o.timeframe === tf && !closes.some((c) => c.id === o.id));
+        if (!was!.length) opens.push({ id, strategy: CHASE.key, symbol: "GOLD", timeframe: tf, side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK * CHASE.risk) / k, (bal * MAX_LEV) / x.entry, freeQty("GOLD", bal, x.entry, 0)).toFixed(6), entry: x.entry, stop: +x.stop.toFixed(g.d), target: +x.target.toFixed(g.d),
+          max_bars: (CHASE.hours * 3600) / sec, entry_bar: Q - sec, account: more ? "labx" : "lab", regime: `a 20-as és az 50-es átlag friss kereszteződése után 4 ATR-nél messzebb zárt` });
+      }
+    }
+  } catch (e) { no(`lab:ema_chase ${String(e).slice(0, 80)}`); }
   // the two gold rules he may follow by hand (lib/handsignal.ts), to his private chat: a warning five minutes before the hourly close, then "now" or "it did not come"
   try {
     const H = Math.floor(nowS / 3600) * 3600, into = nowS - H, held = (rule: string) => ((open ?? []) as Open[]).some((o) => o.account === "lab" && (o.strategy as string) === rule && !closes.some((c) => c.id === o.id));
