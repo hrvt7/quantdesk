@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"; import { test } from "node:test";
-import { dayRange, endText, fastDouble, jelText, past, twin } from "../lib/jelzes"; import type { Bar } from "../lib/market";
+import { dayRange, endText, fastDouble, jelText, past, pays, twin } from "../lib/jelzes"; import type { Bar } from "../lib/market";
 const T0 = Date.parse("2026-12-29T23:00:00Z") / 1000 + 9 * 3600;   // 9:00 Vienna
 const path = (p: number[]): Bar[] => p.map((c, i) => { const o = i ? p[i - 1] : c; return { time: T0 + i * 60, open: o, high: Math.max(o, c) + 0.1, low: Math.min(o, c) - 0.1, close: c, volume: 1 }; });
 const line = (a: number, b: number, n: number) => Array.from({ length: n }, (_, i) => a + ((b - a) * (i + 1)) / n);
@@ -23,3 +23,4 @@ test("message: broker prices, stop, target and the honest test line", () => {
   assert.match(endText([{ rule: "turtle55", tf: "1h", side: -1, entry: 3582.1, exit: 3529.2, why: "cél" }], T0), /\+52,9 \$ mozgás, 0,10 lottal kb. \+529 \$/);
 });
 test("average day range", () => { const h: Bar[] = []; for (let d = 0; d < 20; d++) for (let k = 0; k < 24; k++) h.push({ time: T0 - 9 * 3600 + (d - 20) * 86400 + k * 3600, open: 1, high: 50, low: 10, close: 1, volume: 1 }); assert.equal(dayRange(h, T0), 40); });
+test("only rules that do not lose send a notice", () => { for (const [r, t] of [["day_range", "15m"], ["flag", "1h"], ["early_range", "15m"], ["turtle55", "1h"], ["ema_chase", "15m"], ["orb", "15m"]]) assert.ok(pays(r, t), r); for (const [r, t] of [["c_tweezer", "15m"], ["fvg", "15m"], ["flag", "5m"], ["fast_double", "1m"], ["ema_cross", "15m"], ["nincs", "1h"]]) assert.ok(!pays(r, t), r); });

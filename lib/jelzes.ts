@@ -1,6 +1,6 @@
 // Private Telegram notices for every gold signal (Dec 30, Ádám: "amikor észrevesz valamit, mindig küldjön értesítést … belépő, célok, stop … én majd eldöntöm").
 // A notice, not an order: it says what the rule saw and where it would enter, stop and take profit, with the long test's result next to it, good or bad.
-// The lab's own gold openings (15m to 4h) come from the lab. Only noticed, never traded: the drawable patterns on 5m candles and the fast double bottom / top on 1m and 5m
+// Since 16:20 the same day only rules that do not lose in the long test (pays). So the patterns on 5m candles (fiveMin) and the fast double bottom / top on 1m and 5m (fastDouble) are parked: tested, not called
 // (research/2026-12-30/gyors-dupla-alj: it loses over 17 years, −0.09R, and the message says so).
 import { BT_REF } from "./btref";
 import type { Bar } from "./market";
@@ -85,7 +85,7 @@ const SEEN: Record<string, (s: number) => string> = {
 };
 // [trades, average R after costs] where the lab's table has no cell: research/2026-12-30, early-range, own rules
 const REF: Record<string, [number, number]> = { "fast_double|1m": [1990, -0.091], "fast_double|5m": [1056, -0.082], "double_top|5m": [959, -0.01], "flag|5m": [757, -0.256], "head_shoulders|5m": [707, -0.124], "rsi_div|5m": [101, -0.1], "turtle55|5m": [2020, -0.128],
-  "early_range|15m": [645, 0.13], "stairs|1h": [526, 0.15], "second_chance|1h": [593, 0.14], "trend_pause|4h": [142, 0.37], "supertrend|1h": [216, 0.25], "ema_chase|15m": [540, 0.164], "ema_chase|1h": [215, 0.233], "nr7|15m": [101, 0.12] };
+  "early_range|15m": [645, 0.13], "stairs|1h": [526, 0.15], "second_chance|1h": [593, 0.14], "trend_pause|4h": [142, 0.37], "supertrend|1h": [216, 0.25], "ema_chase|15m": [540, 0.164], "ema_chase|1h": [215, 0.233], "nr7|15m": [101, 0.12], "break_three|1h": [401, 0.09], "confluence|4h": [0, 0.04], "floor_break|1m": [185, 0.25] };
 const n1 = (v: number) => v.toLocaleString("hu-HU", { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: "always" } as Intl.NumberFormatOptions), n0 = (v: number) => Math.round(v).toLocaleString("hu-HU", { useGrouping: "always" } as Intl.NumberFormatOptions);
 const hm = (t: number) => new Date(t * 1000).toLocaleTimeString("hu-HU", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" });
 const TFN: Record<string, string> = { "1m": "1 perces", "5m": "5 perces", "15m": "15 perces", "1h": "1 órás", "4h": "4 órás", "1d": "napi" };
@@ -97,8 +97,10 @@ export function past(rule: string, tf: string): string {
   if (cr !== null) return `${cr >= 5 ? "🟢 Teszt: hosszú távon pluszos" : cr <= -5 ? "🔴 Teszt: hosszú távon veszít" : "🟡 Teszt: hosszú távon nagyjából nulla"} (${cr > 0 ? "+" : cr < 0 ? "−" : ""}${Math.abs(cr)} € kötésenként, 100 € kockázattal, minden piacon együtt)`;
   const r = refOf(rule, tf); if (!r) return "⚪ Teszt: még nincs elég adat";
   const e = Math.round(r[1] * 100);
-  return `${e >= 5 ? "🟢 Teszt: hosszú távon pluszos" : e <= -5 ? "🔴 Teszt: hosszú távon veszít" : "🟡 Teszt: hosszú távon nagyjából nulla"} (${e > 0 ? "+" : e < 0 ? "−" : ""}${Math.abs(e)} € kötésenként, 100 € kockázattal, ${n0(r[0])} kötés)`;
+  return `${e >= 5 ? "🟢 Teszt: hosszú távon pluszos" : e <= -5 ? "🔴 Teszt: hosszú távon veszít" : "🟡 Teszt: hosszú távon nagyjából nulla"} (${e > 0 ? "+" : e < 0 ? "−" : ""}${Math.abs(e)} € kötésenként, 100 € kockázattal, ${r[0] ? `${n0(r[0])} kötés` : "kevés adat"})`;
 }
+/** Only rules that do not lose in the long gold test send a notice (Dec 30, Ádám: "csak a hosszú teszten nem vesztesek"); an unknown result counts as no. */
+export const pays = (rule: string, tf: string) => !rule.startsWith("c_") && (refOf(rule, tf)?.[1] ?? -1) >= 0;
 const rank = (x: Jel) => (CANDLES.some((c) => c.key === x.rule) ? -0.3 : refOf(x.rule, x.tf)?.[1] ?? -0.04);
 const open50 = (x: Jel, t: number) => Math.abs(t - x.entry) > 20 * Math.abs(x.entry - x.stop);     // rules without a target store a far one
 /** One private message for the signals of one direction at one moment, the best tested first. gap: contract price minus broker price. */

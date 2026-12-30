@@ -45,10 +45,10 @@ import { robotMsg, type RobotEvent } from "@/lib/robotmsg";
 import { bigMove, isNyOpen, minedHourly, prevDayBreak, type Mined } from "@/lib/mined";
 import { ownHourly } from "@/lib/own";
 import { ALL_RULES, SHOW_ID, pickShow, placeOf } from "@/lib/elo/show";
-import { berlinMin, SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
+import { SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
 import { checkAlerts, telegram } from "@/lib/alerts";
 import { CHASE, emaChase } from "@/lib/elszaladt";
-import { dayRange, endText, fastDouble, fiveMin, JEL_FROM, jelText, OWN_MSG, twin, type Jel } from "@/lib/jelzes";
+import { endText, JEL_FROM, jelText, OWN_MSG, pays, twin, type Jel } from "@/lib/jelzes";
 import { MACRO, blackout, fmtHu, offHours } from "@/lib/macro";
 import { regimeSeries } from "@/lib/regime";
 import { UNIVERSE } from "@/lib/universe";
@@ -1004,26 +1004,15 @@ export async function GET(req: Request) {
       } catch { /* next minute */ }
     }
   }
-  // private notices for every gold signal (lib/jelzes.ts): the lab's openings, the patterns on 5m candles and the fast double bottom / top on 1m and 5m, 8:00 to 22:00 Vienna; one message per direction and minute
+  // private notices for every gold signal (lib/jelzes.ts): the lab's openings by rules that do not lose in the long test, 8:00 to 22:00 Vienna; one message per direction and minute
   if (!error) try {
     const once = async (rule: string, at: number, side: number) => { const { data, error: e } = await sb.rpc("hand_note", { token, kind: "now", close_at: at, rule: rule.slice(0, 20), side }); if (e) throw e; return data === true; };   // true only the first time
-    const M = Math.floor(nowS / 60) * 60, F5 = Math.floor(nowS / 300) * 300, jel: Jel[] = [];
-    for (const o of opens) if (o.account === "lab" && o.symbol === "GOLD" && !OWN_MSG.has(String(o.strategy)) && !twin(String(o.strategy))) {
+    const jel: Jel[] = [];
+    for (const o of opens) if (o.account === "lab" && o.symbol === "GOLD" && !OWN_MSG.has(String(o.strategy)) && !twin(String(o.strategy)) && pays(String(o.strategy), String(o.timeframe))) {
       const x: Jel = { rule: String(o.strategy), tf: String(o.timeframe), side: o.side === "buy" ? 1 : -1, entry: Number(o.entry), stop: Number(o.stop), targets: (o.targets as number[] | undefined)?.map(Number) ?? [Number(o.target)] };
       if (await once(`${x.tf}_${x.rule}`, Number(o.entry_bar), x.side)) jel.push(x);
     }
-    if (!offHours("GOLD") && marketOpen("GOLD", M - 60) && marketOpen("GOLD", M)) try {   // a missing candle never holds back the lab's own signals
-      const g = SYMS.find((x) => x.key === "GOLD")!, [m1, m5, h1] = await Promise.all([barsOf(g, "1m", 600), nowS - F5 < 120 ? barsOf(g, "5m", 600) : [], barsOf(g, "1h", 480)]), adr = dayRange(goldBars(h1), M);
-      const b1 = m1.filter((x) => x.time + 60 <= M), b5 = (m5 as Bar[]).filter((x) => x.time + 300 <= F5), d0 = M - berlinMin(M) * 60;
-      const before = (b: Bar[]) => { const d = h1.filter((x) => x.time >= d0 && x.time + 3600 <= (b[0]?.time ?? 0)); return d.length ? { low: Math.min(...d.map((x) => x.low)), high: Math.max(...d.map((x) => x.high)) } : undefined; };
-      if (b1.at(-1)?.time !== M - 60) no("jel:no_1m");
-      for (const [tf, b, end] of [["1m", b1, M], ["5m", b5, F5]] as const) {
-        const x = adr && b.length > 300 && b.at(-1)!.time === end - (tf === "1m" ? 60 : 300) ? fastDouble(b, adr, before(b)) : null;
-        if (x && (await once(`fast_${tf}`, x.first, x.side))) jel.push({ rule: "fast_double", tf, side: x.side, entry: x.entry, stop: x.stop, targets: x.targets });
-      }
-      if (b5.at(-1)?.time === F5 - 300) for (const x of fiveMin(b5)) if (await once(`5m_${x.rule}`, Math.floor((F5 - 300) / 3600) * 3600, x.side)) jel.push(x);   // the same pattern and direction at most once an hour
-    } catch (e) { no(`jel:candles ${String(e).slice(0, 60)}`); }
-    const done = closes.flatMap((c) => { const o = ((open ?? []) as Open[]).find((x) => x.id === c.id); return o && o.account === "lab" && o.symbol === "GOLD" && !twin(String(o.strategy)) && Date.parse(String((o as unknown as { opened_at: string }).opened_at)) >= JEL_FROM ? [{ rule: String(o.strategy), tf: o.timeframe, side: (o.side === "buy" ? 1 : -1) as 1 | -1, entry: Number(o.entry), exit: Number(c.exit), why: String(c.exit_reason) }] : []; });
+    const done = closes.flatMap((c) => { const o = ((open ?? []) as Open[]).find((x) => x.id === c.id); return o && o.account === "lab" && o.symbol === "GOLD" && !twin(String(o.strategy)) && (pays(String(o.strategy), o.timeframe) || OWN_MSG.has(String(o.strategy))) && Date.parse(String((o as unknown as { opened_at: string }).opened_at)) >= JEL_FROM ? [{ rule: String(o.strategy), tf: o.timeframe, side: (o.side === "buy" ? 1 : -1) as 1 | -1, entry: Number(o.entry), exit: Number(c.exit), why: String(c.exit_reason) }] : []; });
     const gap = jel.length ? await goldGap().catch(() => null) : null;
     for (const s of [1, -1] as const) { const l = jel.filter((x) => x.side === s); for (let i = 0; i < l.length; i += 6) await telegram(jelText(l.slice(i, i + 6), nowS, gap)).catch(() => false); }
     if (done.length) await telegram(endText(done, nowS), true).catch(() => false);
