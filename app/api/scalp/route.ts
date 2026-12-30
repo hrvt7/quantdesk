@@ -49,7 +49,7 @@ import { SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
 import { checkAlerts, telegram } from "@/lib/alerts";
 import { CHASE, emaChase } from "@/lib/elszaladt";
 import { EARLY2, EARLY2_RISK, levels as earlyLevels, touch as earlyTouch, type EarlyLevels } from "@/lib/elobb";
-import { endText, JEL_FROM, jelText, OWN_MSG, pays, twin, type Jel } from "@/lib/jelzes";
+import { endText, JEL_FROM, jelText, nasText, NEW_LINE, OWN_MSG, pays, SIX_FROM, twin, winLine, type Jel } from "@/lib/jelzes";
 import { MACRO, blackout, fmtHu, offHours } from "@/lib/macro";
 import { regimeSeries } from "@/lib/regime";
 import { UNIVERSE } from "@/lib/universe";
@@ -356,7 +356,7 @@ export async function GET(req: Request) {
         const head = many
           ? `<b>Piaci szintű jel-hét:</b> ${sigs.length} jel ${n} papíron, a piac nagy része egyszerre fordult. Ez lényegében egy fogadás a piac emelkedésére, nem ${sigs.length} külön kötés.\nA legerősebb 5:\n`
           : sigs.length ? "" : "Ezen a héten nincs jel.";
-        await telegram(`📈 <b>Heti részvényszkenner</b> (${n} papír, lezárt hét)\n${head}${lines.join("\n")}${many ? "\n\nAz összes jel a dashboardon (Heti részvényszkenner)." : ""}${res}\n\nVisszateszt 2016–2026: heti kalapács +0,18R, heti RSI-divergencia +0,21R jelenként. Mérés hétfő nyitástól, max. 13 hét. Demó, nem befektetési tanács.`).catch(() => false);
+        if (nowS * 1000 < SIX_FROM) await telegram(`📈 <b>Heti részvényszkenner</b> (${n} papír, lezárt hét)\n${head}${lines.join("\n")}${many ? "\n\nAz összes jel a dashboardon (Heti részvényszkenner)." : ""}${res}\n\nVisszateszt 2016–2026: heti kalapács +0,18R, heti RSI-divergencia +0,21R jelenként. Mérés hétfő nyitástól, max. 13 hét. Demó, nem befektetési tanács.`).catch(() => false);
         if (new URL(req.url).searchParams.get("weekly")) return Response.json({ sigs, done });
       } catch (e) { if (new URL(req.url).searchParams.get("weekly")) return Response.json({ error: String(e) }); }
     }
@@ -377,6 +377,12 @@ export async function GET(req: Request) {
   const { data: liqFirst } = await sb.from("liquidations").select("ts").order("ts", { ascending: true }).limit(1);
   const liqSince = liqFirst?.[0]?.ts ? Date.parse(liqFirst[0].ts) / 1000 : nowS;
 
+  // closed trades of a rule in the lab and how many won, for the private messages
+  const tally = async (rule: string, tf: string | null, sym: string): Promise<[number, number] | undefined> => {
+    const q = () => { const x = sb.from("scalp_trades").select("id", { count: "exact", head: true }).in("account", ["lab", "labx"]).eq("symbol", sym).eq("strategy", rule).not("closed_at", "is", null); return tf ? x.eq("timeframe", tf) : x; };
+    const [a, b] = await Promise.all([q(), q().gt("pnl", 0)]); return a.error || b.error ? undefined : [a.count ?? 0, b.count ?? 0];
+  };
+  const fresh = async (text: string, rule: string, tf: string) => `${NEW_LINE}\n${text}\n${winLine(rule, tf, await tally(rule, null, "GOLD").catch(() => undefined))}`;
   // live management, every minute on 1-minute bars, like a broker would: stop, targets and time limit
   // are checked against the last closed 1m bar, so exits are booked within a minute of happening
   {
@@ -814,7 +820,7 @@ export async function GET(req: Request) {
             max_bars: KV.maxBars, entry_bar: x.time, account: more ? "labx" : "lab", regime: `4 órás váltás ${x.side > 0 ? "felfelé" : "lefelé"}, a mozgás ${x.low.toFixed(1)} és ${x.high.toFixed(1)} között${x.kind === "full" ? ", a 15 perces váltás és a kis 50 % is megvolt" : ", az ár a felénél"}` });
         }
         const { data: first, error: e2 } = await sb.rpc("hand_note", { token, kind: "now", close_at: Q, rule: key, side: x.side }); if (e2) throw e2;
-        if (first === true) await telegram(kvText(x, await goldGap().catch(() => null))).catch(() => false);
+        if (first === true) await telegram(await fresh(kvText(x, await goldGap().catch(() => null)), key, "4h")).catch(() => false);
       }
     }
   } catch (e) { no(`lab:two_shift ${String(e).slice(0, 80)}`); }
@@ -850,12 +856,12 @@ export async function GET(req: Request) {
     if (into >= 3600 - HAND_LEAD && into < 3600 - HAND_LEAD + 60 && marketOpen("GOLD", H) && marketOpen("GOLD", H + 3600) && !goldClosed()) {
       const h = (await barsOf(SYMS.find((x) => x.key === "GOLD")!, "1h", 1500)).filter((x) => x.time <= H);
       if (h.at(-1)?.time !== H) no("hand:no_data");
-      else for (const x of handSignals(h)) if (!held(x.rule) && await note("ready", H + 3600, x.rule, x.side)) await telegram(readyText(x, H + 3600)).catch(() => false);
+      else for (const x of handSignals(h)) if (!held(x.rule) && await note("ready", H + 3600, x.rule, x.side)) await telegram(await fresh(readyText(x, H + 3600), x.rule, "1h")).catch(() => false);
     }
     if (into < 150) {
       for (const o of opens) if (o.account === "lab" && o.entry_bar === H - 3600 && HAND_RULES.includes(o.strategy as string)) {
         const x: Hand = { rule: o.strategy as Hand["rule"], side: o.side === "buy" ? 1 : -1, entry: Number(o.entry), stop: Number(o.stop), targets: (o.targets as number[] | undefined) ?? [Number(o.target)] };
-        if (await note("now", H, x.rule, x.side)) await telegram(nowText(x, H)).catch(() => false);
+        if (await note("now", H, x.rule, x.side)) await telegram(await fresh(nowText(x, H), x.rule, "1h")).catch(() => false);
       }
       if (into >= 60) { const { data: left, error: e } = await sb.rpc("hand_left", { token, close_at: H }); if (e) throw e; for (const x of (left ?? []) as { rule: Hand["rule"]; side: number }[]) if (await note("off", H, x.rule, x.side)) await telegram(offText(x, H)).catch(() => false); }   // a minute later, so that a late candle cannot call it off
     }
@@ -1023,11 +1029,12 @@ export async function GET(req: Request) {
     const jel: Jel[] = [];
     for (const o of opens) if (o.account === "lab" && o.symbol === "GOLD" && !OWN_MSG.has(String(o.strategy)) && !twin(String(o.strategy)) && pays(String(o.strategy), String(o.timeframe))) {
       const x: Jel = { rule: String(o.strategy), tf: String(o.timeframe), side: o.side === "buy" ? 1 : -1, entry: Number(o.entry), stop: Number(o.stop), targets: (o.targets as number[] | undefined)?.map(Number) ?? [Number(o.target)] };
-      if (await once(`${x.tf}_${x.rule}`, Number(o.entry_bar), x.side)) jel.push(x);
+      if (await once(`${x.tf}_${x.rule}`, Number(o.entry_bar), x.side)) jel.push({ ...x, live: await tally(x.rule, x.tf, "GOLD") });
     }
-    const done = closes.flatMap((c) => { const o = ((open ?? []) as Open[]).find((x) => x.id === c.id); return o && o.account === "lab" && o.symbol === "GOLD" && !twin(String(o.strategy)) && (pays(String(o.strategy), o.timeframe) || OWN_MSG.has(String(o.strategy))) && Date.parse(String((o as unknown as { opened_at: string }).opened_at)) >= JEL_FROM ? [{ rule: String(o.strategy), tf: o.timeframe, side: (o.side === "buy" ? 1 : -1) as 1 | -1, entry: Number(o.entry), exit: Number(c.exit), why: String(c.exit_reason) }] : []; });
+    const done = closes.flatMap((c) => { const o = ((open ?? []) as Open[]).find((x) => x.id === c.id); return o && o.account === "lab" && o.symbol === "GOLD" && !twin(String(o.strategy)) && pays(String(o.strategy), o.timeframe) && Date.parse(String((o as unknown as { opened_at: string }).opened_at)) >= JEL_FROM ? [{ rule: String(o.strategy), tf: o.timeframe, side: (o.side === "buy" ? 1 : -1) as 1 | -1, entry: Number(o.entry), exit: Number(c.exit), why: String(c.exit_reason) }] : []; });
     const gap = jel.length ? await goldGap().catch(() => null) : null;
     for (const s of [1, -1] as const) { const l = jel.filter((x) => x.side === s); for (let i = 0; i < l.length; i += 6) await telegram(jelText(l.slice(i, i + 6), nowS, gap)).catch(() => false); }
+    for (const o of opens) if (o.account === "lab" && pays(String(o.strategy), String(o.timeframe), String(o.symbol)) && o.symbol === "QQQ" && await once(`${o.timeframe}_${o.strategy}`, Number(o.entry_bar), o.side === "buy" ? 1 : -1)) await telegram(nasText({ side: o.side === "buy" ? 1 : -1, entry: Number(o.entry), stop: Number(o.stop), target: Number(o.target) }, nowS, await tally(String(o.strategy), String(o.timeframe), "QQQ"))).catch(() => false);
     if (done.length) await telegram(endText(done, nowS), true).catch(() => false);
   } catch (e) { no(`jel ${String(e).slice(0, 80)}`); }
   // Trading212 follow alerts (real CFD account, entered by hand): a ticket on Telegram for every lab trade of the chosen strategies
@@ -1040,7 +1047,7 @@ export async function GET(req: Request) {
       const f = (x: number, d = 2) => x.toLocaleString("hu-HU", { maximumFractionDigits: d });
       // gold is entered at the broker in spot prices, our contract stands a few dollars away: the ticket prints spot (Dec 24)
       const gap = [...opens, ...closes].some((x) => String((x as { symbol?: string; id?: string }).symbol ?? x.id).includes("GOLD")) ? await goldGap().catch(() => null) : null, sp = (sym: string, x: number) => (sym === "GOLD" ? x - (gap ?? 0) : x);
-      for (const o of opens.filter((x) => x.account === "lab" && x.symbol !== "GOLD" && want(String(x.strategy), String(x.symbol), String(x.timeframe)))) {
+      for (const o of opens.filter((x) => x.account === "lab" && nowS * 1000 < SIX_FROM && x.symbol !== "GOLD" && want(String(x.strategy), String(x.symbol), String(x.timeframe)))) {
         const e = Number(o.entry), st = Number(o.stop), tg = Number(o.target), risk = Math.abs(e - st), d = e < 5 ? 5 : e < 100 ? 3 : 2;
         const qty = (Number(fc.balance_usd) * Number(fc.risk)) / risk;
         await telegram(`🟦 <b>T212 jegy · ${o.side === "buy" ? "VÉTEL (long)" : "ELADÁS (short)"} ${NAME[String(o.symbol)] ?? o.symbol}</b>\n` +
@@ -1052,7 +1059,7 @@ export async function GET(req: Request) {
       for (const c of closes) {
         const o = ((open ?? []) as Open[]).find((x) => x.id === c.id);
         if (!o || o.account !== "lab" || !want(String(o.strategy), o.symbol, o.timeframe)) continue;
-        if (Date.parse(String((o as unknown as { opened_at: string }).opened_at)) < Date.parse(fc.updated_at)) continue;
+        const born = Date.parse(String((o as unknown as { opened_at: string }).opened_at)); if (born < Date.parse(fc.updated_at) || born >= SIX_FROM) continue;
         if (o.symbol === "GOLD" && Date.parse(String((o as unknown as { opened_at: string }).opened_at)) >= JEL_FROM) continue;   // lib/jelzes.ts reports it   // only trades alerted after switching on
         await telegram(`⬜ <b>T212 zárás · ${NAME[o.symbol] ?? o.symbol} ${o.side === "buy" ? "long" : "short"}</b>\nOk: ${c.exit_reason} · demó kilépő: ${f(sp(o.symbol, Number(c.exit)))} · eredmény ${Number(c.r) >= 0 ? "+" : ""}${Number(c.r).toFixed(2)}R\nZárd a pozíciót a T212-ben is. Demó kód: ${o.id}`).catch(() => false);
       }

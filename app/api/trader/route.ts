@@ -13,6 +13,7 @@ import { detect, sma } from "@/lib/patterns";
 import { freshSetup } from "@/lib/setup";
 import { chochBreakout, history } from "@/lib/backtest";
 import { absorptionSignals, volumeProfile } from "@/lib/orderflow";
+import { SIX_FROM } from "@/lib/jelzes";
 import { telegram } from "@/lib/alerts";
 import { blackout, offHours, upcoming } from "@/lib/macro";
 import { COST_MAX, costShare, riskFor, slipCost, tradeCost, usedMargin } from "@/lib/costs";
@@ -332,6 +333,7 @@ export async function GET(req: Request) {
       else if (w.status === "lezárt") { const p = Number(w.pnl), T = (w.targets as number[]) ?? [], from = Number(prev.tp_hit || 0), to = Number(w.tp_hit);
         msg = `${p >= 0 ? "🟢" : "🔴"} <b>${who}: ${sym} lezárva ${p >= 0 ? "+" : "−"}${f(Math.abs(p))} $</b>\n${to > from ? `Most elért: ${T.slice(from, to).map((x, i) => `${from + i + 1}. cél (${fp(x)})`).join(", ")}\n` : ""}${String(w.exit_reason ?? "")} · kilépő ${fp(w.exit)} · költséggel együtt`; }
       else if (Number(w.tp_hit) > Number(prev.tp_hit || 0)) msg = `🎯 <b>${who}: ${sym} ${w.tp_hit}. cél elérve</b>\nEddig zárva: +${f(w.realized)} $ (költség nélkül)\nStop a belépőre (${fp(w.entry)}) húzva, a maradék fut tovább.`;
+      if (Date.parse(String((prev as unknown as { opened_at?: string } | undefined)?.opened_at ?? new Date().toISOString())) >= SIX_FROM) msg = "";   // new trades of these systems are no longer announced, the ones already announced are followed to the end
       if (msg) await telegram(`${msg}\n— HRVT Trading demó (virtuális pénz)`).catch(() => false);
     }
   }

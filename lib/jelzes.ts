@@ -8,7 +8,7 @@ import { CANDLES } from "./candles";
 import { NAMES } from "./names";
 import { berlinMin, prepare, signal, type ScalpKey } from "./scalp";
 
-export type Jel = { rule: string; tf: string; side: 1 | -1; entry: number; stop: number; targets: number[] };
+export type Jel = { rule: string; tf: string; side: 1 | -1; entry: number; stop: number; targets: number[]; live?: [number, number] };
 export const JEL_FROM = Date.parse("2026-12-30T14:40:00Z");             // closings are reported only for trades opened after this
 export const FIVE: ScalpKey[] = ["double_top", "flag", "head_shoulders", "rsi_div", "turtle55"];
 export const OWN_MSG = new Set(["m_morning", "push16", "two_shift", "two_shift_half"]);      // these already have their own private messages
@@ -80,12 +80,14 @@ const SEEN: Record<string, (s: number) => string> = {
   ema_pullback: (s) => `${s > 0 ? "Emelkedő" : "Eső"} trendben visszajött a 20-as átlaghoz, és onnan továbbment.`,
   fib_pullback: (s) => `${s > 0 ? "Emelkedő" : "Eső"} trendben visszajött a mozgás 50–62 %-ához.`,
   macd_cross: (s) => `A MACD ${s > 0 ? "felfelé" : "lefelé"} keresztezett, a 200-as átlag irányába.`,
+  donchian_early: (s) => `Az utolsó 20 négyórás gyertya ${s > 0 ? "csúcsának" : "mélypontjának"} közelébe ért. Nem várja meg a gyertya zárását.`,
+  turtle55_early: (s) => `Az utolsó 55 órás gyertya ${s > 0 ? "csúcsának" : "mélypontjának"} közelébe ért. Nem várja meg a gyertya zárását.`,
   ema_chase: (s) => `A 20-as és az 50-es átlag friss kereszteződése után nagyon elszaladt ${s > 0 ? "felfelé" : "lefelé"}. Ilyenkor gyakran megy tovább.`,
   ema_cross: (s) => `A 9-es átlag ${s > 0 ? "a 21-es fölé" : "a 21-es alá"} ment, a trend irányába.`,
 };
 // [trades, average R after costs] where the lab's table has no cell: research/2026-12-30, early-range, own rules
 const REF: Record<string, [number, number]> = { "fast_double|1m": [1990, -0.091], "fast_double|5m": [1056, -0.082], "double_top|5m": [959, -0.01], "flag|5m": [757, -0.256], "head_shoulders|5m": [707, -0.124], "rsi_div|5m": [101, -0.1], "turtle55|5m": [2020, -0.128],
-  "early_range|15m": [645, 0.13], "stairs|1h": [526, 0.15], "second_chance|1h": [593, 0.14], "trend_pause|4h": [142, 0.37], "supertrend|1h": [216, 0.25], "ema_chase|15m": [540, 0.164], "ema_chase|1h": [215, 0.233], "nr7|15m": [101, 0.12], "break_three|1h": [401, 0.09], "confluence|4h": [0, 0.04], "floor_break|1m": [185, 0.25] };
+  "early_range|15m": [291, 0.12], "flag|1h": [316, 0.1], "turtle55|1h": [723, -0.007], "day_range|15m": [657, 0.08], "orb|15m": [595, 0.06], "donchian_early|4h": [2417, 0.049], "turtle55_early|1h": [2930, 0.06], "m_morning|1h": [1162, 0.2], "push16|1h": [1349, 0.1], "stairs|1h": [526, 0.15], "second_chance|1h": [593, 0.14], "trend_pause|4h": [142, 0.37], "supertrend|1h": [216, 0.25], "ema_chase|15m": [540, 0.164], "ema_chase|1h": [215, 0.233], "nr7|15m": [101, 0.12], "break_three|1h": [401, 0.09], "confluence|4h": [0, 0.04], "floor_break|1m": [185, 0.25] };
 const n1 = (v: number) => v.toLocaleString("hu-HU", { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: "always" } as Intl.NumberFormatOptions), n0 = (v: number) => Math.round(v).toLocaleString("hu-HU", { useGrouping: "always" } as Intl.NumberFormatOptions);
 const hm = (t: number) => new Date(t * 1000).toLocaleTimeString("hu-HU", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" });
 const TFN: Record<string, string> = { "1m": "1 perces", "5m": "5 perces", "15m": "15 perces", "1h": "1 órás", "4h": "4 órás", "1d": "napi" };
@@ -99,8 +101,27 @@ export function past(rule: string, tf: string): string {
   const e = Math.round(r[1] * 100);
   return `${e >= 5 ? "🟢 Teszt: hosszú távon pluszos" : e <= -5 ? "🔴 Teszt: hosszú távon veszít" : "🟡 Teszt: hosszú távon nagyjából nulla"} (${e > 0 ? "+" : e < 0 ? "−" : ""}${Math.abs(e)} € kötésenként, 100 € kockázattal, ${r[0] ? `${n0(r[0])} kötés` : "kevés adat"})`;
 }
-/** Only rules that do not lose in the long gold test send a notice (Dec 30, Ádám: "csak a hosszú teszten nem vesztesek"); an unknown result counts as no. */
-export const pays = (rule: string, tf: string) => !rule.startsWith("c_") && (refOf(rule, tf)?.[1] ?? -1) >= 0;
+/** The six rules of his MT5 robot (mt5/HRVT_Proven.mq5): only these send a private signal (Dec 30, Ádám: "csak amiből robotot csináltunk … a Nasdaq 100 volt a hatodik"). */
+export const ROBOT6 = new Set(["flag|GOLD|1h", "turtle55|GOLD|1h", "early_range|GOLD|15m", "day_range|GOLD|15m", "orb|GOLD|15m", "orb_ny|QQQ|15m"]);
+/** Newer, promising gold rules (long test at least about +0.05R): they send signals too, marked as new (Dec 30, Ádám: "jelölje meg az üzenetbe, hogy ez még új"). */
+export const UJ = new Set(["m_morning|1h", "push16|1h", "two_shift|4h", "two_shift|15m", "floor_break|1m", "trend_pause|4h", "stairs|1h", "second_chance|1h", "nr7|15m", "ema_chase|15m", "ema_chase|1h", "donchian_early|4h", "turtle55_early|1h"]);
+export const isNew = (rule: string, tf: string) => UJ.has(`${rule}|${tf}`);
+export const pays = (rule: string, tf: string, symbol = "GOLD") => ROBOT6.has(`${rule}|${symbol}|${tf}`) || (symbol === "GOLD" && isNew(rule, tf));
+// share of winners in the long test, where it was measured
+const WIN: Record<string, number> = { "flag|1h": 37, "turtle55|1h": 35, "early_range|15m": 49, "day_range|15m": 50, "orb|15m": 49, "ema_chase|15m": 33, "donchian_early|4h": 42, "turtle55_early|1h": 35, "m_morning|1h": 32, "push16|1h": 40 };
+export const NEW_LINE = "🆕 <b>Új szabály, még figyeljük, nem bizonyított</b>";
+/** How often it wins: in the long test and live in the lab. live = [closed trades, winners]. */
+export function winLine(rule: string, tf: string, live?: [number, number]): string {
+  const w = WIN[`${rule}|${tf}`], a = w ? `teszten ${w} %` : "", b = live ? (live[0] ? `laborban élőben ${live[0]}-ből ${live[1]} nyert (${Math.round((live[1] / live[0]) * 100)} %)` : "laborban még nincs lezárt kötése") : "";
+  return a || b ? `🏆 Nyerő arány: ${[a, b].filter(Boolean).join(", ")}` : "";
+}
+/** From here on nothing else announces a new trade; closings of trades announced earlier still arrive. */
+export const SIX_FROM = Date.parse("2026-12-30T16:00:00Z");
+/** The Nasdaq rule in one message. The lab follows QQQ; the CFD (USTEC) moves by the same per cent. */
+export function nasText(o: { side: 1 | -1; entry: number; stop: number; target: number }, at: number, live?: [number, number]): string {
+  const f = (v: number) => v.toLocaleString("hu-HU", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), pc = (v: number) => `${f((Math.abs(v - o.entry) / o.entry) * 100)} %`;
+  return `${o.side > 0 ? "📈 <b>Nasdaq 100 VÉTEL</b>" : "📉 <b>Nasdaq 100 ELADÁS</b>"} · ${hm(at)}\n\n<b>New York-i nyitási sáv</b> · 15 perces\nAz első negyedóra sávja ${o.side > 0 ? "fölött" : "alatt"} zárt, a napi trend irányába.\n\n➡️ Belépő: <b>${f(o.entry)}</b>\n🛑 Stop: <b>${f(o.stop)}</b> (${pc(o.stop)})\n🎯 Cél: <b>${f(o.target)}</b> (${pc(o.target)})\n🟢 Teszt: hosszú távon pluszos (+12 € kötésenként, 100 € kockázattal, 601 kötés)\n${winLine("orb_ny", "15m", live)}\n\nQQQ-árak. MT5-ön (USTEC) a százalékot számold a belépődtől.\nCsak jelzés, te döntesz. Nem befektetési tanács.`;
+}
 const rank = (x: Jel) => (CANDLES.some((c) => c.key === x.rule) ? -0.3 : refOf(x.rule, x.tf)?.[1] ?? -0.04);
 const open50 = (x: Jel, t: number) => Math.abs(t - x.entry) > 20 * Math.abs(x.entry - x.stop);     // rules without a target store a far one
 /** One private message for the signals of one direction at one moment, the best tested first. gap: contract price minus broker price. */
@@ -108,7 +129,7 @@ export function jelText(list: Jel[], at: number, gap: number | null): string {
   const g = gap ?? 0, p = (v: number) => n1(v - g), L = [...list].sort((a, b) => rank(b) - rank(a)), s = L[0].side;
   const one = (x: Jel) => {
     const k = Math.abs(x.entry - x.stop), t = x.targets.filter((v) => !open50(x, v)), cd = CANDLES.find((c) => c.key === x.rule)?.idea.split(/;| \(/)[0], seen = SEEN[x.rule]?.(x.side) ?? (cd ? `Gyertyaminta: ${cd}.` : undefined);
-    return `<b>${jelName(x.rule)}</b> · ${TFN[x.tf] ?? x.tf}\n${seen ? `${seen}\n` : ""}\n➡️ Belépő: <b>${p(x.entry)}</b>\n🛑 Stop: <b>${p(x.stop)}</b> (${n1(k)} $)\n${t.length ? t.map((v, i) => `🎯 ${t.length > 1 ? `${i + 1}. cél` : "Cél"}: <b>${p(v)}</b> (${n1(Math.abs(v - x.entry))} $)`).join("\n") : "🎯 Cél: nincs fix cél, a szabály a stopot húzza"}\n0,10 lot: stop −${n0(k * 10)} $${t.length ? `, cél +${n0(Math.abs(t[t.length - 1] - x.entry) * 10)} $` : ""}\n${past(x.rule, x.tf)}`;
+    return `${isNew(x.rule, x.tf) ? `${NEW_LINE}\n` : ""}<b>${jelName(x.rule)}</b> · ${TFN[x.tf] ?? x.tf}\n${seen ? `${seen}\n` : ""}\n➡️ Belépő: <b>${p(x.entry)}</b>\n🛑 Stop: <b>${p(x.stop)}</b> (${n1(k)} $)\n${t.length ? t.map((v, i) => `🎯 ${t.length > 1 ? `${i + 1}. cél` : "Cél"}: <b>${p(v)}</b> (${n1(Math.abs(v - x.entry))} $)`).join("\n") : "🎯 Cél: nincs fix cél, a szabály a stopot húzza"}\n0,10 lot: stop −${n0(k * 10)} $${t.length ? `, cél +${n0(Math.abs(t[t.length - 1] - x.entry) * 10)} $` : ""}\n${past(x.rule, x.tf)}\n${winLine(x.rule, x.tf, x.live)}`;
   };
   return `${s > 0 ? "📈 <b>Arany VÉTEL</b>" : "📉 <b>Arany ELADÁS</b>"} · ${hm(at)}${L.length > 1 ? ` · ${L.length} szabály` : ""}\n\n${L.map(one).join("\n\n———\n\n")}\n\n${gap === null ? "A tőzsdei arany ára, az MT5 pár dollárral eltér." : "MT5-árak. Más platformon a zárójeles távolságot számold a belépődtől."}\nCsak jelzés, te döntesz. Nem befektetési tanács.`;
 }
