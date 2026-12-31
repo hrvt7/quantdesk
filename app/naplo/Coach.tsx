@@ -1,0 +1,36 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { supabase } from "@/lib/supabase";
+import { parts } from "./Uzenetek";
+
+/** What the Coach has written (app/api/coach): a one-way chat, newest at the bottom. Nothing is answered here and nothing trades. */
+export type Line = { id: string; at: string; kind: "near" | "left" | "signal" | "most" | "end" | "hour" | "big"; text: string; side?: number | null };
+const TAG: Record<Line["kind"], string> = { near: "Készül", left: "Elmúlt", signal: "Jelzés", most: "Cél közel", end: "Lezárult", hour: "Helyzet", big: "Nagy kép" };
+const day = (iso: string) => new Date(iso).toLocaleDateString("hu-HU", { timeZone: "Europe/Budapest", month: "long", day: "numeric", weekday: "long" }), hm = (iso: string) => new Date(iso).toLocaleTimeString("hu-HU", { timeZone: "Europe/Budapest", hour: "2-digit", minute: "2-digit" });
+export function useCoach(tok: string | null | undefined): Line[] | null {
+  const [l, setL] = useState<Line[] | null>(null);
+  useEffect(() => {
+    if (!tok) return; let stop = false; const go = async () => { if (document.visibilityState === "hidden") return; const { data, error } = await supabase.rpc("naplo_coach", { token: tok }); if (!stop && !error && Array.isArray(data)) setL(data as Line[]); };
+    go(); const t = setInterval(go, 20000); document.addEventListener("visibilitychange", go); return () => { stop = true; clearInterval(t); document.removeEventListener("visibilitychange", go); };
+  }, [tok]);
+  return l;
+}
+const Text = ({ s }: { s: string }) => <p>{parts(s).map((x, i) => (x.b ? <b key={i}>{x.t}</b> : <span key={i}>{x.t}</span>))}</p>;
+const cls = (x: Line) => `cm ${x.kind} ${x.side && x.kind !== "end" ? (x.side > 0 ? "up" : "dn") : ""}`;
+export default function Coach({ lines }: { lines: Line[] | null }) {
+  const [only, setOnly] = useState(false), box = useRef<HTMLDivElement>(null), stick = useRef(true), big = (lines ?? []).filter((x) => x.kind === "big").at(-1), list = (lines ?? []).filter((x) => x.kind !== "big" && (!only || x.kind === "signal" || x.kind === "end" || x.kind === "most")), n = list.length;
+  useEffect(() => { const b = box.current; if (b && stick.current) b.scrollTop = b.scrollHeight; }, [n, only]);
+  return <div className="coach">
+    <section className="cd chat"><header><h2>Coach</h2><div className="sg" role="group" aria-label="Mit mutasson"><button aria-pressed={!only} onClick={() => setOnly(false)}>Minden</button><button aria-pressed={only} onClick={() => setOnly(true)}>Csak jelzések</button></div></header>
+      <div className="cms" ref={box} role="log" aria-label="A Coach üzenetei" tabIndex={0} onScroll={(e) => { const b = e.currentTarget; stick.current = b.scrollHeight - b.scrollTop - b.clientHeight < 60; }}>
+        {!lines ? <p className="few">Betöltés…</p> : !n ? <p className="few">{only ? "Még nem volt jelzés, amióta figyelek." : "Még nem írtam semmit. Reggel 8 és este 10 között óránként jelentkezem, jelzésnél azonnal."}</p>
+          : list.map((x, i) => <div key={x.id} className="cmw">{(!i || day(list[i - 1].at) !== day(x.at)) && <h3>{day(x.at)}</h3>}<article className={cls(x)}><header><em>{TAG[x.kind]}</em><time dateTime={x.at}>{hm(x.at)}</time></header><Text s={x.text.replace(/\n+Vélemény, te döntesz\. Nem befektetési tanács\.$/, "")} /></article></div>)}
+      </div></section>
+    <section className="cd cbig"><header><h2>Nagy kép</h2>{big && <small>{hm(big.at)}</small>}</header>{big ? <Text s={big.text.replace(/\n/g, "\n\n")} /> : <p className="few">Naponta háromszor frissül: 8, 14 és 20 órakor.</p>}<p className="few">A szintek a múltból jönnek, nem jóslat. A Coach csak véleményt ír, nem nyit és nem zár semmit.</p></section>
+  </div>;
+}
+/** The small window on the overview: the last thing it said. */
+export function CoachMini({ lines, go }: { lines: Line[] | null; go: () => void }) {
+  const last = (lines ?? []).filter((x) => x.kind !== "big" && x.kind !== "left").slice(-1); if (!last.length) return null;
+  return <section className="cd cmini"><header><h2>Coach</h2><button className="ln" onClick={go}>Megnyitom</button></header>{last.map((x) => <article key={x.id} className={cls(x)}><header><em>{TAG[x.kind]}</em><time dateTime={x.at}>{hm(x.at)}</time></header><Text s={x.text.replace(/\n+Vélemény, te döntesz\. Nem befektetési tanács\.$/, "")} /></article>)}</section>;
+}
