@@ -3,14 +3,16 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { MARK, type Now } from "@/lib/coach";
+import { marketOf } from "@/lib/naplo";
+import { n1, priced } from "@/lib/szam";
 import Kep from "./Kep";
 import Poz from "./Poz";
 import { parts } from "./Uzenetek";
 const Gomb = dynamic(() => import("./Gomb"), { ssr: false, loading: () => <div className="gomb" /> });
 
 /** What the Coach has written (app/api/coach): a one-way chat, newest at the bottom. Nothing is answered here and nothing trades. */
-export type Line = { id: string; at: string; kind: "near" | "left" | "signal" | "step" | "most" | "end" | "hour" | "big" | "bar" | "own"; text: string; side?: number | null; now?: Now | null };
-const TAG: Record<Line["kind"], string> = { near: "Készül", left: "Elmúlt", signal: "Jelzés", step: "Cél megvan", most: "Cél közel", end: "Lezárult", hour: "Helyzet", bar: "Zárás", big: "Nagy kép", own: "Pozíciód" };
+export type Line = { id: string; at: string; kind: "near" | "left" | "signal" | "step" | "most" | "end" | "hour" | "big" | "bar" | "own" | "pic"; text: string; side?: number | null; now?: Now | null };
+const TAG: Record<Line["kind"], string> = { near: "Készül", left: "Elmúlt", signal: "Jelzés", step: "Cél megvan", most: "Cél közel", end: "Lezárult", hour: "Helyzet", bar: "Zárás", big: "Nagy kép", own: "Pozíciód", pic: "" };
 const day = (iso: string) => new Date(iso).toLocaleDateString("hu-HU", { timeZone: "Europe/Budapest", month: "long", day: "numeric", weekday: "long" }), hm = (iso: string) => new Date(iso).toLocaleTimeString("hu-HU", { timeZone: "Europe/Budapest", hour: "2-digit", minute: "2-digit" });
 export function useCoach(tok: string | null | undefined): Line[] | null {
   const [l, setL] = useState<Line[] | null>(null);
@@ -20,25 +22,29 @@ export function useCoach(tok: string | null | undefined): Line[] | null {
   }, [tok]);
   return l;
 }
-const n1 = (x: number) => x.toLocaleString("hu-HU", { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }), n0 = (x: number) => String(Math.round(x));
 const Text = ({ s }: { s: string }) => <p>{parts(s).map((x, i) => (x.b ? <b key={i}>{x.t}</b> : <span key={i}>{x.t}</span>))}</p>;
 const cls = (x: Line) => `cm k-${x.kind} ${x.side && x.kind !== "end" ? (x.side > 0 ? "up" : "dn") : ""}`;
 /** Where the price stands in the band: -1 at its bottom, 1 at its top, 0 without a band. */
 const leanOf = (n?: Now | null) => { const lo = n?.rows.find((r) => r.what === "Sáv alja, kanóc")?.p, hi = n?.rows.find((r) => r.what === "Sáv teteje, kanóc")?.p; return n && lo != null && hi != null && hi > lo ? Math.max(-1, Math.min(1, ((n.px - lo) / (hi - lo)) * 2 - 1)) : 0; };
+const MK: [string, string][] = [["GOLD", "Arany"], ["BTC", "Bitcoin"], ["ETH", "Ethereum"], ["SILVER", "Ezüst"], ["EURUSD", "EUR/USD"]];
+/** The market a message is about: the server writes it into the id, gold has no mark. */
+const marketIn = (x: Line) => /([A-Z]+)~/.exec(x.id)?.[1] ?? "GOLD", seenIn = (l: Line[] | null | undefined, m: string) => (l ?? []).filter((x) => marketIn(x) === m);
 /** The Coach's picture of the minute, or null when it is older than ten minutes. */
-export const picture = (l: Line[] | null | undefined) => { const n = (l ?? []).filter((x) => x.kind === "bar").at(-1)?.now; return n && Date.now() / 1000 - n.at < 600 ? n : null; };
-export default function Coach({ lines, price }: { lines: Line[] | null; price?: number | null }) {
-  const [only, setOnly] = useState(false), box = useRef<HTMLDivElement>(null), stick = useRef(true), big = (lines ?? []).filter((x) => x.kind === "big").at(-1), list = (lines ?? []).filter((x) => x.kind !== "big" && (!only || x.kind === "signal" || ["end", "most", "step", "own"].includes(x.kind))), n = list.length;
+export const picture = (l: Line[] | null | undefined) => { const n = seenIn(l, "GOLD").filter((x) => x.kind === "bar").at(-1)?.now; return n && Date.now() / 1000 - n.at < 600 ? n : null; };
+export default function Coach({ lines: all, quotes }: { lines: Line[] | null; quotes?: Record<string, number> | null }) {
+  const [m, setM] = useState("GOLD"), lines = all && seenIn(all, m), price = Object.entries(quotes ?? {}).find(([s]) => marketOf(s) === m)?.[1] ?? null, pic = (k: string) => seenIn(all, k).filter((x) => x.now).at(-1)?.now ?? null;
+  const [only, setOnly] = useState(false), box = useRef<HTMLDivElement>(null), stick = useRef(true), big = (lines ?? []).filter((x) => x.kind === "big").at(-1), list = (lines ?? []).filter((x) => x.kind !== "big" && x.kind !== "pic" && (!only || x.kind === "signal" || ["end", "most", "step", "own"].includes(x.kind))), n = list.length;
   useEffect(() => { const b = box.current; if (b && stick.current) b.scrollTop = b.scrollHeight; }, [n, only]);
-  const bar = (lines ?? []).filter((x) => x.kind === "bar").at(-1), now = bar?.now;
+  const bar = (lines ?? []).filter((x) => x.kind === "bar").at(-1), now = pic(m);
   return <div className="coach">
-    <section className="cag" aria-label="A Coach most"><Gomb lean={leanOf(now)} pulse={lines?.at(-1)?.id ?? ""} /><p role="status"><b>{now?.head ?? (lines ? "Figyelem az aranyat" : "Betöltés…")}</b>{bar?.text.match(/<b>(.*)<\/b>/)?.[1]}</p></section>
+    <nav className="cmk" aria-label="Melyik piacot nézze">{MK.map(([k, name]) => { const n = pic(k), t = (n?.trends ?? []).reduce((a, b) => a + b, 0), hot = seenIn(all, k).some((x) => x.kind === "signal" && Date.now() - Date.parse(x.at) < 4 * 3600e3); return <button key={k} aria-pressed={k === m} onClick={() => { setM(k); stick.current = true; }}><span>{name}{hot && <i title="Friss jelzés" aria-label="friss jelzés" />}</span><b>{n ? priced(k, () => n1(n.px)) : "–"}</b><small className={t > 0 ? "up" : t < 0 ? "dn" : ""}>{!n ? "zárva" : t > 0 ? "Bika" : t < 0 ? "Medve" : "Vegyes"}</small></button>; })}</nav>
+    <section className="cag" aria-label="A Coach most"><Gomb lean={leanOf(now)} pulse={lines?.at(-1)?.id ?? ""} /><p role="status"><b>{now?.head ?? (lines ? `Figyelem: ${MK.find(([k]) => k === m)![1]}` : "Betöltés…")}</b>{bar?.text.match(/<b>(.*)<\/b>/)?.[1]}</p></section>
     <section className="cd chat"><header><h2>Üzenetek</h2><div className="sg" role="group" aria-label="Mit mutasson"><button aria-pressed={!only} onClick={() => setOnly(false)}>Minden</button><button aria-pressed={only} onClick={() => setOnly(true)}>Csak jelzések</button></div></header>
       <div className="cms" ref={box} role="log" aria-label="A Coach üzenetei" tabIndex={0} onScroll={(e) => { const b = e.currentTarget; stick.current = b.scrollHeight - b.scrollTop - b.clientHeight < 60; }}>
-        {!lines ? <p className="few">Betöltés…</p> : !n ? <p className="few">{only ? "Még nem volt jelzés, amióta figyelek." : "Még nem írtam semmit. Reggel 8 és este 10 között óránként jelentkezem, jelzésnél azonnal."}</p>
+        {!lines ? <p className="few">Betöltés…</p> : !n ? <p className="few">{only ? "Még nem volt jelzés, amióta figyelek." : m === "GOLD" ? "Még nem írtam semmit. Reggel 8 és este 10 között óránként jelentkezem, jelzésnél azonnal." : "Itt még nem történt olyan, ami számít. Kitörésnél és jelzésnél írok."}</p>
           : list.map((x, i) => <div key={x.id} className="cmw">{(!i || day(list[i - 1].at) !== day(x.at)) && <h3>{day(x.at)}</h3>}<article className={cls(x)}><header><em>{TAG[x.kind]}</em><time dateTime={x.at}>{hm(x.at)}</time></header><Text s={x.text.replace(/\n+Vélemény, te döntesz\. Nem befektetési tanács\.$/, "")} /></article></div>)}
       </div></section>
-    <div className="cside">{!!now?.own?.length && <Poz now={now} price={price} />}{now ? <Kep now={now} price={price} big={big?.text} /> : <p className="few">{lines ? "Reggel 8 és este 10 között figyelem az aranyat." : "Betöltés…"}</p>}
+    <div className="cside">{!!now?.own?.length && <Poz now={now} price={price} />}{now ? <Kep key={m} now={now} price={price} big={big?.text} /> : <p className="few">{lines ? m === "GOLD" ? "Reggel 8 és este 10 között figyelem az aranyat." : "Ez a piac most zárva van, vagy egy percen belül itt lesz a kép." : "Betöltés…"}</p>}
       <p className="few">A szintek a múltból jönnek, nem jóslat. A Coach csak véleményt ír, nem nyit és nem zár semmit.</p></div>
   </div>;
 }

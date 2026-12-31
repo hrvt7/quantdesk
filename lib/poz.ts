@@ -3,10 +3,11 @@
 // Over 17 years it was better than one target on the breakout rules, but not proven. What comes off first is the worst entry, so the best one runs longest (his idea). Nothing is traded from here.
 import type { Zone } from "./coach";
 import type { Bar } from "./market";
+import { n1 } from "./szam";
 
 export type Pos = { id: string; side: 1 | -1; lots: number; entry: number; stop: number | null; at: number; src: "mt5" | "sajat" };
 export type Mine = { id: string; side: 1 | -1; lots: number; entry: number; stop?: number };
-const n1 = (v: number) => v.toLocaleString("hu-HU", { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }), n2 = (v: number) => v.toLocaleString("hu-HU", { maximumFractionDigits: 2, useGrouping: false }), n0 = (v: number) => Math.round(v).toLocaleString("hu-HU");
+const n2 = (v: number) => v.toLocaleString("hu-HU", { maximumFractionDigits: 2, useGrouping: false }), n0 = (v: number) => Math.round(v).toLocaleString("hu-HU");
 /** "short 2 lot 3560,15 stop 3570,5"; several with ; or new lines. null: something in it cannot be understood. */
 export function readMine(text: string, id: () => string): Mine[] | null {
   const out: Mine[] = [];
@@ -35,7 +36,7 @@ export function rungs(o: { side: 1 | -1; entry: number; dist: number; px?: numbe
   const way = (p: number) => o.side * (p - o.entry), near = Math.max(0.6 * o.dist, o.px === undefined ? 0 : way(o.px) + 0.1 * o.dist), out: number[] = [];
   for (const p of (o.side > 0 ? z.above.map((x) => x.lo) : z.below.map((x) => x.hi)).filter((p) => way(p) >= near).sort((a, b) => way(a) - way(b))) if (!out.length || way(p) - way(out[out.length - 1]) >= 0.5 * o.dist) out.push(p);
   while (out.length < 4) out.push((out.length ? out[out.length - 1] : o.entry + o.side * Math.max(0, near - o.dist)) + o.side * o.dist);
-  return out.slice(0, 4).map((x) => +x.toFixed(1));
+  return out.slice(0, 4).map((x) => +x.toPrecision(6));
 }
 /** The plan has to stay the same from minute to minute, so it travels in the id of its first message. */
 export const planId = (k: Pack, steps: number[], at: number) => `own|${k.key}|${k.from.id}|${Math.floor(at / 60)}|${steps.join("|")}`;
@@ -49,7 +50,7 @@ export function takeOff(k: Pack, share: number): { lots: number; from: { entry: 
 /** Where the stop belongs after so many targets; null: it stays. */
 export const stopAfter = (avg: number, steps: number[], hits: number): number | null => (hits < 2 ? null : hits === 2 ? avg : steps[hits - 3]);
 const offText = (k: Pack, hit: number) => { if (hit > 2) return "nem zárunk belőle, csak a stop megy utána"; const t = takeOff(k, hit === 1 ? 0.2 : 0.25); if (t.lots < 0.01) return "ekkora méretet nem lehet bontani, így a méret marad"; return `${n2(t.lots)} lot ki${k.list.length > 1 ? `, a legrosszabb belépőből (${t.from.map((f) => `${n1(f.entry)}: ${n2(f.lots)}`).join(", ")})` : ""}`; };
-const better = (k: Pack, to: number) => k.list.every((p) => p.stop !== null && k.side * (p.stop - to) >= -0.05);
+const better = (k: Pack, to: number) => k.list.every((p) => p.stop !== null && k.side * (p.stop - to) >= -0.000014 * to);
 const stopText = (k: Pack, steps: number[], hits: number) => { const to = stopAfter(k.avg, steps, hits); if (to === null) return "a stop még marad a helyén"; if (better(k, to)) return "a stopod már jobb helyen van, maradhat"; return hits === 2 ? `a stop az átlagos belépőre, ${n1(to)}-ra: onnantól az egész legrosszabb esetben nulla, csúszás nélkül` : `a stop a(z) ${hits - 2}. célra, ${n1(to)}-ra`; };
 export type Own = { src: Pos["src"]; side: 1 | -1; lots: number; avg: number; perDollar: number; cur: string; stop?: number | null; steps: number[]; hits: number; lines: string[] };
 export const headOf = (k: Pack) => `${k.side > 0 ? "Vétel" : "Eladás"}, ${n2(k.lots)} lot, ${k.list.length > 1 ? "átlagos belépő" : "belépő"} ${n1(k.avg)}`;
@@ -61,7 +62,7 @@ export function ownOf(k: Pack, steps: number[], hits: number, o: { px: number; p
   const now = stopAfter(k.avg, steps, hits); if (now !== null && !better(k, now) && k.side * (o.px - now) > 0) lines.push(`Teendő a terv szerint: ${stopText(k, steps, hits)}.`);
   if (hits < 4) lines.push(`${hits + 1}. cél: ${n1(steps[hits])}, még ${n1(Math.max(0, k.side * (steps[hits] - o.px)))} $. Ott ${offText(k, hits + 1)}, ${stopText(k, steps, hits + 1)}.`); else lines.push("Mind a négy lépcső megvan. A maradék addig fut, amíg nem fordul.");
   if (o.turn !== null) lines.push(`Fordul: ha egy órás gyertya ${n1(o.turn)} ${side} zár.${hits ? " A mérésben a maradék ilyenkor szállt ki." : ""}`);
-  return { src: k.src, side: k.side, lots: +k.lots.toFixed(2), avg: +k.avg.toFixed(2), perDollar: o.perDollar, cur: o.cur, stop: withStop.length ? withStop.reduce((a, p) => a + p.stop! * p.lots, 0) / withStop.reduce((a, p) => a + p.lots, 0) : null, steps, hits, lines };
+  return { src: k.src, side: k.side, lots: +k.lots.toFixed(2), avg: +k.avg.toPrecision(7), perDollar: o.perDollar, cur: o.cur, stop: withStop.length ? withStop.reduce((a, p) => a + p.stop! * p.lots, 0) / withStop.reduce((a, p) => a + p.lots, 0) : null, steps, hits, lines };
 }
 const FOOT = "A lépcsők korábbi fordulópontok, a terv nem bizonyított.";
 export const ownStart = (k: Pack, steps: number[]) => `<b>Figyelem a pozíciódat: ${headOf(k)}</b>\nCélok: ${steps.map(n1).join(", ")}.\nAz elsőnél ${offText(k, 1)}, ${stopText(k, steps, 1)}. A másodiknál megint ennyi, és a stop a belépőre megy. A többi fut.\n${FOOT}`;

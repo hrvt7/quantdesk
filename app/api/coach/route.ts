@@ -10,7 +10,9 @@ import { DECIDER } from "@/lib/elo/brain";
 import { goldGap } from "@/lib/elo/spot";
 import { stateOf, stateView } from "@/lib/elo/state";
 import { marketOpen } from "@/lib/hours";
-import { ownOf, ownStart, ownStep, ownTurn, packs, planFrom, planId, rungs, turnOf, turns, type Mine, type Own, type Pos } from "@/lib/poz";
+import { turns } from "@/lib/poz";
+import { follow } from "./sajat";
+import { others } from "./tobbi";
 import { nearest, type Tf } from "@/lib/kozel";
 import { isNight, jelName, NIGHT, nightRule, pays, refOf, twin } from "@/lib/jelzes";
 import { blackout, upcoming } from "@/lib/macro";
@@ -50,7 +52,7 @@ const SYSTEM = `${MIND}
 const WORD: Record<string, string> = { "1": "teljes", "0.5": "fel", "0.25": "negyed", "0": "kihagyom" }, W: Record<string, Weight> = { teljes: 1, fel: 0.5, negyed: 0.25, kihagyom: 0 };
 
 type Row = { id: string; strategy: string; timeframe: string; side: string; entry: number | string; stop: number | string; init_stop: number | string | null; target: number | string; opened_at: string };
-type Got = { sync: { at: string; cur?: string; equity: number; balance: number } | null; set: Partial<Settings> | null; trades: Trade[]; seen: string[]; ai_today: number; running: { id: string; data: Coach }[] };
+type Got = { sync: { at: string; cur?: string; equity: number; balance: number; px?: Record<string, number> } | null; set: Partial<Settings> | null; trades: Trade[]; seen: string[]; ai_today: number; running: { id: string; data: Coach }[] };
 
 export async function GET(req: Request) {
   const token = process.env.SCAN_TOKEN || ""; if (!token || req.headers.get("x-scan-token") !== token) return new Response("unauthorized", { status: 401 });
@@ -60,9 +62,13 @@ export async function GET(req: Request) {
   const open = (rows ?? []) as Row[], byNight = (r: Row) => !pays(r.strategy, r.timeframe) && nightRule("lab", "GOLD", r.strategy, r.timeframe) && isNight(Date.parse(r.opened_at)), told = (r: Row) => !twin(r.strategy) && (pays(r.strategy, r.timeframe) || byNight(r));
   let fresh = open.filter((r) => told(r) && now - Date.parse(r.opened_at) < 10 * 60e3);
   if (dry) fresh = open.filter((r) => pays(r.strategy, r.timeframe) || r.strategy === "turtle55").slice(0, 1);   // rehearsal: the last open signal, moved to the price of now; nothing is written or sent
-  if (!marketOpen("GOLD", nowS) && !fresh.length) return Response.json({ idle: true });
   const { data: got, error: e2 } = await sb.rpc("coach_in", { token }); if (e2) return Response.json({ error: e2.message }, { status: 503 });
   const g = got as Got; if (!dry) fresh = fresh.filter((r) => !g.seen.includes(r.id));
+
+  const out: unknown[] = [];
+  const say = async (id: string, kind: string, text: string, more: object = {}) => { if (dry) { out.push({ kind, text }); return false; } if (g.seen.includes(id)) return false; const { data: ok, error: e } = await sb.rpc("coach_put", { token, id, data: { ...more, kind, text }, claim: true }); if (e) throw new Error(e.message); if (ok) out.push(id); return ok === true; };
+  const rest = await others({ sb, token, dry, now, nowS, seen: g.seen, running: g.running ?? [], trades: FOLLOW && g.sync && now - Date.parse(g.sync.at) < 5 * 60e3 ? g.trades : [], px: g.sync && now - Date.parse(g.sync.at) < 5 * 60e3 ? g.sync.px ?? {} : {}, say }).catch((e) => [String(e).slice(0, 200)]); if (rest.length) out.push({ others: rest });
+  if (!marketOpen("GOLD", nowS) && !fresh.length) return Response.json({ out });
 
   const load = (tf: string, n: number) => loadBars(SRC, tf as Tfm, n), none = () => [] as Bar[];
   const [r15, r1, r4, rd, gap0, ser, eur15, eur1d] = await Promise.all([load("15m", 400), load("1h", 1000), load("4h", 600), load("1Dutc", 300), goldGap().catch(() => null), PAID ? macroSeries().catch(() => ({})) : {}, loadBars("EURUSDT", "15m", 40).catch(none), PAID ? loadBars("EURUSDT", "1d" as Tfm, 40).catch(none) : none()]);
@@ -70,10 +76,9 @@ export async function GET(req: Request) {
   const gap = gap0 ?? 0, shut = (b: Bar[], sec: number) => b.filter((x) => x.time + sec <= nowS).map((x) => ({ ...x, open: x.open - gap, high: x.high - gap, low: x.low - gap, close: x.close - gap })), m15 = shut(r15, 900), h1 = shut(r1, 3600), h4 = shut(r4, 14400), d1 = shut(rd, 86400), px = r15[r15.length - 1].close - gap;
   const cur = g.sync?.cur ?? "EUR", eurusd = eur15.at(-1)?.close ?? 0, perDollar = cur === "USD" ? 100 : cur === "EUR" && eurusd ? 100 / eurusd : 0, set = { ...DEFAULTS, ...(g.set ?? {}) } as Settings;   // one lot of gold earns or loses 100 $ for every dollar
   const gd = g.sync && set.prop ? guard(set.prop, g.sync, g.trades, now) : null, { room, bare } = roomLeft(gd, g.trades.filter((t) => !t.close) as never, px, perDollar);
-  const ex = blackout("GOLD", now), tr = fourTrends(h1, h4, d1, nowS), st = stateOf(h1, h4), pl = pools(h1.slice(-240), px), zn = zones(h4, px, 8), lv = levelsOf(m15, d1, nowS, "GOLD"), day = m15.filter((x) => x.time > nowS - 86400), f1 = (x: number) => +x.toFixed(1), out: unknown[] = [];
+  const ex = blackout("GOLD", now), tr = fourTrends(h1, h4, d1, nowS), st = stateOf(h1, h4), pl = pools(h1.slice(-240), px), zn = zones(h4, px, 8), lv = levelsOf(m15, d1, nowS, "GOLD"), day = m15.filter((x) => x.time > nowS - 86400), f1 = (x: number) => +x.toFixed(1);
   const key = process.env.ANTHROPIC_API_KEY, ai = PAID && key ? new Anthropic({ apiKey: key, timeout: 60000, maxRetries: 1 }) : null; let spent = g.ai_today;
   const next = upcoming(now, 5).find((e) => e.impact === "magas" && Date.parse(e.at) > now && Date.parse(e.at) < now + 6 * 3600e3), z: Scene = { trends: tr, levels: lv, pools: pl, soon: next ? { name: next.name, hm: new Date(next.at).toLocaleTimeString("hu-HU", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" }) } : null };
-  const say = async (id: string, kind: string, text: string, more: object = {}) => { if (dry) { out.push({ kind, text }); return false; } if (g.seen.includes(id)) return false; const { data: ok, error: e } = await sb.rpc("coach_put", { token, id, data: { ...more, kind, text }, claim: true }); if (e) throw new Error(e.message); if (ok) out.push(id); return ok === true; };
 
   const plan = (o: { rules: { rule: string; tf: string }[]; side: 1 | -1; entry: number; stop: number; target: number | null }) => runRule(o.rules) ? { steps: runSteps(o, zones(h1.slice(-500), o.entry, 6)), run: true } : { steps: ladder(o, zones(h4, o.entry, 8)) };
 
@@ -122,7 +127,8 @@ export async function GET(req: Request) {
   if (!marketOpen("GOLD", nowS)) return Response.json({ out });
   const live = (b: Bar[]) => b.map((x) => ({ ...x, open: x.open - gap, high: x.high - gap, low: x.low - gap, close: x.close - gap }));
   for (const e of g.running ?? []) {   // the plan of each signal, followed on 15m candles from the signal on
-    const d = e.data; if (!d?.steps || !d.at) continue; const r = play({ ...d, steps: d.steps }, live(r15).filter((x) => x.time >= Math.floor(d.at! / 900) * 900), d.run ? turns(h1, d.side) : []), tell = async (id: string, kind: string, text: string) => { if (await say(id, kind, text, { side: d.side })) await telegram(`🧠 ${text}
+    const d = e.data; if (!d?.steps || !d.at || e.id.includes("~")) continue;   // other markets: tobbi.ts
+    const r = play({ ...d, steps: d.steps }, live(r15).filter((x) => x.time >= Math.floor(d.at! / 900) * 900), d.run ? turns(h1, d.side) : []), tell = async (id: string, kind: string, text: string) => { if (await say(id, kind, text, { side: d.side })) await telegram(`🧠 ${text}
 
 Terv, te döntesz. Nem befektetési tanács.`, isNight(now)).catch(() => false); };
     for (let i = 0; i < Math.min(r.hits, d.run ? 4 : d.steps.length - 1); i++) await tell(`t${i + 1}-${e.id}`, "step", stepText(d, i));
@@ -130,19 +136,8 @@ Terv, te döntesz. Nem befektetési tanács.`, isNight(now)).catch(() => false);
     const t = almostText(d, px); if (t) await say(`most-${e.id}`, "most", t, { side: d.side });
   }
 
-  // his own open gold positions: what the trading program sends, and what he typed in himself (settings, "mine")
-  const mt5 = FOLLOW && !!g.sync && now - Date.parse(g.sync.at) < 5 * 60e3, mine = ((g.set as { mine?: Mine[] } | null)?.mine ?? []).slice(0, 12), all: Pos[] = [...(mt5 ? g.trades.filter((t) => !t.close && !t.magic && /^(XAUUSD|GOLD)/i.test(t.sym)).map((t): Pos => ({ id: t.id, side: t.side === "buy" ? 1 : -1, lots: t.lots, entry: t.in, stop: t.sl || null, at: Math.floor(Date.parse(t.open) / 1000), src: "mt5" })) : []), ...mine.map((t): Pos => ({ id: t.id, side: t.side, lots: t.lots, entry: t.entry, stop: t.stop ?? null, at: Number(t.id.slice(0, 10)) || nowS, src: "sajat" }))], own: Own[] = [];
-  for (const k of packs(all)) {
-    const turn = turnOf(h1, k.side), dists = k.list.filter((p) => p.stop !== null && k.side * (p.entry - p.stop) > 0).map((p) => Math.abs(p.entry - p.stop!)), dist = Math.max(1.5 * vol(m15), dists.length ? dists.reduce((a, x) => a + x, 0) / dists.length : turn !== null && k.side * (k.avg - turn) > 0 ? Math.abs(k.avg - turn) : 0);
-    // the plan made for this pack before, also when its first position has been closed since but the others were already open then
-    const old = g.seen.map((id) => ({ id, p: planFrom(id) })).filter((x) => x.p && x.p.key === k.key && (k.list.some((q) => q.id === x.p!.pid) || g.trades.some((t) => t.id === x.p!.pid && t.close && Date.parse(t.close) / 1000 >= k.from.at))).sort((a, b) => b.p!.at - a.p!.at)[0];
-    const steps = old?.p?.steps ?? rungs({ side: k.side, entry: k.avg, dist, px }, zones(h1.slice(-500), k.avg, 8)), at = old?.p?.at ?? nowS, id = old?.id ?? planId(k, steps, nowS), since = live(r15).filter((x) => x.time >= at), far = [px, ...since.map((x) => (k.side > 0 ? x.high : x.low))].reduce((a, x) => (k.side * (x - a) > 0 ? x : a)), hits = steps.filter((x) => k.side * (far - x) >= 0).length;
-    if (!old) await say(id, "own", ownStart(k, steps), { side: k.side });
-    const tell = async (key: string, text: string) => { if (await say(key, "own", text, { side: k.side })) await telegram(`🧠 ${text}\n\nTerv, te döntesz. Nem befektetési tanács.`, isNight(now)).catch(() => false); };
-    if (hits && !g.seen.includes(`ostep${hits}-${id}`)) await tell(`ostep${hits}-${id}`, ownStep(k, steps, hits));
-    const last1 = h1.at(-1); if (hits && last1 && last1.time + 3600 > at && turns(h1, k.side, 0).length) await tell(`oturn-${id}`, ownTurn(k, last1.close));
-    own.push(ownOf(k, steps, hits, { px, perDollar: k.src === "mt5" ? perDollar : 100, cur: k.src === "mt5" ? (cur === "EUR" ? "€" : cur === "USD" ? "$" : cur) : "$", turn }));
-  }
+  // his own open positions (none are followed until his new demo account is connected)
+  const mt5 = FOLLOW && !!g.sync && now - Date.parse(g.sync.at) < 5 * 60e3, own = await follow({ m: "GOLD", trades: mt5 ? g.trades : [], seen: g.seen, h1, now15: live(r15), m15, px, nowS, perDollar, cur: cur === "EUR" ? "€" : cur === "USD" ? "$" : cur, say, tell: (t) => telegram(t, isNight(now)) });
 
   // what it is getting ready for: a rule that one average quarter-hour move could set off, once per candle
   const F = Math.floor(r15[r15.length - 1].time / 14400) * 14400, part = live(r15).filter((x) => x.time >= F);
