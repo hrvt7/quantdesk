@@ -18,7 +18,8 @@ import { Fordul, useElemzes } from "./Elemzes";
 import { Belepok, Miert, WhyPick } from "./Belepo";
 import Riport from "./Riport";
 import Strategiak from "./Strategiak";
-import Coach, { CoachMini, useCoach, type Line } from "./Coach";
+import Coach, { CoachMini, picture, useCoach, type Line } from "./Coach";
+import Kartyak from "./Kartyak";
 import * as X from "@/lib/esely";
 import { Bell, type Msg } from "./Uzenetek";
 import { bookedToday, guard, type Guard } from "@/lib/prop";
@@ -157,7 +158,7 @@ function App({ data, bad, save, leave, guest, msgs, coach }: { coach?: Line[] | 
   const mk = useMarkets(fo?.list ?? NONE), choose = () => setPickers(true);
   const set: J.Settings = useMemo(() => ({ ...J.DEFAULTS, ...((notes["0"] ?? {}) as Partial<J.Settings>) }), [notes]);
   const all = useMemo(() => (guest ? data?.trades ?? [] : J.fromStart(data?.trades ?? [])), [data, guest]), own = useMemo(() => (view !== "naplo" || who === "mind" ? all : who === "kezi" ? J.hand(all) : all.filter((t) => t.magic)), [all, who, view]);
-  const minute = Math.floor(now / 60000);
+  const minute = Math.floor(now / 60000), gold = data?.sync && now - Date.parse(data.sync.at) < 60000 ? data.sync.px?.XAUUSD ?? null : null;
   const list = useMemo(() => (days ? own.filter((t) => Date.parse(t.close ?? t.open) >= minute * 60000 - days * 864e5) : own), [own, days, minute]);
   const chart = (k: string) => { setPick(k); go("chart"); };
   const p = { guest, choose, sync: data?.sync ?? null, chart, list, own, notes, set, now, mk: mk.m, go, setOpen };
@@ -175,7 +176,7 @@ function App({ data, bad, save, leave, guest, msgs, coach }: { coach?: Line[] | 
             <div className="clk"><time>{new Date(now).toLocaleTimeString("hu-HU", { timeZone: "Europe/Budapest" })}</time></div>
           </div></div>
         {guest ? <p className="few">Próbanézet: a kötéseid csak ebben a böngészőlapban vannak, ha bezárod, eltűnnek.</p> : <Sync s={data?.sync ?? null} now={now} quiet />}
-        {!data ? <p className="few">Betöltés…</p> : view === "iranyito" ? <><CoachMini lines={coach ?? null} go={() => go("coach")} /><Home {...p} err={mk.err} /></> : view === "coach" ? (guest ? <p className="few">A Coach csak a saját naplódban ír, próbanézetben nem.</p> : <Coach lines={coach ?? null} />) : view === "strategiak" ? <Strategiak keys={fo!.list.map(([k]) => k)} trades={all} now={now} sync={data?.sync ?? null} chart={chart} /> : view === "chart" ? <><Miert fresh trades={J.hand(all)} notes={notes} set={set} save={save} now={now} /><Live fo={fo!} choose={choose} trades={all} now={now} first={pick} notes={notes as Record<string, unknown>} save={save} risk={set.limit} sync={data?.sync ?? null} /></> : view === "piacok" ? <Markets chart={chart} choose={choose} mk={mk.m} out={mk.out} err={mk.err} now={now} trades={all} sync={data?.sync ?? null} /> : view === "naplo" ? <Journal {...p} save={save} /> : view === "szokasok" ? <Mind {...p} own={J.hand(own)} list={J.hand(list)} save={save} /> : view === "szamla" ? <Accounts sync={data.sync} all={all} set={set} save={save} now={now} /> : view === "naptar" ? <Cal now={now} /> : view === "kozossegi" ? <Kozossegi list={list} guest={!!guest} /> : <Report {...p} />}
+        {!data ? <p className="few">Betöltés…</p> : view === "iranyito" ? <><CoachMini lines={coach ?? null} go={() => go("coach")} /><Home {...p} err={mk.err} /></> : view === "coach" ? (guest ? <p className="few">A Coach csak a saját naplódban ír, próbanézetben nem.</p> : <Coach lines={coach ?? null} price={gold} />) : view === "strategiak" ? <Strategiak keys={fo!.list.map(([k]) => k)} trades={all} now={now} sync={data?.sync ?? null} chart={chart} /> : view === "chart" ? <><Miert fresh trades={J.hand(all)} notes={notes} set={set} save={save} now={now} /><Live fo={fo!} choose={choose} trades={all} now={now} first={pick} notes={notes as Record<string, unknown>} save={save} risk={set.limit} sync={data?.sync ?? null} />{!guest && picture(coach) && <Kartyak strip now={picture(coach)!} price={gold} />}</> : view === "piacok" ? <Markets chart={chart} choose={choose} mk={mk.m} out={mk.out} err={mk.err} now={now} trades={all} sync={data?.sync ?? null} /> : view === "naplo" ? <Journal {...p} save={save} /> : view === "szokasok" ? <Mind {...p} own={J.hand(own)} list={J.hand(list)} save={save} /> : view === "szamla" ? <Accounts sync={data.sync} all={all} set={set} save={save} now={now} /> : view === "naptar" ? <Cal now={now} /> : view === "kozossegi" ? <Kozossegi list={list} guest={!!guest} /> : <Report {...p} />}
         {data && !own.length && ["naplo", "szokasok", "riport", "kozossegi"].includes(view) && <Card cls="em"><h2>Tiszta lap</h2><p>A napló a mostani számlád kötéseit gyűjti, a kézieket és a robotét is. A korábbiakból nem von le semmit.</p><p>A kötések az MT5-ből jönnek, ha a HRVT Follow fent van egy charton. A szokásokat és a fegyelmet csak a kézi kötésekből számolom.</p></Card>}
         {pickers && fo && <Picker list={fo.list} put={putFo} close={() => setPickers(false)} />}
         <footer>{!guest && <Sync s={data?.sync ?? null} now={now} />}Tanulási célú napló. Nem befektetési tanács.<button onClick={leave}>{guest ? "Másik fájl" : "Kilépés"}</button></footer>

@@ -138,9 +138,9 @@ export function bandText(b: Band | null, c: Bar, was: Place | null, z: { above: 
 }
 export const MARK = "\n§";   // between a close's text and the picture of the minute that travels with it
 export type Row = { p: number; to?: number; what: string; kind: "ceil" | "floor" | "up" | "dn" | "stop" | "goal" | "px" };
-export type Now = { px: number; at: number; close: number; head: string; lines: string[]; rows: Row[] };
+export type Now = { px: number; at: number; close: number; head: string; lines: string[]; rows: Row[]; bars?: number[][]; band?: { lo: number; hi: number; bodyLo: number; bodyHi: number } | null; trends?: number[]; runs?: { name: string; side: 1 | -1; entry: number; stop: number; goals: number[]; hits: number }[]; soon?: string | null };
 /** What it is watching this minute (Dec 31, Ádám: "lássam, hogy éppen hogy gondolkodik … mi alatt kell zárni, mi fölött, mikor teljesül a stop, meddig eshet, hol a következő plafon"). Rewritten every minute. */
-export function nowOf(o: { px: number; at: number; m15: Bar[]; z: { above: Zone[]; below: Zone[] }; runs: { c: Coach; hits: number }[]; near: string | null }): Now {
+export function nowOf(o: { px: number; at: number; m15: Bar[]; z: { above: Zone[]; below: Zone[] }; runs: { c: Coach; hits: number }[]; near: string | null; trends?: number[]; soon?: string | null }): Now {
   const { px, m15, z } = o, b = band([...m15, { time: 0, open: px, high: px, low: px, close: px, volume: 0 } as Bar]), close = (Math.floor(o.at / 900) + 1) * 900, rg = (v: Zone) => (n0(v.lo) === n0(v.hi) ? n0(v.lo) : `${n0(v.lo)}–${n0(v.hi)}`), rows: Row[] = [{ p: px, what: "Most", kind: "px" }], lines: string[] = [];
   const edge = (side: 1 | -1) => (b ? (side > 0 ? b.hi : b.lo) : null), after = (side: 1 | -1, from: number) => (side > 0 ? z.above.filter((v) => v.lo > from + 0.5) : z.below.filter((v) => v.hi < from - 0.5)), dn = b ? px - b.lo : Infinity, up = b ? b.hi - px : Infinity;
   const way = (side: 1 | -1) => { const e = edge(side)!, d = side > 0 ? "fölött" : "alatt", bod = side > 0 ? b!.bodyHi : b!.bodyLo, l = after(side, e), first = l[0], past = side * (px - e) > 0; return `${side > 0 ? "Fölfelé" : "Lefelé"}: ${past ? `most ${n1(e)} ${d} van, de csak a zárás számít` : `első jel a ${n1(bod)} ${d}i zárás, megerősítés a ${n1(e)} ${d}i zárás (még ${n1(Math.abs(e - px))} $)`}. ${first ? `Onnan a következő ${side > 0 ? "plafon" : "padló"} ${rg(first)}, az ${n0(Math.abs((side > 0 ? first.lo : first.hi) - e))} $ út${l[1] ? `, utána ${rg(l[1])}` : ""}.` : `Onnan nem látok korábbi ${side > 0 ? "plafont" : "padlót"} az elmúlt hetekből.`}`; };
@@ -152,7 +152,9 @@ export function nowOf(o: { px: number; at: number; m15: Bar[]; z: { above: Zone[
   for (const { c, hits } of o.runs.slice(0, 2)) { const st = hits === 0 ? c.stop : hits === 1 ? c.entry : c.steps![hits - 2].price, g = c.steps?.[hits]; lines.push(`Fut: ${jelName(c.rules[0].rule)}, ${c.side > 0 ? "vétel" : "eladás"} ${n1(c.entry)}-ról. A stop ${n1(st)}, odáig ${n1(Math.abs(st - px))} $${g ? `; ${hits ? "a" : "az"} ${hits + 1}. cél ${n1(g.price)}, odáig ${n1(Math.abs(g.price - px))} $` : ""}.`); rows.push({ p: st, what: `Stop, ${c.side > 0 ? "vétel" : "eladás"}`, kind: "stop" }); if (g) rows.push({ p: g.price, what: `${hits + 1}. cél, ${c.side > 0 ? "vétel" : "eladás"}`, kind: "goal" }); }
   if (o.near) lines.push(`Legközelebbi szabály: ${o.near}`);
   rows.push(...z.above.slice(0, 3).map((v): Row => ({ p: v.lo, to: v.hi, what: `Plafon, ${v.n} fordulat`, kind: "ceil" })), ...z.below.slice(0, 3).map((v): Row => ({ p: v.hi, to: v.lo, what: `Padló, ${v.n} fordulat`, kind: "floor" })));
-  return { px, at: o.at, close, head, lines, rows: rows.sort((x, y) => y.p - x.p) };
+  const r1 = (x: number) => +x.toFixed(1);
+  return { px, at: o.at, close, head, lines, rows: rows.sort((x, y) => y.p - x.p), bars: m15.slice(-28).map((x) => [x.open, x.high, x.low, x.close].map(r1)), band: b && { lo: r1(b.lo), hi: r1(b.hi), bodyLo: r1(b.bodyLo), bodyHi: r1(b.bodyHi) }, trends: o.trends, soon: o.soon ?? null,
+    runs: o.runs.slice(0, 2).map(({ c, hits }) => ({ name: jelName(c.rules[0].rule), side: c.side, entry: r1(c.entry), stop: r1(hits === 0 ? c.stop : hits === 1 ? c.entry : c.steps![hits - 2].price), goals: (c.steps ?? []).map((x) => r1(x.price)), hits })) };
 }
 /** Once an hour: where the market stands. Journal only. */
 export function hourText(o: { px: number; names: string[]; z: Scene; near: { name: string; side: 1 | -1; price: number; close: number } | null }, at: number): string {
