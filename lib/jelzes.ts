@@ -107,6 +107,9 @@ export const ROBOT6 = new Set(["flag|GOLD|1h", "turtle55|GOLD|1h", "early_range|
 export const UJ = new Set(["m_morning|1h", "push16|1h", "two_shift|4h", "two_shift|15m", "floor_break|1m", "trend_pause|4h", "stairs|1h", "second_chance|1h", "nr7|15m", "ema_chase|15m", "ema_chase|1h", "donchian_early|4h", "turtle55_early|1h"]);
 export const isNew = (rule: string, tf: string) => UJ.has(`${rule}|${tf}`);
 export const pays = (rule: string, tf: string, symbol = "GOLD") => ROBOT6.has(`${rule}|${symbol}|${tf}`) || (symbol === "GOLD" && isNew(rule, tf));
+/** Bitcoin breakouts and MACD (Dec 31, Ádám: "Igen jelezzen a bitcoin is"): lab rules, always marked as not proven. Bitcoin never closes, so these also come at night. */
+export const BTC_SET = new Set(["donchian|1h", "donchian|4h", "turtle55|1h", "turtle55|4h", "macd_cross|1h", "macd_cross|4h"]);
+export const BTC_FROM = Date.parse("2026-12-31T04:20:00Z");   // closings only of trades that were announced
 // share of winners in the long test, where it was measured
 const WIN: Record<string, number> = { "flag|1h": 37, "turtle55|1h": 35, "early_range|15m": 49, "day_range|15m": 50, "orb|15m": 49, "ema_chase|15m": 33, "donchian_early|4h": 42, "turtle55_early|1h": 35, "m_morning|1h": 32, "push16|1h": 40 };
 export const NEW_LINE = "🆕 <b>Új szabály, még figyeljük, nem bizonyított</b>";
@@ -133,7 +136,15 @@ export function jelText(list: Jel[], at: number, gap: number | null): string {
   };
   return `${s > 0 ? "📈 <b>Arany VÉTEL</b>" : "📉 <b>Arany ELADÁS</b>"} · ${hm(at)}${L.length > 1 ? ` · ${L.length} szabály` : ""}\n\n${L.map(one).join("\n\n———\n\n")}\n\n${gap === null ? "A tőzsdei arany ára, az MT5 pár dollárral eltér." : "MT5-árak. Más platformon a zárójeles távolságot számold a belépődtől."}\nCsak jelzés, te döntesz. Nem befektetési tanács.`;
 }
+/** Bitcoin signals of one direction and minute in one message. */
+export function btcText(list: Jel[], at: number): string {
+  const s = list[0].side, one = (x: Jel) => {
+    const k = Math.abs(x.entry - x.stop), t = x.targets[x.targets.length - 1], c = BT_REF[`${x.rule}|BTC|${x.tf}`], e = c ? Math.round(c[1] * 100) : 0;
+    return `<b>${jelName(x.rule)}</b> · ${TFN[x.tf] ?? x.tf}\n${SEEN[x.rule]?.(x.side) ?? ""}\n\n➡️ Belépő: <b>${n0(x.entry)}</b>\n🛑 Stop: <b>${n0(x.stop)}</b> (${n0(k)} $)\n🎯 Cél: <b>${n0(t)}</b> (${n0(Math.abs(t - x.entry))} $)\n0,10 BTC: stop −${n0(k / 10)} $, cél +${n0(Math.abs(t - x.entry) / 10)} $\n${c ? `${e >= 5 ? "🟢" : e <= -5 ? "🔴" : "🟡"} Teszt Bitcoinon: ${e > 0 ? "+" : e < 0 ? "−" : ""}${Math.abs(e)} € kötésenként, 100 € kockázattal, ${n0(c[0])} kötés` : "⚪ Teszt Bitcoinon: még nincs"}\n${x.live ? winLine("", "", x.live) : ""}`;
+  };
+  return `${s > 0 ? "📈 <b>Bitcoin VÉTEL</b>" : "📉 <b>Bitcoin ELADÁS</b>"} · ${hm(at)}${list.length > 1 ? ` · ${list.length} szabály` : ""}\n⚠️ <b>Laborszabály, nem bizonyított</b>\n\n${list.map(one).join("\n\n———\n\n")}\n\nTőzsdei ár, az MT5 eltérhet: a zárójeles távolságot számold a belépődtől.\nCsak jelzés, te döntesz. Nem befektetési tanács.`;
+}
 /** What became of the noticed lab trades, one short silent message. */
-export function endText(list: { rule: string; tf: string; side: 1 | -1; entry: number; exit: number; why: string }[], at: number): string {
-  return `⬜ <b>Arany, lezárult jelek</b> · ${hm(at)}\n\n${list.map((x) => { const m = x.side * (x.exit - x.entry); return `${m >= 0 ? "✅" : "❌"} <b>${jelName(x.rule)}</b> · ${TFN[x.tf] ?? x.tf} ${x.side > 0 ? "vétel" : "eladás"}\n${x.why}: ${m >= 0 ? "+" : "−"}${n1(Math.abs(m))} $ mozgás, 0,10 lottal kb. ${m >= 0 ? "+" : "−"}${n0(Math.abs(m) * 10)} $`; }).join("\n")}`;
+export function endText(list: { rule: string; tf: string; side: 1 | -1; entry: number; exit: number; why: string }[], at: number, btc = false): string {
+  return `⬜ <b>${btc ? "Bitcoin" : "Arany"}, lezárult jelek</b> · ${hm(at)}\n\n${list.map((x) => { const m = x.side * (x.exit - x.entry); return `${m >= 0 ? "✅" : "❌"} <b>${jelName(x.rule)}</b> · ${TFN[x.tf] ?? x.tf} ${x.side > 0 ? "vétel" : "eladás"}\n${x.why}: ${m >= 0 ? "+" : "−"}${btc ? n0(Math.abs(m)) : n1(Math.abs(m))} $ mozgás, ${btc ? "0,10 BTC-vel" : "0,10 lottal"} kb. ${m >= 0 ? "+" : "−"}${n0(Math.abs(m) * (btc ? 0.1 : 10))} $`; }).join("\n")}`;
 }

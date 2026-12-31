@@ -49,7 +49,7 @@ import { SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
 import { checkAlerts, telegram } from "@/lib/alerts";
 import { CHASE, emaChase } from "@/lib/elszaladt";
 import { EARLY2, EARLY2_RISK, levels as earlyLevels, touch as earlyTouch, type EarlyLevels } from "@/lib/elobb";
-import { endText, JEL_FROM, jelText, nasText, NEW_LINE, OWN_MSG, pays, SIX_FROM, twin, winLine, type Jel } from "@/lib/jelzes";
+import { BTC_FROM, BTC_SET, btcText, endText, JEL_FROM, jelText, nasText, NEW_LINE, OWN_MSG, pays, SIX_FROM, twin, winLine, type Jel } from "@/lib/jelzes";
 import { MACRO, blackout, fmtHu, offHours } from "@/lib/macro";
 import { regimeSeries } from "@/lib/regime";
 import { UNIVERSE } from "@/lib/universe";
@@ -1036,6 +1036,16 @@ export async function GET(req: Request) {
     for (const s of [1, -1] as const) { const l = jel.filter((x) => x.side === s); for (let i = 0; i < l.length; i += 6) await telegram(jelText(l.slice(i, i + 6), nowS, gap)).catch(() => false); }
     for (const o of opens) if (o.account === "lab" && pays(String(o.strategy), String(o.timeframe), String(o.symbol)) && o.symbol === "QQQ" && await once(`${o.timeframe}_${o.strategy}`, Number(o.entry_bar), o.side === "buy" ? 1 : -1)) await telegram(nasText({ side: o.side === "buy" ? 1 : -1, entry: Number(o.entry), stop: Number(o.stop), target: Number(o.target) }, nowS, await tally(String(o.strategy), String(o.timeframe), "QQQ"))).catch(() => false);
     if (done.length) await telegram(endText(done, nowS), true).catch(() => false);
+    // Bitcoin (lib/jelzes.ts BTC_SET): the same way, day and night; without a sound between 23:00 and 6:00 Vienna
+    const isB = (o: { account?: unknown; symbol?: unknown; strategy?: unknown; timeframe?: unknown }) => o.account === "lab" && o.symbol === "BTC" && BTC_SET.has(`${o.strategy}|${o.timeframe}`), bj: Jel[] = [];
+    for (const o of opens) if (isB(o)) {
+      const x: Jel = { rule: String(o.strategy), tf: String(o.timeframe), side: o.side === "buy" ? 1 : -1, entry: Number(o.entry), stop: Number(o.stop), targets: [Number(o.target)] };
+      if (await once(`btc_${x.tf}_${x.rule}`, Number(o.entry_bar), x.side)) bj.push({ ...x, live: await tally(x.rule, x.tf, "BTC") });
+    }
+    const vh = Number(new Date(nowS * 1000).toLocaleString("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", hour12: false })), quiet = vh >= 23 || vh < 6;
+    for (const s of [1, -1] as const) { const l = bj.filter((x) => x.side === s); if (l.length) await telegram(btcText(l, nowS), quiet).catch(() => false); }
+    const bd = closes.flatMap((c) => { const o = ((open ?? []) as Open[]).find((x) => x.id === c.id); return o && isB(o) && Date.parse(String((o as unknown as { opened_at: string }).opened_at)) >= BTC_FROM ? [{ rule: String(o.strategy), tf: o.timeframe, side: (o.side === "buy" ? 1 : -1) as 1 | -1, entry: Number(o.entry), exit: Number(c.exit), why: String(c.exit_reason) }] : []; });
+    if (bd.length) await telegram(endText(bd, nowS, true), true).catch(() => false);
   } catch (e) { no(`jel ${String(e).slice(0, 80)}`); }
   // Trading212 follow alerts (real CFD account, entered by hand): a ticket on Telegram for every lab trade of the chosen strategies
   if (!error && (opens.length || closes.length)) {

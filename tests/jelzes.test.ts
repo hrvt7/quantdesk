@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"; import { test } from "node:test";
-import { dayRange, endText, fastDouble, jelText, past, pays, twin } from "../lib/jelzes"; import type { Bar } from "../lib/market";
+import { BTC_SET, btcText, dayRange, endText, fastDouble, jelText, past, pays, twin } from "../lib/jelzes"; import type { Bar } from "../lib/market";
 const T0 = Date.parse("2026-12-29T23:00:00Z") / 1000 + 9 * 3600;   // 9:00 Vienna
 const path = (p: number[]): Bar[] => p.map((c, i) => { const o = i ? p[i - 1] : c; return { time: T0 + i * 60, open: o, high: Math.max(o, c) + 0.1, low: Math.min(o, c) - 0.1, close: c, volume: 1 }; });
 const line = (a: number, b: number, n: number) => Array.from({ length: n }, (_, i) => a + ((b - a) * (i + 1)) / n);
@@ -24,3 +24,9 @@ test("message: broker prices, stop, target and the honest test line", () => {
 });
 test("average day range", () => { const h: Bar[] = []; for (let d = 0; d < 20; d++) for (let k = 0; k < 24; k++) h.push({ time: T0 - 9 * 3600 + (d - 20) * 86400 + k * 3600, open: 1, high: 50, low: 10, close: 1, volume: 1 }); assert.equal(dayRange(h, T0), 40); });
 test("only the six robot rules and the marked new ones send a notice", () => { assert.ok(pays("orb_ny", "15m", "QQQ") && !pays("flag", "1h", "BTC") && !pays("macd_cross", "1h") && !pays("double_top", "1h")); assert.match(jelText([{ rule: "donchian_early", tf: "4h", side: -1, entry: 100, stop: 110, targets: [80], live: [3, 1] }], 1.8e9, 0), /🆕[\s\S]*teszten 42 %, laborban élőben 3-ből 1 nyert \(33 %\)/); assert.ok(!jelText([{ rule: "flag", tf: "1h", side: 1, entry: 100, stop: 90, targets: [120] }], 1.8e9, 0).includes("🆕")); for (const [r, t] of [["day_range", "15m"], ["flag", "1h"], ["early_range", "15m"], ["turtle55", "1h"], ["ema_chase", "15m"], ["orb", "15m"]]) assert.ok(pays(r, t), r); for (const [r, t] of [["c_tweezer", "15m"], ["fvg", "15m"], ["flag", "5m"], ["fast_double", "1m"], ["ema_cross", "15m"], ["nincs", "1h"]]) assert.ok(!pays(r, t), r); });
+test("bitcoin: marked as not proven, dollars for 0,10 BTC, nothing cut off in the dedup key", () => {
+  const t = btcText([{ rule: "donchian", tf: "4h", side: 1, entry: 51128, stop: 50274, targets: [52409], live: [2, 0] }], T0);
+  assert.match(t, /Bitcoin VÉTEL/); assert.match(t, /nem bizonyított/); assert.match(t, /51\s128/); assert.match(t, /stop −85 \$, cél \+128 \$/); assert.match(t, /2-ből 0 nyert/); assert.ok(!/https?:|undefined|NaN/.test(t));
+  for (const k of BTC_SET) { const [r, f] = k.split("|"); assert.ok(`btc_${f}_${r}`.length <= 20); }
+  assert.match(endText([{ rule: "donchian", tf: "4h", side: 1, entry: 51128, exit: 52409, why: "cél" }], T0, true), /Bitcoin, lezárult.*\n\n.*\n.*\+1\s281 \$ mozgás, 0,10 BTC-vel kb. \+128 \$/);
+});
