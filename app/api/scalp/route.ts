@@ -49,8 +49,8 @@ import { ALL_RULES, SHOW_ID, pickShow, placeOf } from "@/lib/elo/show";
 import { SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
 import { checkAlerts, telegram } from "@/lib/alerts";
 import { CHASE, emaChase } from "@/lib/elszaladt";
-import { KG, sweepGap } from "@/lib/kisopres";
-import { live as oteLive, OTE, reached as oteReached } from "@/lib/ote";
+import { KG, KQ, sweepGap, sweepQuarter } from "@/lib/kisopres";
+import { live as oteLive, OQ, OTE, reached as oteReached } from "@/lib/ote";
 import { EARLY2, EARLY2_RISK, levels as earlyLevels, touch as earlyTouch, type EarlyLevels } from "@/lib/elobb";
 import { BTC_FROM, BTC_SET, btcText, endText, isNight, JEL_FROM, jelText, nightRule, turnText, nasText, NEW_LINE, OWN_MSG, pays, SIX_FROM, twin, winLine, type Jel } from "@/lib/jelzes";
 import { MACRO, blackout, fmtHu, offHours } from "@/lib/macro";
@@ -873,6 +873,17 @@ export async function GET(req: Request) {
           max_bars: KG.maxBars, entry_bar: H - 3600, account: "lab", regime: `a ${x.level.toFixed(1)}-es szint kisöprése után, a résből` }); }
     }
   } catch (e) { no(`lab:${KG.key} ${String(e).slice(0, 80)}`); }
+  // the same setup let in by a quarter-hour candle (KQ in lib/kisopres.ts), right after each quarter of an hour
+  if (!goldClosed() && !offHours("GOLD")) try {
+    const g = SYMS.find((x) => x.key === "GOLD")!, Q = Math.floor(nowS / 900) * 900, H = Math.floor(Q / 3600) * 3600, id = `KQ-GOLD-${Q}`;
+    if (nowS - Q < 180 && marketOpen("GOLD", Q - 60) && !((open ?? []) as Open[]).some((o) => o.account === "lab" && (o.strategy as string) === KQ.key && !closes.some((c) => c.id === o.id))) {
+      const b = goldBars(await barsOf(g, "1h", 900)).filter((x) => x.time + 3600 <= H), q = (await barsOf(g, "15m", 300)).filter((x) => x.time + 900 <= Q && marketOpen("GOLD", x.time + 450)), x = b.at(-1)?.time === H - 3600 && q.at(-1)?.time === Q - 900 ? sweepQuarter(b, q) : null;
+      if (b.at(-1)?.time !== H - 3600 || q.at(-1)?.time !== Q - 900) no(`lab:${KQ.key}_no_data`);
+      if (x) { const { data: was, error: e } = await sb.from("scalp_trades").select("id").eq("id", id); if (e) throw e;
+        if (!was!.length) opens.push({ id, strategy: KQ.key, symbol: "GOLD", timeframe: KQ.tf, side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK * KQ.risk) / Math.abs(x.entry - x.stop), (bal * MAX_LEV) / x.entry, freeQty("GOLD", bal, x.entry, 0)).toFixed(6), entry: x.entry, stop: +x.stop.toFixed(g.d), target: +x.target.toFixed(g.d),
+          max_bars: KQ.maxBars, entry_bar: H - 3600, account: "lab", regime: `a ${x.level.toFixed(1)}-es szint kisöprése után, negyedórás gyertyára a résnél` }); }
+    }
+  } catch (e) { no(`lab:${KQ.key} ${String(e).slice(0, 80)}`); }
   // the deeper entry of the same setup (lib/ote.ts): a waiting limit order, looked at every minute; the finer candles are loaded only while a setup is young
   if (!goldClosed() && !offHours("GOLD")) try {
     const g = SYMS.find((x) => x.key === "GOLD")!, H = Math.floor(nowS / 3600) * 3600, slot = `h${H}`;
@@ -884,6 +895,11 @@ export async function GET(req: Request) {
         const m = (await barsOf(g, "1m", 20)).find((y) => y.time >= x.filled && (x.side > 0 ? y.low <= x.entry : y.high >= x.entry)); if (!m) continue;
         opens.push({ id, strategy: OTE.key, symbol: "GOLD", timeframe: OTE.tf, side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK * OTE.risk) / Math.abs(x.entry - x.stop), (bal * MAX_LEV) / x.entry, freeQty("GOLD", bal, x.entry, 0)).toFixed(6), entry: +x.entry.toFixed(g.d), stop: +x.stop.toFixed(g.d), target: +x.target.toFixed(g.d),
           max_bars: OTE.maxBars, entry_bar: m.time + 60 - 3600, account: "lab", regime: `kisöprés ${x.low.toFixed(1)}-nál, mély visszahúzás a résbe` });
+      }
+      if (!((open ?? []) as Open[]).some((o) => o.account === "lab" && (o.strategy as string) === OQ.key && !closes.some((c) => c.id === o.id))) for (const x of oteReached(oteCache.list, fine, nowS).filter((y) => nowS - y.filled < 600).slice(0, 1)) {   // the same order, waiting for a rising quarter-hour candle (OQ)
+        const id = `OQ-GOLD-${x.id}-${x.side > 0 ? "b" : "s"}`, { data: was, error: e } = await sb.from("scalp_trades").select("id").eq("id", id); if (e) throw e; if (was!.length) continue;
+        opens.push({ id, strategy: OQ.key, symbol: "GOLD", timeframe: OQ.tf, side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK * OQ.risk) / Math.abs(x.entry - x.stop), (bal * MAX_LEV) / x.entry, freeQty("GOLD", bal, x.entry, 0)).toFixed(6), entry: +x.entry.toFixed(g.d), stop: +x.stop.toFixed(g.d), target: +x.target.toFixed(g.d),
+          max_bars: OQ.maxBars, entry_bar: Math.floor(x.filled / 3600) * 3600 - 3600, account: "lab", regime: `kisöprés ${x.low.toFixed(1)}-nál, mély visszahúzás, negyedórás megerősítés` });
       }
     }
   } catch (e) { no(`lab:${OTE.key} ${String(e).slice(0, 80)}`); }

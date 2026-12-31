@@ -14,3 +14,4 @@ test("the mirror sells; a close under the stop ends it", () => {
   assert.equal(sweepGap(mk([...path, 86, 95])), null);
 });
 test("the notice is marked as new", () => { assert.ok(pays("sweep_gap", "1h") && !pays("sweep_gap", "15m")); const t = jelText([{ rule: "sweep_gap", tf: "1h", side: -1, entry: 100, stop: 110, targets: [80], live: [0, 0] }], 0, 0); assert.match(t, /Új szabály/); assert.match(t, /Kisöprés és rés/); assert.match(t, /legfelső résébe/); assert.match(t, /40 %/); });
+test("the quarter-hour entry is announced as a new rule too", () => { assert.ok(pays("sweep_gap_q", "1h")); const t = jelText([{ rule: "sweep_gap_q", tf: "1h", side: 1, entry: 100, stop: 95, targets: [110], live: [0, 0] }], 0, 0); assert.match(t, /Új szabály/); assert.match(t, /negyedórás/); });

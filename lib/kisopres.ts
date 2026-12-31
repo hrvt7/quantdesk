@@ -51,3 +51,31 @@ export function sweepGap(b: Bar[]): Sweep | null {
   }
   return null;
 }
+
+// The same setup with an earlier entry (research/2026-12-31/negyedoras-elutasitas; Ádám, Dec 31: "Tedd be, de ezekről is legyen jelzés és figyelje a coach is"): after price first comes back
+// to the top of the gap, the first rising quarter-hour candle that closes above it. Stop and target as in the rule above. 2009–2026, 8–22 Vienna: 353 trades, 44 % winners, +0.25R after costs,
+// both halves positive; per setup only +0.04R better than the hourly confirmation (t 1.7): not proven. Runs beside it in the lab, a tenth of the risk.
+export const KQ = { key: "sweep_gap_q", name: "Kisöprés és rés, negyedórás belépő", tf: "1h", risk: 0.1, maxBars: 96 };
+/** The moment (close of a quarter-hour candle) at which a setup lets in, or -1. b: hourly candles the setup was found on, q: closed 15-minute candles. */
+export function quarter(b: Bar[], s: Setup, q: Bar[]): number {
+  const from = b[s.at].time + 3600, end = b[s.at + KG.life + 2]?.time ?? Infinity, stop = s.lo - 0.1 * s.atr; let touched = false, lo = Infinity;
+  for (const x of q) {
+    if (x.time < from) continue; if (x.time + 900 > end) return -1;
+    if (x.low <= s.hi) touched = true; if (!touched) continue;
+    lo = Math.min(lo, x.low); if (lo <= stop) return -1;
+    if (x.close > x.open && x.close > s.hi) return x.time + 900;
+  }
+  return -1;
+}
+/** The signal of the quarter-hour candle that has just closed (the last one of q). */
+export function sweepQuarter(b: Bar[], q: Bar[]): Sweep | null {
+  const c = q[q.length - 1]; if (!c || b.length < 100) return null;
+  for (const side of [1, -1] as const) {
+    const x = side > 0 ? b : flip(b), y = side > 0 ? q : flip(q);
+    for (const s of setups(x)) if (s.at >= x.length - KG.life - 3 && quarter(x, s, y) === c.time + 900) {
+      const e = y[y.length - 1].close, stop = s.lo - 0.1 * s.atr, R = e - stop; if (R < 0.25 * s.atr) continue;
+      return { side, entry: side * e, stop: side * stop, target: side * (e + 2 * R), level: side * s.level };
+    }
+  }
+  return null;
+}

@@ -15,3 +15,4 @@ test("sells are the mirror", () => {
   assert.equal(x.side, -1); assert.ok(x.stop > x.entry && x.target < x.entry);
 });
 test("the notice is marked as new", () => { assert.ok(pays("ote_gap", "1h")); const t = jelText([{ rule: "ote_gap", tf: "1h", side: 1, entry: 100, stop: 97, targets: [113], live: [0, 0] }], 0, 0); assert.match(t, /Új szabály/); assert.match(t, /Mély visszahúzás a résbe/); assert.match(t, /26 %/); });
+test("the waiting entry is announced as a new rule too", () => { assert.ok(pays("ote_gap_q", "1h")); const t = jelText([{ rule: "ote_gap_q", tf: "1h", side: -1, entry: 100, stop: 104, targets: [88], live: [0, 0] }], 0, 0); assert.match(t, /Új szabály/); assert.match(t, /negyedórás/); });

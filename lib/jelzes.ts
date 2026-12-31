@@ -84,12 +84,14 @@ const SEEN: Record<string, (s: number) => string> = {
   turtle55_early: (s) => `Az utolsó 55 órás gyertya ${s > 0 ? "csúcsának" : "mélypontjának"} közelébe ért. Nem várja meg a gyertya zárását.`,
   ote_gap: (s) => `Kiszedte a stopokat egy fontos ${s > 0 ? "mélypont alatt" : "csúcs fölött"}, megfordult, majd mélyen, a mozgás 62–79 százalékáig visszajött a résbe. A stop szűk, ezért ritkán nyer, de akkor nagyot.`,
   sweep_gap: (s) => `Kiszedte a stopokat egy fontos ${s > 0 ? "mélypont alatt" : "csúcs fölött"}, megfordult, majd visszajött a mozgás legalsó résébe, és onnan ${s > 0 ? "felfelé" : "lefelé"} indult.`.replace("legalsó", s > 0 ? "legalsó" : "legfelső"),
+  sweep_gap_q: (s) => `Kiszedte a stopokat egy fontos ${s > 0 ? "mélypont alatt" : "csúcs fölött"}, megfordult, visszajött a résig, és ott egy negyedórás gyertya ${s > 0 ? "fölötte" : "alatta"} zárt. Ugyanaz a felállás, mint a „Kisöprés és rés”, korábbi belépővel.`,
+  ote_gap_q: (s) => `Kiszedte a stopokat egy fontos ${s > 0 ? "mélypont alatt" : "csúcs fölött"}, megfordult, mélyen visszajött a résbe, és ott egy negyedórás gyertya ${s > 0 ? "felfelé" : "lefelé"} fordult. A stop a visszahúzás ${s > 0 ? "alja alatt" : "teteje fölött"} van.`,
   ema_chase: (s) => `A 20-as és az 50-es átlag friss kereszteződése után nagyon elszaladt ${s > 0 ? "felfelé" : "lefelé"}. Ilyenkor gyakran megy tovább.`,
   ema_cross: (s) => `A 9-es átlag ${s > 0 ? "a 21-es fölé" : "a 21-es alá"} ment, a trend irányába.`,
 };
 // [trades, average R after costs] where the lab's table has no cell: research/2026-12-30, early-range, own rules
 const REF: Record<string, [number, number]> = { "fast_double|1m": [1990, -0.091], "fast_double|5m": [1056, -0.082], "double_top|5m": [959, -0.01], "flag|5m": [757, -0.256], "head_shoulders|5m": [707, -0.124], "rsi_div|5m": [101, -0.1], "turtle55|5m": [2020, -0.128],
-  "early_range|15m": [291, 0.12], "flag|1h": [316, 0.1], "turtle55|1h": [723, -0.007], "day_range|15m": [657, 0.08], "orb|15m": [595, 0.06], "donchian_early|4h": [2417, 0.049], "turtle55_early|1h": [2930, 0.06], "m_morning|1h": [1162, 0.2], "push16|1h": [1349, 0.1], "stairs|1h": [526, 0.15], "second_chance|1h": [593, 0.14], "trend_pause|4h": [142, 0.37], "supertrend|1h": [216, 0.25], "ema_chase|15m": [540, 0.164], "ema_chase|1h": [215, 0.233], "nr7|15m": [101, 0.12], "break_three|1h": [401, 0.09], "confluence|4h": [0, 0.04], "floor_break|1m": [185, 0.25], "sweep_gap|1h": [441, 0.106], "ote_gap|1h": [351, 0.35] };
+  "early_range|15m": [291, 0.12], "flag|1h": [316, 0.1], "turtle55|1h": [723, -0.007], "day_range|15m": [657, 0.08], "orb|15m": [595, 0.06], "donchian_early|4h": [2417, 0.049], "turtle55_early|1h": [2930, 0.06], "m_morning|1h": [1162, 0.2], "push16|1h": [1349, 0.1], "stairs|1h": [526, 0.15], "second_chance|1h": [593, 0.14], "trend_pause|4h": [142, 0.37], "supertrend|1h": [216, 0.25], "ema_chase|15m": [540, 0.164], "ema_chase|1h": [215, 0.233], "nr7|15m": [101, 0.12], "break_three|1h": [401, 0.09], "confluence|4h": [0, 0.04], "floor_break|1m": [185, 0.25], "sweep_gap|1h": [441, 0.106], "ote_gap|1h": [351, 0.35], "sweep_gap_q|1h": [353, 0.25], "ote_gap_q|1h": [288, 0.52] };
 const n1 = (v: number) => v.toLocaleString("hu-HU", { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: "always" } as Intl.NumberFormatOptions), n0 = (v: number) => Math.round(v).toLocaleString("hu-HU", { useGrouping: "always" } as Intl.NumberFormatOptions);
 const hm = (t: number) => new Date(t * 1000).toLocaleTimeString("hu-HU", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" });
 const TFN: Record<string, string> = { "1m": "1 perces", "5m": "5 perces", "15m": "15 perces", "1h": "1 órás", "4h": "4 órás", "1d": "napi" };
@@ -106,7 +108,7 @@ export function past(rule: string, tf: string): string {
 /** The six rules of his MT5 robot (mt5/HRVT_Proven.mq5): only these send a private signal (Dec 30, Ádám: "csak amiből robotot csináltunk … a Nasdaq 100 volt a hatodik"). */
 export const ROBOT6 = new Set(["flag|GOLD|1h", "turtle55|GOLD|1h", "early_range|GOLD|15m", "day_range|GOLD|15m", "orb|GOLD|15m", "orb_ny|QQQ|15m"]);
 /** Newer, promising gold rules (long test at least about +0.05R): they send signals too, marked as new (Dec 30, Ádám: "jelölje meg az üzenetbe, hogy ez még új"). */
-export const UJ = new Set(["m_morning|1h", "push16|1h", "two_shift_early|15m", "floor_break|1m", "trend_pause|4h", "stairs|1h", "second_chance|1h", "nr7|15m", "ema_chase|15m", "ema_chase|1h", "donchian_early|4h", "turtle55_early|1h", "sweep_gap|1h", "ote_gap|1h"]);
+export const UJ = new Set(["m_morning|1h", "push16|1h", "two_shift_early|15m", "floor_break|1m", "trend_pause|4h", "stairs|1h", "second_chance|1h", "nr7|15m", "ema_chase|15m", "ema_chase|1h", "donchian_early|4h", "turtle55_early|1h", "sweep_gap|1h", "ote_gap|1h", "sweep_gap_q|1h", "ote_gap_q|1h"]);
 export const isNew = (rule: string, tf: string) => UJ.has(`${rule}|${tf}`);
 export const pays = (rule: string, tf: string, symbol = "GOLD") => ROBOT6.has(`${rule}|${symbol}|${tf}`) || (symbol === "GOLD" && isNew(rule, tf));
 /** Bitcoin breakouts and MACD (Dec 31, Ádám: "Igen jelezzen a bitcoin is"): lab rules, always marked as not proven. Bitcoin never closes, so these also come at night. */
@@ -119,7 +121,7 @@ export const NIGHT_LINE = "🌙 <b>Éjszakai jel, még figyeljük, nem bizonyít
 export const isNight = (at: number) => { const h = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", hour12: false }).format(new Date(at))) % 24; return h < 8 || h >= 22; };
 export const nightRule = (account: string, symbol: string, rule: string, tf: string) => account === "lab" && symbol === "GOLD" && `${rule}|${tf}` in NIGHT;
 // share of winners in the long test, where it was measured
-const WIN: Record<string, number> = { "flag|1h": 37, "turtle55|1h": 35, "early_range|15m": 49, "day_range|15m": 50, "orb|15m": 49, "ema_chase|15m": 33, "donchian_early|4h": 42, "turtle55_early|1h": 35, "m_morning|1h": 32, "push16|1h": 40, "sweep_gap|1h": 40, "ote_gap|1h": 26 };
+const WIN: Record<string, number> = { "flag|1h": 37, "turtle55|1h": 35, "early_range|15m": 49, "day_range|15m": 50, "orb|15m": 49, "ema_chase|15m": 33, "donchian_early|4h": 42, "turtle55_early|1h": 35, "m_morning|1h": 32, "push16|1h": 40, "sweep_gap|1h": 40, "ote_gap|1h": 26, "sweep_gap_q|1h": 44, "ote_gap_q|1h": 34 };
 export const NEW_LINE = "🆕 <b>Új szabály, még figyeljük, nem bizonyított</b>";
 /** How often it wins: in the long test and live in the lab. live = [closed trades, winners]. */
 export function winLine(rule: string, tf: string, live?: [number, number]): string {
