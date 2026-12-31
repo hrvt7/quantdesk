@@ -90,3 +90,29 @@ M T 10 1-9 20360 -0.285 -12.2 -0.257 -0.311 11% +0.124 -0.313 0.9
 5.-tol T cel 10$: 9190 sorozat, atlag -108.2 EUR, t -10.9, felidok -94.0/-120.2, nyero sorozat 20%, nyerok atlaga +1540, bukok atlaga -518, kotes 16795, nyero kotes 11%, leghosszabb bukosor 46, kockazat 1.0$
 5.-tol T cel 5: 9848 sorozat, atlag -116.9 EUR, t -18.3, felidok -114.1/-119.2, nyero sorozat 31%, nyerok atlaga +746, bukok atlaga -493, kotes 17225, nyero kotes 18%, leghosszabb bukosor 21, kockazat 1.0$
 5.-tol T cel 10: 9111 sorozat, atlag -119.5 EUR, t -12.8, felidok -109.2/-128.5, nyero sorozat 18%, nyerok atlaga +1651, bukok atlaga -512, kotes 16744, nyero kotes 10%, leghosszabb bukosor 35, kockazat 1.0$
+372828 gyertya
+D) be stop kilepes | db nyero% dijnelkul 0.20$ 0.35$ t felidok kontroll | nyero/buko atlag EUR(200) legnagyobb
+L K 50%+huz | 9294 14% -0.125 -0.238 -0.323 t-13.1 -0.328/-0.318 k-0.150 | +1017/-240 max +4945 kock 1.9$ | legjobb 1% nelkul -0.453
+L K 75%+huz | 9294 14% -0.125 -0.238 -0.323 t-13.8 -0.336/-0.312 k-0.152 | +1017/-240 max +3120 kock 1.9$ | legjobb 1% nelkul -0.429
+L K 50%+40$ | 9294 14% -0.125 -0.238 -0.322 t-11.1 -0.300/-0.343 k-0.148 | +1018/-240 max +8671 kock 1.9$ | legjobb 1% nelkul -0.508
+L K egesz huz | 9294 13% -0.125 -0.238 -0.323 t-11.2 -0.313/-0.332 k-0.144 | +1096/-238 max +8596 kock 1.9$ | legjobb 1% nelkul -0.512
+L T 50%+huz | 9929 7% -0.133 -0.360 -0.530 t-15.4 -0.522/-0.537 k-0.268 | +2043/-279 max +9009 kock 1.0$ | legjobb 1% nelkul -0.756
+L T 75%+huz | 9929 7% -0.141 -0.368 -0.538 t-16.7 -0.552/-0.526 k-0.273 | +2021/-279 max +5882 kock 1.0$ | legjobb 1% nelkul -0.726
+L T 50%+40$ | 9929 7% -0.146 -0.373 -0.543 t-13.5 -0.528/-0.557 k-0.268 | +2007/-279 max +12349 kock 1.0$ | legjobb 1% nelkul -0.860
+L T egesz huz | 9929 7% -0.116 -0.343 -0.513 t-12.3 -0.463/-0.559 k-0.258 | +2236/-278 max +15711 kock 1.0$ | legjobb 1% nelkul -0.829
+M K 50%+huz | 8468 18% +0.109 -0.069 -0.202 t-5.7 -0.116/-0.274 k-0.244 | +971/-267 max +8137 kock 1.6$ | legjobb 1% nelkul -0.415
+M K 75%+huz | 8468 18% +0.116 -0.062 -0.195 t-5.7 -0.130/-0.249 k-0.241 | +977/-267 max +6558 kock 1.6$ | legjobb 1% nelkul -0.396
+M K 50%+40$ | 8468 18% +0.103 -0.074 -0.208 t-5.0 -0.096/-0.301 k-0.250 | +964/-267 max +16833 kock 1.6$ | legjobb 1% nelkul -0.494
+M K egesz huz | 8468 16% +0.095 -0.082 -0.215 t-5.3 -0.087/-0.322 k-0.250 | +1124/-260 max +13801 kock 1.6$ | legjobb 1% nelkul -0.482
+M T 50%+huz | 8630 11% +0.155 -0.073 -0.243 t-5.9 -0.205/-0.276 k-0.275 | +1891/-280 max +9665 kock 1.0$ | legjobb 1% nelkul -0.473
+M T 75%+huz | 8630 11% +0.151 -0.077 -0.248 t-6.4 -0.223/-0.268 k-0.281 | +1883/-280 max +6015 kock 1.0$ | legjobb 1% nelkul -0.433
+M T 50%+40$ | 8630 11% +0.155 -0.072 -0.243 t-4.9 -0.138/-0.330 k-0.286 | +1893/-280 max +12953 kock 1.0$ | legjobb 1% nelkul -0.583
+M T egesz huz | 8630 9% +0.163 -0.065 -0.235 t-4.6 -0.168/-0.291 k-0.263 | +2184/-277 max +16967 kock 1.0$ | legjobb 1% nelkul -0.573
+Z K 50%+huz | 9754 26% +0.022 -0.083 -0.161 t-6.6 -0.122/-0.195 k-0.174 | +566/-239 max +11426 kock 2.7$ | legjobb 1% nelkul -0.310
+Z K 75%+huz | 9754 26% +0.022 -0.083 -0.161 t-6.9 -0.139/-0.181 k-0.174 | +563/-240 max +8068 kock 2.7$ | legjobb 1% nelkul -0.297
+Z K 50%+40$ | 9754 26% +0.024 -0.081 -0.159 t-5.5 -0.099/-0.212 k-0.152 | +567/-239 max +10293 kock 2.7$ | legjobb 1% nelkul -0.354
+Z K egesz huz | 9754 20% +0.022 -0.083 -0.161 t-5.5 -0.090/-0.223 k-0.175 | +726/-224 max +18143 kock 2.7$ | legjobb 1% nelkul -0.356
+Z T 50%+huz | 12949 12% +0.048 -0.169 -0.332 t-11.3 -0.273/-0.383 k-0.357 | +1457/-276 max +10412 kock 1.0$ | legjobb 1% nelkul -0.535
+Z T 75%+huz | 12949 12% +0.047 -0.170 -0.333 t-12.1 -0.292/-0.369 k-0.354 | +1448/-276 max +5603 kock 1.0$ | legjobb 1% nelkul -0.497
+Z T 50%+40$ | 12949 12% +0.039 -0.179 -0.342 t-9.5 -0.264/-0.409 k-0.308 | +1442/-276 max +11393 kock 1.0$ | legjobb 1% nelkul -0.657
+Z T egesz huz | 12949 10% +0.050 -0.167 -0.330 t-9.1 -0.236/-0.412 k-0.363 | +1832/-271 max +20031 kock 1.0$ | legjobb 1% nelkul -0.631
