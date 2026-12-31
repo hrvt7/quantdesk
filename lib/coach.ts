@@ -65,7 +65,27 @@ export function keepTrue(text: string, facts: string): { text: string; cut: numb
   return { text: ok.join(" "), cut: all.length - ok.length };
 }
 
-export type Coach = { rules: { rule: string; tf: string; night?: boolean }[]; side: 1 | -1; entry: number; stop: number; target: number | null; code: { w: Weight; why: string[] }; w: Weight; lot: number; loss: number; limit: number; cur: string; balance: number | null; room: number | null; capped: boolean; votes: { with: string[]; against: string[] }; ai?: { reason: string; for: string; against: string; wrong: string } | null; usage?: unknown; note?: string; pro?: string[]; con?: string[] };
+/** Partial targets (Dec 31, Ádám: "target 1, target 2 … még egy nagyon keveset a target 4-ig is"): share of the position to take off at each price. */
+export type Step = { price: number; share: number };
+const SHARE: Record<number, number[]> = { 1: [100], 2: [60, 40], 3: [50, 30, 20], 4: [40, 30, 20, 10] };
+/** One to four targets, only where the market turned before (zones, their near edge) and at the rule's own target; none nearer than 0.6 of the stop distance, none closer to each other than half of it. */
+export function ladder(o: { side: 1 | -1; entry: number; stop: number; target: number | null }, z: { above: Zone[]; below: Zone[] }): Step[] {
+  const dist = Math.abs(o.entry - o.stop), way = (p: number) => o.side * (p - o.entry), all = [...(o.side > 0 ? z.above.map((x) => x.lo) : z.below.map((x) => x.hi)), ...(o.target === null ? [] : [o.target])].filter((p) => way(p) >= 0.6 * dist && way(p) <= 6 * dist).sort((a, b) => way(a) - way(b)), out: number[] = [];
+  for (const p of all) if (!out.length || way(p) - way(out[out.length - 1]) >= 0.5 * dist) out.push(p);
+  const t = out.slice(0, 4); return t.map((price, i) => ({ price, share: SHARE[t.length][i] }));
+}
+/** What the plan would have done since the signal: after the first target the stop goes to the entry, after each later one to the target before it. If a candle holds both, the stop counts first. sum: in units of the risk. */
+export function play(c: { side: 1 | -1; entry: number; stop: number; steps: Step[] }, b: { high: number; low: number }[]): { hits: number; out: number | null; sum: number } {
+  const dist = Math.abs(c.entry - c.stop), way = (p: number) => (c.side * (p - c.entry)) / dist; let i = 0, stop = c.stop, left = 100, sum = 0;
+  for (const x of b) {
+    if (c.side > 0 ? x.low <= stop : x.high >= stop) return { hits: i, out: stop, sum: sum + (left / 100) * way(stop) };
+    while (i < c.steps.length && (c.side > 0 ? x.high >= c.steps[i].price : x.low <= c.steps[i].price)) { sum += (c.steps[i].share / 100) * way(c.steps[i].price); left -= c.steps[i].share; stop = i ? c.steps[i - 1].price : c.entry; i++; }
+    if (c.steps.length && i === c.steps.length) return { hits: i, out: c.steps[i - 1].price, sum };
+  }
+  return { hits: i, out: null, sum };
+}
+
+export type Coach = { rules: { rule: string; tf: string; night?: boolean }[]; side: 1 | -1; entry: number; stop: number; target: number | null; code: { w: Weight; why: string[] }; w: Weight; lot: number; loss: number; limit: number; cur: string; balance: number | null; room: number | null; capped: boolean; votes: { with: string[]; against: string[] }; ai?: { reason: string; for: string; against: string; wrong: string } | null; usage?: unknown; note?: string; pro?: string[]; con?: string[]; steps?: Step[]; at?: number };
 const n1 = (v: number) => v.toLocaleString("hu-HU", { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }), n0 = (v: number) => Math.round(v).toLocaleString("hu-HU"), n2 = (v: number) => v.toLocaleString("hu-HU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /** What he sees when the AI is off or has nothing usable to say. */
 export const plainWhy = (c: Pick<Coach, "code" | "votes">) => c.code.why.length ? c.code.why.join(" ") : "Bizonyított szabály, és nincs nyitott szabály a másik irányban.";
@@ -87,22 +107,30 @@ const sized = (c: Coach) => (!c.w ? "" : c.lot > 0 ? `${n2(c.lot)} lot, stopnál
 /** The private Telegram message, and with the marks taken off the same text in the journal. */
 export function coachText(c: Coach, at: number): string {
   const pro = c.ai ? [c.ai.for].filter(Boolean) : c.pro ?? [], con = c.ai ? [c.ai.against, c.ai.wrong].filter(Boolean) : c.con ?? [];
-  return `🧠 <b>Coach · arany ${c.side > 0 ? "VÉTEL" : "ELADÁS"}</b> · ${HM(at)}\n${c.rules.map((r) => `${jelName(r.rule)} (${TF[r.tf] ?? r.tf})`).join(", ")}\n\n<b>${c.w ? `${VERDICT[String(c.w)]} vállalnám` : VERDICT["0"]}</b>${c.w ? `: ${sized(c)}` : ""}\n${c.ai?.reason || plainWhy(c)}\n${pro.length || con.length ? `\n${[...pro.map((x) => `👍 ${x}`), ...con.map((x) => `👎 ${x}`)].join("\n")}\n` : ""}\nBelépő ${n1(c.entry)} · stop ${n1(c.stop)} (${n1(Math.abs(c.entry - c.stop))} $)${c.target === null ? "" : ` · cél ${n1(c.target)}`}${c.room === null ? "" : `\nA vizsga határáig még ${n0(Math.max(0, c.room))} ${CUR(c.cur)} van.`}\n\nVélemény, te döntesz. Nem befektetési tanács.`;
+  return `🧠 <b>Coach · arany ${c.side > 0 ? "VÉTEL" : "ELADÁS"}</b> · ${HM(at)}\n${c.rules.map((r) => `${jelName(r.rule)} (${TF[r.tf] ?? r.tf})`).join(", ")}\n\n<b>${c.w ? `${VERDICT[String(c.w)]} vállalnám` : VERDICT["0"]}</b>${c.w ? `: ${sized(c)}` : ""}\n${c.ai?.reason || plainWhy(c)}\n${pro.length || con.length ? `\n${[...pro.map((x) => `👍 ${x}`), ...con.map((x) => `👎 ${x}`)].join("\n")}\n` : ""}\nBelépő ${n1(c.entry)} · stop ${n1(c.stop)} (${n1(Math.abs(c.entry - c.stop))} $)${c.steps?.length || c.target === null ? "" : ` · cél ${n1(c.target)}`}${c.steps?.length ? `\n${stepsLine(c)}` : ""}${c.room === null ? "" : `\nA vizsga határáig még ${n0(Math.max(0, c.room))} ${CUR(c.cur)} van.`}\n\nVélemény, te döntesz. Nem befektetési tanács.`;
 }
 /** A rule is about one average quarter-hour move from its signal: what would happen, before it happens. Journal only. */
 export function nearText(c: Coach, px: number, close: number): string {
-  return `<b>Készülök: ${jelName(c.rules[0].rule)} (${TF[c.rules[0].tf]}), ${c.side > 0 ? "vétel" : "eladás"}</b>\nHa ${HM(close)}-kor ${n1(c.entry)} ${c.entry >= px ? "fölött" : "alatt"} zár a gyertya, jelez. Most ${n1(px)}, még ${n1(Math.abs(c.entry - px))} $ kell.\nStop ${n1(c.stop)}${c.target === null ? "" : `, cél ${n1(c.target)}`} lenne. ${c.w ? `${VERDICT[String(c.w)]} vállalnám: ${sized(c)}.` : "Most kihagynám."}\n${[c.code.why.join(" "), ...(c.pro ?? []), ...(c.con ?? [])].filter(Boolean).join(" ")}`;
+  return `<b>Készülök: ${jelName(c.rules[0].rule)} (${TF[c.rules[0].tf]}), ${c.side > 0 ? "vétel" : "eladás"}</b>\n${Math.abs(c.entry - px) < 0.05 ? `Ha ${HM(close)}-kor itt, ${n1(px)} körül zár a gyertya, jelez.` : `Ha ${HM(close)}-kor ${n1(c.entry)} ${c.entry >= px ? "fölött" : "alatt"} zár a gyertya, jelez. Most ${n1(px)}, még ${n1(Math.abs(c.entry - px))} $ kell.`}\nStop ${n1(c.stop)}${c.target === null || c.steps?.length ? "" : `, cél ${n1(c.target)}`} lenne. ${c.steps?.length ? `${stepsLine(c)}\n` : ""}${c.w ? `${VERDICT[String(c.w)]} vállalnám: ${sized(c)}.` : "Most kihagynám."}\n${[c.code.why.join(" "), ...(c.pro ?? []), ...(c.con ?? [])].filter(Boolean).join(" ")}`;
 }
 export const leftText = (rule: string, tf: string, side: 1 | -1, px: number) => `${jelName(rule)} (${TF[tf]}), ${side > 0 ? "vétel" : "eladás"}: eltávolodott tőle az ár (${n1(px)}). Ezen a gyertyán már nem számítok rá.`;
 /** Once an hour: where the market stands. Journal only. */
 export function hourText(o: { px: number; names: string[]; z: Scene; near: { name: string; side: 1 | -1; price: number; close: number } | null }, at: number): string {
   const by = (s: number) => o.names.filter((_, i) => o.z.trends[i] === s), li = [by(1).length && `emelkedik: ${by(1).join(", ")}`, by(-1).length && `esik: ${by(-1).join(", ")}`].filter(Boolean).join("; "), all = [...o.z.levels.map((l) => ({ p: l.price, n: l.name })), ...o.z.pools.above.map((p) => ({ p, n: "érintetlen csúcs" })), ...o.z.pools.below.map((p) => ({ p, n: "érintetlen mélypont" }))];
   const u = all.filter((x) => x.p > o.px).sort((a, b) => a.p - b.p)[0], d = all.filter((x) => x.p < o.px).sort((a, b) => b.p - a.p)[0];
-  return `<b>${HM(at)} · arany ${n1(o.px)}</b>\n${li ? `Trend: ${li}.` : "Nincs tiszta trend."}\n${[u && `Fölötte ${n1(u.p)} (${u.n})`, d && `alatta ${n1(d.p)} (${d.n})`].filter(Boolean).join(", ")}.\n${o.near ? `Legközelebb: ${o.near.name}, ${o.near.side > 0 ? "vétel" : "eladás"}, ha ${HM(o.near.close)}-kor ${n1(o.near.price)} ${o.near.price >= o.px ? "fölött" : "alatt"} zár.` : "Most egyik szabály sincs jel közelében."}${o.z.soon ? `\n${o.z.soon.hm}-kor nagy adat: ${o.z.soon.name}.` : ""}`;
+  return `<b>${HM(at)} · arany ${n1(o.px)}</b>\n${li ? `Trend: ${li}.` : "Nincs tiszta trend."}\n${[u && `Fölötte ${n1(u.p)} (${u.n})`, d && `alatta ${n1(d.p)} (${d.n})`].filter(Boolean).join(", ")}.\n${o.near ? `Legközelebb: ${o.near.name}, ${o.near.side > 0 ? "vétel" : "eladás"}, ha ${HM(o.near.close)}-kor ${Math.abs(o.near.price - o.px) < 0.05 ? "itt" : `${n1(o.near.price)} ${o.near.price >= o.px ? "fölött" : "alatt"}`} zár.` : "Most egyik szabály sincs jel közelében."}${o.z.soon ? `\n${o.z.soon.hm}-kor nagy adat: ${o.z.soon.name}.` : ""}`;
 }
-/** What became of a signal he was given an opinion on. */
-export function endCoach(c: Coach, r: number, why: string): string {
-  const x = r * c.loss; return `<b>${r > 0 ? "✅" : "❌"} Lezárult: ${jelName(c.rules[0].rule)}, ${c.side > 0 ? "vétel" : "eladás"}</b>\n${why}. ${c.w && c.loss ? `${VERDICT[String(c.w)]} vállaltam volna, ${n2(c.lot)} lottal ez ${x >= 0 ? "+" : "−"}${n0(Math.abs(x))} ${CUR(c.cur)} lett volna.` : `Kihagytam volna, ${r > 0 ? "de nyert" : "és vesztett is"}.`}`;
+const eur = (c: Coach, x: number) => `${x * c.loss >= 0 ? "+" : "−"}${n0(Math.abs(x * c.loss))} ${CUR(c.cur)}`;
+export const stepsLine = (c: Coach) => (c.steps?.length ? `🎯 ${c.steps.map((s, i) => `${c.steps!.length > 1 ? `${i + 1}. cél` : "Cél"} ${n1(s.price)}${c.steps!.length > 1 ? ` (${s.share} % ki)` : ""}`).join(" · ")}` : "");
+/** A target of the plan has been reached. */
+export function stepText(c: Coach, i: number): string {
+  const s = c.steps![i], rest = c.steps!.slice(i + 1), left = rest.reduce((a, x) => a + x.share, 0), got = c.steps!.slice(0, i + 1).reduce((a, x) => a + (x.share / 100) * (Math.abs(x.price - c.entry) / Math.abs(c.entry - c.stop)), 0);
+  return `<b>🎯 ${i + 1}. cél megvan: ${n1(s.price)}</b>\n${jelName(c.rules[0].rule)}, ${c.side > 0 ? "vétel" : "eladás"} ${n1(c.entry)}-ról.\nA terv szerint most ${s.share} % ki, a maradék ${left} % stopja ${i ? `az előző célra (${n1(c.steps![i - 1].price)})` : `a belépőre (${n1(c.entry)})`} megy.${c.loss ? ` Eddig ${eur(c, got)}.` : ""}\nKövetkező cél ${n1(rest[0].price)}, még ${n1(Math.abs(rest[0].price - s.price))} $.`;
+}
+/** How the plan ended. */
+export function endCoach(c: Coach, r: { hits: number; out: number | null; sum: number }): string {
+  const n = c.steps?.length ?? 0, how = n && r.hits === n ? "Minden cél megvolt" : r.hits ? `${r.hits} cél megvolt, a maradék a behúzott stopnál ment ki` : "Stop";
+  return `<b>${r.sum > 0.005 ? "✅" : r.sum < -0.005 ? "❌" : "➖"} Lezárult: ${jelName(c.rules[0].rule)}, ${c.side > 0 ? "vétel" : "eladás"}</b>\n${how}. ${c.w && c.loss ? `${n2(c.lot)} lottal, díj nélkül ${eur(c, r.sum)} lett volna.` : `Ezt kihagytam volna, ${r.sum > 0 ? "de nyert" : "és nem is nyert"}.`}`;
 }
 
 export type Zone = { lo: number; hi: number; n: number; last: number };
@@ -127,6 +155,6 @@ export function bigText(d1: Bar[], px: number, trends: number[], h4: Bar[] = [])
 }
 /** Most of the way is done: how little is left to win and how much stands to be given back. The choice is his; closing early did not beat holding in our tests. */
 export function almostText(c: Coach, px: number): string | null {
-  if (c.target === null) return null; const all = c.side * (c.target - c.entry), got = c.side * (px - c.entry), left = all - got; if (!(got >= 0.85 * all) || left <= 0) return null;
-  return `<b>Közel a cél: ${jelName(c.rules[0].rule)}, ${c.side > 0 ? "vétel" : "eladás"}</b>\nMegvan ${n1(got)} $, a célig már csak ${n1(left)} $ van. Ha innen a belépőig visszafordul, a megszerzett ${n1(got)} $-t adod vissza a maradék ${n1(left)} $-ért. Itt érdemes eldönteni, hogy kiveszed-e, vagy közelebb húzod a stopot.\nA teszteken a korai zárás átlagban nem hozott többet a tartásnál.`;
+  const goal = c.steps?.at(-1)?.price ?? c.target; if (goal === null) return null; const all = c.side * (goal - c.entry), got = c.side * (px - c.entry), left = all - got; if (!(got >= 0.85 * all) || left <= 0) return null;
+  return `<b>Közel a cél: ${jelName(c.rules[0].rule)}, ${c.side > 0 ? "vétel" : "eladás"}</b>\nMegvan ${n1(got)} $, a célig már csak ${n1(left)} $ van. Ha innen a belépőig visszafordul, a megszerzett ${n1(got)} $-t adod vissza a maradék ${n1(left)} $-ért. Itt érdemes eldönteni, hogy kiveszed-e, vagy közelebb húzod a stopot.`;
 }

@@ -4,7 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@supabase/supabase-js";
 import { levelsOf } from "@/lib/advisor";
 import { telegram } from "@/lib/alerts";
-import { almostText, argue, bigText, budget, coachText, endCoach, hourText, keepTrue, leftText, nearText, plainWhy, pools, roomLeft, sizeFor, TF, votes, weigh, type Coach, type Scene, type Weight } from "@/lib/coach";
+import { almostText, argue, bigText, budget, coachText, endCoach, hourText, keepTrue, ladder, leftText, nearText, play, plainWhy, pools, roomLeft, sizeFor, stepText, TF, votes, weigh, zones, type Coach, type Scene, type Weight } from "@/lib/coach";
 import { fourTrends, TREND_NAMES } from "@/lib/earlyrange";
 import { DECIDER } from "@/lib/elo/brain";
 import { goldGap } from "@/lib/elo/spot";
@@ -47,7 +47,7 @@ const SYSTEM = `${MIND}
 const WORD: Record<string, string> = { "1": "teljes", "0.5": "fel", "0.25": "negyed", "0": "kihagyom" }, W: Record<string, Weight> = { teljes: 1, fel: 0.5, negyed: 0.25, kihagyom: 0 };
 
 type Row = { id: string; strategy: string; timeframe: string; side: string; entry: number | string; stop: number | string; init_stop: number | string | null; target: number | string; opened_at: string };
-type Got = { sync: { at: string; cur?: string; equity: number; balance: number } | null; set: Partial<Settings> | null; trades: Trade[]; seen: string[]; ai_today: number; ended: { id: string; data: Coach; r: number | string | null; why: string | null }[]; running: { id: string; data: Coach }[] };
+type Got = { sync: { at: string; cur?: string; equity: number; balance: number } | null; set: Partial<Settings> | null; trades: Trade[]; seen: string[]; ai_today: number; running: { id: string; data: Coach }[] };
 
 export async function GET(req: Request) {
   const token = process.env.SCAN_TOKEN || ""; if (!token || req.headers.get("x-scan-token") !== token) return new Response("unauthorized", { status: 401 });
@@ -67,10 +67,10 @@ export async function GET(req: Request) {
   const gap = gap0 ?? 0, shut = (b: Bar[], sec: number) => b.filter((x) => x.time + sec <= nowS).map((x) => ({ ...x, open: x.open - gap, high: x.high - gap, low: x.low - gap, close: x.close - gap })), m15 = shut(r15, 900), h1 = shut(r1, 3600), h4 = shut(r4, 14400), d1 = shut(rd, 86400), px = r15[r15.length - 1].close - gap;
   const cur = g.sync?.cur ?? "EUR", eurusd = eur15.at(-1)?.close ?? 0, perDollar = cur === "USD" ? 100 : cur === "EUR" && eurusd ? 100 / eurusd : 0, set = { ...DEFAULTS, ...(g.set ?? {}) } as Settings;   // one lot of gold earns or loses 100 $ for every dollar
   const gd = g.sync && set.prop ? guard(set.prop, g.sync, g.trades, now) : null, { room, bare } = roomLeft(gd, g.trades.filter((t) => !t.close) as never, px, perDollar);
-  const ex = blackout("GOLD", now), tr = fourTrends(h1, h4, d1, nowS), st = stateOf(h1, h4), pl = pools(h1.slice(-240), px), lv = levelsOf(m15, d1, nowS, "GOLD"), day = m15.filter((x) => x.time > nowS - 86400), f1 = (x: number) => +x.toFixed(1), out: unknown[] = [];
+  const ex = blackout("GOLD", now), tr = fourTrends(h1, h4, d1, nowS), st = stateOf(h1, h4), pl = pools(h1.slice(-240), px), zn = zones(h4, px, 8), lv = levelsOf(m15, d1, nowS, "GOLD"), day = m15.filter((x) => x.time > nowS - 86400), f1 = (x: number) => +x.toFixed(1), out: unknown[] = [];
   const key = process.env.ANTHROPIC_API_KEY, ai = PAID && key ? new Anthropic({ apiKey: key, timeout: 60000, maxRetries: 1 }) : null; let spent = g.ai_today;
   const next = upcoming(now, 5).find((e) => e.impact === "magas" && Date.parse(e.at) > now && Date.parse(e.at) < now + 6 * 3600e3), z: Scene = { trends: tr, levels: lv, pools: pl, soon: next ? { name: next.name, hm: new Date(next.at).toLocaleTimeString("hu-HU", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" }) } : null };
-  const say = async (id: string, kind: string, text: string, more: object = {}) => { if (dry) { out.push({ kind, text }); return; } if (g.seen.includes(id)) return; const { data: ok, error: e } = await sb.rpc("coach_put", { token, id, data: { ...more, kind, text }, claim: true }); if (e) throw new Error(e.message); if (ok) out.push(id); };
+  const say = async (id: string, kind: string, text: string, more: object = {}) => { if (dry) { out.push({ kind, text }); return false; } if (g.seen.includes(id)) return false; const { data: ok, error: e } = await sb.rpc("coach_put", { token, id, data: { ...more, kind, text }, claim: true }); if (e) throw new Error(e.message); if (ok) out.push(id); return ok === true; };
 
   for (const side of [1, -1] as const) {
     const list = fresh.filter((r) => r.side === (side > 0 ? "buy" : "sell")); if (!list.length) continue;
@@ -79,7 +79,7 @@ export async function GET(req: Request) {
     const rules = list.map((r) => ({ rule: r.strategy, tf: r.timeframe, night: byNight(r) })), v = votes(open.filter((o) => !list.some((x) => x.id === o.id)), rules, side);
     const code = weigh({ rules, side, entry, stop, target, px, against: v.against.length, news: ex?.name ?? null });
     const size = (x: Weight) => { const b = budget(set.limit, x, room), z = perDollar ? sizeFor(b.risk, dist, perDollar) : null; return { w: x, lot: z?.lot ?? 0, loss: z?.loss ?? 0, capped: b.capped }; };
-    let c: Coach = { rules, side, entry, stop, target, code: { w: code.w, why: code.why }, ...size(code.w), limit: set.limit, cur, balance: g.sync?.equity ?? null, room, votes: v, ...argue({ side, entry, stop, target, votes: v }, z) };
+    let c: Coach = { rules, side, entry, stop, target, code: { w: code.w, why: code.why }, ...size(code.w), limit: set.limit, cur, balance: g.sync?.equity ?? null, room, votes: v, ...argue({ side, entry, stop, target, votes: v }, z), steps: ladder({ side, entry, stop, target }, zones(h4, entry, 8)), at: nowS };
     if (!dry) {   // the coded verdict is stored first, so a failed AI call loses nothing
       const mine = await sb.rpc("coach_put", { token, id: best.id, data: { ...c, kind: "signal", text: coachText(c, nowS) }, claim: true }); if (mine.error || mine.data !== true) continue;
       for (const x of list) if (x.id !== best.id) await sb.rpc("coach_put", { token, id: x.id, data: { with: best.id }, claim: true });
@@ -114,12 +114,19 @@ export async function GET(req: Request) {
     out.push({ id: best.id, w: c.w, sent, ...(saved.error ? { save: saved.error.message } : {}), ...(c.note ? { note: c.note } : {}) });
   }
 
-  for (const e of g.ended ?? []) if (e.data?.code && e.r !== null) await say(`end-${e.id}`, "end", endCoach(e.data, Number(e.r), e.why ?? "Vége"), { side: e.data.side });
   if (!marketOpen("GOLD", nowS)) return Response.json({ out });
-  for (const e of g.running ?? []) { const t = e.data?.code && almostText(e.data, px); if (t) await say(`most-${e.id}`, "most", t, { side: e.data.side }); }
+  const live = (b: Bar[]) => b.map((x) => ({ ...x, open: x.open - gap, high: x.high - gap, low: x.low - gap, close: x.close - gap }));
+  for (const e of g.running ?? []) {   // the plan of each signal, followed on 15m candles from the signal on
+    const d = e.data; if (!d?.steps || !d.at) continue; const r = play({ ...d, steps: d.steps }, live(r15).filter((x) => x.time >= Math.floor(d.at! / 900) * 900)), tell = async (id: string, kind: string, text: string) => { if (await say(id, kind, text, { side: d.side })) await telegram(`🧠 ${text}
+
+Terv, te döntesz. Nem befektetési tanács.`, isNight(now)).catch(() => false); };
+    for (let i = 0; i < Math.min(r.hits, d.steps.length - 1); i++) await tell(`t${i + 1}-${e.id}`, "step", stepText(d, i));
+    if (r.out !== null) { await tell(`end-${e.id}`, "end", endCoach(d, r)); continue; }
+    const t = almostText(d, px); if (t) await say(`most-${e.id}`, "most", t, { side: d.side });
+  }
 
   // what it is getting ready for: a rule that one average quarter-hour move could set off, once per candle
-  const live = (b: Bar[]) => b.map((x) => ({ ...x, open: x.open - gap, high: x.high - gap, low: x.low - gap, close: x.close - gap })), F = Math.floor(r15[r15.length - 1].time / 14400) * 14400, part = live(r15).filter((x) => x.time >= F);
+  const F = Math.floor(r15[r15.length - 1].time / 14400) * 14400, part = live(r15).filter((x) => x.time >= F);
   const b4 = [...live(r4).filter((x) => x.time < F), { ...part[0], time: F, high: Math.max(...part.map((x) => x.high)), low: Math.min(...part.map((x) => x.low)), close: px }], band = vol(m15);
   const near = nearest({ "15m": live(r15), "1h": live(r1), "4h": b4 }, tr).filter((x) => x.hit && x.at > nowS && !open.some((o) => o.strategy === x.rule.key && o.timeframe === x.rule.tf)).map((x) => ({ ...x, hit: x.hit!, far: Math.abs(x.hit!.price - px) })).sort((a, b) => a.far - b.far);
   const quiet = isNight(now), id = (x: { rule: { key: string; tf: Tf }; at: number }, s: number) => `${x.rule.key}|${x.rule.tf}|${s}|${x.at}`;
@@ -127,7 +134,7 @@ export async function GET(req: Request) {
     for (const x of (dry ? near.slice(0, 1) : near.filter((y) => y.far <= band)).slice(0, 3)) {
       if (!dry && g.seen.includes(`near-${id(x, x.hit.side)}`)) continue;
       const h = x.hit, rules = [{ rule: x.rule.key, tf: x.rule.tf }], v = votes(open, rules, h.side), code = weigh({ rules, side: h.side, entry: h.price, stop: h.stop, target: h.target, px: h.price, against: v.against.length, news: ex?.name ?? null }), b = budget(set.limit, code.w, room), s = perDollar ? sizeFor(b.risk, Math.abs(h.price - h.stop), perDollar) : null;
-      await say(`near-${id(x, h.side)}`, "near", nearText({ rules, side: h.side, entry: h.price, stop: h.stop, target: h.target, code, w: code.w, lot: s?.lot ?? 0, loss: s?.loss ?? 0, capped: b.capped, limit: set.limit, cur, balance: null, room, votes: v, ...argue({ side: h.side, entry: h.price, stop: h.stop, target: h.target, votes: v }, z) }, px, x.at), { side: h.side });
+      await say(`near-${id(x, h.side)}`, "near", nearText({ rules, side: h.side, entry: h.price, stop: h.stop, target: h.target, code, w: code.w, lot: s?.lot ?? 0, loss: s?.loss ?? 0, capped: b.capped, limit: set.limit, cur, balance: null, room, votes: v, ...argue({ side: h.side, entry: h.price, stop: h.stop, target: h.target, votes: v }, z), steps: ladder({ side: h.side, entry: h.price, stop: h.stop, target: h.target }, zn) }, px, x.at), { side: h.side });
     }
     for (const s of g.seen.filter((q) => q.startsWith("near-"))) {   // it was close on this very candle, and has gone three times as far
       const [rule, tf, sd, at] = s.slice(5).split("|"), side = Number(sd) as 1 | -1; if (Number(at) <= nowS || open.some((o) => o.strategy === rule && o.timeframe === tf)) continue;

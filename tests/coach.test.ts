@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"; import { test } from "node:test";
-import { zones, almostText, bigText, argue, endCoach, hourText, nearText, budget, coachText, keepTrue, pools, roomLeft, sizeFor, stray, votes, weigh, type Coach, type In } from "../lib/coach";
+import { ladder, play, stepText, zones, almostText, bigText, argue, endCoach, hourText, nearText, budget, coachText, keepTrue, pools, roomLeft, sizeFor, stray, votes, weigh, type Coach, type In } from "../lib/coach";
 const base: In = { rules: [{ rule: "flag", tf: "1h" }], side: -1, entry: 3557, stop: 3579, target: 3513, px: 3556, against: 0, news: null };
 test("weight: proven and unopposed is full, each doubt halves it", () => {
   assert.equal(weigh(base).w, 1); assert.equal(weigh({ ...base, against: 2 }).w, 0.5);
@@ -35,7 +35,7 @@ test("message: size, euros, no R, no link", () => {
   const c: Coach = { rules: base.rules, side: -1, entry: 3557, stop: 3579, target: 3513, code: { w: 0.5, why: ["Egy ellene."] }, w: 0.5, lot: 0.05, loss: 97, limit: 200, cur: "EUR", balance: 76191, room: 3800, capped: false, votes: { with: ["a"], against: ["b"] } };
   const t = coachText(c, 1798700000); assert.match(t, /0,05 lot/); assert.match(t, /−97 €/); assert.match(t, /Fél kockázattal vállalnám/); assert.match(t, /Nem befektetési tanács/); assert.doesNotMatch(t, /https?:|\dR\b/);
   assert.doesNotMatch(coachText({ ...c, w: 0 }, 1798700000), / lot/);
-  assert.match(nearText(c, 3560, 1798700400), /3557,0 alatt zár/); assert.match(endCoach(c, -1, "Stop"), /−97 €/); assert.match(endCoach({ ...c, w: 0, loss: 0 }, 1.9, "Cél"), /Kihagytam volna, de nyert/);
+  assert.match(nearText(c, 3560, 1798700400), /3557,0 alatt zár/); assert.match(endCoach(c, { hits: 0, out: 3579, sum: -1 }), /−97 €/); assert.match(endCoach({ ...c, w: 0, loss: 0 }, { hits: 1, out: 1, sum: 1.9 }), /kihagytam volna, de nyert/);
   const z = { trends: [-1, -1, -1, 1], levels: [{ name: "előző napi mélypont", price: 3545 }], pools: { above: [3578], below: [3527, 3510] }, soon: null }, g = argue({ side: -1, entry: 3557, stop: 3579, target: 3513, votes: { with: ["a"], against: ["b"] } }, z);
   assert.equal(g.pro.length, 3); assert.equal(g.con.length, 3); assert.match(hourText({ px: 3565, names: ["órás", "4 órás", "napi", "heti"], z, near: null }, 1798700400), /Fölötte 3578,0 \(érintetlen csúcs\), alatta 3545,0/);
 });
@@ -48,4 +48,14 @@ test("long view and the last stretch before the target", () => {
 test("zones: two turns at the same place make a zone, one does not", () => {
   const c = [50, 60, 70, 60, 50, 60, 70.1, 60, 40, 60, 65, 62, 60, 61, 60].map((x) => x + 3500), z = zones(c.map((x, i) => ({ time: i, open: x, high: x, low: x, close: x, volume: 1 })), 3560);
   assert.equal(z.above.length, 1); assert.equal(z.above[0].n, 2); assert.equal(z.below.length, 0);
+});
+test("ladder and play: his 3597 example", () => {
+  const zz = (lo: number, hi: number) => ({ lo, hi, n: 2, last: 0 }), l = ladder({ side: -1, entry: 3597, stop: 3617, target: 3557 }, { above: [], below: [zz(3581, 3588), zz(3569, 3574), zz(3556, 3560), zz(3498, 3503)] });
+  assert.deepEqual(l, [{ price: 3574, share: 50 }, { price: 3560, share: 30 }, { price: 3503, share: 20 }]);
+  const c = { side: -1 as const, entry: 3597, stop: 3617, steps: l }, k = (high: number, low: number) => ({ high, low });
+  assert.deepEqual(play(c, [k(3600, 3590), k(3618, 3590)]), { hits: 0, out: 3617, sum: -1 });
+  const back = play(c, [k(3600, 3573), k(3598, 3580)]); assert.equal(back.hits, 1); assert.equal(back.out, 3597); assert.ok(Math.abs(back.sum - 0.575) < 1e-9);
+  const two = play(c, [k(3600, 3573), k(3580, 3559), k(3575, 3560)]); assert.equal(two.out, 3574); assert.equal(two.hits, 2);
+  assert.equal(play(c, [k(3600, 3500)]).hits, 3); assert.equal(play(c, [k(3600, 3590)]).out, null);
+  assert.match(stepText({ ...c, rules: [{ rule: "flag", tf: "1h" }], loss: 100, cur: "EUR" } as never as Coach, 0), /50 % ki, a maradék 50 % stopja a belépőre \(3597,0\) megy. Eddig \+57 €/);
 });
