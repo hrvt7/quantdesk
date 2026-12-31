@@ -48,6 +48,7 @@ import { ALL_RULES, SHOW_ID, pickShow, placeOf } from "@/lib/elo/show";
 import { SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
 import { checkAlerts, telegram } from "@/lib/alerts";
 import { CHASE, emaChase } from "@/lib/elszaladt";
+import { KG, sweepGap } from "@/lib/kisopres";
 import { EARLY2, EARLY2_RISK, levels as earlyLevels, touch as earlyTouch, type EarlyLevels } from "@/lib/elobb";
 import { BTC_FROM, BTC_SET, btcText, endText, JEL_FROM, jelText, nasText, NEW_LINE, OWN_MSG, pays, SIX_FROM, twin, winLine, type Jel } from "@/lib/jelzes";
 import { MACRO, blackout, fmtHu, offHours } from "@/lib/macro";
@@ -849,6 +850,17 @@ export async function GET(req: Request) {
     opens.push({ id, strategy: r.key, symbol: "GOLD", timeframe: r.tf, side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK * EARLY2_RISK) / Math.abs(x.entry - x.stop), (bal * MAX_LEV) / x.entry, freeQty("GOLD", bal, x.entry, 0)).toFixed(6), entry: x.entry, stop: +x.stop.toFixed(g.d), target: +x.target.toFixed(g.d),
       max_bars: r.maxBars, entry_bar: m!.time + 60 - r.sec, account: "lab", regime: `a gyertya zárása előtt, a ${x.level.toFixed(1)}-es szint közelében` });
   } catch (e) { no(`lab:${r.key} ${String(e).slice(0, 80)}`); }
+  // a swept low, the turn and the gap on hourly gold (lib/kisopres.ts), right after the hour
+  if (!goldClosed() && !offHours("GOLD")) try {
+    const g = SYMS.find((x) => x.key === "GOLD")!, H = Math.floor(nowS / 3600) * 3600, id = `KG-GOLD-${H - 3600}`;
+    if (nowS - H < 180 && marketOpen("GOLD", H - 60) && !((open ?? []) as Open[]).some((o) => o.account === "lab" && (o.strategy as string) === KG.key && !closes.some((c) => c.id === o.id))) {
+      const b = goldBars(await barsOf(g, "1h", 900)).filter((x) => x.time + 3600 <= H), x = b.at(-1)?.time === H - 3600 ? sweepGap(b) : null;
+      if (b.at(-1)?.time !== H - 3600) no(`lab:${KG.key}_no_data`);
+      if (x) { const { data: was, error: e } = await sb.from("scalp_trades").select("id").eq("id", id); if (e) throw e;
+        if (!was!.length) opens.push({ id, strategy: KG.key, symbol: "GOLD", timeframe: KG.tf, side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK * KG.risk) / Math.abs(x.entry - x.stop), (bal * MAX_LEV) / x.entry, freeQty("GOLD", bal, x.entry, 0)).toFixed(6), entry: x.entry, stop: +x.stop.toFixed(g.d), target: +x.target.toFixed(g.d),
+          max_bars: KG.maxBars, entry_bar: H - 3600, account: "lab", regime: `a ${x.level.toFixed(1)}-es szint kisöprése után, a résből` }); }
+    }
+  } catch (e) { no(`lab:${KG.key} ${String(e).slice(0, 80)}`); }
   // the two gold rules he may follow by hand (lib/handsignal.ts), to his private chat: a warning five minutes before the hourly close, then "now" or "it did not come"
   try {
     const H = Math.floor(nowS / 3600) * 3600, into = nowS - H, held = (rule: string) => ((open ?? []) as Open[]).some((o) => o.account === "lab" && (o.strategy as string) === rule && !closes.some((c) => c.id === o.id));
