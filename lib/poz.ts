@@ -51,7 +51,7 @@ export const stopAfter = (avg: number, steps: number[], hits: number): number | 
 const offText = (k: Pack, hit: number) => { if (hit > 2) return "nem zárunk belőle, csak a stop megy utána"; const t = takeOff(k, hit === 1 ? 0.2 : 0.25); if (t.lots < 0.01) return "ekkora méretet nem lehet bontani, így a méret marad"; return `${n2(t.lots)} lot ki${k.list.length > 1 ? `, a legrosszabb belépőből (${t.from.map((f) => `${n1(f.entry)}: ${n2(f.lots)}`).join(", ")})` : ""}`; };
 const better = (k: Pack, to: number) => k.list.every((p) => p.stop !== null && k.side * (p.stop - to) >= -0.05);
 const stopText = (k: Pack, steps: number[], hits: number) => { const to = stopAfter(k.avg, steps, hits); if (to === null) return "a stop még marad a helyén"; if (better(k, to)) return "a stopod már jobb helyen van, maradhat"; return hits === 2 ? `a stop az átlagos belépőre, ${n1(to)}-ra: onnantól az egész legrosszabb esetben nulla, csúszás nélkül` : `a stop a(z) ${hits - 2}. célra, ${n1(to)}-ra`; };
-export type Own = { src: Pos["src"]; side: 1 | -1; lots: number; avg: number; perDollar: number; cur: string; steps: number[]; hits: number; lines: string[] };
+export type Own = { src: Pos["src"]; side: 1 | -1; lots: number; avg: number; perDollar: number; cur: string; stop?: number | null; steps: number[]; hits: number; lines: string[] };
 export const headOf = (k: Pack) => `${k.side > 0 ? "Vétel" : "Eladás"}, ${n2(k.lots)} lot, ${k.list.length > 1 ? "átlagos belépő" : "belépő"} ${n1(k.avg)}`;
 /** What it says about the position every minute. */
 export function ownOf(k: Pack, steps: number[], hits: number, o: { px: number; perDollar: number; cur: string; turn: number | null }): Own {
@@ -61,7 +61,7 @@ export function ownOf(k: Pack, steps: number[], hits: number, o: { px: number; p
   const now = stopAfter(k.avg, steps, hits); if (now !== null && !better(k, now) && k.side * (o.px - now) > 0) lines.push(`Teendő a terv szerint: ${stopText(k, steps, hits)}.`);
   if (hits < 4) lines.push(`${hits + 1}. cél: ${n1(steps[hits])}, még ${n1(Math.max(0, k.side * (steps[hits] - o.px)))} $. Ott ${offText(k, hits + 1)}, ${stopText(k, steps, hits + 1)}.`); else lines.push("Mind a négy lépcső megvan. A maradék addig fut, amíg nem fordul.");
   if (o.turn !== null) lines.push(`Fordul: ha egy órás gyertya ${n1(o.turn)} ${side} zár.${hits ? " A mérésben a maradék ilyenkor szállt ki." : ""}`);
-  return { src: k.src, side: k.side, lots: +k.lots.toFixed(2), avg: +k.avg.toFixed(2), perDollar: o.perDollar, cur: o.cur, steps, hits, lines };
+  return { src: k.src, side: k.side, lots: +k.lots.toFixed(2), avg: +k.avg.toFixed(2), perDollar: o.perDollar, cur: o.cur, stop: withStop.length ? withStop.reduce((a, p) => a + p.stop! * p.lots, 0) / withStop.reduce((a, p) => a + p.lots, 0) : null, steps, hits, lines };
 }
 const FOOT = "A lépcsők korábbi fordulópontok, a terv nem bizonyított.";
 export const ownStart = (k: Pack, steps: number[]) => `<b>Figyelem a pozíciódat: ${headOf(k)}</b>\nCélok: ${steps.map(n1).join(", ")}.\nAz elsőnél ${offText(k, 1)}, ${stopText(k, steps, 1)}. A másodiknál megint ennyi, és a stop a belépőre megy. A többi fut.\n${FOOT}`;

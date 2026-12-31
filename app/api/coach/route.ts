@@ -120,13 +120,13 @@ export async function GET(req: Request) {
   }
 
   if (!marketOpen("GOLD", nowS)) return Response.json({ out });
-  const runs: { c: Coach; hits: number }[] = [], live = (b: Bar[]) => b.map((x) => ({ ...x, open: x.open - gap, high: x.high - gap, low: x.low - gap, close: x.close - gap }));
+  const live = (b: Bar[]) => b.map((x) => ({ ...x, open: x.open - gap, high: x.high - gap, low: x.low - gap, close: x.close - gap }));
   for (const e of g.running ?? []) {   // the plan of each signal, followed on 15m candles from the signal on
     const d = e.data; if (!d?.steps || !d.at) continue; const r = play({ ...d, steps: d.steps }, live(r15).filter((x) => x.time >= Math.floor(d.at! / 900) * 900), d.run ? turns(h1, d.side) : []), tell = async (id: string, kind: string, text: string) => { if (await say(id, kind, text, { side: d.side })) await telegram(`🧠 ${text}
 
 Terv, te döntesz. Nem befektetési tanács.`, isNight(now)).catch(() => false); };
     for (let i = 0; i < Math.min(r.hits, d.run ? 4 : d.steps.length - 1); i++) await tell(`t${i + 1}-${e.id}`, "step", stepText(d, i));
-    if (r.out !== null) { await tell(`end-${e.id}`, "end", endCoach(d, r)); continue; } runs.push({ c: d, hits: r.hits });
+    if (r.out !== null) { await tell(`end-${e.id}`, "end", endCoach(d, r)); continue; }
     const t = almostText(d, px); if (t) await say(`most-${e.id}`, "most", t, { side: d.side });
   }
 
@@ -148,8 +148,8 @@ Terv, te döntesz. Nem befektetési tanács.`, isNight(now)).catch(() => false);
   const F = Math.floor(r15[r15.length - 1].time / 14400) * 14400, part = live(r15).filter((x) => x.time >= F);
   const b4 = [...live(r4).filter((x) => x.time < F), { ...part[0], time: F, high: Math.max(...part.map((x) => x.high)), low: Math.min(...part.map((x) => x.low)), close: px }], band = vol(m15);
   const near = nearest({ "15m": live(r15), "1h": live(r1), "4h": b4 }, tr).filter((x) => x.hit && x.at > nowS && !open.some((o) => o.strategy === x.rule.key && o.timeframe === x.rule.tf)).map((x) => ({ ...x, hit: x.hit!, far: Math.abs(x.hit!.price - px) })).sort((a, b) => a.far - b.far);
-  const n0 = near[0], now1 = nowOf({ px, at: nowS, m15, z: zn, runs, trends: tr, soon: z.soon ? `${z.soon.hm} ${z.soon.name}` : null, near: n0 ? `${n0.rule.name} (${TF[n0.rule.tf]}), ${n0.hit.side > 0 ? "vétel" : "eladás"}, ${HM(n0.at)}-kor ${n0.hit.price.toFixed(1).replace(".", ",")} ${n0.hit.price >= px ? "fölötti" : "alatti"} zárásnál.` : null });
-  now1.own = own; now1.mt5 = mt5; if (dry) out.push(now1);
+  const n0 = near[0], now1 = nowOf({ px, at: nowS, m15, z: zn, runs: [], trends: tr, soon: z.soon ? `${z.soon.hm} ${z.soon.name}` : null, near: n0 ? `${n0.rule.name} (${TF[n0.rule.tf]}), ${n0.hit.side > 0 ? "vétel" : "eladás"}, ${HM(n0.at)}-kor ${n0.hit.price.toFixed(1).replace(".", ",")} ${n0.hit.price >= px ? "fölötti" : "alatti"} zárásnál.` : null });
+  now1.own = own; now1.runs = own.slice(0, 2).map((o) => ({ name: "Nyitott pozíciód", side: o.side, entry: o.avg, stop: o.stop ?? o.avg - o.side * Math.abs(o.steps[0] - o.avg), goals: o.steps, hits: o.hits })); now1.mt5 = mt5; if (dry) out.push(now1);
   const quiet = isNight(now), id = (x: { rule: { key: string; tf: Tf }; at: number }, s: number) => `${x.rule.key}|${x.rule.tf}|${s}|${x.at}`;
   if (!quiet || dry) {
     for (const x of (dry ? near.slice(0, 1) : near.filter((y) => y.far <= band)).slice(0, 3)) {
