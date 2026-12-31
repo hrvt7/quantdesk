@@ -1,0 +1,64 @@
+valodi padlo a lepcsoben, atlag 2.143490067171645 nincs: 0.41
+
+OSSZES 6997 kotes
+ 0:   +7.2 EUR/100 kock, nyero 41%, atl nyero 167, legnagyobb 448, visszaeses 16452, tartas median 16 o, t +2.3 | 2022 ota +15.5 | felidok +2.1/+12.2
+ 1:   +8.1 EUR/100 kock, nyero 54%, atl nyero 100, legnagyobb 605, visszaeses 8262, tartas median 18 o, t +3.4 | javulas +1.0 t +0.4 felidok +2.0/-0.1 | 2022 ota +12.8 | felidok +4.1/+12.2
+ 2:   +9.1 EUR/100 kock, nyero 45%, atl nyero 133, legnagyobb 734, visszaeses 7767, tartas median 24 o, t +3.2 | javulas +1.9 t +0.9 felidok +2.1/+1.7 | 2022 ota +14.9 | felidok +4.3/+14.0
+ 3:  +10.4 EUR/100 kock, nyero 44%, atl nyero 140, legnagyobb 1257, visszaeses 9650, tartas median 24 o, t +2.9 | javulas +3.2 t +1.2 felidok +2.8/+3.7 | 2022 ota +15.2 | felidok +4.9/+15.9
+ 4:  +12.6 EUR/100 kock, nyero 37%, atl nyero 185, legnagyobb 1931, visszaeses 13328, tartas median 24 o, t +2.6 | javulas +5.4 t +1.4 felidok +3.6/+7.2 | 2022 ota +16.8 | felidok +5.8/+19.5
+
+donchian 4o 1457 kotes
+ 0:   +4.5 EUR/100 kock, nyero 45%, atl nyero 147, legnagyobb 169, visszaeses 9142, tartas median 12 o, t +0.7 | 2022 ota +15.8 | felidok -5.2/+13.7
+ 1:  +10.9 EUR/100 kock, nyero 56%, atl nyero 100, legnagyobb 403, visszaeses 2678, tartas median 16 o, t +3.0 | javulas +6.4 t +1.1 felidok +9.3/+3.7 | 2022 ota +16.7 | felidok +4.1/+17.3
+ 2:  +11.2 EUR/100 kock, nyero 44%, atl nyero 138, legnagyobb 535, visszaeses 3081, tartas median 22 o, t +2.6 | javulas +6.7 t +1.2 felidok +9.1/+4.4 | 2022 ota +16.0 | felidok +3.9/+18.1
+ 3:  +12.7 EUR/100 kock, nyero 44%, atl nyero 146, legnagyobb 993, visszaeses 3661, tartas median 22 o, t +2.5 | javulas +8.2 t +1.3 felidok +9.7/+6.8 | 2022 ota +15.6 | felidok +4.5/+20.5
+ 4:  +15.0 EUR/100 kock, nyero 34%, atl nyero 205, legnagyobb 1559, visszaeses 4872, tartas median 22 o, t +2.2 | javulas +10.5 t +1.4 felidok +9.6/+11.3 | 2022 ota +16.2 | felidok +4.4/+25.0
+
+double_top 1o 596 kotes
+ 0:   +8.6 EUR/100 kock, nyero 45%, atl nyero 129, legnagyobb 205, visszaeses 2336, tartas median 44 o, t +1.7 | 2022 ota +20.1 | felidok +6.6/+10.7
+ 1:   +8.9 EUR/100 kock, nyero 56%, atl nyero 97, legnagyobb 368, visszaeses 2220, tartas median 32 o, t +1.8 | javulas +0.3 t +0.1 felidok -0.2/+0.8 | 2022 ota +20.5 | felidok +6.4/+11.5
+ 2:   +7.3 EUR/100 kock, nyero 48%, atl nyero 114, legnagyobb 397, visszaeses 2584, tartas median 43 o, t +1.4 | javulas -1.3 t -0.5 felidok -2.5/-0.1 | 2022 ota +22.7 | felidok +4.1/+10.7
+ 3:   +9.1 EUR/100 kock, nyero 48%, atl nyero 120, legnagyobb 657, visszaeses 2497, tartas median 43 o, t +1.6 | javulas +0.5 t +0.1 felidok -0.3/+1.3 | 2022 ota +24.0 | felidok +6.3/+12.0
+ 4:  +11.7 EUR/100 kock, nyero 42%, atl nyero 150, legnagyobb 997, visszaeses 2828, tartas median 43 o, t +1.7 | javulas +3.1 t +0.7 felidok +2.7/+3.7 | 2022 ota +27.9 | felidok +9.2/+14.4
+
+ema_pullback 4o 746 kotes
+ 0:   +1.4 EUR/100 kock, nyero 45%, atl nyero 130, legnagyobb 156, visszaeses 3525, tartas median 20 o, t +0.3 | 2022 ota +18.7 | felidok -2.8/+5.8
+ 1:   +3.3 EUR/100 kock, nyero 53%, atl nyero 98, legnagyobb 373, visszaeses 2966, tartas median 26 o, t +0.8 | javulas +1.9 t +0.8 felidok +1.1/+2.7 | 2022 ota +20.2 | felidok -1.8/+8.4
+ 2:   +3.6 EUR/100 kock, nyero 46%, atl nyero 118, legnagyobb 426, visszaeses 3672, tartas median 35 o, t +0.8 | javulas +2.2 t +0.9 felidok +2.8/+1.6 | 2022 ota +20.9 | felidok -0.0/+7.4
+ 3:   +4.5 EUR/100 kock, nyero 45%, atl nyero 123, legnagyobb 725, visszaeses 3857, tartas median 35 o, t +0.9 | javulas +3.1 t +1.1 felidok +4.0/+2.1 | 2022 ota +21.2 | felidok +1.1/+7.8
+ 4:   +7.0 EUR/100 kock, nyero 40%, atl nyero 150, legnagyobb 1110, visszaeses 4248, tartas median 35 o, t +1.2 | javulas +5.6 t +1.4 felidok +7.2/+3.9 | 2022 ota +23.9 | felidok +4.3/+9.7
+
+flag 1o 594 kotes
+ 0:   +6.7 EUR/100 kock, nyero 38%, atl nyero 178, legnagyobb 448, visszaeses 5454, tartas median 8 o, t +1.1 | 2022 ota +19.7 | felidok -5.4/+21.1
+ 1:   -0.1 EUR/100 kock, nyero 50%, atl nyero 103, legnagyobb 454, visszaeses 5083, tartas median 8 o, t -0.0 | javulas -6.8 t -2.0 felidok -0.5/-14.3 | 2022 ota +10.5 | felidok -5.8/+6.7
+ 2:   +3.7 EUR/100 kock, nyero 40%, atl nyero 149, legnagyobb 664, visszaeses 5231, tartas median 16 o, t +0.6 | javulas -3.0 t -0.9 felidok +0.3/-7.0 | 2022 ota +15.6 | felidok -5.0/+14.1
+ 3:   +5.0 EUR/100 kock, nyero 39%, atl nyero 158, legnagyobb 992, visszaeses 5618, tartas median 16 o, t +0.7 | javulas -1.7 t -0.4 felidok +0.8/-4.7 | 2022 ota +15.5 | felidok -4.6/+16.4
+ 4:   +7.5 EUR/100 kock, nyero 30%, atl nyero 229, legnagyobb 1463, visszaeses 6472, tartas median 16 o, t +0.9 | javulas +0.8 t +0.1 felidok +2.3/-0.9 | 2022 ota +16.0 | felidok -3.1/+20.2
+
+macd_cross 4o 517 kotes
+ 0:  +15.2 EUR/100 kock, nyero 44%, atl nyero 164, legnagyobb 213, visszaeses 2686, tartas median 28 o, t +2.5 | 2022 ota +24.5 | felidok +12.0/+17.9
+ 1:  +10.8 EUR/100 kock, nyero 57%, atl nyero 94, legnagyobb 358, visszaeses 1661, tartas median 30 o, t +2.2 | javulas -4.4 t -1.2 felidok -2.2/-6.2 | 2022 ota +15.3 | felidok +9.8/+11.7
+ 2:  +12.1 EUR/100 kock, nyero 51%, atl nyero 112, legnagyobb 466, visszaeses 1786, tartas median 41 o, t +2.3 | javulas -3.1 t -0.9 felidok -1.9/-4.1 | 2022 ota +20.9 | felidok +10.1/+13.8
+ 3:  +13.4 EUR/100 kock, nyero 49%, atl nyero 120, legnagyobb 848, visszaeses 1850, tartas median 41 o, t +2.3 | javulas -1.8 t -0.4 felidok -0.9/-2.5 | 2022 ota +23.3 | felidok +11.0/+15.4
+ 4:  +15.9 EUR/100 kock, nyero 44%, atl nyero 147, legnagyobb 1327, visszaeses 2151, tartas median 41 o, t +2.3 | javulas +0.7 t +0.1 felidok -0.5/+1.7 | 2022 ota +30.0 | felidok +11.4/+19.6
+
+squeeze 1o 508 kotes
+ 0:   +5.4 EUR/100 kock, nyero 37%, atl nyero 193, legnagyobb 218, visszaeses 2312, tartas median 2 o, t +0.9 | 2022 ota +14.2 | felidok +5.8/+5.0
+ 1:   +0.2 EUR/100 kock, nyero 48%, atl nyero 115, legnagyobb 605, visszaeses 3139, tartas median 3 o, t +0.0 | javulas -5.2 t -1.2 felidok -7.3/-2.8 | 2022 ota -1.2 | felidok -1.6/+2.2
+ 2:   +1.9 EUR/100 kock, nyero 34%, atl nyero 190, legnagyobb 605, visszaeses 2781, tartas median 6 o, t +0.3 | javulas -3.6 t -0.9 felidok -7.4/+0.8 | 2022 ota +8.7 | felidok -1.7/+5.8
+ 3:   +3.2 EUR/100 kock, nyero 34%, atl nyero 198, legnagyobb 724, visszaeses 2927, tartas median 6 o, t +0.4 | javulas -2.3 t -0.5 felidok -8.8/+5.1 | 2022 ota +11.4 | felidok -3.1/+10.2
+ 4:   +4.9 EUR/100 kock, nyero 26%, atl nyero 285, legnagyobb 1064, visszaeses 3532, tartas median 6 o, t +0.5 | javulas -0.6 t -0.1 felidok -10.7/+10.7 | 2022 ota +16.4 | felidok -4.9/+15.8
+
+turtle55 1o 2034 kotes
+ 0:   +8.1 EUR/100 kock, nyero 38%, atl nyero 195, legnagyobb 221, visszaeses 6406, tartas median 12 o, t +1.9 | 2022 ota +9.8 | felidok +5.5/+10.7
+ 1:   +9.8 EUR/100 kock, nyero 55%, atl nyero 100, legnagyobb 474, visszaeses 3778, tartas median 10 o, t +3.3 | javulas +1.8 t +0.5 felidok +4.2/-0.7 | 2022 ota +6.9 | felidok +9.7/+10.0
+ 2:  +11.5 EUR/100 kock, nyero 44%, atl nyero 141, legnagyobb 734, visszaeses 4760, tartas median 19 o, t +3.3 | javulas +3.5 t +1.1 felidok +4.7/+2.2 | 2022 ota +8.9 | felidok +10.2/+12.8
+ 3:  +12.4 EUR/100 kock, nyero 43%, atl nyero 148, legnagyobb 1257, visszaeses 5505, tartas median 19 o, t +2.9 | javulas +4.3 t +1.2 felidok +5.4/+3.2 | 2022 ota +8.1 | felidok +10.9/+13.9
+ 4:  +14.1 EUR/100 kock, nyero 35%, atl nyero 198, legnagyobb 1931, visszaeses 7126, tartas median 19 o, t +2.5 | javulas +6.0 t +1.3 felidok +6.4/+5.6 | 2022 ota +7.8 | felidok +11.9/+16.2
+
+turtle55 4o 545 kotes
+ 0:  +12.1 EUR/100 kock, nyero 38%, atl nyero 195, legnagyobb 202, visszaeses 1816, tartas median 72 o, t +1.9 | 2022 ota +13.9 | felidok +7.6/+16.2
+ 1:  +14.2 EUR/100 kock, nyero 57%, atl nyero 101, legnagyobb 373, visszaeses 1607, tartas median 62 o, t +2.7 | javulas +2.0 t +0.5 felidok -6.2/+9.6 | 2022 ota +16.9 | felidok +1.4/+25.9
+ 2:  +14.0 EUR/100 kock, nyero 54%, atl nyero 108, legnagyobb 398, visszaeses 1673, tartas median 70 o, t +2.5 | javulas +1.9 t +0.5 felidok -6.8/+9.8 | 2022 ota +16.0 | felidok +0.9/+26.1
+ 3:  +16.2 EUR/100 kock, nyero 53%, atl nyero 114, legnagyobb 658, visszaeses 1781, tartas median 70 o, t +2.5 | javulas +4.1 t +0.9 felidok -6.9/+14.2 | 2022 ota +17.1 | felidok +0.8/+30.4
+ 4:  +19.2 EUR/100 kock, nyero 48%, atl nyero 135, legnagyobb 998, visszaeses 1912, tartas median 70 o, t +2.3 | javulas +7.1 t +1.2 felidok -7.4/+20.5 | 2022 ota +18.1 | felidok +0.2/+36.7

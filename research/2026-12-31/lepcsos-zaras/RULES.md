@@ -1,0 +1,9 @@
+# Lépcsős zárás a padlókon, a maradék fut (leírva a mérés ELŐTT, 2026-12-31 12:25)
+Ádám: „nem az egészet veszem ki, hanem csak valamennyit… lejjebb ment megint egy szintet… a stopot is föl tudja húzni", KobenFX módjára; „az eddigi teszteket, főleg amik biztatóak voltak". Előzmény: ../../2026-12-23/exits (R-ben mért fix részcélok, elutasítva). Ami új: a részcélok VALÓDI korábbi fordulópontok, a stop padlóról padlóra megy, a maradék a fordulásig fut, 17 év.
+Adat: arany 1 percből, 2009-03 → 2026-12-26. Jelek a szerver kódjával (lib/scalp.ts, 500 gyertya), belépő 8–22 óra Bécs, szabályonként egyszerre egy kötés (a mostani kilépés lánca), minden változat UGYANAZOKON a belépéseken.
+SZABÁLYOK (8): turtle55 1ó/4ó, ema_pullback 4ó, macd_cross 4ó, donchian 4ó, flag 1ó, double_top 1ó, squeeze 1ó.
+PADLÓ (eladásnál; vételnél plafon): a belépés előtti 500 órás gyertya 3-3-as fordulói 0,25 %-on belül összevonva, legalább 2 fordulat, közelebbi széle. Az első legalább 0,6R-re, egymástól legalább 0,5R-re, legfeljebb 6. Ha nincs (több), a következő lépcső +1R.
+FORDULÁS: 1 órás zárás az utolsó igazolt 3-3-as órás csúcs fölött (eladásnál), az első lépcső után számít.
+VÁLTOZATOK: 0 = a szabály egy célja. 1 = minden lépcsőnél a kötés negyede ki (három lépcsőn), stop az 1. után a belépőre, utána az előző lépcsőre, az utolsó negyed fordulásig fut a húzott stoppal. 2 = ugyanaz, de az első lépcsőnél a stop marad. 3 = 20 %, 20 %, a 60 % fut, stop mint a 2-ben. 4 = nincs részzárás, a stop és a fordulás mint a 2-ben.
+15 perces gyertyákon szimulálva, egy gyertyán belül a stop az első, lejárat 30 nap (a 0 a szabály saját lejárata). Díj 0,35 $ 3600 $-nál, arányosan.
+ÁTMENT: az összevont javulás a 0-hoz képest >= +0,03R kötésenként, heti csoportosítású páros t >= 2,5, mindkét félidő +, és a változat maga > +0,05R. Szabályonként csak leírás.
