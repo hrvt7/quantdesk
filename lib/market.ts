@@ -107,6 +107,7 @@ const REST = "https://data-api.binance.vision/api/v3/klines";
 const WS = "wss://data-stream.binance.vision/ws";
 
 export async function loadBars(symbol: string, tf: TF, limit = 600): Promise<Bar[]> {
+  if (symbol.startsWith("OKXI:")) return okxBars(symbol.slice(5), tf, limit, true);
   if (symbol.startsWith("OKX:")) return okxBars(symbol.slice(4), tf, limit);
   if (symbol.startsWith("FX:")) return fxBars(symbol.slice(3), tf, limit);
   const r = await fetch(`${REST}?symbol=${symbol}&interval=${tf}&limit=${limit}`, { cache: "no-store" });
@@ -185,16 +186,16 @@ export function streamInst(inst: Instrument, tf: TF, onBar: (b: Bar, closed: boo
 
 const OKX_TF: Record<string, string> = { "1m": "1m", "5m": "5m", "15m": "15m", "1h": "1H", "4h": "4H", "1d": "1D", "1w": "1W", "1M": "1M" };
 /** Candles from OKX (for markets Binance does not list, e.g. silver XAG-USDT-SWAP). No taker split, so buy = half the volume. */
-async function okxBars(inst: string, tf: TF, limit: number): Promise<Bar[]> {
-  const out: Bar[] = [];
+async function okxBars(inst: string, tf: TF, limit: number, index = false): Promise<Bar[]> {
+  const out: Bar[] = [], ix = index ? "index-" : "";   // index: the spot price the exchange follows (XAU-USD), which is what brokers quote; it has no volume
   let after = "";
   while (out.length < limit) {
-    const page = () => fetch(`https://www.okx.com/api/v5/market/${after ? "history-candles" : "candles"}?instId=${inst}&bar=${OKX_TF[tf] ?? tf}&limit=${after ? 100 : Math.min(300, limit)}${after ? `&after=${after}` : ""}`, { cache: "no-store" });
+    const page = () => fetch(`https://www.okx.com/api/v5/market/${after ? `history-${ix}candles` : `${ix}candles`}?instId=${inst}&bar=${OKX_TF[tf] ?? tf}&limit=${after ? 100 : Math.min(300, limit)}${after ? `&after=${after}` : ""}`, { cache: "no-store" });
     let r = await page(); for (let i = 0; r.status === 429 && i < 3; i++) { await new Promise((ok) => setTimeout(ok, 1200 + 900 * Math.random())); r = await page(); }   // too many requests in two seconds: wait, then ask again
     if (!r.ok) throw new Error(`OKX árfolyam-hiba (${r.status})`);
     const j = (await r.json()) as { data?: string[][] };
     if (!j.data?.length) break;
-    for (const k of j.data) out.push({ time: Math.floor(+k[0] / 1000), open: +k[1], high: +k[2], low: +k[3], close: +k[4], volume: +k[5], buy: +k[5] / 2 });
+    for (const k of j.data) out.push({ time: Math.floor(+k[0] / 1000), open: +k[1], high: +k[2], low: +k[3], close: +k[4], volume: index ? 0 : +k[5], buy: index ? 0 : +k[5] / 2 });
     after = j.data[j.data.length - 1][0];
   }
   return out.slice(0, limit).reverse();

@@ -71,9 +71,14 @@ export async function GET(req: Request) {
   if (!marketOpen("GOLD", nowS) && !fresh.length) return Response.json({ out });
 
   const load = (tf: string, n: number) => loadBars(SRC, tf as Tfm, n), none = () => [] as Bar[];
-  const [r15, r1, r4, rd, gap0, ser, eur15, eur1d] = await Promise.all([load("15m", 400), load("1h", 1000), load("4h", 600), load("1Dutc", 300), goldGap().catch(() => null), PAID ? macroSeries().catch(() => ({})) : {}, loadBars("EURUSDT", "15m", 40).catch(none), PAID ? loadBars("EURUSDT", "1d" as Tfm, 40).catch(none) : none()]);
+  // The candles are the spot index of the exchange (Dec 31, Ádám: "biztos jól írja a szinteket?", "csúszás is van"): against his broker's 15m candles of that evening they differ by 0.2–0.4 $.
+  // Until then they were the contract minus its distance from spot of this minute, but that distance was 2–8 $ in the weeks before, so older levels stood 1 $ off on average and up to 6 $.
+  // The contract is still loaded for the rules that the lab runs on it (k15, k1, k4), moved by the distance measured on the two last candles.
+  const spot = (tf: string, n: number) => loadBars("OKXI:XAU-USD", tf as Tfm, n);
+  const [ix, k15, k1, k4, kd, gap0, ser, eur15, eur1d] = await Promise.all([Promise.all([spot("15m", 400), spot("1h", 1000), spot("4h", 600), spot("1Dutc", 300)]).then((x) => (x[0].length > 300 && nowS - x[0][x[0].length - 1].time < 1200 && x[1].length > 600 && x[2].length > 300 && x[3].length > 200 ? x : null)).catch(() => null), load("15m", 300), load("1h", 300), load("4h", 300), load("1Dutc", 300), goldGap().catch(() => null), PAID ? macroSeries().catch(() => ({})) : {}, loadBars("EURUSDT", "15m", 40).catch(none), PAID ? loadBars("EURUSDT", "1d" as Tfm, 40).catch(none) : none()]);
   // from here every price is the broker's: the exchange contract minus its distance from spot
-  const gap = gap0 ?? 0, shut = (b: Bar[], sec: number) => b.filter((x) => x.time + sec <= nowS).map((x) => ({ ...x, open: x.open - gap, high: x.high - gap, low: x.low - gap, close: x.close - gap })), m15 = shut(r15, 900), h1 = shut(r1, 3600), h4 = shut(r4, 14400), d1 = shut(rd, 86400), px = r15[r15.length - 1].close - gap;
+  const kl = k15[k15.length - 1], il = ix?.[0][ix[0].length - 1], gap = ix && il && kl && il.time === kl.time && Math.abs(kl.close - il.close) < 0.012 * il.close ? kl.close - il.close : gap0 ?? 0, down = (b: Bar[]) => b.map((x) => ({ ...x, open: x.open - gap, high: x.high - gap, low: x.low - gap, close: x.close - gap }));
+  const [r15, r1, r4, rd] = ix ?? [down(k15), down(k1), down(k4), down(kd)], shut = (b: Bar[], sec: number) => b.filter((x) => x.time + sec <= nowS), m15 = shut(r15, 900), h1 = shut(r1, 3600), h4 = shut(r4, 14400), d1 = shut(rd, 86400), px = r15[r15.length - 1].close;
   const cur = g.sync?.cur ?? "EUR", eurusd = eur15.at(-1)?.close ?? 0, perDollar = cur === "USD" ? 100 : cur === "EUR" && eurusd ? 100 / eurusd : 0, set = { ...DEFAULTS, ...(g.set ?? {}) } as Settings;   // one lot of gold earns or loses 100 $ for every dollar
   const gd = g.sync && set.prop ? guard(set.prop, g.sync, g.trades, now) : null, { room, bare } = roomLeft(gd, g.trades.filter((t) => !t.close) as never, px, perDollar);
   const ex = blackout("GOLD", now), tr = fourTrends(h1, h4, d1, nowS), st = stateOf(h1, h4), pl = pools(h1.slice(-240), px), zn = zones(h4, px, 8), lv = levelsOf(m15, d1, nowS, "GOLD"), day = m15.filter((x) => x.time > nowS - 86400), f1 = (x: number) => +x.toFixed(1);
@@ -125,7 +130,7 @@ export async function GET(req: Request) {
   }
 
   if (!marketOpen("GOLD", nowS)) return Response.json({ out });
-  const live = (b: Bar[]) => b.map((x) => ({ ...x, open: x.open - gap, high: x.high - gap, low: x.low - gap, close: x.close - gap }));
+  const live = (b: Bar[]) => b;   // already at the broker's price
   for (const e of g.running ?? []) {   // the plan of each signal, followed on 15m candles from the signal on
     const d = e.data; if (!d?.steps || !d.at || e.id.includes("~")) continue;   // other markets: tobbi.ts
     const r = play({ ...d, steps: d.steps }, live(r15).filter((x) => x.time >= Math.floor(d.at! / 900) * 900), d.run ? turns(h1, d.side) : []), tell = async (id: string, kind: string, text: string) => { if (await say(id, kind, text, { side: d.side })) await telegram(`🧠 ${text}
@@ -140,9 +145,9 @@ Terv, te döntesz. Nem befektetési tanács.`, isNight(now)).catch(() => false);
   const mt5 = FOLLOW && !!g.sync && now - Date.parse(g.sync.at) < 5 * 60e3, own = await follow({ m: "GOLD", trades: mt5 ? g.trades : [], seen: g.seen, h1, now15: live(r15), m15, px, nowS, perDollar, cur: cur === "EUR" ? "€" : cur === "USD" ? "$" : cur, say, tell: (t) => telegram(t, isNight(now)) });
 
   // what it is getting ready for: a rule that one average quarter-hour move could set off, once per candle
-  const F = Math.floor(r15[r15.length - 1].time / 14400) * 14400, part = live(r15).filter((x) => x.time >= F);
-  const b4 = [...live(r4).filter((x) => x.time < F), { ...part[0], time: F, high: Math.max(...part.map((x) => x.high)), low: Math.min(...part.map((x) => x.low)), close: px }], band = vol(m15);
-  const near = nearest({ "15m": live(r15), "1h": live(r1), "4h": b4 }, tr).filter((x) => x.hit && x.at > nowS && !open.some((o) => o.strategy === x.rule.key && o.timeframe === x.rule.tf)).map((x) => ({ ...x, hit: x.hit!, far: Math.abs(x.hit!.price - px) })).sort((a, b) => a.far - b.far);
+  const c15 = down(k15), F = Math.floor(c15[c15.length - 1].time / 14400) * 14400, part = c15.filter((x) => x.time >= F);
+  const b4 = [...down(k4).filter((x) => x.time < F), { ...part[0], time: F, high: Math.max(...part.map((x) => x.high)), low: Math.min(...part.map((x) => x.low)), close: c15[c15.length - 1].close }], band = vol(m15);
+  const near = nearest({ "15m": c15, "1h": down(k1), "4h": b4 }, tr).filter((x) => x.hit && x.at > nowS && !open.some((o) => o.strategy === x.rule.key && o.timeframe === x.rule.tf)).map((x) => ({ ...x, hit: x.hit!, far: Math.abs(x.hit!.price - px) })).sort((a, b) => a.far - b.far);
   const n0 = near[0], now1 = nowOf({ px, at: nowS, m15, z: zn, runs: [], trends: tr, soon: z.soon ? `${z.soon.hm} ${z.soon.name}` : null, near: n0 ? `${n0.rule.name} (${TF[n0.rule.tf]}), ${n0.hit.side > 0 ? "vétel" : "eladás"}, ${HM(n0.at)}-kor ${n0.hit.price.toFixed(1).replace(".", ",")} ${n0.hit.price >= px ? "fölötti" : "alatti"} zárásnál.` : null });
   now1.own = own; now1.runs = own.slice(0, 2).map((o) => ({ name: "Nyitott pozíciód", side: o.side, entry: o.avg, stop: o.stop ?? o.avg - o.side * Math.abs(o.steps[0] - o.avg), goals: o.steps, hits: o.hits })); now1.mt5 = mt5; const wd = wide(h1, h4, d1, px, nowS); now1.wide = wd; if (dry) out.push(now1);
   const quiet = isNight(now), id = (x: { rule: { key: string; tf: Tf }; at: number }, s: number) => `${x.rule.key}|${x.rule.tf}|${s}|${x.at}`;
@@ -160,6 +165,11 @@ Terv, te döntesz. Nem befektetési tanács.`, isNight(now)).catch(() => false);
   const last = m15.at(-1); if (last && (dry || ((!quiet || own.length > 0) && nowS - last.time < 1800))) {   // one line per quarter-hour close; the picture of this minute travels in the same line, after the mark, and is rewritten every minute
     const bd = bandOf(m15), pb = bandOf(m15.slice(0, -1)), text = `${bandText(bd, last, pb ? place(pb, m15[m15.length - 2].close) : null, zn).text}${MARK}${JSON.stringify(now1)}`, id = `bar-${last.time}`;
     if (!(await say(id, "bar", text)) && !dry) await sb.rpc("coach_put", { token, id, data: { kind: "bar", text }, claim: false });
+  }
+  else if (last && !dry && nowS - last.time < 1800) {   // at night no line is written, but the picture of the minute is (Dec 31: the page stood at the price of 21:59); one row per quarter of an hour, the ones before are emptied so that they do not push the messages out of the window
+    const id = `pic-${last.time}`, text = `<b>Arany</b>${MARK}${JSON.stringify(now1)}`;
+    if (await say(id, "pic", text)) { for (const x of g.seen.filter((q) => /^pic-\d+$/.test(q) && Number(q.slice(4)) < last.time).sort((a, b) => Number(b.slice(4)) - Number(a.slice(4))).slice(0, 2)) await sb.rpc("coach_put", { token, id: x, data: { kind: "left" }, claim: false }); }
+    else await sb.rpc("coach_put", { token, id, data: { kind: "pic", text }, claim: false });
   }
   const vh = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", hour12: false }).format(new Date(now))) % 24, slot = vh >= 20 ? 20 : vh >= 14 ? 14 : 8;   // the long view three times a day
   if (dry || !quiet) await say(`big-${new Date(now).toLocaleDateString("sv-SE", { timeZone: "Europe/Vienna" })}-${slot}`, "big", bigText(d1, px, tr, h4));
