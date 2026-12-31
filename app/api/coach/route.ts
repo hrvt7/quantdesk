@@ -4,7 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@supabase/supabase-js";
 import { levelsOf } from "@/lib/advisor";
 import { telegram } from "@/lib/alerts";
-import { almostText, argue, band as bandOf, bandText, bigText, budget, coachText, endCoach, hourText, keepTrue, ladder, leftText, MARK, nowOf, runs as runRule, runSteps, nearText, place, play, plainWhy, pools, roomLeft, sizeFor, stepText, TF, votes, weigh, zones, type Coach, type Scene, type Weight } from "@/lib/coach";
+import { almostText, argue, band as bandOf, bandText, bigText, budget, coachText, endCoach, hourText, keepTrue, ladder, leftText, MARK, nowOf, runs as runRule, runSteps, nearText, place, play, plainWhy, pools, roomLeft, sizeFor, stepText, TF, votes, weigh, wide, zones, type Coach, type Scene, type Weight } from "@/lib/coach";
 import { fourTrends, TREND_NAMES } from "@/lib/earlyrange";
 import { DECIDER } from "@/lib/elo/brain";
 import { goldGap } from "@/lib/elo/spot";
@@ -144,7 +144,7 @@ Terv, te döntesz. Nem befektetési tanács.`, isNight(now)).catch(() => false);
   const b4 = [...live(r4).filter((x) => x.time < F), { ...part[0], time: F, high: Math.max(...part.map((x) => x.high)), low: Math.min(...part.map((x) => x.low)), close: px }], band = vol(m15);
   const near = nearest({ "15m": live(r15), "1h": live(r1), "4h": b4 }, tr).filter((x) => x.hit && x.at > nowS && !open.some((o) => o.strategy === x.rule.key && o.timeframe === x.rule.tf)).map((x) => ({ ...x, hit: x.hit!, far: Math.abs(x.hit!.price - px) })).sort((a, b) => a.far - b.far);
   const n0 = near[0], now1 = nowOf({ px, at: nowS, m15, z: zn, runs: [], trends: tr, soon: z.soon ? `${z.soon.hm} ${z.soon.name}` : null, near: n0 ? `${n0.rule.name} (${TF[n0.rule.tf]}), ${n0.hit.side > 0 ? "vétel" : "eladás"}, ${HM(n0.at)}-kor ${n0.hit.price.toFixed(1).replace(".", ",")} ${n0.hit.price >= px ? "fölötti" : "alatti"} zárásnál.` : null });
-  now1.own = own; now1.runs = own.slice(0, 2).map((o) => ({ name: "Nyitott pozíciód", side: o.side, entry: o.avg, stop: o.stop ?? o.avg - o.side * Math.abs(o.steps[0] - o.avg), goals: o.steps, hits: o.hits })); now1.mt5 = mt5; if (dry) out.push(now1);
+  now1.own = own; now1.runs = own.slice(0, 2).map((o) => ({ name: "Nyitott pozíciód", side: o.side, entry: o.avg, stop: o.stop ?? o.avg - o.side * Math.abs(o.steps[0] - o.avg), goals: o.steps, hits: o.hits })); now1.mt5 = mt5; const wd = wide(h1, h4, d1, px, nowS); now1.wide = wd; if (dry) out.push(now1);
   const quiet = isNight(now), id = (x: { rule: { key: string; tf: Tf }; at: number }, s: number) => `${x.rule.key}|${x.rule.tf}|${s}|${x.at}`;
   if (!quiet || dry) {
     for (const x of (dry ? near.slice(0, 1) : near.filter((y) => y.far <= band)).slice(0, 3)) {
@@ -163,6 +163,7 @@ Terv, te döntesz. Nem befektetési tanács.`, isNight(now)).catch(() => false);
   }
   const vh = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", hour12: false }).format(new Date(now))) % 24, slot = vh >= 20 ? 20 : vh >= 14 ? 14 : 8;   // the long view three times a day
   if (dry || !quiet) await say(`big-${new Date(now).toLocaleDateString("sv-SE", { timeZone: "Europe/Vienna" })}-${slot}`, "big", bigText(d1, px, tr, h4));
+  if (!quiet && !dry) for (const x of wd.hot) await say(`wide-${x.key}`, "hour", `<b>Nagyobb idősík · arany ${px.toFixed(1).replace(".", ",")}</b>\n${x.text}`);   // something on the hourly, four-hour, daily or weekly chart that is worth a line of its own
   const H = Math.floor(nowS / 3600) * 3600; if (dry || (!quiet && nowS - H < 900)) { const n = near[0]; await say(`hour-${H}`, "hour", hourText({ px, names: TREND_NAMES, z, near: n ? { name: `${n.rule.name} (${TF[n.rule.tf]})`, side: n.hit.side, price: n.hit.price, close: n.at } : null }, nowS)); }
   return Response.json({ out });
 }

@@ -148,7 +148,7 @@ export function bandText(b: Band | null, c: Bar, was: Place | null, z: { above: 
 }
 export const MARK = "\n§";   // between a close's text and the picture of the minute that travels with it
 export type Row = { p: number; to?: number; what: string; kind: "ceil" | "floor" | "up" | "dn" | "stop" | "goal" | "px" };
-export type Now = { px: number; at: number; close: number; head: string; lines: string[]; rows: Row[]; bars?: number[][]; band?: { lo: number; hi: number; bodyLo: number; bodyHi: number } | null; trends?: number[]; runs?: { name: string; side: 1 | -1; entry: number; stop: number; goals: number[]; hits: number }[]; soon?: string | null; own?: Own[]; mt5?: boolean; m?: string };
+export type Now = { px: number; at: number; close: number; head: string; lines: string[]; rows: Row[]; bars?: number[][]; band?: { lo: number; hi: number; bodyLo: number; bodyHi: number } | null; trends?: number[]; runs?: { name: string; side: 1 | -1; entry: number; stop: number; goals: number[]; hits: number }[]; soon?: string | null; own?: Own[]; mt5?: boolean; m?: string; wide?: Wide };
 /** What it is watching this minute (Dec 31, Ádám: "lássam, hogy éppen hogy gondolkodik … mi alatt kell zárni, mi fölött, mikor teljesül a stop, meddig eshet, hol a következő plafon"). Rewritten every minute. */
 export function nowOf(o: { px: number; at: number; m15: Bar[]; z: { above: Zone[]; below: Zone[] }; runs: { c: Coach; hits: number }[]; near: string | null; trends?: number[]; soon?: string | null }): Now {
   const { px, m15, z } = o, b = band([...m15, { time: 0, open: px, high: px, low: px, close: px, volume: 0 } as Bar]), close = (Math.floor(o.at / 900) + 1) * 900, rg = (v: Zone) => (p0(v.lo) === p0(v.hi) ? p0(v.lo) : `${p0(v.lo)}–${p0(v.hi)}`), rows: Row[] = [{ p: px, what: "Most", kind: "px" }], lines: string[] = [];
@@ -211,4 +211,38 @@ export function almostText(c: Coach, px: number): string | null {
   if (c.run) return null;
   const goal = c.steps?.at(-1)?.price ?? c.target; if (goal === null) return null; const all = c.side * (goal - c.entry), got = c.side * (px - c.entry), left = all - got; if (!(got >= 0.85 * all) || left <= 0) return null;
   return `<b>${c.name ? `${c.name}: közel a cél, ` : "Közel a cél: "}${jelName(c.rules[0].rule)}, ${c.side > 0 ? "vétel" : "eladás"}</b>\nMegvan ${n1(got)} $, a célig már csak ${n1(left)} $ van. Ha innen a belépőig visszafordul, a megszerzett ${n1(got)} $-t adod vissza a maradék ${n1(left)} $-ért. Itt érdemes eldönteni, hogy kiveszed-e, vagy közelebb húzod a stopot.`;
+}
+
+/** The larger timeframes (Dec 31, Ádám: "ne csak a 15 perces gyertyákat nézze, 1 órás is, 4 órás is, akár hosszabb időtávokon, ha észrevesz valamit, hogy mondjuk heti mélypontnál járunk"). Facts only, from closed hourly, four-hour and daily candles (UTC days, weeks from Monday):
+ *  rows = where the price stands in the day, the week and the month; notes = what stands out now; hot = the notes worth a message of their own, with a key that stays the same for the day. */
+export type Wide = { rows: { name: string; change: number; lo: number; hi: number; at: number }[]; notes: string[]; hot: { key: string; text: string }[] };
+export function wide(h1: Bar[], h4: Bar[], d1: Bar[], px: number, now: number): Wide {
+  const day0 = Math.floor(now / 86400) * 86400, wk = (t: number) => Math.floor((t - 4 * 86400) / 604800), mo = (t: number) => { const d = new Date(t * 1000); return d.getUTCFullYear() * 12 + d.getUTCMonth(); }, past = d1.filter((x) => x.time < day0), today = h1.filter((x) => x.time >= day0);
+  const hiOf = (b: Bar[]) => Math.max(...b.map((x) => x.high)), loOf = (b: Bar[]) => Math.min(...b.map((x) => x.low)), tHi = Math.max(px, ...today.map((x) => x.high)), tLo = Math.min(px, ...today.map((x) => x.low)), out: Wide = { rows: [], notes: [], hot: [] };
+  if (past.length < 30) return out;
+  const adr = past.slice(-14).reduce((s, x) => s + x.high - x.low, 0) / 14, dayKey = new Date(now * 1000).toISOString().slice(0, 10);
+  const frame = (name: string, b: Bar[]) => { const open = b[0]?.open ?? today[0]?.open ?? px, lo = Math.min(tLo, ...b.map((x) => x.low)), hi = Math.max(tHi, ...b.map((x) => x.high)); out.rows.push({ name, change: px - open, lo, hi, at: hi > lo ? (px - lo) / (hi - lo) : 0.5 }); };
+  frame("Nap", []); frame("Hét", past.filter((x) => wk(x.time) === wk(now))); frame("Hónap", past.filter((x) => mo(x.time) === mo(now)));
+  // levels of the larger timeframes: the longest first, a shorter one at the same price is the same level
+  const lw = past.filter((x) => wk(x.time) === wk(now) - 1), lm = past.filter((x) => mo(x.time) === mo(now) - 1), sets: [string, Bar[]][] = [[`${past.length >= 250 ? "éves" : `${past.length} napos`}`, past.slice(-250)], ["60 napos", past.slice(-60)], ["múlt havi", lm], ["20 napos", past.slice(-20)], ["múlt heti", lw], ["előző napi", past.slice(-1)]];
+  const lv: { name: string; p: number; s: 1 | -1 }[] = [], prev = past[past.length - 1].close;
+  for (const [n, b] of sets) { if (!b.length) continue; for (const s of [1, -1] as const) { const p = s > 0 ? hiOf(b) : loOf(b), same = lv.find((x) => x.s === s && Math.abs(x.p - p) < 0.03 * adr); if (same) { if (!same.name.includes(n) && same.name.split(" és ").length < 2) same.name += ` és ${n}`; } else lv.push({ name: n, p, s }); } }
+  const found: { d: number; key: string; text: string }[] = [];
+  for (const l of lv) {
+    const what = `${l.name} ${l.s > 0 ? "csúcs" : "mélypont"}`, Wh = what[0].toUpperCase() + what.slice(1), ext = l.s > 0 ? tHi : tLo, was = l.s * (prev - l.p) > 0, through = l.s * (ext - l.p) > 0, beyond = l.s * (px - l.p) > 0, d = Math.abs(px - l.p);
+    if (!was && beyond) found.push({ d, key: `tor-${l.name}-${l.s}`, text: `Ma ${l.s > 0 ? "áttörte" : "letörte"}: ${what}, ${n1(l.p)}. Most ${n1(d)} $-ral ${l.s > 0 ? "fölötte" : "alatta"}; hogy megtartja-e, a napi zárás dönti el.` });
+    else if (!was && through) found.push({ d, key: `szur-${l.name}-${l.s}`, text: `Ma ${l.s > 0 ? "fölé" : "alá"} szúrt, de visszajött: ${what}, ${n1(l.p)} (a mai ${l.s > 0 ? "csúcs" : "mélypont"} ${n1(ext)}).` });
+    else if (was && !beyond) found.push({ d, key: `vissza-${l.name}-${l.s}`, text: `Tegnap még ${l.s > 0 ? "fölötte" : "alatta"} zárt, ma visszajött ${l.s > 0 ? "alá" : "fölé"}: ${what}, ${n1(l.p)}. Most ${n1(d)} $-ral ${l.s > 0 ? "alatta" : "fölötte"}.` });
+    else if (d <= 0.15 * adr) found.push({ d, key: `kozel-${l.name}-${l.s}`, text: `${Wh} közelében jár: ${n1(l.p)}, még ${n1(d)} $.` });
+  }
+  found.sort((a, b) => a.d - b.d); for (const f of found.slice(0, 4)) { out.notes.push(f.text); out.hot.push({ key: `${f.key}-${dayKey}`, text: f.text }); }
+  // candles of the larger timeframes: a run of one colour, or the largest candle of the last twenty
+  for (const [n, b] of [["órás", h1], ["4 órás", h4], ["napi", past]] as [string, Bar[]][]) {
+    const c = b.at(-1); if (!c || b.length < 22) continue; const col = (x: Bar) => Math.sign(x.close - x.open); let run = 1; while (run < 12 && col(b[b.length - 1 - run]) === col(c) && col(c) !== 0) run++;
+    if (run >= 4) out.notes.push(`${run} ${col(c) > 0 ? "emelkedő" : "eső"} ${n} gyertya egymás után.`);
+    const rg = c.high - c.low; if (rg > Math.max(...b.slice(-21, -1).map((x) => x.high - x.low))) { const t = `Az utolsó lezárt ${n} gyertya a legnagyobb az utolsó húszból: ${n1(rg)} $, ${c.close >= c.open ? "fölfelé" : "lefelé"}.`; out.notes.push(t); if (n !== "órás") out.hot.push({ key: `nagy-${n}-${c.time}`, text: t }); }
+    const hh = hiOf(b.slice(-21, -1)), ll = loOf(b.slice(-21, -1)); if (n !== "napi" && (c.close > hh || c.close < ll)) out.notes.push(`Az utolsó ${n} gyertya az előző húsz ${c.close > hh ? `csúcsa (${n1(hh)}) fölött` : `mélypontja (${n1(ll)}) alatt`} zárt.`);
+  }
+  const move = tHi - tLo; if (move >= 1.3 * adr) out.notes.push(`A mai mozgás ${n1(move)} $, az átlagos napi (${n1(adr)} $) ${Math.round((move / adr) * 100)} %-a.`);
+  return out;
 }

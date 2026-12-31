@@ -3,7 +3,7 @@
 // The rules announced are the ones whose long test on that very market was not negative; none of them is proven there, and the opinion says so (never more than half risk). No lot and no money: the lot value differs from broker to broker. Journal only.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { levelsOf } from "@/lib/advisor";
-import { almostText, argue, band as bandOf, bandText, bigText, coachText, endCoach, hourText, ladder, leftText, MARK, nearText, nowOf, play, place, pools, runs as runRule, runSteps, stepText, TF, votes, weigh, zones, type Coach, type Scene } from "@/lib/coach";
+import { almostText, argue, band as bandOf, bandText, bigText, coachText, endCoach, hourText, ladder, leftText, MARK, nearText, nowOf, play, place, pools, runs as runRule, runSteps, stepText, TF, votes, weigh, wide, zones, type Coach, type Scene } from "@/lib/coach";
 import { BT_REF } from "@/lib/btref";
 import { fourTrends, TREND_NAMES } from "@/lib/earlyrange";
 import { marketOpen } from "@/lib/hours";
@@ -39,7 +39,7 @@ async function one(o: In, m: string, name: string, open: Row[]): Promise<string 
   const next = upcoming(o.now, 5).find((e) => e.impact === "magas" && Date.parse(e.at) > o.now && Date.parse(e.at) < o.now + 6 * 3600e3), z: Scene = { trends: tr, levels: levelsOf(m15, d1, nowS, m), pools: pools(h1.slice(-240), px), soon: next ? { name: next.name, hm: hm(Date.parse(next.at) / 1000) } : null }, news = blackout(m, o.now)?.name ?? null;
   const plan = (c: { rules: { rule: string; tf: string }[]; side: 1 | -1; entry: number; stop: number; target: number | null }) => runRule(c.rules) ? { steps: runSteps(c, zones(h1.slice(-500), c.entry, 6)), run: true } : { steps: ladder(c, zones(h4, c.entry, 8)) };
   /** The same opinion as on gold, without lot and money. */
-  const judge = (c: { rules: { rule: string; tf: string }[]; side: 1 | -1; entry: number; stop: number; target: number | null }, at: number, rest: Row[]): Coach => { const v = votes(rest, c.rules, c.side), code = weigh({ ...c, px: at, against: v.against.length, news, ref: refM }); return { ...c, code: { w: code.w, why: code.why }, w: code.w, lot: 0, loss: 0, capped: false, limit: 0, cur: "", balance: null, room: null, votes: v, ...argue({ ...c, votes: v }, z), ...plan(c), at: nowS, m, name }; };
+  const judge = (c: { rules: { rule: string; tf: string }[]; side: 1 | -1; entry: number; stop: number; target: number | null }, at: number, rest: Row[]): Coach => priced(m, () => { const v = votes(rest, c.rules, c.side), code = weigh({ ...c, px: at, against: v.against.length, news, ref: refM }); return { ...c, code: { w: code.w, why: code.why }, w: code.w, lot: 0, loss: 0, capped: false, limit: 0, cur: "", balance: null, room: null, votes: v, ...argue({ ...c, votes: v }, z), ...plan(c), at: nowS, m, name }; });
   for (const side of [1, -1] as const) {   // new trades of the lab
     const l = open.filter((r) => told(r.strategy, m, r.timeframe) && r.side === (side > 0 ? "buy" : "sell") && o.now - Date.parse(r.opened_at) < 10 * 60e3 && !o.seen.includes(id(r.id))); if (!l.length) continue;
     const best = [...l].sort((a, b) => (ref(b.strategy, m, b.timeframe)?.[1] ?? -1) - (ref(a.strategy, m, a.timeframe)?.[1] ?? -1))[0], entry = Number(best.entry) - gap, stop = Number(best.init_stop ?? best.stop) - gap, far = Number(best.target) - gap, target = Math.abs(far - entry) > 20 * Math.abs(entry - stop) ? null : far;
@@ -63,7 +63,9 @@ async function one(o: In, m: string, name: string, open: Row[]): Promise<string 
       const x = nears.find((y) => y.rule.key === rule && y.rule.tf === tf && y.hit.side === side); if (!x || x.far > 3 * band) await o.say(id(`left-${k}`), "left", priced(m, () => leftText(rule, tf, side, px, name)), { side });
     }
   }
-  const pic = priced(m, () => ({ ...nowOf({ px, at: nowS, m15, z: zn, runs: [], trends: tr, soon: null, near: near ? `${near.rule.name} (${TF[near.rule.tf]}), ${near.hit.side > 0 ? "vétel" : "eladás"}, ${hm(near.at)}-kor ${n1(near.hit.price)} ${near.hit.price >= px ? "fölötti" : "alatti"} zárásnál.` : null }), own, mt5: false, m }));
+  const wd = priced(m, () => wide(h1, h4, d1, px, nowS));
+  if (!quiet) for (const x of wd.hot) await o.say(id(`wide-${x.key}`), "hour", priced(m, () => `<b>${name}, nagyobb idősík · ${n1(px)}</b>\n${x.text}`));
+  const pic = priced(m, () => ({ ...nowOf({ px, at: nowS, m15, z: zn, runs: [], trends: tr, soon: null, near: near ? `${near.rule.name} (${TF[near.rule.tf]}), ${near.hit.side > 0 ? "vétel" : "eladás"}, ${hm(near.at)}-kor ${n1(near.hit.price)} ${near.hit.price >= px ? "fölötti" : "alatti"} zárásnál.` : null }), own, mt5: false, m, wide: wd }));
   const c15 = m15[m15.length - 1], slot = c15.time, text = `<b>${name}</b>${MARK}${JSON.stringify(pic)}`; if (o.dry) { await o.say(id("pic"), "pic", text); return null; }
   // one row per market is the picture: a new one each quarter of an hour, the one before is emptied so that it does not push the messages out of the window
   if (await o.say(id(`pic-${slot}`), "pic", text)) { for (const x of o.seen.filter((q) => q.startsWith(id("pic-")) && Number(q.slice(m.length + 5)) < slot).sort((a, b) => Number(b.slice(m.length + 5)) - Number(a.slice(m.length + 5))).slice(0, 2)) await o.sb.rpc("coach_put", { token: o.token, id: x, data: { kind: "left" }, claim: false }); }

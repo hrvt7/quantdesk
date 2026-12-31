@@ -26,6 +26,9 @@ export default function Kep({ now, price, big }: { now: Now; price?: number | nu
     <section className="kp1" aria-label="Irány"><header><h2>Irány</h2><strong className={up > dn ? "up" : dn > up ? "dn" : ""}>{up > dn ? "Bika" : dn > up ? "Medve" : "Vegyes"}</strong></header>
       <ul className="kpt">{tr.map((x, i) => <li key={i} className={x > 0 ? "up" : x < 0 ? "dn" : ""}><b>{x > 0 ? "↑" : x < 0 ? "↓" : "–"}</b><span>{TR[i]}</span></li>)}</ul>
       {big1 && <details><summary>A nagy kép bővebben</summary><p className="kpb">{parts(big1).map((x, i) => (x.b ? <b key={i}>{x.t}</b> : <span key={i}>{x.t}</span>))}</p></details>}</section>
+    {now.wide && now.wide.rows.length > 0 && <section className="kp1" aria-label="Nagyobb idősíkok"><header><h2>Nagyobb idősíkok</h2></header>
+      <ul className="kpf">{now.wide.rows.map((r) => <li key={r.name}><span>{r.name}</span><b className={r.change >= 0 ? "up" : "dn"}>{r.change >= 0 ? "+" : "−"}{n1(Math.abs(r.change))} $</b><div className="kpr" role="img" aria-label={`A ${r.name.toLowerCase()} sávja ${n1(r.lo)} és ${n1(r.hi)} között, az ár ${Math.round(r.at * 100)} százaléknál`}><i style={{ left: `${cap(r.at) * 100}%` }} /></div><small><span>{n1(r.lo)}</span><span>{n1(r.hi)}</span></small></li>)}</ul>
+      {now.wide.notes.length > 0 ? <ul className="kpo">{now.wide.notes.map((x, i) => <li key={i}>{x}</li>)}</ul> : <p className="few">Az órás, a 4 órás, a napi és a heti charton most nincs kiemelkedő dolog.</p>}</section>}
     {(near || now.soon) && <section className="kp1" aria-label="Ami jöhet"><header><h2>Ami jöhet</h2></header><dl className="kpn">{now.soon && <div><dt>Nagy adat</dt><dd>{now.soon}</dd></div>}{near && <div><dt>Következő szabályjel</dt><dd>{near}</dd></div>}</dl></section>}
   </>);
 }

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"; import { test } from "node:test";
-import { nowOf, band, bandText, place, ladder, play, stepText, zones, almostText, bigText, argue, endCoach, hourText, nearText, budget, coachText, keepTrue, pools, roomLeft, sizeFor, stray, votes, weigh, type Coach, type In } from "../lib/coach";
+import { nowOf, band, bandText, place, ladder, play, stepText, zones, almostText, bigText, argue, endCoach, hourText, nearText, budget, coachText, keepTrue, pools, roomLeft, sizeFor, stray, votes, weigh, wide, type Coach, type In } from "../lib/coach";
 const base: In = { rules: [{ rule: "flag", tf: "1h" }], side: -1, entry: 3557, stop: 3579, target: 3513, px: 3556, against: 0, news: null };
 test("weight: proven and unopposed is full, each doubt halves it", () => {
   assert.equal(weigh(base).w, 1); assert.equal(weigh({ ...base, against: 2 }).w, 0.5);
@@ -76,4 +76,12 @@ test("another market: the opinion never goes above half risk, names the market a
   const c = { rules: [{ rule: "flag", tf: "1h" }], side: 1, entry: 100, stop: 90, target: 120, code: { w: w.w, why: w.why }, w: w.w, lot: 0, loss: 0, limit: 0, cur: "", balance: null, room: null, capped: false, votes: { with: [], against: [] }, m: "ETH", name: "Ethereum" } as Coach, t = coachText(c, 1798725600);
   assert.match(t, /Coach · Ethereum VÉTEL/); assert.match(t, /<b>Fél kockázattal vállalnám<\/b>\n/); assert.doesNotMatch(t, /lot|legkisebb méret/);
   assert.match(endCoach(c, { hits: 0, out: 90, sum: -1 }), /Ethereum, lezárult: .*\nStop\. 100 € kockázatra, díj nélkül −100 € lett volna\./);
+});
+
+test("larger timeframes: a pierce of last week's low and back is noticed, and the day, week and month are placed", () => {
+  const D = 86400, t0 = Math.floor(Date.UTC(2026, 11, 31) / 1000), d1 = Array.from({ length: 60 }, (_, i) => ({ time: t0 - (60 - i) * D, open: 100, high: 105, low: 95, close: 100, volume: 0 }));
+  const h1 = Array.from({ length: 30 }, (_, i) => ({ time: t0 - 20 * 3600 + i * 3600, open: 100, high: 101, low: i === 25 ? 94 : 99, close: 100, volume: 0 })), w = wide(h1, h1, d1, 100, t0 + 10 * 3600);
+  assert.deepEqual(w.rows.map((r) => r.name), ["Nap", "Hét", "Hónap"]); assert.equal(w.rows[0].lo, 94);
+  assert.ok(w.notes.some((x) => /^Ma alá szúrt, de visszajött: .*mélypont, 95,0 \(a mai mélypont 94,0\)\.$/.test(x)), w.notes.join(" | "));
+  assert.ok(w.hot[0].key.endsWith("2026-12-31"));
 });
