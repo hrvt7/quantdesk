@@ -50,6 +50,7 @@ import { SCALPS, earlyExit, prepare, signal, type ScalpKey } from "@/lib/scalp";
 import { checkAlerts, telegram } from "@/lib/alerts";
 import { CHASE, emaChase } from "@/lib/elszaladt";
 import { KG, sweepGap } from "@/lib/kisopres";
+import { live as oteLive, OTE, reached as oteReached } from "@/lib/ote";
 import { EARLY2, EARLY2_RISK, levels as earlyLevels, touch as earlyTouch, type EarlyLevels } from "@/lib/elobb";
 import { BTC_FROM, BTC_SET, btcText, endText, isNight, JEL_FROM, jelText, nightRule, turnText, nasText, NEW_LINE, OWN_MSG, pays, SIX_FROM, twin, winLine, type Jel } from "@/lib/jelzes";
 import { MACRO, blackout, fmtHu, offHours } from "@/lib/macro";
@@ -92,6 +93,7 @@ const SEC: Record<string, number> = { "1m": 60, "5m": 300, "15m": 900, "1h": 360
 const TFS = ["1m", "5m", "15m", "1h", "4h", "1d"] as const;
 const OPEN_TF = new Set<string>(["15m", "1h", "4h", "1d"]);   // 1m and 5m stopped Dec 20 (fees > moves); their trades are archived
 const earlyCache = new Map<string, EarlyLevels>();
+const oteCache: { slot: string; list: ReturnType<typeof oteLive>; old: Bar[] } = { slot: "", list: [], old: [] };
 const MAX_LEV = 3;                         // notional at most 3× the lab balance
 
 // gold trades only while the real (spot/futures) gold market is open: PAXG trades 24/7 but barely moves at weekends
@@ -871,6 +873,20 @@ export async function GET(req: Request) {
           max_bars: KG.maxBars, entry_bar: H - 3600, account: "lab", regime: `a ${x.level.toFixed(1)}-es szint kisöprése után, a résből` }); }
     }
   } catch (e) { no(`lab:${KG.key} ${String(e).slice(0, 80)}`); }
+  // the deeper entry of the same setup (lib/ote.ts): a waiting limit order, looked at every minute; the finer candles are loaded only while a setup is young
+  if (!goldClosed() && !offHours("GOLD")) try {
+    const g = SYMS.find((x) => x.key === "GOLD")!, H = Math.floor(nowS / 3600) * 3600, slot = `h${H}`;
+    if (oteCache.slot !== slot) { const b = goldBars(await barsOf(g, "1h", 900)).filter((x) => x.time + 3600 <= H); if (b.at(-1)?.time === H - 3600) Object.assign(oteCache, { slot, list: oteLive(b), old: [] }); else { oteCache.slot = ""; oteCache.list = []; if (marketOpen("GOLD", H - 60) && nowS - H > 120) no(`lab:${OTE.key}_no_data`); } }
+    if (oteCache.list.length) {
+      const first = Math.min(...oteCache.list.map((x) => x.id)), all = !oteCache.old.length, got = (await barsOf(g, "5m", all ? Math.min(2400, Math.ceil((nowS - first) / 300) + 5) : 60)).filter((x) => marketOpen("GOLD", x.time + 150)), cut = got[0]?.time ?? Infinity, fine = all ? got : [...oteCache.old.filter((x) => x.time < cut), ...got]; oteCache.old = fine;
+      for (const x of oteReached(oteCache.list, fine).filter((y) => nowS - y.filled < 600)) {
+        const id = `OT-GOLD-${x.id}-${x.side > 0 ? "b" : "s"}`, { data: was, error: e } = await sb.from("scalp_trades").select("id").eq("id", id); if (e) throw e; if (was!.length) continue;
+        const m = (await barsOf(g, "1m", 20)).find((y) => y.time >= x.filled && (x.side > 0 ? y.low <= x.entry : y.high >= x.entry)); if (!m) continue;
+        opens.push({ id, strategy: OTE.key, symbol: "GOLD", timeframe: OTE.tf, side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK * OTE.risk) / Math.abs(x.entry - x.stop), (bal * MAX_LEV) / x.entry, freeQty("GOLD", bal, x.entry, 0)).toFixed(6), entry: +x.entry.toFixed(g.d), stop: +x.stop.toFixed(g.d), target: +x.target.toFixed(g.d),
+          max_bars: OTE.maxBars, entry_bar: m.time + 60 - 3600, account: "lab", regime: `kisöprés ${x.low.toFixed(1)}-nál, mély visszahúzás a résbe` });
+      }
+    }
+  } catch (e) { no(`lab:${OTE.key} ${String(e).slice(0, 80)}`); }
   // the two gold rules he may follow by hand (lib/handsignal.ts), to his private chat: a warning five minutes before the hourly close, then "now" or "it did not come"
   try {
     const H = Math.floor(nowS / 3600) * 3600, into = nowS - H, held = (rule: string) => ((open ?? []) as Open[]).some((o) => o.account === "lab" && (o.strategy as string) === rule && !closes.some((c) => c.id === o.id));

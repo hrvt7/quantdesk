@@ -5,3 +5,5 @@ A REEL ÁLLÍTÁSA: az 50 %-nál szűk stoppal vevők 58–62 %-át valóban ki�
 ÉRDEKES (nem előre kijelölt, 40 cella legjobbja): 1 óra, belépő ahol a rés és a 62–79 % fedi egymást, SZŰK stop (a láb 15 %-a a belépő alatt), cél a láb teteje: +0,347 R, 421 kötés (évente ~24), 26 % nyerő, átlagos cél 4,4R, t 3,05, félidők +0,224 / +0,451, dupla díjjal +0,298, kontroll +0,061, 16 évből 14 pluszos, a legjobb 5 % kötés nélkül +0,093, vétel +0,362 / eladás +0,334, leghosszabb bukósor 14.
 Rokon cellák ugyanott: sima 62 % +0,185 (t 2,4), 70,5 % +0,197 (t 2,1): ezek a legjobb 5 % nélkül mínuszosak.
 Miért nem "bizonyított": nem ez volt a kijelölt fő próba, és 40 cellából a legjobb; a határ ilyenkor t 3–3,5. Korlát: a limites belépő percre pontos teljesülést feltételez, csúszás nincs benne; a szintek gépi szabályból jönnek.
+## Laborban (2026-12-31 19:00, Ádám: „Igen")
+ote_gap, arany 1 óra, tizedannyi kockázat, 8–22 óra Bécs (ebben a sávban 351 kötés, +0,355 R, 26 % nyerő), privát Telegram „új, nem bizonyított" jellel. lib/ote.ts 2026-ra ugyanazokat a jeleket adja, mint a run.py (20-ból 20, 1 és 5 perces gyertyákon is). Áttekintés 20 lezárt kötésnél.
