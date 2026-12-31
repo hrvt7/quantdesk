@@ -50,14 +50,14 @@ import { checkAlerts, telegram } from "@/lib/alerts";
 import { CHASE, emaChase } from "@/lib/elszaladt";
 import { KG, sweepGap } from "@/lib/kisopres";
 import { EARLY2, EARLY2_RISK, levels as earlyLevels, touch as earlyTouch, type EarlyLevels } from "@/lib/elobb";
-import { BTC_FROM, BTC_SET, btcText, endText, JEL_FROM, jelText, nasText, NEW_LINE, OWN_MSG, pays, SIX_FROM, twin, winLine, type Jel } from "@/lib/jelzes";
+import { BTC_FROM, BTC_SET, btcText, endText, isNight, JEL_FROM, jelText, nightRule, nasText, NEW_LINE, OWN_MSG, pays, SIX_FROM, twin, winLine, type Jel } from "@/lib/jelzes";
 import { MACRO, blackout, fmtHu, offHours } from "@/lib/macro";
 import { regimeSeries } from "@/lib/regime";
 import { UNIVERSE } from "@/lib/universe";
 import { lastPrices, loadWeekly, refreshStocks, scanWeekly, settleWeekly } from "@/lib/weekly";
 import { freeQty, riskFor, slipCost, tradeCost, usedMargin } from "@/lib/costs";
 import { sizePosition } from "@/lib/broker";
-import { barOpen, marketOpen, realRules, stockCloseMin, stopFill, tradeLimit } from "@/lib/hours";
+import { closingSoon, barOpen, marketOpen, realRules, stockCloseMin, stopFill, tradeLimit } from "@/lib/hours";
 import { wayOf } from "@/lib/elo/desk";
 import { FX_MAX_AGE_S, convActive, quoteUsd, type Rates } from "@/lib/fx";
 
@@ -956,7 +956,7 @@ export async function GET(req: Request) {
       }
     }
   } catch (e) { no(`lab:turtle55_trend ${String(e).slice(0, 80)}`); }
-  opens.splice(0, opens.length, ...opens.filter((o) => MX_RULES.some((m) => m.key === o.strategy) || o.strategy === BIG.key || !offHours(String(o.symbol))).filter((o) => marketOpen(String(o.symbol), nowS)));   // nothing opens on a closed market (Dec 26: 46 lab trades had opened on Christmas Day and after the early closes); no new positions 22:00–8:00 Vienna on any account, except BTC (open ones are still managed)
+  opens.splice(0, opens.length, ...opens.filter((o) => MX_RULES.some((m) => m.key === o.strategy) || o.strategy === BIG.key || !offHours(String(o.symbol)) || (isNight(nowS * 1000) && !goldClosed() && !closingSoon("GOLD", nowS) && nightRule(String(o.account), String(o.symbol), String(o.strategy), String(o.timeframe)))).filter((o) => marketOpen(String(o.symbol), nowS)));   // nothing opens on a closed market (Dec 26: 46 lab trades had opened on Christmas Day and after the early closes); no new positions 22:00–8:00 Vienna on any account, except BTC and, in the lab only, the two gold rules of lib/jelzes.ts NIGHT (open ones are still managed)
   // a signal that the AI trader has not picked up for five minutes means that it is down
   { const { data: late } = await sb.from("elo_notes").select("id,symbol").eq("kind", "jel").eq("done", false).lt("ts", new Date(Date.now() - 5 * 60e3).toISOString()).gt("ts", new Date(Date.now() - 6.5 * 60e3).toISOString()); if (late?.length) await telegram(`⚠️ Élő AI-kereskedő: ${late.map((x) => x.symbol).join(", ")} jelre 5 perce nem döntött, lehet, hogy leállt.`).then(() => null, () => null); }
   // the public account (lib/elo/show.ts): signals of its rules, proven and test, are handed to its AI trader (/api/elo/brain), which decides within a minute
@@ -1039,13 +1039,13 @@ export async function GET(req: Request) {
   if (!error) try {
     const once = async (rule: string, at: number, side: number) => { const { data, error: e } = await sb.rpc("hand_note", { token, kind: "now", close_at: at, rule: rule.slice(0, 20), side }); if (e) throw e; return data === true; };   // true only the first time
     const jel: Jel[] = [];
-    for (const o of opens) if (o.account === "lab" && o.symbol === "GOLD" && !OWN_MSG.has(String(o.strategy)) && !twin(String(o.strategy)) && pays(String(o.strategy), String(o.timeframe))) {
-      const x: Jel = { rule: String(o.strategy), tf: String(o.timeframe), side: o.side === "buy" ? 1 : -1, entry: Number(o.entry), stop: Number(o.stop), targets: (o.targets as number[] | undefined)?.map(Number) ?? [Number(o.target)] };
+    for (const o of opens) if (o.account === "lab" && o.symbol === "GOLD" && !OWN_MSG.has(String(o.strategy)) && !twin(String(o.strategy)) && (pays(String(o.strategy), String(o.timeframe)) || (isNight(nowS * 1000) && nightRule("lab", "GOLD", String(o.strategy), String(o.timeframe))))) {
+      const x: Jel = { rule: String(o.strategy), tf: String(o.timeframe), side: o.side === "buy" ? 1 : -1, entry: Number(o.entry), stop: Number(o.stop), targets: (o.targets as number[] | undefined)?.map(Number) ?? [Number(o.target)], night: !pays(String(o.strategy), String(o.timeframe)) };
       if (await once(`${x.tf}_${x.rule}`, Number(o.entry_bar), x.side)) jel.push({ ...x, live: await tally(x.rule, x.tf, "GOLD") });
     }
-    const done = closes.flatMap((c) => { const o = ((open ?? []) as Open[]).find((x) => x.id === c.id); return o && o.account === "lab" && o.symbol === "GOLD" && !twin(String(o.strategy)) && pays(String(o.strategy), o.timeframe) && Date.parse(String((o as unknown as { opened_at: string }).opened_at)) >= JEL_FROM ? [{ rule: String(o.strategy), tf: o.timeframe, side: (o.side === "buy" ? 1 : -1) as 1 | -1, entry: Number(o.entry), exit: Number(c.exit), why: String(c.exit_reason) }] : []; });
+    const done = closes.flatMap((c) => { const o = ((open ?? []) as Open[]).find((x) => x.id === c.id); return o && o.account === "lab" && o.symbol === "GOLD" && !twin(String(o.strategy)) && (pays(String(o.strategy), o.timeframe) || (nightRule("lab", "GOLD", String(o.strategy), o.timeframe) && Date.parse(String((o as unknown as { opened_at: string }).opened_at)) >= BTC_FROM && isNight(Date.parse(String((o as unknown as { opened_at: string }).opened_at))))) && Date.parse(String((o as unknown as { opened_at: string }).opened_at)) >= JEL_FROM ? [{ rule: String(o.strategy), tf: o.timeframe, side: (o.side === "buy" ? 1 : -1) as 1 | -1, entry: Number(o.entry), exit: Number(c.exit), why: String(c.exit_reason) }] : []; });
     const gap = jel.length ? await goldGap().catch(() => null) : null;
-    for (const s of [1, -1] as const) { const l = jel.filter((x) => x.side === s); for (let i = 0; i < l.length; i += 6) await telegram(jelText(l.slice(i, i + 6), nowS, gap)).catch(() => false); }
+    for (const s of [1, -1] as const) { const l = jel.filter((x) => x.side === s); for (let i = 0; i < l.length; i += 6) await telegram(jelText(l.slice(i, i + 6), nowS, gap), isNight(nowS * 1000)).catch(() => false); }
     for (const o of opens) if (o.account === "lab" && pays(String(o.strategy), String(o.timeframe), String(o.symbol)) && o.symbol === "QQQ" && await once(`${o.timeframe}_${o.strategy}`, Number(o.entry_bar), o.side === "buy" ? 1 : -1)) await telegram(nasText({ side: o.side === "buy" ? 1 : -1, entry: Number(o.entry), stop: Number(o.stop), target: Number(o.target) }, nowS, await tally(String(o.strategy), String(o.timeframe), "QQQ"))).catch(() => false);
     if (done.length) await telegram(endText(done, nowS), true).catch(() => false);
     // Bitcoin (lib/jelzes.ts BTC_SET): the same way, day and night; without a sound between 23:00 and 6:00 Vienna

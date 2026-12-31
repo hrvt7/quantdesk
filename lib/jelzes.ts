@@ -8,7 +8,7 @@ import { CANDLES } from "./candles";
 import { NAMES } from "./names";
 import { berlinMin, prepare, signal, type ScalpKey } from "./scalp";
 
-export type Jel = { rule: string; tf: string; side: 1 | -1; entry: number; stop: number; targets: number[]; live?: [number, number] };
+export type Jel = { night?: boolean; rule: string; tf: string; side: 1 | -1; entry: number; stop: number; targets: number[]; live?: [number, number] };
 export const JEL_FROM = Date.parse("2026-12-30T14:40:00Z");             // closings are reported only for trades opened after this
 export const FIVE: ScalpKey[] = ["double_top", "flag", "head_shoulders", "rsi_div", "turtle55"];
 export const OWN_MSG = new Set(["m_morning", "push16", "two_shift", "two_shift_half"]);      // these already have their own private messages
@@ -111,6 +111,12 @@ export const pays = (rule: string, tf: string, symbol = "GOLD") => ROBOT6.has(`$
 /** Bitcoin breakouts and MACD (Dec 31, Ádám: "Igen jelezzen a bitcoin is"): lab rules, always marked as not proven. Bitcoin never closes, so these also come at night. */
 export const BTC_SET = new Set(["donchian|1h", "donchian|4h", "turtle55|1h", "turtle55|4h", "macd_cross|1h", "macd_cross|4h"]);
 export const BTC_FROM = Date.parse("2026-12-31T04:20:00Z");   // closings only of trades that were announced
+/** Gold rules that may also open between 22:00 and 8:00 Vienna, lab only (Dec 31, Ádám: "éjszaka is kéne azért figyelnünk"): of 78 tested cells only these two met the rule written beforehand
+ *  (research/2026-12-31/ejszaka). [night trades, winners %, average R after a double spread] */
+export const NIGHT: Record<string, [number, number, number]> = { "ema_pullback|4h": [418, 49, 0.108], "turtle55|4h": [330, 39, 0.132] };
+export const NIGHT_LINE = "🌙 <b>Éjszakai jel, még figyeljük, nem bizonyított</b>";
+export const isNight = (at: number) => { const h = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", hour12: false }).format(new Date(at))) % 24; return h < 8 || h >= 22; };
+export const nightRule = (account: string, symbol: string, rule: string, tf: string) => account === "lab" && symbol === "GOLD" && `${rule}|${tf}` in NIGHT;
 // share of winners in the long test, where it was measured
 const WIN: Record<string, number> = { "flag|1h": 37, "turtle55|1h": 35, "early_range|15m": 49, "day_range|15m": 50, "orb|15m": 49, "ema_chase|15m": 33, "donchian_early|4h": 42, "turtle55_early|1h": 35, "m_morning|1h": 32, "push16|1h": 40, "sweep_gap|1h": 40 };
 export const NEW_LINE = "🆕 <b>Új szabály, még figyeljük, nem bizonyított</b>";
@@ -133,7 +139,8 @@ export function jelText(list: Jel[], at: number, gap: number | null): string {
   const g = gap ?? 0, p = (v: number) => n1(v - g), L = [...list].sort((a, b) => rank(b) - rank(a)), s = L[0].side;
   const one = (x: Jel) => {
     const k = Math.abs(x.entry - x.stop), t = x.targets.filter((v) => !open50(x, v)), cd = CANDLES.find((c) => c.key === x.rule)?.idea.split(/;| \(/)[0], seen = SEEN[x.rule]?.(x.side) ?? (cd ? `Gyertyaminta: ${cd}.` : undefined);
-    return `${isNew(x.rule, x.tf) ? `${NEW_LINE}\n` : ""}<b>${jelName(x.rule)}</b> · ${TFN[x.tf] ?? x.tf}\n${seen ? `${seen}\n` : ""}\n➡️ Belépő: <b>${p(x.entry)}</b>\n🛑 Stop: <b>${p(x.stop)}</b> (${n1(k)} $)\n${t.length ? t.map((v, i) => `🎯 ${t.length > 1 ? `${i + 1}. cél` : "Cél"}: <b>${p(v)}</b> (${n1(Math.abs(v - x.entry))} $)`).join("\n") : "🎯 Cél: nincs fix cél, a szabály a stopot húzza"}\n0,10 lot: stop −${n0(k * 10)} $${t.length ? `, cél +${n0(Math.abs(t[t.length - 1] - x.entry) * 10)} $` : ""}\n${past(x.rule, x.tf)}\n${winLine(x.rule, x.tf, x.live)}`;
+    const nt = x.night ? NIGHT[`${x.rule}|${x.tf}`] : undefined;
+    return `${nt ? `${NIGHT_LINE}\n` : isNew(x.rule, x.tf) ? `${NEW_LINE}\n` : ""}<b>${jelName(x.rule)}</b> · ${TFN[x.tf] ?? x.tf}\n${seen ? `${seen}\n` : ""}\n➡️ Belépő: <b>${p(x.entry)}</b>\n🛑 Stop: <b>${p(x.stop)}</b> (${n1(k)} $)\n${t.length ? t.map((v, i) => `🎯 ${t.length > 1 ? `${i + 1}. cél` : "Cél"}: <b>${p(v)}</b> (${n1(Math.abs(v - x.entry))} $)`).join("\n") : "🎯 Cél: nincs fix cél, a szabály a stopot húzza"}\n0,10 lot: stop −${n0(k * 10)} $${t.length ? `, cél +${n0(Math.abs(t[t.length - 1] - x.entry) * 10)} $` : ""}\n${nt ? `🟢 Teszt éjjel: +${Math.round(nt[2] * 100)} € kötésenként, 100 € kockázattal, ${nt[0]} kötés\n🏆 Nyerő arány: teszten éjjel ${nt[1]} %` : `${past(x.rule, x.tf)}\n${winLine(x.rule, x.tf, x.live)}`}`;
   };
   return `${s > 0 ? "📈 <b>Arany VÉTEL</b>" : "📉 <b>Arany ELADÁS</b>"} · ${hm(at)}${L.length > 1 ? ` · ${L.length} szabály` : ""}\n\n${L.map(one).join("\n\n———\n\n")}\n\n${gap === null ? "A tőzsdei arany ára, az MT5 pár dollárral eltér." : "MT5-árak. Más platformon a zárójeles távolságot számold a belépődtől."}\nCsak jelzés, te döntesz. Nem befektetési tanács.`;
 }

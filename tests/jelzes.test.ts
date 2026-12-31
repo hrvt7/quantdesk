@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"; import { test } from "node:test";
-import { BTC_SET, btcText, dayRange, endText, fastDouble, jelText, past, pays, twin } from "../lib/jelzes"; import type { Bar } from "../lib/market";
+import { isNight, nightRule, BTC_SET, btcText, dayRange, endText, fastDouble, jelText, past, pays, twin } from "../lib/jelzes"; import type { Bar } from "../lib/market";
 const T0 = Date.parse("2026-12-29T23:00:00Z") / 1000 + 9 * 3600;   // 9:00 Vienna
 const path = (p: number[]): Bar[] => p.map((c, i) => { const o = i ? p[i - 1] : c; return { time: T0 + i * 60, open: o, high: Math.max(o, c) + 0.1, low: Math.min(o, c) - 0.1, close: c, volume: 1 }; });
 const line = (a: number, b: number, n: number) => Array.from({ length: n }, (_, i) => a + ((b - a) * (i + 1)) / n);
@@ -29,4 +29,9 @@ test("bitcoin: marked as not proven, dollars for 0,10 BTC, nothing cut off in th
   assert.match(t, /Bitcoin VÉTEL/); assert.match(t, /nem bizonyított/); assert.match(t, /51\s128/); assert.match(t, /stop −85 \$, cél \+128 \$/); assert.match(t, /2-ből 0 nyert/); assert.ok(!/https?:|undefined|NaN/.test(t));
   for (const k of BTC_SET) { const [r, f] = k.split("|"); assert.ok(`btc_${f}_${r}`.length <= 20); }
   assert.match(endText([{ rule: "donchian", tf: "4h", side: 1, entry: 51128, exit: 52409, why: "cél" }], T0, true), /Bitcoin, lezárult.*\n\n.*\n.*\+1\s281 \$ mozgás, 0,10 BTC-vel kb. \+128 \$/);
+});
+test("night: only the two tested gold rules, only in the lab, with their night test", () => {
+  assert.ok(nightRule("lab", "GOLD", "ema_pullback", "4h") && nightRule("lab", "GOLD", "turtle55", "4h") && !nightRule("lab", "GOLD", "turtle55", "1h") && !nightRule("eur500", "GOLD", "turtle55", "4h") && !nightRule("lab", "SILVER", "turtle55", "4h"));
+  assert.ok(isNight(Date.parse("2026-12-31T04:00:00Z")) && isNight(Date.parse("2026-12-31T21:00:00Z")) && !isNight(Date.parse("2026-12-31T07:00:00Z")) && !isNight(Date.parse("2026-12-31T20:59:00Z")));
+  const t = jelText([{ rule: "ema_pullback", tf: "4h", side: -1, entry: 3576, stop: 3618, targets: [3519], night: true }], T0, 6); assert.match(t, /Éjszakai jel/); assert.match(t, /418 kötés/); assert.match(t, /éjjel 49 %/); assert.ok(!/undefined|NaN/.test(t));
 });
