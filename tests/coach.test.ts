@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"; import { test } from "node:test";
-import { ladder, play, stepText, zones, almostText, bigText, argue, endCoach, hourText, nearText, budget, coachText, keepTrue, pools, roomLeft, sizeFor, stray, votes, weigh, type Coach, type In } from "../lib/coach";
+import { nowOf, band, bandText, place, ladder, play, stepText, zones, almostText, bigText, argue, endCoach, hourText, nearText, budget, coachText, keepTrue, pools, roomLeft, sizeFor, stray, votes, weigh, type Coach, type In } from "../lib/coach";
 const base: In = { rules: [{ rule: "flag", tf: "1h" }], side: -1, entry: 3557, stop: 3579, target: 3513, px: 3556, against: 0, news: null };
 test("weight: proven and unopposed is full, each doubt halves it", () => {
   assert.equal(weigh(base).w, 1); assert.equal(weigh({ ...base, against: 2 }).w, 0.5);
@@ -58,4 +58,13 @@ test("ladder and play: his 3597 example", () => {
   const two = play(c, [k(3600, 3573), k(3580, 3559), k(3575, 3560)]); assert.equal(two.out, 3574); assert.equal(two.hits, 2);
   assert.equal(play(c, [k(3600, 3500)]).hits, 3); assert.equal(play(c, [k(3600, 3590)]).out, null);
   assert.match(stepText({ ...c, rules: [{ rule: "flag", tf: "1h" }], loss: 100, cur: "EUR" } as never as Coach, 0), /50 % ki, a maradék 50 % stopja a belépőre \(3597,0\) megy. Eddig \+57 €/);
+});
+test("band: his morning, bodies 3562 and wicks 3557", () => {
+  const k = (t: number, o: number, h: number, l: number, c: number) => ({ time: t * 900, open: o, high: h, low: l, close: c, volume: 1 }), pre = Array.from({ length: 60 }, (_, i) => k(i, 3400 + i * 2, 3405 + i * 2, 3397 + i * 2, 3402 + i * 2));
+  const b = [...pre, k(60, 3570, 3578, 3566, 3575), k(61, 3575, 3579, 3570, 3572), k(62, 3572, 3574, 3562.5, 3563), k(63, 3563, 3566, 3557.2, 3565), k(64, 3565, 3571, 3563, 3568), k(65, 3568, 3570, 3563, 3564), k(66, 3564, 3566, 3562, 3562.4)];
+  const x = band([...b, k(67, 3562, 3563, 3559, 3560)])!; assert.equal(x.n, 7); assert.deepEqual([x.lo, x.hi, x.bodyLo, x.bodyHi], [3557.2, 3579, 3562.4, 3575]);
+  assert.equal(place(x, 3560), "lo1"); assert.equal(place(x, 3557), "lo2"); assert.equal(place(x, 3565), "in"); assert.equal(place(x, 3580), "hi2");
+  assert.match(bandText(x, k(67, 3562, 3563, 3559, 3560), "in", { above: [], below: [] }).text, /első jel lefelé[\s\S]*zárás 3557,2 alatt, még 2,8/); assert.match(bandText(x, k(68, 3560, 3566, 3560, 3564), "lo1", { above: [], below: [] }).text, /visszazárt a sávba[\s\S]*egyelőre elbukott/);
+  const zz = (lo: number, hi: number) => ({ lo, hi, n: 2, last: 0 }), w = nowOf({ px: 3560, at: 68 * 900 + 60, m15: b, z: { above: [zz(3581, 3588)], below: [zz(3532, 3535), zz(3498, 3503)] }, runs: [], near: null });
+  assert.match(w.head, /Lefelé van közelebb a kitörés: 2,8 \$/); assert.match(w.lines[0], /3562,4 alatti zárás, megerősítés a 3557,2 alatti zárás[\s\S]*padló 3532–3535, az 22 \$ út, utána 3498–3503/); assert.match(w.lines[1], /^Fölfelé[\s\S]*plafon 3581–3588/); assert.deepEqual(w.rows.map((r) => r.p), [3581, 3579, 3575, 3562.4, 3560, 3557.2, 3535, 3503]);
 });

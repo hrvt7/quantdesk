@@ -4,7 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@supabase/supabase-js";
 import { levelsOf } from "@/lib/advisor";
 import { telegram } from "@/lib/alerts";
-import { almostText, argue, bigText, budget, coachText, endCoach, hourText, keepTrue, ladder, leftText, nearText, play, plainWhy, pools, roomLeft, sizeFor, stepText, TF, votes, weigh, zones, type Coach, type Scene, type Weight } from "@/lib/coach";
+import { almostText, argue, band as bandOf, bandText, bigText, budget, coachText, endCoach, hourText, keepTrue, ladder, leftText, MARK, nowOf, nearText, place, play, plainWhy, pools, roomLeft, sizeFor, stepText, TF, votes, weigh, zones, type Coach, type Scene, type Weight } from "@/lib/coach";
 import { fourTrends, TREND_NAMES } from "@/lib/earlyrange";
 import { DECIDER } from "@/lib/elo/brain";
 import { goldGap } from "@/lib/elo/spot";
@@ -28,6 +28,7 @@ export const maxDuration = 120;
 const PAID = false, DAILY = 15;   // AI opinions in 24 hours; above it the coded verdict still goes out
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } }), SRC = "OKX:XAU-USDT-SWAP";
 const vol = (b: Bar[], n = 14) => { let s = 0; for (let i = b.length - n; i < b.length; i++) s += Math.max(b[i].high, b[i - 1].close) - Math.min(b[i].low, b[i - 1].close); return s / n; };
+const HM = (t: number) => new Date(t * 1000).toLocaleTimeString("hu-HU", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" });
 const str = (d: string) => ({ type: "string" as const, description: d });
 const TOOL: Anthropic.Tool = { name: "velemeny", description: "A vélemény rögzítése. Mindig ezzel az eszközzel válaszolj.", input_schema: { type: "object", properties: {
   mellette: str("A legerősebb konkrét érv a kötés mellett, 1 rövid magyar mondat."),
@@ -115,13 +116,13 @@ export async function GET(req: Request) {
   }
 
   if (!marketOpen("GOLD", nowS)) return Response.json({ out });
-  const live = (b: Bar[]) => b.map((x) => ({ ...x, open: x.open - gap, high: x.high - gap, low: x.low - gap, close: x.close - gap }));
+  const runs: { c: Coach; hits: number }[] = [], live = (b: Bar[]) => b.map((x) => ({ ...x, open: x.open - gap, high: x.high - gap, low: x.low - gap, close: x.close - gap }));
   for (const e of g.running ?? []) {   // the plan of each signal, followed on 15m candles from the signal on
     const d = e.data; if (!d?.steps || !d.at) continue; const r = play({ ...d, steps: d.steps }, live(r15).filter((x) => x.time >= Math.floor(d.at! / 900) * 900)), tell = async (id: string, kind: string, text: string) => { if (await say(id, kind, text, { side: d.side })) await telegram(`🧠 ${text}
 
 Terv, te döntesz. Nem befektetési tanács.`, isNight(now)).catch(() => false); };
     for (let i = 0; i < Math.min(r.hits, d.steps.length - 1); i++) await tell(`t${i + 1}-${e.id}`, "step", stepText(d, i));
-    if (r.out !== null) { await tell(`end-${e.id}`, "end", endCoach(d, r)); continue; }
+    if (r.out !== null) { await tell(`end-${e.id}`, "end", endCoach(d, r)); continue; } runs.push({ c: d, hits: r.hits });
     const t = almostText(d, px); if (t) await say(`most-${e.id}`, "most", t, { side: d.side });
   }
 
@@ -129,6 +130,8 @@ Terv, te döntesz. Nem befektetési tanács.`, isNight(now)).catch(() => false);
   const F = Math.floor(r15[r15.length - 1].time / 14400) * 14400, part = live(r15).filter((x) => x.time >= F);
   const b4 = [...live(r4).filter((x) => x.time < F), { ...part[0], time: F, high: Math.max(...part.map((x) => x.high)), low: Math.min(...part.map((x) => x.low)), close: px }], band = vol(m15);
   const near = nearest({ "15m": live(r15), "1h": live(r1), "4h": b4 }, tr).filter((x) => x.hit && x.at > nowS && !open.some((o) => o.strategy === x.rule.key && o.timeframe === x.rule.tf)).map((x) => ({ ...x, hit: x.hit!, far: Math.abs(x.hit!.price - px) })).sort((a, b) => a.far - b.far);
+  const n0 = near[0], now1 = nowOf({ px, at: nowS, m15, z: zn, runs, near: n0 ? `${n0.rule.name} (${TF[n0.rule.tf]}), ${n0.hit.side > 0 ? "vétel" : "eladás"}, ${HM(n0.at)}-kor ${n0.hit.price.toFixed(1).replace(".", ",")} ${n0.hit.price >= px ? "fölötti" : "alatti"} zárásnál.` : null });
+  if (dry) out.push(now1);
   const quiet = isNight(now), id = (x: { rule: { key: string; tf: Tf }; at: number }, s: number) => `${x.rule.key}|${x.rule.tf}|${s}|${x.at}`;
   if (!quiet || dry) {
     for (const x of (dry ? near.slice(0, 1) : near.filter((y) => y.far <= band)).slice(0, 3)) {
@@ -140,6 +143,10 @@ Terv, te döntesz. Nem befektetési tanács.`, isNight(now)).catch(() => false);
       const [rule, tf, sd, at] = s.slice(5).split("|"), side = Number(sd) as 1 | -1; if (Number(at) <= nowS || open.some((o) => o.strategy === rule && o.timeframe === tf)) continue;
       const x = near.find((y) => y.rule.key === rule && y.rule.tf === tf && y.hit.side === side); if (!x || x.far > 3 * band) await say(`left-${s.slice(5)}`, "left", leftText(rule, tf, side, px), { side });
     }
+  }
+  const last = m15.at(-1); if (last && (dry || (!quiet && nowS - last.time < 1800))) {   // one line per quarter-hour close; the picture of this minute travels in the same line, after the mark, and is rewritten every minute
+    const bd = bandOf(m15), pb = bandOf(m15.slice(0, -1)), text = `${bandText(bd, last, pb ? place(pb, m15[m15.length - 2].close) : null, zn).text}${MARK}${JSON.stringify(now1)}`, id = `bar-${last.time}`;
+    if (!(await say(id, "bar", text)) && !dry) await sb.rpc("coach_put", { token, id, data: { kind: "bar", text }, claim: false });
   }
   const vh = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", hour12: false }).format(new Date(now))) % 24, slot = vh >= 20 ? 20 : vh >= 14 ? 14 : 8;   // the long view three times a day
   if (dry || !quiet) await say(`big-${new Date(now).toLocaleDateString("sv-SE", { timeZone: "Europe/Vienna" })}-${slot}`, "big", bigText(d1, px, tr, h4));

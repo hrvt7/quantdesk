@@ -6,21 +6,32 @@ import * as T from "three";
  *  The numbers that fly in are the Coach's own current prices and levels. */
 const NOISE = `
 vec3 h3(vec3 p){p=vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6)));return -1.+2.*fract(sin(p)*43758.5453);}
-float gn(vec3 p){vec3 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);return mix(mix(mix(dot(h3(i),f),dot(h3(i+vec3(1,0,0)),f-vec3(1,0,0)),u.x),mix(dot(h3(i+vec3(0,1,0)),f-vec3(0,1,0)),dot(h3(i+vec3(1,1,0)),f-vec3(1,1,0)),u.x),u.y),mix(mix(dot(h3(i+vec3(0,0,1)),f-vec3(0,0,1)),dot(h3(i+vec3(1,0,1)),f-vec3(1,0,1)),u.x),mix(dot(h3(i+vec3(0,1,1)),f-vec3(0,1,1)),dot(h3(i+vec3(1,1,1)),f-vec3(1,1,1)),u.x),u.y),u.z);}
-// where a point of a unit sphere lies on the brain; w: height of the fold, 0 in a groove and 1 on a ridge. part: 0 left, 1 right half, 2 cerebellum, 3 stem
-vec4 brain(vec3 d,float part){
-  if(part<1.5){float s=part<.5?-1.:1.;vec3 p=d*vec3(.66,.8,1.12);
-    p.x=s*p.x>0.?p.x:p.x*.12;p.x+=s*.05;                                   // flat inner side, the long gap between the halves
-    if(p.y<0.)p.y*=.62;p.y+=.14*(1.-p.z*p.z)-.02*p.z;                      // flat below, arched above
-    float tl=exp(-pow((p.z-.28)/.42,2.))*exp(-pow((d.y+.55)/.35,2.))*max(0.,s*d.x);p+=vec3(s*.16,-.2,.1)*tl;   // temporal lobe
-    p.xy*=1.-.16*smoothstep(.45,1.15,p.z);
-    vec3 q=p*3.1+vec3(s*7.,0.,0.);q+=.55*vec3(gn(q*.8+3.),gn(q*.8+17.),gn(q*.8+31.));
-    float a=abs(gn(q)),b=abs(gn(q*1.9+9.));float r=smoothstep(.0,.17,a)*(.45+.55*smoothstep(.0,.13,b));
-    return vec4(p*(1.+.1*(r-.6)),r);}
-  if(part<2.5){vec3 p=d*vec3(.5,.27,.36);float r=.5+.5*sin(p.y*62.+3.*gn(p*4.));p*=1.+.05*r;return vec4(p+vec3(0.,-.5,-.72),.25+.6*r);}
-  vec3 p=vec3(d.x*.15,-.62+d.y*.42,-.36+d.z*.15-d.y*.1);return vec4(p,.45);
-}`;
-const N = 21000, STREAMS = 420, TAIL = 22;
+float gn(vec3 p){vec3 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);return mix(mix(mix(dot(h3(i),f),dot(h3(i+vec3(1,0,0)),f-vec3(1,0,0)),u.x),mix(dot(h3(i+vec3(0,1,0)),f-vec3(0,1,0)),dot(h3(i+vec3(1,1,0)),f-vec3(1,1,0)),u.x),u.y),mix(mix(dot(h3(i+vec3(0,0,1)),f-vec3(0,0,1)),dot(h3(i+vec3(1,0,1)),f-vec3(1,0,1)),u.x),mix(dot(h3(i+vec3(0,1,1)),f-vec3(0,1,1)),dot(h3(i+vec3(1,1,1)),f-vec3(1,1,1)),u.x),u.y),u.z);}`;
+const STREAMS = 420, TAIL = 22, V = 10242, F = 20480;
+type Part = { pos: Float32Array; nor: Float32Array; deep: Float32Array; idx: Uint32Array };
+/** The two halves are a real human cortex (fsaverage5, the averaged surface that FreeSurfer distributes; public/agy.bin: positions, depth of the folds, triangles). */
+function cortex(buf: ArrayBuffer): Part[] {
+  const size = V * 6 + V + F * 6; return [0, 1].map((h) => { const o = h * size, q = new Int16Array(buf.slice(o, o + V * 6)), d = new Uint8Array(buf, o + V * 6, V), idx = Uint32Array.from(new Uint16Array(buf.slice(o + V * 7, o + size))), pos = Float32Array.from(q, (x) => (x / 32000) * 1.12);
+    for (let i = 0; i < V; i++) pos[i * 3 + 1] += 0.1; return { pos, idx, deep: Float32Array.from(d, (x) => x / 255), nor: normals(pos, idx) }; });
+}
+function normals(p: Float32Array, idx: Uint32Array) {
+  const n = new Float32Array(p.length); for (let i = 0; i < idx.length; i += 3) { const [a, b, c] = [idx[i] * 3, idx[i + 1] * 3, idx[i + 2] * 3], ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const k of [a, b, c]) { n[k] += x; n[k + 1] += y; n[k + 2] += z; } }
+  for (let i = 0; i < n.length; i += 3) { const l = Math.hypot(n[i], n[i + 1], n[i + 2]) || 1; n[i] /= l; n[i + 1] /= l; n[i + 2] /= l; } return n;
+}
+/** Cerebellum (fine sideways leaves, a notch in the middle) and brain stem, shaped here: the cortex model has none. */
+function under(): Part[] {
+  const make = (nu: number, nv: number, f: (u: number, v: number) => [number, number, number, number]): Part => { const pos: number[] = [], deep: number[] = [], idx: number[] = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const [x, y, z, d] = f(i / nu, j / nv); pos.push(x, y, z); deep.push(d); if (i < nu && j < nv) { const a = j * (nu + 1) + i, b = a + nu + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); } } const P = Float32Array.from(pos), I = Uint32Array.from(idx); return { pos: P, deep: Float32Array.from(deep), idx: I, nor: normals(P, I) }; };
+  const cb = make(150, 150, (u, v) => { const a = u * 2 * Math.PI, t = v * Math.PI, x = Math.sin(t) * Math.cos(a), y = Math.cos(t), z = Math.sin(t) * Math.sin(a), leaf = Math.pow(0.5 + 0.5 * Math.cos((y * 1.15 + 0.18 * x * x + 0.1 * z) * 40), 0.7), notch = 1 - 0.16 * Math.exp(-((x / 0.13) ** 2)) * (z < 0.2 ? 1 : 0), r = notch * (0.965 + 0.035 * leaf); return [x * 0.6 * r, -0.53 + y * 0.27 * r * (1 - 0.12 * x * x), -0.6 + z * 0.33 * r, 1 - leaf * 0.85]; });
+  const st = make(40, 40, (u, v) => { const a = u * 2 * Math.PI, w = v < 0.3 ? 0.13 + 0.035 * Math.sin((v / 0.3) * Math.PI) : 0.13 - 0.05 * ((v - 0.3) / 0.7); return [Math.cos(a) * w, -0.32 - v * 0.72, -0.2 - v * 0.2 + Math.sin(a) * w * 0.9, 0.45]; });
+  return [cb, st];
+}
+/** n dots spread evenly over the surface: positions, normals, fold depth. */
+function sow(m: Part, n: number, out: { p: number[]; n: number[]; d: number[] }) {
+  const T0 = m.idx.length / 3, sum = new Float64Array(T0); let s = 0; const at = (i: number, k: number) => m.pos[m.idx[i] * 3 + k];
+  for (let i = 0; i < T0; i++) { const u = [0, 1, 2].map((k) => at(i * 3 + 1, k) - at(i * 3, k)), v = [0, 1, 2].map((k) => at(i * 3 + 2, k) - at(i * 3, k)); s += Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]); sum[i] = s; }
+  for (let i = 0, t = 0; i < n; i++) { const g = ((i + 0.5) / n) * s; while (t < T0 - 1 && sum[t] < g) t++; let a = (i * 0.7548776662) % 1, b = (i * 0.5698402910) % 1; if (a + b > 1) { a = 1 - a; b = 1 - b; } const c = 1 - a - b, [x, y, z] = [m.idx[t * 3], m.idx[t * 3 + 1], m.idx[t * 3 + 2]];
+    for (let k = 0; k < 3; k++) { out.p.push(m.pos[x * 3 + k] * a + m.pos[y * 3 + k] * b + m.pos[z * 3 + k] * c); out.n.push(m.nor[x * 3 + k] * a + m.nor[y * 3 + k] * b + m.nor[z * 3 + k] * c); } out.d.push(m.deep[x] * a + m.deep[y] * b + m.deep[z] * c); }
+}
 export default function Agy({ words, pulse }: { words: string[]; pulse: string }) {
   const box = useRef<HTMLDivElement>(null), tags = useRef<HTMLDivElement>(null), beat = useRef(0), said = useRef(words); said.current = words;
   useEffect(() => { if (pulse) beat.current = 1; }, [pulse]);
@@ -28,19 +39,23 @@ export default function Agy({ words, pulse }: { words: string[]; pulse: string }
     const el = box.current!, still = matchMedia("(prefers-reduced-motion: reduce)").matches; let r: T.WebGLRenderer; try { r = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" }); } catch { return; }
     r.setPixelRatio(Math.min(devicePixelRatio, 1.75)); r.setClearColor(0, 0); el.prepend(r.domElement);
     const sc = new T.Scene(), cam = new T.PerspectiveCamera(32, 1, 0.1, 40), u = { t: { value: 0 }, beat: { value: 0 }, px: { value: 1 } }, body = new T.Group(); sc.add(body);
-    const fib = (n: number, part: number, out: number[], pt: number[]) => { for (let i = 0; i < n; i++) { const y = 1 - (2 * (i + 0.5)) / n, q = Math.sqrt(1 - y * y), a = i * 2.399963; out.push(Math.cos(a) * q, y, Math.sin(a) * q); pt.push(part); } }, P: number[] = [], A: number[] = [];
-    fib(N, 0, P, A); fib(N, 1, P, A); fib(4200, 2, P, A); fib(900, 3, P, A);
-    const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setAttribute("part", new T.Float32BufferAttribute(A, 1));
-    const dots = new T.Points(g, new T.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-      vertexShader: `${NOISE} attribute float part;uniform float t,beat,px;varying vec4 c;void main(){vec4 b=brain(position,part);vec4 m=modelViewMatrix*vec4(b.xyz,1.);gl_Position=projectionMatrix*m;
-        vec3 n=normalize(normalMatrix*normalize(b.xyz*vec3(1.6,1.4,.8)));float rim=pow(1.-abs(n.z),2.),scan=exp(-pow((b.y-(mod(t*.22,2.6)-1.3))/.05,2.)),fire=pow(max(0.,gn(b.xyz*2.2+vec3(0.,t*.35,t*.2))),1.4)*2.6;
-        vec3 gold=vec3(.89,.66,.33),hot=vec3(1.,.93,.78),side=b.x<0.?vec3(.95,.42,.38):vec3(.24,.86,.59);
-        vec3 k=mix(gold*.5,hot,b.w*b.w*.5);k=mix(k,side,smoothstep(.12,.6,abs(b.x))*.6);k+=hot*(fire*b.w*.5+scan*.5+beat*b.w*.7)+gold*rim*.35;
-        c=vec4(k,(.1+.95*b.w*b.w)*(1.+.3*rim));gl_PointSize=px*(1.2+1.75*b.w+fire*.8)*(4.2/-m.z);}`,
-      fragmentShader: `varying vec4 c;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;gl_FragColor=vec4(c.rgb,c.a*smoothstep(.5,.12,d));}` }));
-    body.add(dots); dots.frustumCulled = false; dots.renderOrder = 2;
-    // the same shape, unseen: it hides the far side, so the folds stay readable
-    for (const part of [0, 1, 2]) { const m = new T.Mesh(new T.SphereGeometry(1, 96, 64), new T.ShaderMaterial({ colorWrite: false, uniforms: u, vertexShader: `${NOISE} void main(){vec4 b=brain(normalize(position),${part}.);gl_Position=projectionMatrix*modelViewMatrix*vec4(b.xyz*.965,1.);}`, fragmentShader: `void main(){gl_FragColor=vec4(0.);}` })); m.frustumCulled = false; m.renderOrder = 1; body.add(m); }
+    let gone = false; const grow = (parts: Part[]) => {
+      if (gone) return; const o = { p: [] as number[], n: [] as number[], d: [] as number[] }; parts.forEach((m, i) => sow(m, [46000, 46000, 17000, 2200][i], o));
+      const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(o.p, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(o.n, 3)); g.setAttribute("deep", new T.Float32BufferAttribute(o.d, 1));
+      // light from the upper left of the viewer, a glowing edge, dark grooves: the folds read as real folds
+      const LIT = `vec3 n=normalize(normalMatrix*normal);float up=1.-deep,crown=smoothstep(.25,.85,up),key=max(0.,dot(n,normalize(vec3(-.45,.75,.6)))),fill=max(0.,dot(n,normalize(vec3(.8,-.1,.5))));float rim=pow(1.-clamp(n.z,0.,1.),2.6);
+        vec3 gold=vec3(.89,.66,.33),hot=vec3(1.,.93,.78),side=position.x<0.?vec3(.95,.42,.38):vec3(.24,.86,.59);vec3 k=mix(gold,side,smoothstep(.1,.62,abs(position.x))*.62);`;
+      const dots = new T.Points(g, new T.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+        vertexShader: `${NOISE} attribute float deep;uniform float t,beat,px;varying vec4 c;void main(){vec4 m=modelViewMatrix*vec4(position+normal*.004,1.);gl_Position=projectionMatrix*m;${LIT}
+          float scan=exp(-pow((position.y-(mod(t*.22,2.6)-1.3))/.045,2.)),fire=pow(max(0.,gn(position*2.4+vec3(0.,t*.35,t*.2))),1.4)*2.4,l=(.3+1.25*key+.45*fill)*(.1+.9*crown);
+          k=k*l+hot*(pow(key,3.)*crown*.55+fire*crown*.45+scan*.4*(.3+crown)+beat*crown*.6)+k*rim*.9;c=vec4(k,(n.z>-.05?1.:0.)*(.16+.84*crown));gl_PointSize=px*(1.5+1.05*crown+fire*.8)*(4.2/-m.z);}`,
+        fragmentShader: `varying vec4 c;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;gl_FragColor=vec4(c.rgb,c.a*smoothstep(.5,.15,d));}` })); dots.frustumCulled = false; dots.renderOrder = 2; body.add(dots);
+      // the skin under the dots: faint, but it hides the far side and gives the folds body
+      for (const m of parts) { const q = new T.BufferGeometry(); q.setAttribute("position", new T.BufferAttribute(m.pos, 3)); q.setAttribute("normal", new T.BufferAttribute(m.nor, 3)); q.setAttribute("deep", new T.BufferAttribute(m.deep, 1)); q.setIndex(new T.BufferAttribute(m.idx, 1));
+        const h = new T.Mesh(q, new T.ShaderMaterial({ side: T.DoubleSide, vertexShader: `attribute float deep;varying vec3 c;void main(){${LIT}c=k*((.02+.2*key+.05*fill)*(.1+.9*crown)+rim*.13);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`, fragmentShader: `varying vec3 c;void main(){gl_FragColor=vec4(c,1.);}` })); h.frustumCulled = false; h.renderOrder = 1; body.add(h); }
+      beat.current = 1; if (still) draw(0);
+    };
+    fetch("/agy.bin").then((x) => (x.ok ? x.arrayBuffer() : Promise.reject(new Error(String(x.status))))).then((x) => grow([...cortex(x), ...under()])).catch(() => {});
     // streams: each starts far out, circles in and ends in the brain
     const rnd = (i: number) => { const x = Math.sin(i * 91.17) * 43758.5; return x - Math.floor(x); }, S: number[] = [], K: number[] = []; for (let i = 0; i < STREAMS; i++) for (let j = 0; j < TAIL; j++) { S.push(rnd(i), rnd(i + 999), rnd(i + 5555)); K.push(j / TAIL); }
     const sg = new T.BufferGeometry(); sg.setAttribute("position", new T.Float32BufferAttribute(S, 3)); sg.setAttribute("k", new T.Float32BufferAttribute(K, 1));
@@ -62,7 +77,7 @@ export default function Agy({ words, pulse }: { words: string[]; pulse: string }
     const ro = new ResizeObserver(fit), io = new IntersectionObserver(([x]) => { seen = x.isIntersecting; if (seen) wake(); }); ro.observe(el); io.observe(el); document.addEventListener("visibilitychange", wake); fit(); wake();
     const down = (e: PointerEvent) => { drag = 1; lx = e.clientX; el.setPointerCapture(e.pointerId); }, move = (e: PointerEvent) => { if (!drag) return; vel = (e.clientX - lx) * 0.0016; spin += (e.clientX - lx) * 0.008; lx = e.clientX; if (still) draw(0); }, up = () => { drag = 0; };
     el.addEventListener("pointerdown", down); el.addEventListener("pointermove", move); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); document.removeEventListener("visibilitychange", wake); el.removeEventListener("pointerdown", down); el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up); sc.traverse((o) => { const m = o as T.Mesh; m.geometry?.dispose(); (m.material as T.Material | undefined)?.dispose?.(); }); r.dispose(); r.domElement.remove(); };
+    return () => { gone = true; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); document.removeEventListener("visibilitychange", wake); el.removeEventListener("pointerdown", down); el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up); sc.traverse((o) => { const m = o as T.Mesh; m.geometry?.dispose(); (m.material as T.Material | undefined)?.dispose?.(); }); r.dispose(); r.domElement.remove(); };
   }, []);
   return <div className="agy" ref={box} role="img" aria-label="Lassan forgó holografikus agy, amelybe az aktuális árak és szintek áramlanak"><div ref={tags} aria-hidden="true">{Array.from({ length: 6 }, (_, i) => <span key={i} />)}</div></div>;
 }
