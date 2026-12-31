@@ -6,6 +6,7 @@ import { levelsOf } from "@/lib/advisor";
 import { almostText, argue, band as bandOf, bandText, bigText, coachText, endCoach, hourText, ladder, leftText, MARK, nearText, nowOf, play, place, pools, runs as runRule, runSteps, stepText, TF, votes, weigh, wide, zones, type Coach, type Scene } from "@/lib/coach";
 import { BT_REF } from "@/lib/btref";
 import { fourTrends, TREND_NAMES } from "@/lib/earlyrange";
+import { bankQuote } from "@/lib/elo/spot";
 import { marketOpen } from "@/lib/hours";
 import { BTC_SET, isNight, jelName, twin } from "@/lib/jelzes";
 import { blackout, upcoming } from "@/lib/macro";
@@ -17,6 +18,8 @@ import { inst } from "@/lib/piacok";
 import { n1, priced } from "@/lib/szam";
 import { follow, type Say } from "./sajat";
 export const MARKETS: [string, string][] = [["BTC", "Bitcoin"], ["ETH", "Ethereum"], ["SILVER", "Ezüst"], ["EURUSD", "EUR/USD"]];
+/** The dollar index of the exchange per market: the spot price brokers quote. */
+const SPOT: Record<string, string> = { BTC: "OKXI:BTC-USD", ETH: "OKXI:ETH-USD", SILVER: "OKXI:XAG-USD" };
 /** Average of 100 € risked in the long test of that very market. */
 const ref = (rule: string, m: string, tf: string) => BT_REF[`${rule}|${m}|${tf}`] ?? null;
 /** Every rule of the lab whose long test on that market was not negative, and on Bitcoin the six trend rules that are announced anyway. */
@@ -31,9 +34,18 @@ export async function others(o: In): Promise<string[]> {
   return (await Promise.all(MARKETS.map(([m, name]) => one(o, m, name, ((data ?? []) as Row[]).filter((r) => r.symbol === m)).catch((e) => `${m}: ${String(e).slice(0, 120)}`)))).filter((x): x is string => !!x);
 }
 async function one(o: In, m: string, name: string, open: Row[]): Promise<string | null> {
-  const { nowS } = o, hm = (t: number) => new Date(t * 1000).toLocaleTimeString("hu-HU", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" }); if (!marketOpen(m, nowS)) return null; const src = inst(m)!.binance, okx = src.startsWith("OKX:"), [r15, r1, r4, rd] = await Promise.all([loadBars(src, "15m", 400), loadBars(src, "1h", 700), loadBars(src, "4h", 400), loadBars(src, (okx ? "1Dutc" : "1d") as Tfm, 300)]); if (r15.length < 60 || nowS - r15[r15.length - 1].time > 1800) return `${m}: régi ár`;
+  const { nowS } = o, hm = (t: number) => new Date(t * 1000).toLocaleTimeString("hu-HU", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" }); if (!marketOpen(m, nowS)) return null; const src = inst(m)!.binance, okx = src.startsWith("OKX:"), sp = SPOT[m], full = () => Promise.all([loadBars(src, "15m", 400), loadBars(src, "1h", 700), loadBars(src, "4h", 400), loadBars(src, (okx ? "1Dutc" : "1d") as Tfm, 300)]);
+  // Spot prices, as on gold (Dec 31, Ádám: "ne csak aranyon jöjjön azonnali ár, minden másra is"). Measured that evening on 4-hour closes: Bitcoin and Ethereum in USDT stood 0.03–0.15 % above the dollar index, the silver contract 0.02–0.10 $ above spot,
+  // and EUR/USDT 4–18 pips away, each wandering. Levels: the exchange's dollar index (sp); EUR/USD has no usable index, its candles move by the distance from a bank's quote of this minute.
+  // The rules of the lab run on the contract (k15, k1, k4), moved by the distance of this minute.
+  const [kk, ix, bank] = await Promise.all([sp ? Promise.all([loadBars(src, "15m", 300), loadBars(src, "1h", 300), loadBars(src, "4h", 300)]) : full(), sp ? Promise.all([loadBars(sp, "15m", 400), loadBars(sp, "1h", 700), loadBars(sp, "4h", 400), loadBars(sp, "1Dutc" as Tfm, 300)]).catch(() => null) : null, m === "EURUSD" ? bankQuote("EUR", "USD").then(async (q) => {   // the exchange price minus the bank's, at the minute of the bank's newest quote (it stops before holidays, the exchange goes on)
+      if (!q) return null; const age = o.now - q.ts; if (age < 90e3) return { live: q.p }; if (age > 16 * 3600e3) return null;
+      const at = Math.floor(q.ts / 60000) * 60, c = (await loadBars(src, "1m" as Tfm, Math.min(1000, Math.ceil(age / 60e3) + 3))).find((x) => x.time === at); return c ? { gap: c.close - q.p } : null; }).catch(() => null) : null]);
+  const k15 = kk[0], k1 = kk[1], k4 = kk[2], kLast = k15[k15.length - 1]?.close ?? 0, good = !!ix && ix[0].length > 300 && ix[1].length > 600 && ix[2].length > 300 && ix[3].length > 200 && ix[0][ix[0].length - 1].time === k15[k15.length - 1]?.time && Math.abs(kLast / ix[0][ix[0].length - 1].close - 1) < 0.012;
+  const [r15, r1, r4, rd] = good ? ix! : sp ? await full() : (kk as Bar[][]); if (r15.length < 60 || nowS - r15[r15.length - 1].time > 1800 || !kLast) return `${m}: régi ár`;
   // the price of his own trading program when it sends one: everything moves by the same difference
-  const last = r15[r15.length - 1].close, mine = Object.entries(o.px).find(([s]) => marketOf(s) === m)?.[1], gap = mine && Math.abs(mine / last - 1) < 0.01 ? last - mine : 0, mv = (b: Bar[]) => b.map((x) => ({ ...x, open: x.open - gap, high: x.high - gap, low: x.low - gap, close: x.close - gap })), shut = (b: Bar[], sec: number) => mv(b.filter((x) => x.time + sec <= nowS)), px = last - gap;
+  const last = r15[r15.length - 1].close, mine = Object.entries(o.px).find(([s]) => marketOf(s) === m)?.[1], now0 = mine && Math.abs(mine / last - 1) < 0.01 ? mine : good ? last : bank?.live && Math.abs(bank.live / last - 1) < 0.01 ? bank.live : bank?.gap != null && Math.abs(bank.gap) < 0.01 * last ? last - bank.gap : last, gap = last - now0, gapK = kLast - now0;
+  const sh = (g: number) => (b: Bar[]) => (g ? b.map((x) => ({ ...x, open: x.open - g, high: x.high - g, low: x.low - g, close: x.close - g })) : b), mv = sh(gap), mk = sh(gapK), shut = (b: Bar[], sec: number) => mv(b.filter((x) => x.time + sec <= nowS)), px = last - gap;
   const l15 = mv(r15), m15 = shut(r15, 900), h1 = shut(r1, 3600), h4 = shut(r4, 14400), d1 = shut(rd, 86400), tr = fourTrends(h1, h4, d1, nowS, m), zn = zones(h4, px, 8), id = (x: string) => `${m}~${x}`, eur = (r: number) => `${r >= 0 ? "+" : "−"}${Math.abs(Math.round(r * 100))} €`;
   const refM = (rule: string, tf: string) => { const q = ref(rule, m, tf); return q ? [q[0], q[1]] as [number, number] : null; }, quiet = isNight(o.now) && m !== "BTC";   // Bitcoin is watched at night too, as in the lab
   const next = upcoming(o.now, 5).find((e) => e.impact === "magas" && Date.parse(e.at) > o.now && Date.parse(e.at) < o.now + 6 * 3600e3), z: Scene = { trends: tr, levels: levelsOf(m15, d1, nowS, m), pools: pools(h1.slice(-240), px), soon: next ? { name: next.name, hm: hm(Date.parse(next.at) / 1000) } : null }, news = blackout(m, o.now)?.name ?? null;
@@ -42,7 +54,7 @@ async function one(o: In, m: string, name: string, open: Row[]): Promise<string 
   const judge = (c: { rules: { rule: string; tf: string }[]; side: 1 | -1; entry: number; stop: number; target: number | null }, at: number, rest: Row[]): Coach => priced(m, () => { const v = votes(rest, c.rules, c.side), code = weigh({ ...c, px: at, against: v.against.length, news, ref: refM }); return { ...c, code: { w: code.w, why: code.why }, w: code.w, lot: 0, loss: 0, capped: false, limit: 0, cur: "", balance: null, room: null, votes: v, ...argue({ ...c, votes: v }, z), ...plan(c), at: nowS, m, name }; });
   for (const side of [1, -1] as const) {   // new trades of the lab
     const l = open.filter((r) => told(r.strategy, m, r.timeframe) && r.side === (side > 0 ? "buy" : "sell") && o.now - Date.parse(r.opened_at) < 10 * 60e3 && !o.seen.includes(id(r.id))); if (!l.length) continue;
-    const best = [...l].sort((a, b) => (ref(b.strategy, m, b.timeframe)?.[1] ?? -1) - (ref(a.strategy, m, a.timeframe)?.[1] ?? -1))[0], entry = Number(best.entry) - gap, stop = Number(best.init_stop ?? best.stop) - gap, far = Number(best.target) - gap, target = Math.abs(far - entry) > 20 * Math.abs(entry - stop) ? null : far;
+    const best = [...l].sort((a, b) => (ref(b.strategy, m, b.timeframe)?.[1] ?? -1) - (ref(a.strategy, m, a.timeframe)?.[1] ?? -1))[0], entry = Number(best.entry) - gapK, stop = Number(best.init_stop ?? best.stop) - gapK, far = Number(best.target) - gapK, target = Math.abs(far - entry) > 20 * Math.abs(entry - stop) ? null : far;
     const rules = [best, ...l.filter((x) => x !== best)].map((r) => ({ rule: r.strategy, tf: r.timeframe })), c = judge({ rules, side, entry, stop, target }, px, open.filter((q) => !l.some((x) => x.id === q.id)));
     const text = priced(m, () => coachText(c, nowS)); if (await o.say(id(best.id), "signal", text, c)) { await o.tell(text).catch(() => false); for (const x of l) if (x.id !== best.id) await o.sb.rpc("coach_put", { token: o.token, id: id(x.id), data: { with: best.id }, claim: true }); }
   }
@@ -54,8 +66,8 @@ async function one(o: In, m: string, name: string, open: Row[]): Promise<string 
     const t = priced(m, () => almostText(d, px)); if (t) await o.say(`most-${e.id}`, "most", t, { side: d.side });
   }
   const own = await follow({ m, trades: o.trades, seen: o.seen, h1, now15: l15, m15, px, nowS, perDollar: 0, cur: "", say: o.say, tell: async () => false });   // the lot size of these markets differs from broker to broker: no money amounts
-  const cur4 = Math.floor(l15[l15.length - 1].time / 14400) * 14400, part = l15.filter((x) => x.time >= cur4), b4 = [...mv(r4).filter((x) => x.time < cur4), { ...part[0], time: cur4, high: Math.max(...part.map((x) => x.high)), low: Math.min(...part.map((x) => x.low)), close: px }];
-  const nears = nearest({ "15m": l15, "1h": mv(r1), "4h": b4 }, tr, LIST.filter((r) => told(r.key, m, r.tf)), 0.03).filter((x) => x.hit && x.at > nowS && !open.some((q) => q.strategy === x.rule.key && q.timeframe === x.rule.tf)).map((x) => ({ ...x, hit: x.hit!, far: Math.abs(x.hit!.price - px) })).sort((a, b) => a.far - b.far), near = nears[0], band = vol(m15);
+  const q15 = mk(k15), cur4 = Math.floor(q15[q15.length - 1].time / 14400) * 14400, part = q15.filter((x) => x.time >= cur4), b4 = [...mk(k4).filter((x) => x.time < cur4), { ...part[0], time: cur4, high: Math.max(...part.map((x) => x.high)), low: Math.min(...part.map((x) => x.low)), close: px }];
+  const nears = nearest({ "15m": q15, "1h": mk(k1), "4h": b4 }, tr, LIST.filter((r) => told(r.key, m, r.tf)), 0.03).filter((x) => x.hit && x.at > nowS && !open.some((q) => q.strategy === x.rule.key && q.timeframe === x.rule.tf)).map((x) => ({ ...x, hit: x.hit!, far: Math.abs(x.hit!.price - px) })).sort((a, b) => a.far - b.far), near = nears[0], band = vol(m15);
   if (!quiet) {   // what it is getting ready for: a rule that one average quarter-hour move could set off, once per candle
     const key = (x: { rule: Rule; at: number }, sd: number) => `${x.rule.key}|${x.rule.tf}|${sd}|${x.at}`;
     for (const x of nears.filter((y) => y.far <= band).slice(0, 3)) { const h = x.hit; if (o.seen.includes(id(`near-${key(x, h.side)}`))) continue; const c = judge({ rules: [{ rule: x.rule.key, tf: x.rule.tf }], side: h.side, entry: h.price, stop: h.stop, target: h.target }, h.price, open); await o.say(id(`near-${key(x, h.side)}`), "near", priced(m, () => nearText(c, px, x.at)), { side: h.side }); }
@@ -66,7 +78,7 @@ async function one(o: In, m: string, name: string, open: Row[]): Promise<string 
   }
   const wd = priced(m, () => wide(h1, h4, d1, px, nowS));
   if (!quiet) { const fresh: string[] = []; for (const x of wd.hot) if (await o.say(id(`wide-${x.key}`), "hour", priced(m, () => `<b>${name}, nagyobb idősík · ${n1(px)}</b>\n${x.text}`))) fresh.push(x.text); if (fresh.length) await o.tell(priced(m, () => `🔭 <b>${name}, nagyobb idősík · ${n1(px)}</b>\n${fresh.join("\n")}\n\nTény, nem jelzés. Nem befektetési tanács.`)).catch(() => false); }
-  const pic = priced(m, () => ({ ...nowOf({ px, at: nowS, m15, z: zn, runs: [], trends: tr, soon: null, near: near ? `${near.rule.name} (${TF[near.rule.tf]}), ${near.hit.side > 0 ? "vétel" : "eladás"}, ${hm(near.at)}-kor ${n1(near.hit.price)} ${near.hit.price >= px ? "fölötti" : "alatti"} zárásnál.` : null }), own, mt5: false, m, wide: wd }));
+  const pic = priced(m, () => ({ ...nowOf({ px, at: nowS, m15, z: zn, runs: [], trends: tr, soon: null, near: near ? `${near.rule.name} (${TF[near.rule.tf]}), ${near.hit.side > 0 ? "vétel" : "eladás"}, ${hm(near.at)}-kor ${n1(near.hit.price)} ${near.hit.price >= px ? "fölötti" : "alatti"} zárásnál.` : null }), own, mt5: false, m, wide: wd, ...(m === "EURUSD" ? { off: +gapK.toFixed(5) } : {}) }));
   const c15 = m15[m15.length - 1], slot = c15.time, text = `<b>${name}</b>${MARK}${JSON.stringify(pic)}`; if (o.dry) { await o.say(id("pic"), "pic", text); return null; }
   // one row per market is the picture: a new one each quarter of an hour, the one before is emptied so that it does not push the messages out of the window
   if (await o.say(id(`pic-${slot}`), "pic", text)) { for (const x of o.seen.filter((q) => q.startsWith(id("pic-")) && Number(q.slice(m.length + 5)) < slot).sort((a, b) => Number(b.slice(m.length + 5)) - Number(a.slice(m.length + 5))).slice(0, 2)) await o.sb.rpc("coach_put", { token: o.token, id: x, data: { kind: "left" }, claim: false }); }

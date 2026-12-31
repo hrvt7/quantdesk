@@ -9,6 +9,11 @@ async function spot(): Promise<{ p: number; ts: number }> {
   try { const q = ((await get(BANK)) as Q[]).sort((a, b) => b.ts - a.ts)[0], x = q.spreadProfilePrices[0]; if (x.bid > 0 && x.ask >= x.bid) return { p: (x.bid + x.ask) / 2, ts: q.ts }; } catch { /* second source */ }
   const g = await get("https://api.gold-api.com/price/XAU") as { price: number; updatedAt: string }; return { p: Number(g.price), ts: Date.parse(g.updatedAt) };
 }
+/** The middle of a bank's newest quote for a pair such as EUR/USD, with its time (ms): the bank stops quoting before holidays while exchanges go on. */
+export async function bankQuote(a: string, b: string): Promise<{ p: number; ts: number } | null> {
+  const q = ((await get(`https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/${a}/${b}`)) as Q[]).sort((x, y) => y.ts - x.ts)[0], x = q?.spreadProfilePrices[0];
+  return q && x.bid > 0 && x.ask >= x.bid ? { p: (x.bid + x.ask) / 2, ts: q.ts } : null;
+}
 export const saneGap = (contract: number, spotP: number) => { const g = contract - spotP; return spotP > 0 && contract > 0 && Math.abs(g) < spotP * 0.012 ? g : null; };
 /** Contract minus spot in dollars, or null when it cannot be measured. While spot is closed, its last quote is compared with the contract at that minute. */
 export async function goldGap(): Promise<number | null> {

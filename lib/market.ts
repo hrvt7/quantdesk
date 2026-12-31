@@ -186,9 +186,16 @@ export function streamInst(inst: Instrument, tf: TF, onBar: (b: Bar, closed: boo
 
 const OKX_TF: Record<string, string> = { "1m": "1m", "5m": "5m", "15m": "15m", "1h": "1H", "4h": "4H", "1d": "1D", "1w": "1W", "1M": "1M" };
 /** Candles from OKX (for markets Binance does not list, e.g. silver XAG-USDT-SWAP). No taker split, so buy = half the volume. */
+const kept = new Map<string, Bar[]>();   // index candles already loaded by this server instance: the history endpoint allows few questions, so only the newest page is asked for again
 async function okxBars(inst: string, tf: TF, limit: number, index = false): Promise<Bar[]> {
   const out: Bar[] = [], ix = index ? "index-" : "";   // index: the spot price the exchange follows (XAU-USD), which is what brokers quote; it has no volume
   let after = "";
+  const key = `${inst}|${tf}`, old = index ? kept.get(key) : undefined;
+  if (old && old.length >= limit) try {
+    const r = await fetch(`https://www.okx.com/api/v5/market/index-candles?instId=${inst}&bar=${OKX_TF[tf] ?? tf}&limit=100`, { cache: "no-store" }), d = r.ok ? ((await r.json()) as { data?: string[][] }).data ?? [] : [];
+    const fresh = d.map((k) => ({ time: Math.floor(+k[0] / 1000), open: +k[1], high: +k[2], low: +k[3], close: +k[4], volume: 0, buy: 0 })).reverse();
+    if (fresh.length > 1 && fresh[0].time <= old[old.length - 1].time) { const all = [...old.filter((x) => x.time < fresh[0].time), ...fresh].slice(-Math.max(limit, 1200)); kept.set(key, all); return all.slice(-limit); }
+  } catch { /* the full load below */ }
   while (out.length < limit) {
     const page = () => fetch(`https://www.okx.com/api/v5/market/${after ? `history-${ix}candles` : `${ix}candles`}?instId=${inst}&bar=${OKX_TF[tf] ?? tf}&limit=${after ? 100 : Math.min(300, limit)}${after ? `&after=${after}` : ""}`, { cache: "no-store" });
     let r = await page(); for (let i = 0; r.status === 429 && i < 3; i++) { await new Promise((ok) => setTimeout(ok, 1200 + 900 * Math.random())); r = await page(); }   // too many requests in two seconds: wait, then ask again
@@ -198,7 +205,8 @@ async function okxBars(inst: string, tf: TF, limit: number, index = false): Prom
     for (const k of j.data) out.push({ time: Math.floor(+k[0] / 1000), open: +k[1], high: +k[2], low: +k[3], close: +k[4], volume: index ? 0 : +k[5], buy: index ? 0 : +k[5] / 2 });
     after = j.data[j.data.length - 1][0];
   }
-  return out.slice(0, limit).reverse();
+  const all = out.slice(0, limit).reverse(); if (index && all.length >= limit) kept.set(key, all);
+  return all;
 }
 
 /** Candles between two moments (seconds): 1 minute from Binance, 5 minutes from OKX, whose history comes a hundred at a time. */
