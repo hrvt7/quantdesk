@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { MARK, type Now } from "@/lib/coach";
 import Kartyak from "./Kartyak";
+import Poz from "./Poz";
 import { parts } from "./Uzenetek";
 const Gomb = dynamic(() => import("./Gomb"), { ssr: false, loading: () => <div className="gomb" /> });
 
 /** What the Coach has written (app/api/coach): a one-way chat, newest at the bottom. Nothing is answered here and nothing trades. */
-export type Line = { id: string; at: string; kind: "near" | "left" | "signal" | "step" | "most" | "end" | "hour" | "big" | "bar"; text: string; side?: number | null; now?: Now | null };
-const TAG: Record<Line["kind"], string> = { near: "Készül", left: "Elmúlt", signal: "Jelzés", step: "Cél megvan", most: "Cél közel", end: "Lezárult", hour: "Helyzet", bar: "Zárás", big: "Nagy kép" };
+export type Line = { id: string; at: string; kind: "near" | "left" | "signal" | "step" | "most" | "end" | "hour" | "big" | "bar" | "own"; text: string; side?: number | null; now?: Now | null };
+const TAG: Record<Line["kind"], string> = { near: "Készül", left: "Elmúlt", signal: "Jelzés", step: "Cél megvan", most: "Cél közel", end: "Lezárult", hour: "Helyzet", bar: "Zárás", big: "Nagy kép", own: "Pozíciód" };
 const day = (iso: string) => new Date(iso).toLocaleDateString("hu-HU", { timeZone: "Europe/Budapest", month: "long", day: "numeric", weekday: "long" }), hm = (iso: string) => new Date(iso).toLocaleTimeString("hu-HU", { timeZone: "Europe/Budapest", hour: "2-digit", minute: "2-digit" });
 export function useCoach(tok: string | null | undefined): Line[] | null {
   const [l, setL] = useState<Line[] | null>(null);
@@ -28,13 +29,12 @@ function Watch({ n, old }: { n: Now; old: boolean }) {
 }
 const Text = ({ s }: { s: string }) => <p>{parts(s).map((x, i) => (x.b ? <b key={i}>{x.t}</b> : <span key={i}>{x.t}</span>))}</p>;
 const cls = (x: Line) => `cm k-${x.kind} ${x.side && x.kind !== "end" ? (x.side > 0 ? "up" : "dn") : ""}`;
-/** The prices and levels in its latest notes: these fly into the sphere. */
 /** Where the price stands in the band: -1 at its bottom, 1 at its top, 0 without a band. */
 const leanOf = (n?: Now | null) => { const lo = n?.rows.find((r) => r.what === "Sáv alja, kanóc")?.p, hi = n?.rows.find((r) => r.what === "Sáv teteje, kanóc")?.p; return n && lo != null && hi != null && hi > lo ? Math.max(-1, Math.min(1, ((n.px - lo) / (hi - lo)) * 2 - 1)) : 0; };
 /** The Coach's picture of the minute, or null when it is older than ten minutes. */
 export const picture = (l: Line[] | null | undefined) => { const n = (l ?? []).filter((x) => x.kind === "bar").at(-1)?.now; return n && Date.now() / 1000 - n.at < 600 ? n : null; };
-export default function Coach({ lines, price }: { lines: Line[] | null; price?: number | null }) {
-  const [only, setOnly] = useState(false), box = useRef<HTMLDivElement>(null), stick = useRef(true), big = (lines ?? []).filter((x) => x.kind === "big").at(-1), list = (lines ?? []).filter((x) => x.kind !== "big" && (!only || x.kind === "signal" || ["end", "most", "step"].includes(x.kind))), n = list.length;
+export default function Coach({ lines, price, set, save }: { lines: Line[] | null; price?: number | null; set: object; save: (id: string, n: object) => Promise<boolean> }) {
+  const [only, setOnly] = useState(false), box = useRef<HTMLDivElement>(null), stick = useRef(true), big = (lines ?? []).filter((x) => x.kind === "big").at(-1), list = (lines ?? []).filter((x) => x.kind !== "big" && (!only || x.kind === "signal" || ["end", "most", "step", "own"].includes(x.kind))), n = list.length;
   useEffect(() => { const b = box.current; if (b && stick.current) b.scrollTop = b.scrollHeight; }, [n, only]);
   const bar = (lines ?? []).filter((x) => x.kind === "bar").at(-1), now = bar?.now;
   return <div className="coach">
@@ -44,7 +44,7 @@ export default function Coach({ lines, price }: { lines: Line[] | null; price?: 
         {!lines ? <p className="few">Betöltés…</p> : !n ? <p className="few">{only ? "Még nem volt jelzés, amióta figyelek." : "Még nem írtam semmit. Reggel 8 és este 10 között óránként jelentkezem, jelzésnél azonnal."}</p>
           : list.map((x, i) => <div key={x.id} className="cmw">{(!i || day(list[i - 1].at) !== day(x.at)) && <h3>{day(x.at)}</h3>}<article className={cls(x)}><header><em>{TAG[x.kind]}</em><time dateTime={x.at}>{hm(x.at)}</time></header><Text s={x.text.replace(/\n+Vélemény, te döntesz\. Nem befektetési tanács\.$/, "")} /></article></div>)}
       </div></section>
-    <div className="cside">{now && <Watch n={now} old={Date.now() / 1000 - now.at > 240} />}
+    <div className="cside"><Poz now={now} price={price} set={set} save={save} />{now && <Watch n={now} old={Date.now() / 1000 - now.at > 240} />}
     <section className="cd cbig"><header><h2>Nagy kép</h2>{big && <small>{hm(big.at)}</small>}</header>{big ? <Text s={big.text.replace(/^<b>.*<\/b>\n/, "").replace(/\n/g, "\n\n")} /> : <p className="few">Naponta háromszor frissül: 8, 14 és 20 órakor.</p>}<p className="few">A szintek a múltból jönnek, nem jóslat. A Coach csak véleményt ír, nem nyit és nem zár semmit.</p></section></div>
   </div>;
 }
