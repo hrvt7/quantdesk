@@ -86,9 +86,15 @@ function usOpen(now = new Date()) {
   const d = ny.getDay(), m = ny.getHours() * 60 + ny.getMinutes();
   return d >= 1 && d <= 5 && m >= 570 && m < 960;
 }
-const barsOf = (s: { bin: string; stock?: string }, tf: string, n: number): Promise<Bar[]> =>
+const loadOf = (s: { bin: string; stock?: string }, tf: string, n: number): Promise<Bar[]> =>
   // shares: regular session only, as in the backtests (IEX also sends thin pre-market and after-hours bars)
   s.stock ? stockBars(s.stock, tf as "1m" | "15m" | "1h" | "4h", tf === "1m" ? 400 : Math.ceil(n * 1.6)).then((b) => b.filter((x) => barOpen(s.stock!, x.time, SEC[tf])).slice(-n)) : loadBars(s.bin, tf as unknown as TF, n);
+// One run asks for the same candles many times (gold's hourly ones in nine rules): each market and timeframe is loaded once per run, a shorter list is cut from a longer one (Dec 31 audit).
+const memo = new Map<string, { n: number; p: Promise<Bar[]> }>();
+const barsOf = (s: { bin: string; stock?: string }, tf: string, n: number): Promise<Bar[]> => {
+  const k = `${s.stock ?? s.bin}|${tf}`, old = memo.get(k); if (old && old.n >= n) return old.p.then((b) => b.slice(-n));
+  const p = loadOf(s, tf, n); memo.set(k, { n, p }); p.catch(() => { if (memo.get(k)?.p === p) memo.delete(k); }); return p.then((b) => b.slice());
+};
 const SEC: Record<string, number> = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400 };
 const TFS = ["1m", "5m", "15m", "1h", "4h", "1d"] as const;
 const OPEN_TF = new Set<string>(["15m", "1h", "4h", "1d"]);   // 1m and 5m stopped Dec 20 (fees > moves); their trades are archived
@@ -144,6 +150,7 @@ const RETIRED = (st: string, tf: string) => st === "vwap_revert" || st === "asia
 type Open = { id: string; account: string; remaining?: number | null; realized?: number | null; targets?: number[] | null; init_stop?: number | null; tp_hit?: number; strategy: ScalpKey; symbol: string; timeframe: string; side: string; qty: number; entry: number; stop: number; target: number; max_bars: number; entry_bar: number; regime?: string | null; opened_at?: string };
 
 export async function GET(req: Request) {
+  memo.clear();
   const token = process.env.SCAN_TOKEN || "";
   if (!token || req.headers.get("x-scan-token") !== token) return new Response("unauthorized", { status: 401 });
   const t0 = Date.now();
@@ -392,6 +399,7 @@ export async function GET(req: Request) {
   {
     const syms = [...new Set(((open ?? []) as Open[]).map((o) => o.symbol))];
     const last = new Map<string, Bar>();
+    await Promise.all(syms.map((k) => { const sy = SYMS.find((x) => x.key === k) ?? [...MX_COINS, ...BIG_EXTRA].find((x) => x.key === k); return sy ? barsOf(sy, "1m", 5).catch(() => []) : null; }));   // all at once; the loop below finds them ready
     for (const k of syms) {
       const sy = SYMS.find((x) => x.key === k) ?? [...MX_COINS, ...BIG_EXTRA].find((x) => x.key === k); if (!sy) continue;
       const b1 = (await barsOf(sy, "1m", 5).catch(() => [] as Bar[])).filter((b) => b.time + 60 <= nowS);
@@ -445,6 +453,9 @@ export async function GET(req: Request) {
     }
   }
 
+  // the candles of every market and timeframe that is due now, asked for at once: one after the other they took the run past its time at the top of the hour
+  await Promise.all(TFS.flatMap((tf) => SYMS.map((s) => { const sec = SEC[tf], fx = FXK.has(s.key), since = nowS - Math.floor(nowS / sec) * sec - (fx ? fxLag(tf) : 0);
+    return (fx && !FX_TF.has(tf)) || since < 0 || since >= 90 || (s.stock && !STOCK_TF.has(tf)) || (!OPEN_TF.has(tf) && !((open ?? []) as Open[]).some((o) => o.symbol === s.key && o.timeframe === tf)) ? null : barsOf(s, tf, 300).catch(() => []); })));
   for (const tf of TFS) for (const s of SYMS) {
     const sec = SEC[tf];
     const lag = FXK.has(s.key) ? fxLag(tf) : 0;

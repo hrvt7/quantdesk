@@ -194,15 +194,15 @@ export async function spotNow(key: string): Promise<number | null> {
   const j = (await (await fetch(`https://www.okx.com/api/v5/market/index-tickers?instId=${id}`, { cache: "no-store" })).json()) as { data?: { idxPx: string; ts: string }[] }, d = j.data?.[0];
   return d && Date.now() - Number(d.ts) < 30000 && Number(d.idxPx) > 0 ? Number(d.idxPx) : null;
 }
-const kept = new Map<string, Bar[]>();   // index candles already loaded by this server instance: the history endpoint allows few questions, so only the newest page is asked for again
+const kept = new Map<string, Bar[]>();   // OKX candles already loaded here (a server instance or a browser tab): history comes a hundred at a time, so afterwards only the newest ones are asked for (Dec 31 audit: the lab's run took 15 to 25 seconds at the top of the hour)
 async function okxBars(inst: string, tf: TF, limit: number, index = false): Promise<Bar[]> {
   const out: Bar[] = [], ix = index ? "index-" : "";   // index: the spot price the exchange follows (XAU-USD), which is what brokers quote; it has no volume
   let after = "";
-  const key = `${inst}|${tf}`, old = index ? kept.get(key) : undefined;
-  if (old && old.length >= limit) try {
-    const r = await fetch(`https://www.okx.com/api/v5/market/index-candles?instId=${inst}&bar=${OKX_TF[tf] ?? tf}&limit=100`, { cache: "no-store" }), d = r.ok ? ((await r.json()) as { data?: string[][] }).data ?? [] : [];
-    const fresh = d.map((k) => ({ time: Math.floor(+k[0] / 1000), open: +k[1], high: +k[2], low: +k[3], close: +k[4], volume: 0, buy: 0 })).reverse();
-    if (fresh.length > 1 && fresh[0].time <= old[old.length - 1].time) { const all = [...old.filter((x) => x.time < fresh[0].time), ...fresh].slice(-Math.max(limit, 1200)); kept.set(key, all); return all.slice(-limit); }
+  const key = `${ix}${inst}|${tf}`, old = kept.get(key);
+  if (old && old.length >= limit) try {   // only the newest candles are asked for; a gap since the last answer means the full load below
+    const r = await fetch(`https://www.okx.com/api/v5/market/${ix}candles?instId=${inst}&bar=${OKX_TF[tf] ?? tf}&limit=${Math.min(100, Math.max(limit, 8))}`, { cache: "no-store" }), d = r.ok ? ((await r.json()) as { data?: string[][] }).data ?? [] : [];
+    const fresh = d.map((k) => ({ time: Math.floor(+k[0] / 1000), open: +k[1], high: +k[2], low: +k[3], close: +k[4], volume: index ? 0 : +k[5], buy: index ? 0 : +k[5] / 2 })).reverse();
+    if (fresh.length > 1 && fresh[0].time <= old[old.length - 1].time) { const all = [...old.filter((x) => x.time < fresh[0].time), ...fresh].slice(-Math.min(5000, Math.max(limit, old.length))); kept.set(key, all); return all.slice(-limit); }
   } catch { /* the full load below */ }
   while (out.length < limit) {
     const page = () => fetch(`https://www.okx.com/api/v5/market/${after ? `history-${ix}candles` : `${ix}candles`}?instId=${inst}&bar=${OKX_TF[tf] ?? tf}&limit=${after ? 100 : Math.min(300, limit)}${after ? `&after=${after}` : ""}`, { cache: "no-store" });
@@ -213,7 +213,7 @@ async function okxBars(inst: string, tf: TF, limit: number, index = false): Prom
     for (const k of j.data) out.push({ time: Math.floor(+k[0] / 1000), open: +k[1], high: +k[2], low: +k[3], close: +k[4], volume: index ? 0 : +k[5], buy: index ? 0 : +k[5] / 2 });
     after = j.data[j.data.length - 1][0];
   }
-  const all = out.slice(0, limit).reverse(); if (index && all.length >= limit) kept.set(key, all);
+  const all = out.slice(0, limit).reverse(); if (all.length >= limit && all.length >= (kept.get(key)?.length ?? 0)) kept.set(key, all);
   return all;
 }
 
