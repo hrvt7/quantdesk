@@ -1,0 +1,14 @@
+szabaly cella | felallas kotes nyero% | R/kotes t | felido1 felido2 2022-tol | felallasonkent | kulonbseg az alaphoz t fel1 fel2
+A alap | 1204  301 40% | +0.127 +1.6 | +0.324 -0.008 -0.026 (97) | +0.032 | +0.000 +0.0 +0.000 +0.000
+A W1   | 1204  353 44% | +0.253 +3.2 | +0.266 +0.243 +0.288 (108) | +0.074 | +0.042 +1.7 +0.006 +0.071
+A W2   | 1204  342 42% | +0.176 +2.2 | +0.229 +0.131 +0.138 (103) | +0.050 | +0.018 +0.6 -0.007 +0.038
+   W1: alap nyert, a varo kimaradt 31; alap bukott, a varo kimaradt 70; csak a varo lepett be 153
+   W2: alap nyert, a varo kimaradt 31; alap bukott, a varo kimaradt 70; csak a varo lepett be 142
+B alap |  575  350 26% | +0.354 +2.8 | +0.254 +0.450 +0.722 (91) | +0.216 | +0.000 +0.0 +0.000 +0.000
+B W1   |  575  223 39% | +0.402 +3.2 | +0.269 +0.527 +0.732 (56) | +0.156 | -0.060 -1.4 -0.057 -0.062
+B W2   |  575  288 34% | +0.520 +3.3 | +0.400 +0.635 +0.764 (70) | +0.260 | +0.045 +0.7 +0.050 +0.040
+   W1: alap nyert, a varo kimaradt 4; alap bukott, a varo kimaradt 128; csak a varo lepett be 5
+   W2: alap nyert, a varo kimaradt 4; alap bukott, a varo kimaradt 66; csak a varo lepett be 8
+C alap | 1842  461 35% | -0.034 -0.5 | +0.004 -0.062 +0.015 (146) | -0.009 | +0.000 +0.0 +0.000 +0.000
+C W2   | 1842  875 37% | -0.009 -0.2 | +0.078 -0.077 -0.079 (255) | -0.004 | +0.004 +0.2 +0.036 -0.020
+   W2: alap nyert, a varo kimaradt 6; alap bukott, a varo kimaradt 10; csak a varo lepett be 430
