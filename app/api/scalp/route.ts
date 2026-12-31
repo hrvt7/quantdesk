@@ -910,12 +910,12 @@ export async function GET(req: Request) {
     if (into >= 3600 - HAND_LEAD && into < 3600 - HAND_LEAD + 60 && marketOpen("GOLD", H) && marketOpen("GOLD", H + 3600) && !goldClosed()) {
       const h = (await barsOf(SYMS.find((x) => x.key === "GOLD")!, "1h", 1500)).filter((x) => x.time <= H);
       if (h.at(-1)?.time !== H) no("hand:no_data");
-      else for (const x of handSignals(h)) if (!held(x.rule) && await note("ready", H + 3600, x.rule, x.side)) await telegram(await fresh(readyText(x, H + 3600), x.rule, "1h")).catch(() => false);
+      else for (const x of handSignals(h)) if (!held(x.rule) && await note("ready", H + 3600, x.rule, x.side)) await telegram(await fresh(readyText(x, H + 3600, await goldGap().catch(() => null)), x.rule, "1h")).catch(() => false);
     }
     if (into < 150) {
       for (const o of opens) if (o.account === "lab" && o.entry_bar === H - 3600 && HAND_RULES.includes(o.strategy as string)) {
         const x: Hand = { rule: o.strategy as Hand["rule"], side: o.side === "buy" ? 1 : -1, entry: Number(o.entry), stop: Number(o.stop), targets: (o.targets as number[] | undefined) ?? [Number(o.target)] };
-        if (await note("now", H, x.rule, x.side)) await telegram(await fresh(nowText(x, H), x.rule, "1h")).catch(() => false);
+        if (await note("now", H, x.rule, x.side)) await telegram(await fresh(nowText(x, H, await goldGap().catch(() => null)), x.rule, "1h")).catch(() => false);
       }
       if (into >= 60) { const { data: left, error: e } = await sb.rpc("hand_left", { token, close_at: H }); if (e) throw e; for (const x of (left ?? []) as { rule: Hand["rule"]; side: number }[]) if (await note("off", H, x.rule, x.side)) await telegram(offText(x, H)).catch(() => false); }   // a minute later, so that a late candle cannot call it off
     }

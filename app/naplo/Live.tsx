@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createChart, CrosshairMode, LineStyle, type IChartApi, type IPriceLine, type ISeriesApi, type SeriesMarker, type Time, type UTCTimestamp } from "lightweight-charts";
-import { loadBars, loadBetween, streamInst, type Bar, type TF } from "@/lib/market";
+import { loadBars, loadBetween, streamInst, type Bar, type TF, SPOT_IX } from "@/lib/market";
 import { marketOpen } from "@/lib/hours";
 import * as J from "@/lib/naplo";
 import * as P from "@/lib/piacok";
@@ -61,12 +61,17 @@ export const left = (s: number) => { const x = Math.max(0, Math.ceil(s)), h = Ma
 type PaneP = { did: string; bd: Board; solo: boolean; active: boolean; k: string; tf: string; setTf: (t: string) => void; act: () => void; vals: (v: Record<string, number | null>) => void; pf: Prefs; trades: J.Trade[]; now: number; notes: Notes; save: Save; risk: number; pick: (t: Tool) => void; sync: Quotes };
 /** One window: its own market, candle length, countdown and drawings layer. */
 function Pane({ did, bd, solo, active, k: key, tf: want, setTf, act, vals, pf, trades, now, notes, save, risk, pick, sync }: PaneP) {
-  const [raw, setBars] = useState<Bar[]>([]), [err, setErr] = useState(false), [seen, setSeen] = useState(0), [hov, setHov] = useState<Bar | null>(null), [yd0, setYd] = useState<{ h: number; l: number } | null>(null), [text, setText] = useState(""), [early0, setEarly] = useState<Bar[]>([]), [dl0, setDl] = useState<Line[]>([]), { gap, live: now0 } = useGap(key, trades, sync);
+  const [raw, setBars] = useState<Bar[]>([]), [err, setErr] = useState(false), [seen, setSeen] = useState(0), [hov, setHov] = useState<Bar | null>(null), [yd0, setYd] = useState<{ h: number; l: number } | null>(null), [text, setText] = useState(""), [early0, setEarly] = useState<Bar[]>([]), [dl0, setDl] = useState<Line[]>([]), [ix, setIx] = useState<Bar[]>([]), { gap, live: now0 } = useGap(key, trades, sync);
   const on = useMemo(() => Object.fromEntries(pf.on.map((k) => [k, true])) as Partial<Record<Key, true>>, [pf.on]), len = (k: Key) => pf.len[k] ?? base(k), low = LOWER.filter((k) => on[k]), tf = can(key, want) ? want : "1h";
   const inst = P.inst(key)!, sec = TFS.find(([k]) => k === tf)![2], dig = inst.digits, num = (x: number) => x.toLocaleString("hu-HU", { minimumFractionDigits: dig, maximumFractionDigits: dig });
   // everything on the chart is moved to the broker's own price, so a level read here is the level in the trading program
   const lift = (l: Bar[]) => (gap ? l.map((b) => ({ ...b, open: b.open + gap, high: b.high + gap, low: b.low + gap, close: b.close + gap })) : l);
-  const bars = useMemo(() => { const l = lift(raw), z = l[l.length - 1]; if (!z || now0 === gap) return l; const close = z.close + now0 - gap; return [...l.slice(0, -1), { ...z, close, high: Math.max(z.high, close), low: Math.min(z.low, close) }]; }, [raw, gap, now0]), early = useMemo(() => lift(early0), [early0, gap]), yd = useMemo(() => yd0 && { h: yd0.h + gap, l: yd0.l + gap }, [yd0, gap]), dl = useMemo(() => dl0.map((x) => ({ ...x, price: x.price + gap })), [dl0, gap]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // older candles: the exchange price stood at another distance from spot then (2 to 8 dollars on gold within weeks), so each candle moves by its own distance, measured on the spot candle of the same time
+  const n0 = raw.length, t0 = raw[0]?.time, drift = useMemo(() => { if (!ix.length || raw.length < 4) return null; const at = new Map(ix.map((b) => [b.time, b.close])), d = new Map<number, number>(); let last: number | null = null;
+    for (const b of raw.slice(0, -2)) { const c = at.get(b.time); if (c != null && Math.abs(c / b.close - 1) < 0.012) { last = c - b.close; d.set(b.time, last); } }
+    if (last == null || d.size < raw.length / 2) return null; for (const [t, v] of d) d.set(t, v - last); return d; }, [ix, n0, t0]);   // eslint-disable-line react-hooks/exhaustive-deps -- counted again when a candle is added
+  const liftAll = (l: Bar[]) => (drift ? l.map((b) => { const g = gap + (drift.get(b.time) ?? 0); return g ? { ...b, open: b.open + g, high: b.high + g, low: b.low + g, close: b.close + g } : b; }) : lift(l));
+  const bars = useMemo(() => { const l = liftAll(raw), z = l[l.length - 1]; if (!z || now0 === gap) return l; const close = z.close + now0 - gap; return [...l.slice(0, -1), { ...z, close, high: Math.max(z.high, close), low: Math.min(z.low, close) }]; }, [raw, gap, now0, drift]), early = useMemo(() => lift(early0), [early0, gap]), yd = useMemo(() => yd0 && { h: yd0.h + gap, l: yd0.l + gap }, [yd0, gap]), dl = useMemo(() => dl0.map((x) => ({ ...x, price: x.price + gap })), [dl0, gap]);   // eslint-disable-line react-hooks/exhaustive-deps
   const box = useRef<HTMLDivElement>(null), ch = useRef<IChartApi | null>(null), c = useRef<ISeriesApi<"Custom"> | null>(null), cv = useRef<HrvtCandles | null>(null), extra = useRef(new Map<string, ISeriesApi<"Line"> | ISeriesApi<"Histogram">>()), lines = useRef<IPriceLine[]>([]), fit = useRef(""), map = useRef(new Map<number, Bar>()), take = useRef(act); take.current = act;
 
   useEffect(() => {
@@ -107,8 +112,8 @@ function Pane({ did, bd, solo, active, k: key, tf: want, setTf, act, vals, pf, t
   };
 
   useEffect(() => {
-    let stop = false; setBars([]); setErr(false); setHov(null); setYd(null); setDl([]);
-    const load = () => loadBars(inst.binance, tf as TF, 1000).then((b) => { if (!stop) { setBars(b); setErr(false); setSeen(Date.now()); } }).catch(() => { if (!stop) setErr(true); }), days = () => { if (can(key, "15m")) loadBars(inst.binance, "15m", 480).then((b) => { if (!stop) setDl(dayLines(b, Date.now() / 1000)); }).catch(() => {}); };
+    let stop = false; setBars([]); setErr(false); setHov(null); setYd(null); setDl([]); setIx([]);
+    const spot = SPOT_IX[key], load = () => { if (spot) loadBars(spot, tf as TF, 1000).then((b) => { if (!stop) setIx(b); }).catch(() => {}); return loadBars(inst.binance, tf as TF, 1000).then((b) => { if (!stop) { setBars(b); setErr(false); setSeen(Date.now()); } }).catch(() => { if (!stop) setErr(true); }); }, days = () => { if (can(key, "15m")) loadBars(inst.binance, "15m", 480).then((b) => { if (!stop) setDl(dayLines(b, Date.now() / 1000)); }).catch(() => {}); };
     load(); days(); loadBars(inst.binance, "1d", 3).then((d) => { const y = d[d.length - 2]; if (!stop && y) setYd({ h: y.high, l: y.low }); }).catch(() => {});
     const off = streamInst(inst, tf as TF, (b) => { if (stop) return; setSeen(Date.now()); heard(key, b.close); setBars((a) => { const l = a[a.length - 1]; if (!l || b.time < l.time) return a; return b.time === l.time ? [...a.slice(0, -1), b] : [...a, b]; }); });
     const back = () => { if (document.visibilityState === "visible") load(); }, t = setInterval(() => { load(); days(); }, 300000);   // a sleeping phone misses candles: fetch them again

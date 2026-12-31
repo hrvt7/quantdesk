@@ -186,6 +186,14 @@ export function streamInst(inst: Instrument, tf: TF, onBar: (b: Bar, closed: boo
 
 const OKX_TF: Record<string, string> = { "1m": "1m", "5m": "5m", "15m": "15m", "1h": "1H", "4h": "4H", "1d": "1D", "1w": "1W", "1M": "1M" };
 /** Candles from OKX (for markets Binance does not list, e.g. silver XAG-USDT-SWAP). No taker split, so buy = half the volume. */
+/** The dollar index of the exchange per market: the spot price that brokers quote (Dec 31, Ádám: "ne csak aranyon jöjjön azonnali ár, minden másra is"). Its candles have no volume. */
+export const SPOT_IX: Record<string, string> = { GOLD: "OKXI:XAU-USD", SILVER: "OKXI:XAG-USD", BTC: "OKXI:BTC-USD", ETH: "OKXI:ETH-USD" };
+/** Spot now for a market of SPOT_IX, or null when the index stands still (closed market). */
+export async function spotNow(key: string): Promise<number | null> {
+  const id = SPOT_IX[key]?.slice(5); if (!id) return null;
+  const j = (await (await fetch(`https://www.okx.com/api/v5/market/index-tickers?instId=${id}`, { cache: "no-store" })).json()) as { data?: { idxPx: string; ts: string }[] }, d = j.data?.[0];
+  return d && Date.now() - Number(d.ts) < 30000 && Number(d.idxPx) > 0 ? Number(d.idxPx) : null;
+}
 const kept = new Map<string, Bar[]>();   // index candles already loaded by this server instance: the history endpoint allows few questions, so only the newest page is asked for again
 async function okxBars(inst: string, tf: TF, limit: number, index = false): Promise<Bar[]> {
   const out: Bar[] = [], ix = index ? "index-" : "";   // index: the spot price the exchange follows (XAU-USD), which is what brokers quote; it has no volume

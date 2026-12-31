@@ -2,7 +2,7 @@
 // ?dry=1 computes everything and returns it without sending or storing anything.
 import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
-import { loadBars, type Bar, type TF } from "@/lib/market";
+import { loadBars, spotNow, type Bar, type TF } from "@/lib/market";
 import { stockBars } from "@/lib/stocks";
 import { telegram } from "@/lib/alerts";
 import { offHours } from "@/lib/macro";
@@ -19,13 +19,15 @@ const LABEL: Record<string, string> = { BTC: "Bitcoin", ETH: "Ethereum", GOLD: "
 async function crypto(key: "BTC" | "ETH"): Promise<Market> {
   const s = `${key}USDT`;
   const [daily, w, m, hours] = await Promise.all([loadBars(s, "1d", 760), loadBars(s, "1w", 200), loadBars(s, "1M", 100), loadBars(s, "1h", 30)]);
-  return { key, label: LABEL[key], digits: 2, daily, weekly: w.map((b) => b.close), monthly: m.map((b) => b.close), hours };
+  // in dollars, as a broker quotes it: the USDT price stood 0.03 to 0.15 % above the dollar index (Dec 31 audit); everything is scaled by the ratio of this minute
+  const sp = await spotNow(key).catch(() => null), last = hours[hours.length - 1]?.close, k = sp && last && Math.abs(sp / last - 1) < 0.012 ? sp / last : 1, sc = (b: Bar): Bar => ({ ...b, open: b.open * k, high: b.high * k, low: b.low * k, close: b.close * k });
+  return { key, label: LABEL[key], digits: 2, daily: daily.map(sc), weekly: w.map((b) => b.close * k), monthly: m.map((b) => b.close * k), hours: hours.map(sc) };
 }
 
 // The OKX gold contract is too young for long averages: those come from PAXG (a gold-backed token), scaled to today's OKX price.
 async function gold(): Promise<Market> {
-  const o = "OKX:XAU-USDT-SWAP";
-  const [daily, hours, pw] = await Promise.all([loadBars(o, "1Dutc" as TF, 220), loadBars(o, "1h", 30), loadBars("PAXGUSDT", "1w", 200)]);
+  const o = "OKX:XAU-USDT-SWAP", ix = "OKXI:XAU-USD", both = (tf: TF, n: number) => loadBars(ix, tf, n).then((b) => (b.length >= n ? b : loadBars(o, tf, n))).catch(() => loadBars(o, tf, n));   // spot, as the broker quotes it; the contract when the index does not answer
+  const [daily, hours, pw] = await Promise.all([both("1Dutc" as TF, 220), both("1h", 30), loadBars("PAXGUSDT", "1w", 200)]);
   const k = daily[daily.length - 1].close / pw[pw.length - 1].close;
   return { key: "GOLD", label: LABEL.GOLD, digits: 2, daily, hours, weekly: pw.map((b) => b.close * k), monthly: [] };   // no last-year levels: PAXG had a 2025 spike far above spot
 }

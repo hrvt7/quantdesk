@@ -14,6 +14,12 @@ export async function bankQuote(a: string, b: string): Promise<{ p: number; ts: 
   const q = ((await get(`https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/${a}/${b}`)) as Q[]).sort((x, y) => y.ts - x.ts)[0], x = q?.spreadProfilePrices[0];
   return q && x.bid > 0 && x.ask >= x.bid ? { p: (x.bid + x.ask) / 2, ts: q.ts } : null;
 }
+/** How far Binance's EUR/USDT stands above the bank's EUR/USD: now, or at the minute of the bank's newest quote when it has stopped (it stops before holidays, the exchange goes on). null: unknown. */
+export async function eurGap(now = Date.now()): Promise<number | null> {
+  const q = await bankQuote("EUR", "USD"); if (!q) return null; const age = now - q.ts; if (age > 16 * 3600e3) return null;
+  const B = "https://data-api.binance.vision/api/v3", p = age < 90e3 ? Number(((await get(`${B}/ticker/price?symbol=EURUSDT`)) as { price: string }).price) : Number(((await get(`${B}/klines?symbol=EURUSDT&interval=1m&startTime=${Math.floor(q.ts / 60000) * 60000}&limit=1`)) as string[][])[0]?.[4]);
+  return p > 0 && Math.abs(p / q.p - 1) < 0.01 ? p - q.p : null;
+}
 export const saneGap = (contract: number, spotP: number) => { const g = contract - spotP; return spotP > 0 && contract > 0 && Math.abs(g) < spotP * 0.012 ? g : null; };
 /** Contract minus spot in dollars, or null when it cannot be measured. While spot is closed, its last quote is compared with the contract at that minute. */
 export async function goldGap(): Promise<number | null> {

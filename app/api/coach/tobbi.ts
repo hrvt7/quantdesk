@@ -6,7 +6,7 @@ import { levelsOf } from "@/lib/advisor";
 import { almostText, argue, band as bandOf, bandText, bigText, coachText, endCoach, hourText, ladder, leftText, MARK, nearText, nowOf, play, place, pools, runs as runRule, runSteps, stepText, TF, votes, weigh, wide, zones, type Coach, type Scene } from "@/lib/coach";
 import { BT_REF } from "@/lib/btref";
 import { fourTrends, TREND_NAMES } from "@/lib/earlyrange";
-import { bankQuote } from "@/lib/elo/spot";
+import { eurGap } from "@/lib/elo/spot";
 import { marketOpen } from "@/lib/hours";
 import { BTC_SET, isNight, jelName, twin } from "@/lib/jelzes";
 import { blackout, upcoming } from "@/lib/macro";
@@ -38,13 +38,11 @@ async function one(o: In, m: string, name: string, open: Row[]): Promise<string 
   // Spot prices, as on gold (Dec 31, Ádám: "ne csak aranyon jöjjön azonnali ár, minden másra is"). Measured that evening on 4-hour closes: Bitcoin and Ethereum in USDT stood 0.03–0.15 % above the dollar index, the silver contract 0.02–0.10 $ above spot,
   // and EUR/USDT 4–18 pips away, each wandering. Levels: the exchange's dollar index (sp); EUR/USD has no usable index, its candles move by the distance from a bank's quote of this minute.
   // The rules of the lab run on the contract (k15, k1, k4), moved by the distance of this minute.
-  const [kk, ix, bank] = await Promise.all([sp ? Promise.all([loadBars(src, "15m", 300), loadBars(src, "1h", 300), loadBars(src, "4h", 300)]) : full(), sp ? Promise.all([loadBars(sp, "15m", 400), loadBars(sp, "1h", 700), loadBars(sp, "4h", 400), loadBars(sp, "1Dutc" as Tfm, 300)]).catch(() => null) : null, m === "EURUSD" ? bankQuote("EUR", "USD").then(async (q) => {   // the exchange price minus the bank's, at the minute of the bank's newest quote (it stops before holidays, the exchange goes on)
-      if (!q) return null; const age = o.now - q.ts; if (age < 90e3) return { live: q.p }; if (age > 16 * 3600e3) return null;
-      const at = Math.floor(q.ts / 60000) * 60, c = (await loadBars(src, "1m" as Tfm, Math.min(1000, Math.ceil(age / 60e3) + 3))).find((x) => x.time === at); return c ? { gap: c.close - q.p } : null; }).catch(() => null) : null]);
+  const [kk, ix, bank] = await Promise.all([sp ? Promise.all([loadBars(src, "15m", 300), loadBars(src, "1h", 300), loadBars(src, "4h", 300)]) : full(), sp ? Promise.all([loadBars(sp, "15m", 400), loadBars(sp, "1h", 700), loadBars(sp, "4h", 400), loadBars(sp, "1Dutc" as Tfm, 300)]).catch(() => null) : null, m === "EURUSD" ? eurGap(o.now).catch(() => null) : null]);
   const k15 = kk[0], k1 = kk[1], k4 = kk[2], kLast = k15[k15.length - 1]?.close ?? 0, good = !!ix && ix[0].length > 300 && ix[1].length > 600 && ix[2].length > 300 && ix[3].length > 200 && ix[0][ix[0].length - 1].time === k15[k15.length - 1]?.time && Math.abs(kLast / ix[0][ix[0].length - 1].close - 1) < 0.012;
   const [r15, r1, r4, rd] = good ? ix! : sp ? await full() : (kk as Bar[][]); if (r15.length < 60 || nowS - r15[r15.length - 1].time > 1800 || !kLast) return `${m}: régi ár`;
   // the price of his own trading program when it sends one: everything moves by the same difference
-  const last = r15[r15.length - 1].close, mine = Object.entries(o.px).find(([s]) => marketOf(s) === m)?.[1], now0 = mine && Math.abs(mine / last - 1) < 0.01 ? mine : good ? last : bank?.live && Math.abs(bank.live / last - 1) < 0.01 ? bank.live : bank?.gap != null && Math.abs(bank.gap) < 0.01 * last ? last - bank.gap : last, gap = last - now0, gapK = kLast - now0;
+  const last = r15[r15.length - 1].close, mine = Object.entries(o.px).find(([s]) => marketOf(s) === m)?.[1], now0 = mine && Math.abs(mine / last - 1) < 0.01 ? mine : good ? last : bank != null ? last - bank : last, gap = last - now0, gapK = kLast - now0;
   const sh = (g: number) => (b: Bar[]) => (g ? b.map((x) => ({ ...x, open: x.open - g, high: x.high - g, low: x.low - g, close: x.close - g })) : b), mv = sh(gap), mk = sh(gapK), shut = (b: Bar[], sec: number) => mv(b.filter((x) => x.time + sec <= nowS)), px = last - gap;
   const l15 = mv(r15), m15 = shut(r15, 900), h1 = shut(r1, 3600), h4 = shut(r4, 14400), d1 = shut(rd, 86400), tr = fourTrends(h1, h4, d1, nowS, m), zn = zones(h4, px, 8), id = (x: string) => `${m}~${x}`, eur = (r: number) => `${r >= 0 ? "+" : "−"}${Math.abs(Math.round(r * 100))} €`;
   const refM = (rule: string, tf: string) => { const q = ref(rule, m, tf); return q ? [q[0], q[1]] as [number, number] : null; }, quiet = isNight(o.now) && m !== "BTC";   // Bitcoin is watched at night too, as in the lab

@@ -1,7 +1,7 @@
 // Server-only: price alerts (create, check, Telegram notify).
 import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
-import { CHART_INSTRUMENTS, loadBars, type TF } from "@/lib/market";
+import { CHART_INSTRUMENTS, loadBars, SPOT_IX, type TF } from "@/lib/market";
 
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
 const token = () => process.env.SCAN_TOKEN || "";
@@ -30,8 +30,9 @@ export async function rangeSince(symbol: string, sinceMs: number): Promise<Range
     }
     return { high: Math.max(...bars.map((b) => b.h)), low: Math.min(...bars.map((b) => b.l)), last: bars[bars.length - 1].c };
   }
-  if (inst.binance.includes(":")) {   // gold and silver (OKX) and stored forex are not on Binance; before Dec 22 their alerts never fired
-    const tf = (inst.binance.startsWith("FX:") ? "1h" : "1m") as TF, all = await loadBars(inst.binance, tf, 361);
+  const spot = SPOT_IX[inst.key];   // an alert is set at the broker's price, so it is checked against spot where there is one (Dec 31 audit: the gold contract stood 6 to 7 dollars above it)
+  if (spot || inst.binance.includes(":")) {   // gold and silver (OKX) and stored forex are not on Binance; before Dec 22 their alerts never fired
+    const tf = (inst.binance.startsWith("FX:") ? "1h" : "1m") as TF, all = await (spot ? loadBars(spot, tf, 361).catch(() => loadBars(inst.binance, tf, 361)) : loadBars(inst.binance, tf, 361));
     const b = all.filter((x) => x.time * 1000 >= start - (tf === "1h" ? 3600e3 : 60e3)), use = b.length ? b : all.slice(-1);
     if (!use.length) throw new Error("no data");
     return { high: Math.max(...use.map((x) => x.high)), low: Math.min(...use.map((x) => x.low)), last: use[use.length - 1].close };
