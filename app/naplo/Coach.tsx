@@ -1,6 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/lib/supabase";
 import { MARK, type Now } from "@/lib/coach";
 import { marketOf } from "@/lib/naplo";
@@ -31,12 +31,12 @@ const MK: [string, string][] = [["GOLD", "Arany"], ["BTC", "Bitcoin"], ["ETH", "
 const marketIn = (x: Line) => /([A-Z]+)~/.exec(x.id)?.[1] ?? "GOLD", seenIn = (l: Line[] | null | undefined, m: string) => (l ?? []).filter((x) => marketIn(x) === m);
 /** The Coach's picture of the minute, or null when it is older than ten minutes. */
 export const picture = (l: Line[] | null | undefined) => { const n = seenIn(l, "GOLD").filter((x) => x.kind === "bar").at(-1)?.now; return n && Date.now() / 1000 - n.at < 600 ? n : null; };
-export default function Coach({ lines: all, quotes }: { lines: Line[] | null; quotes?: Record<string, number> | null }) {
+export default function Coach({ lines: all, quotes, side }: { lines: Line[] | null; quotes?: Record<string, number> | null; side?: ReactNode }) {
   const [m, setM] = useState("GOLD"), lines = all && seenIn(all, m), price = Object.entries(quotes ?? {}).find(([s]) => marketOf(s) === m)?.[1] ?? null, pic = (k: string) => seenIn(all, k).filter((x) => x.now).at(-1)?.now ?? null;
   const [only, setOnly] = useState(false), box = useRef<HTMLDivElement>(null), stick = useRef(true), big = (lines ?? []).filter((x) => x.kind === "big").at(-1), list = (lines ?? []).filter((x) => x.kind !== "big" && x.kind !== "pic" && (!only || x.kind === "signal" || ["end", "most", "step", "own"].includes(x.kind))), n = list.length;
   useEffect(() => { const b = box.current; if (b && stick.current) b.scrollTop = b.scrollHeight; }, [n, only]);
   // the sphere on the whole screen (Dec 31, Ádám: "teljes kijelzőre … a háttér maradjon"): the page keeps its background, everything else steps aside; where the browser can, its own frame goes too
-  const [full, setFull] = useState(false);
+  const [full, setFull] = useState(false), [mkts, setMkts] = useState(false);   // mkts: the market cards in a narrow column on the left of the full screen (Ádám: "bal oldalon lehessen lenyitni a piacokat, egymás alatt, mint mobilon")
   useEffect(() => { if (!full) return; const key = (e: KeyboardEvent) => { if (e.key === "Escape") setFull(false); }, fs = () => { if (!document.fullscreenElement) setFull(false); }; window.addEventListener("keydown", key); document.addEventListener("fullscreenchange", fs); document.documentElement.requestFullscreen?.().catch(() => {});
     return () => { window.removeEventListener("keydown", key); document.removeEventListener("fullscreenchange", fs); if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); }; }, [full]);
   const bar = (lines ?? []).filter((x) => x.kind === "bar").at(-1), now = pic(m);
@@ -44,7 +44,8 @@ export default function Coach({ lines: all, quotes }: { lines: Line[] | null; qu
     <nav className="cmk" aria-label="Melyik piacot nézze">{MK.map(([k, name]) => { const n = pic(k), t = (n?.trends ?? []).reduce((a, b) => a + b, 0), hot = seenIn(all, k).some((x) => x.kind === "signal" && Date.now() - Date.parse(x.at) < 4 * 3600e3); return <button key={k} aria-pressed={k === m} onClick={() => { setM(k); stick.current = true; }}><span>{name}{hot && <i title="Friss jelzés" aria-label="friss jelzés" />}</span><b>{n ? priced(k, () => n1(n.px)) : "–"}</b><small className={t > 0 ? "up" : t < 0 ? "dn" : ""}>{!n ? "zárva" : t > 0 ? "Bika" : t < 0 ? "Medve" : "Vegyes"}</small></button>; })}</nav>
     <section className={`cag ${full ? "full" : ""}`} aria-label="A Coach most"><Gomb lean={leanOf(now)} pulse={lines?.at(-1)?.id ?? ""} />
       <button className="cfs" onClick={() => setFull(!full)} aria-pressed={full} aria-label={full ? "Kilépés a teljes képernyőből" : "Teljes képernyő"} title={full ? "Kilépés (Esc)" : "Teljes képernyő"}><svg viewBox="0 0 24 24" aria-hidden="true">{full ? <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /> : <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />}</svg></button>
-      {full && <Pop all={all} />}<p role="status"><b>{now?.head ?? (lines ? `Figyelem: ${MK.find(([k]) => k === m)![1]}` : "Betöltés…")}</b>{bar?.text.match(/<b>(.*)<\/b>/)?.[1]}</p></section>
+      {full && <Pop all={all} />}
+      {full && side && <><button className={`cdt ${mkts ? "on" : ""}`} onClick={() => setMkts(!mkts)} aria-expanded={mkts} aria-controls="cdr">{mkts ? "Bezárom" : "Piacok"}</button><div id="cdr" className={`cdr ${mkts ? "on" : ""}`} role="region" aria-label="Piacok" tabIndex={mkts ? 0 : -1} inert={!mkts}>{mkts && side}</div></>}<p role="status"><b>{now?.head ?? (lines ? `Figyelem: ${MK.find(([k]) => k === m)![1]}` : "Betöltés…")}</b>{bar?.text.match(/<b>(.*)<\/b>/)?.[1]}</p></section>
     <section className="cd chat"><header><h2>Üzenetek</h2><div className="sg" role="group" aria-label="Mit mutasson"><button aria-pressed={!only} onClick={() => setOnly(false)}>Minden</button><button aria-pressed={only} onClick={() => setOnly(true)}>Csak jelzések</button></div></header>
       <div className="cms" ref={box} role="log" aria-label="A Coach üzenetei" tabIndex={0} onScroll={(e) => { const b = e.currentTarget; stick.current = b.scrollHeight - b.scrollTop - b.clientHeight < 60; }}>
         {!lines ? <p className="few">Betöltés…</p> : !n ? <p className="few">{only ? "Még nem volt jelzés, amióta figyelek." : m === "GOLD" ? "Még nem írtam semmit. Reggel 8 és este 10 között óránként jelentkezem, jelzésnél azonnal." : "Itt még nem történt olyan, ami számít. Kitörésnél és jelzésnél írok."}</p>
