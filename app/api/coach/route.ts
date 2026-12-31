@@ -67,7 +67,7 @@ export async function GET(req: Request) {
 
   const out: unknown[] = [];
   const say = async (id: string, kind: string, text: string, more: object = {}) => { if (dry) { out.push({ kind, text }); return false; } if (g.seen.includes(id)) return false; const { data: ok, error: e } = await sb.rpc("coach_put", { token, id, data: { ...more, kind, text }, claim: true }); if (e) throw new Error(e.message); if (ok) out.push(id); return ok === true; };
-  const rest = await others({ sb, token, dry, now, nowS, seen: g.seen, running: g.running ?? [], trades: FOLLOW && g.sync && now - Date.parse(g.sync.at) < 5 * 60e3 ? g.trades : [], px: g.sync && now - Date.parse(g.sync.at) < 5 * 60e3 ? g.sync.px ?? {} : {}, say }).catch((e) => [String(e).slice(0, 200)]); if (rest.length) out.push({ others: rest });
+  const rest = await others({ sb, token, dry, now, nowS, seen: g.seen, running: g.running ?? [], trades: FOLLOW && g.sync && now - Date.parse(g.sync.at) < 5 * 60e3 ? g.trades : [], px: g.sync && now - Date.parse(g.sync.at) < 5 * 60e3 ? g.sync.px ?? {} : {}, say, tell: (t) => telegram(t, isNight(now)) }).catch((e) => [String(e).slice(0, 200)]); if (rest.length) out.push({ others: rest });
   if (!marketOpen("GOLD", nowS) && !fresh.length) return Response.json({ out });
 
   const load = (tf: string, n: number) => loadBars(SRC, tf as Tfm, n), none = () => [] as Bar[];
@@ -163,7 +163,7 @@ Terv, te döntesz. Nem befektetési tanács.`, isNight(now)).catch(() => false);
   }
   const vh = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", hour12: false }).format(new Date(now))) % 24, slot = vh >= 20 ? 20 : vh >= 14 ? 14 : 8;   // the long view three times a day
   if (dry || !quiet) await say(`big-${new Date(now).toLocaleDateString("sv-SE", { timeZone: "Europe/Vienna" })}-${slot}`, "big", bigText(d1, px, tr, h4));
-  if (!quiet && !dry) for (const x of wd.hot) await say(`wide-${x.key}`, "hour", `<b>Nagyobb idősík · arany ${px.toFixed(1).replace(".", ",")}</b>\n${x.text}`);   // something on the hourly, four-hour, daily or weekly chart that is worth a line of its own
+  if (!quiet && !dry) { const fresh: string[] = []; for (const x of wd.hot) if (await say(`wide-${x.key}`, "hour", `<b>Nagyobb idősík · arany ${px.toFixed(1).replace(".", ",")}</b>\n${x.text}`)) fresh.push(x.text); if (fresh.length) await telegram(`🔭 <b>Arany, nagyobb idősík · ${px.toFixed(1).replace(".", ",")}</b>\n${fresh.join("\n")}\n\nTény, nem jelzés. Nem befektetési tanács.`, false).catch(() => false); }   // something on the hourly, four-hour, daily or weekly chart that is worth a line of its own
   const H = Math.floor(nowS / 3600) * 3600; if (dry || (!quiet && nowS - H < 900)) { const n = near[0]; await say(`hour-${H}`, "hour", hourText({ px, names: TREND_NAMES, z, near: n ? { name: `${n.rule.name} (${TF[n.rule.tf]})`, side: n.hit.side, price: n.hit.price, close: n.at } : null }, nowS)); }
   return Response.json({ out });
 }

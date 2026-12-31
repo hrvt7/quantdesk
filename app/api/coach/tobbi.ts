@@ -25,7 +25,7 @@ const told = (rule: string, m: string, tf: string) => !twin(rule) && ((ref(rule,
 const LIST: Rule[] = [...RULES, ...(["donchian", "turtle55", "macd_cross"] as const).flatMap((key) => (["1h", "4h"] as const).filter((tf) => !RULES.some((r) => r.key === key && r.tf === tf)).map((tf) => ({ key, tf, name: RULES.find((r) => r.key === key)?.name ?? jelName(key), wait: "" })))];
 const vol = (b: Bar[], n = 14) => { let s = 0; for (let i = b.length - n; i < b.length; i++) s += Math.max(b[i].high, b[i - 1].close) - Math.min(b[i].low, b[i - 1].close); return s / n; };
 type Row = { id: string; symbol: string; strategy: string; timeframe: string; side: string; entry: number | string; stop: number | string; init_stop: number | string | null; target: number | string; opened_at: string };
-type In = { sb: SupabaseClient; token: string; dry: boolean; now: number; nowS: number; seen: string[]; running: { id: string; data: Coach }[]; trades: Trade[]; px: Record<string, number>; say: Say };
+type In = { sb: SupabaseClient; token: string; dry: boolean; now: number; nowS: number; seen: string[]; running: { id: string; data: Coach }[]; trades: Trade[]; px: Record<string, number>; say: Say; tell: (text: string) => Promise<unknown> };   // tell: his private Telegram (Dec 31, Ádám: "jöhet Telegramra is")
 export async function others(o: In): Promise<string[]> {
   const { data } = await o.sb.from("scalp_trades").select("id,symbol,strategy,timeframe,side,entry,stop,init_stop,target,opened_at").eq("account", "lab").in("symbol", MARKETS.map(([k]) => k)).is("closed_at", null).order("opened_at", { ascending: false }).limit(200);
   return (await Promise.all(MARKETS.map(([m, name]) => one(o, m, name, ((data ?? []) as Row[]).filter((r) => r.symbol === m)).catch((e) => `${m}: ${String(e).slice(0, 120)}`)))).filter((x): x is string => !!x);
@@ -44,12 +44,13 @@ async function one(o: In, m: string, name: string, open: Row[]): Promise<string 
     const l = open.filter((r) => told(r.strategy, m, r.timeframe) && r.side === (side > 0 ? "buy" : "sell") && o.now - Date.parse(r.opened_at) < 10 * 60e3 && !o.seen.includes(id(r.id))); if (!l.length) continue;
     const best = [...l].sort((a, b) => (ref(b.strategy, m, b.timeframe)?.[1] ?? -1) - (ref(a.strategy, m, a.timeframe)?.[1] ?? -1))[0], entry = Number(best.entry) - gap, stop = Number(best.init_stop ?? best.stop) - gap, far = Number(best.target) - gap, target = Math.abs(far - entry) > 20 * Math.abs(entry - stop) ? null : far;
     const rules = [best, ...l.filter((x) => x !== best)].map((r) => ({ rule: r.strategy, tf: r.timeframe })), c = judge({ rules, side, entry, stop, target }, px, open.filter((q) => !l.some((x) => x.id === q.id)));
-    if (await o.say(id(best.id), "signal", priced(m, () => coachText(c, nowS)), c)) for (const x of l) if (x.id !== best.id) await o.sb.rpc("coach_put", { token: o.token, id: id(x.id), data: { with: best.id }, claim: true });
+    const text = priced(m, () => coachText(c, nowS)); if (await o.say(id(best.id), "signal", text, c)) { await o.tell(text).catch(() => false); for (const x of l) if (x.id !== best.id) await o.sb.rpc("coach_put", { token: o.token, id: id(x.id), data: { with: best.id }, claim: true }); }
   }
+  const plan1 = async (i: string, kind: string, text: string, side: number) => { if (await o.say(i, kind, text, { side })) await o.tell(`🧠 ${text}\n\nTerv, te döntesz. Nem befektetési tanács.`).catch(() => false); };
   for (const e of o.running.filter((x) => x.id.startsWith(`${m}~`))) {   // the plan of each signal, followed on 15m candles from the signal on
     const d0 = e.data; if (!d0?.steps || !d0.at) continue; const d = { ...d0, m, name } as Coach, r = play({ ...d, steps: d.steps! }, l15.filter((x) => x.time >= Math.floor(d.at! / 900) * 900), d.run ? turns(h1, d.side) : []);
-    for (let i = 0; i < Math.min(r.hits, d.run ? 4 : d.steps!.length - 1); i++) await o.say(id(`t${i + 1}-${e.id.slice(m.length + 1)}`), "step", priced(m, () => stepText(d, i)), { side: d.side });
-    if (r.out !== null) { await o.say(`end-${e.id}`, "end", priced(m, () => endCoach(d, r)), { side: d.side }); continue; }
+    for (let i = 0; i < Math.min(r.hits, d.run ? 4 : d.steps!.length - 1); i++) await plan1(id(`t${i + 1}-${e.id.slice(m.length + 1)}`), "step", priced(m, () => stepText(d, i)), d.side);
+    if (r.out !== null) { await plan1(`end-${e.id}`, "end", priced(m, () => endCoach(d, r)), d.side); continue; }
     const t = priced(m, () => almostText(d, px)); if (t) await o.say(`most-${e.id}`, "most", t, { side: d.side });
   }
   const own = await follow({ m, trades: o.trades, seen: o.seen, h1, now15: l15, m15, px, nowS, perDollar: 0, cur: "", say: o.say, tell: async () => false });   // the lot size of these markets differs from broker to broker: no money amounts
@@ -64,7 +65,7 @@ async function one(o: In, m: string, name: string, open: Row[]): Promise<string 
     }
   }
   const wd = priced(m, () => wide(h1, h4, d1, px, nowS));
-  if (!quiet) for (const x of wd.hot) await o.say(id(`wide-${x.key}`), "hour", priced(m, () => `<b>${name}, nagyobb idősík · ${n1(px)}</b>\n${x.text}`));
+  if (!quiet) { const fresh: string[] = []; for (const x of wd.hot) if (await o.say(id(`wide-${x.key}`), "hour", priced(m, () => `<b>${name}, nagyobb idősík · ${n1(px)}</b>\n${x.text}`))) fresh.push(x.text); if (fresh.length) await o.tell(priced(m, () => `🔭 <b>${name}, nagyobb idősík · ${n1(px)}</b>\n${fresh.join("\n")}\n\nTény, nem jelzés. Nem befektetési tanács.`)).catch(() => false); }
   const pic = priced(m, () => ({ ...nowOf({ px, at: nowS, m15, z: zn, runs: [], trends: tr, soon: null, near: near ? `${near.rule.name} (${TF[near.rule.tf]}), ${near.hit.side > 0 ? "vétel" : "eladás"}, ${hm(near.at)}-kor ${n1(near.hit.price)} ${near.hit.price >= px ? "fölötti" : "alatti"} zárásnál.` : null }), own, mt5: false, m, wide: wd }));
   const c15 = m15[m15.length - 1], slot = c15.time, text = `<b>${name}</b>${MARK}${JSON.stringify(pic)}`; if (o.dry) { await o.say(id("pic"), "pic", text); return null; }
   // one row per market is the picture: a new one each quarter of an hour, the one before is emptied so that it does not push the messages out of the window
