@@ -35,7 +35,8 @@ import { BIG, BIG_ALL, BIG_EXTRA, bigEntry } from "@/lib/bigcandle";
 import { MX_ALL, MX_COINS, MX_RULES, mxEntry, mxExit, mxNervous } from "@/lib/macross";
 import { PUSH, push16 } from "@/lib/push16";
 import { BK3, breakThree } from "@/lib/breakthree";
-import { KV, KV_FULL, KV_HALF, kvText, mixBars, twoShift } from "@/lib/ketvaltas";
+import { turnedBack } from "@/lib/fordulo";
+import { KV, KV_EARLY, KV_FULL, KV_HALF, kvText, mixBars, twoShift } from "@/lib/ketvaltas";
 import { HAND_LEAD, HAND_RULES, handSignals, nowText, offText, readyText, type Hand } from "@/lib/handsignal";
 import { FLOOR, floorSignal } from "@/lib/floor";
 import { TOLL, tollDay, tollSignals, tollTime } from "@/lib/toll";
@@ -50,7 +51,7 @@ import { checkAlerts, telegram } from "@/lib/alerts";
 import { CHASE, emaChase } from "@/lib/elszaladt";
 import { KG, sweepGap } from "@/lib/kisopres";
 import { EARLY2, EARLY2_RISK, levels as earlyLevels, touch as earlyTouch, type EarlyLevels } from "@/lib/elobb";
-import { BTC_FROM, BTC_SET, btcText, endText, isNight, JEL_FROM, jelText, nightRule, nasText, NEW_LINE, OWN_MSG, pays, SIX_FROM, twin, winLine, type Jel } from "@/lib/jelzes";
+import { BTC_FROM, BTC_SET, btcText, endText, isNight, JEL_FROM, jelText, nightRule, turnText, nasText, NEW_LINE, OWN_MSG, pays, SIX_FROM, twin, winLine, type Jel } from "@/lib/jelzes";
 import { MACRO, blackout, fmtHu, offHours } from "@/lib/macro";
 import { regimeSeries } from "@/lib/regime";
 import { UNIVERSE } from "@/lib/universe";
@@ -813,15 +814,24 @@ export async function GET(req: Request) {
       const g = SYMS.find((x) => x.key === "GOLD")!, [h1, m15] = await Promise.all([barsOf(g, "1h", KV.need60), barsOf(g, "15m", KV.need15)]), b15 = m15.filter((x) => x.time + 900 <= Q && marketOpen("GOLD", x.time + 450));
       if (b15.at(-1)?.time !== Q - 900) no("lab:two_shift_no_data");
       else for (const x of twoShift(mixBars(goldBars(h1).filter((q) => q.time + 3600 <= Q), b15), Q).filter((q) => q.end === Q)) {
-        const key = x.kind === "full" ? KV_FULL : KV_HALF, id = `KV${x.kind === "full" ? "F" : "H"}-GOLD-${x.shift}`, k = Math.abs(x.entry - x.stop);
+        const key = x.kind === "full" ? KV_FULL : x.kind === "early" ? KV_EARLY : KV_HALF, id = `KV${x.kind === "full" ? "F" : x.kind === "early" ? "E" : "H"}-GOLD-${x.shift}`, k = Math.abs(x.entry - x.stop);
         if (!offHours("GOLD") && !goldClosed()) {
           const { data: was, error: e } = await sb.from("scalp_trades").select("id").eq("id", id); if (e) throw e;
           const more = ((open ?? []) as Open[]).some((o) => o.account === "lab" && (o.strategy as string) === key && !closes.some((c) => c.id === o.id));
           if (!was!.length) opens.push({ id, strategy: key, symbol: "GOLD", timeframe: "15m", side: x.side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK * KV.risk) / k, (bal * MAX_LEV) / x.entry, freeQty("GOLD", bal, x.entry, 0)).toFixed(6), entry: x.entry, stop: +x.stop.toFixed(g.d), target: +x.target.toFixed(g.d),
-            max_bars: KV.maxBars, entry_bar: x.time, account: more ? "labx" : "lab", regime: `4 órás váltás ${x.side > 0 ? "felfelé" : "lefelé"}, a mozgás ${x.low.toFixed(1)} és ${x.high.toFixed(1)} között${x.kind === "full" ? ", a 15 perces váltás és a kis 50 % is megvolt" : ", az ár a felénél"}` });
+            max_bars: KV.maxBars, entry_bar: x.time, account: more ? "labx" : "lab", regime: `4 órás váltás ${x.side > 0 ? "felfelé" : "lefelé"}, a mozgás ${x.low.toFixed(1)} és ${x.high.toFixed(1)} között${x.kind === "early" ? ", négy fordulójel együtt" : x.kind === "full" ? ", a 15 perces váltás és a kis 50 % is megvolt" : ", az ár a felénél"}` });
         }
+        if (x.kind === "full") continue;   // measured only: the early one took over the message (Dec 31)
         const { data: first, error: e2 } = await sb.rpc("hand_note", { token, kind: "now", close_at: Q, rule: key, side: x.side }); if (e2) throw e2;
         if (first === true) await telegram(await fresh(kvText(x, await goldGap().catch(() => null)), key, "4h")).catch(() => false);
+      }
+      // an announced signal that made half of the way and now turns back (lib/fordulo.ts): one warning per trade
+      if (b15.at(-1)?.time === Q - 900) for (const o of (open ?? []) as (Open & { opened_at: string; init_stop?: number })[]) {
+        const st = String(o.strategy), at = Date.parse(o.opened_at); if (o.account !== "lab" || o.symbol !== "GOLD" || at < JEL_FROM || twin(st) || closes.some((c) => c.id === o.id) || !(pays(st, o.timeframe) || st === KV_HALF || (nightRule("lab", "GOLD", st, o.timeframe) && isNight(at))) || st === KV_FULL) continue;
+        const side = o.side === "buy" ? 1 : -1, en = Number(o.entry), sl = Number(o.init_stop ?? o.stop), tg = Number(o.target); if (Math.abs(tg - en) > 20 * Math.abs(en - sl)) continue;
+        const w = turnedBack(b15, { side, entry: en, stop: sl, target: tg, from: Math.floor(at / 1000 / 900) * 900 }); if (!w) continue;
+        const { data: first, error: e3 } = await sb.rpc("hand_note", { token, kind: "off", close_at: Number(o.entry_bar), rule: `w_${o.timeframe}_${st}`.slice(0, 20), side }); if (e3) throw e3;
+        if (first === true) await telegram(turnText({ rule: st, tf: o.timeframe, side, entry: en, stop: Number(o.stop), targets: [tg] }, w, nowS, await goldGap().catch(() => null))).catch(() => false);
       }
     }
   } catch (e) { no(`lab:two_shift ${String(e).slice(0, 80)}`); }

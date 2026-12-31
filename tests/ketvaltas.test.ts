@@ -21,3 +21,15 @@ test("hourly candles before the 15m ones never overlap; the message shows broker
   const e = b.at(-1)!.time + 900, a = twoShift(b, e).at(-1)!, c = twoShift(m, e).at(-1)!; assert.equal(a.time, c.time); assert.equal(a.stop, c.stop);
   const t = kvText({ ...a, kind: "full", entry: 3560, stop: 3550, target: 3580 }, 8); assert.match(t, /MOST: arany VÉTEL/); assert.match(t, /Belépő: 3\s552,0/); assert.doesNotMatch(t, /https?:/);
 });
+import { turnedBack } from "../lib/fordulo"; import { pays, turnText } from "../lib/jelzes";
+test("a straight way back without small lows: the early turn comes near the end of the pullback, once, and mirrored", () => {
+  const b = path([...down, 86, 95, 104]), e = b.at(-1)!.time + 900, x = twoShift(b, e).filter((q) => q.kind === "early" && q.side > 0); assert.equal(x.length, 1);
+  assert.ok(x[0].entry < 96 && Math.abs(x[0].stop - 85.9) < 1e-6 && Math.abs(x[0].target - x[0].entry - 2 * (x[0].entry - x[0].stop)) < 1e-6); assert.equal(twoShift(b, e).filter((q) => q.kind === "full" && q.side > 0).length, 0);
+  const m = b.map((q) => ({ ...q, open: 200 - q.open, close: 200 - q.close, high: 200 - q.low, low: 200 - q.high })), y = twoShift(m, e).filter((q) => q.kind === "early" && q.side < 0); assert.equal(y.length, 1); assert.equal(y[0].time, x[0].time);
+  const t = kvText(x[0], 6); assert.match(t, /korai forduló/); assert.doesNotMatch(t, /undefined|NaN|https?:/); assert.ok(pays("two_shift_early", "15m") && !pays("two_shift", "15m"));
+});
+test("warning: only after half of the way, on a turn that shows all five signs", () => {
+  const go = (p: number[]) => { const b = path([100, 100, 100, 100, 100, ...p], 8), from = b[32].time, out: number[] = []; for (let n = 60; n <= b.length; n++) if (turnedBack(b.slice(0, n), { side: 1, entry: 100, stop: 90, target: 120, from })) out.push(n); return out; };
+  assert.ok(go([100, 104, 108, 112, 116, 113, 110, 104, 98]).length > 0); assert.equal(go([100, 102, 104, 106, 108, 105, 102, 98, 94]).length, 0); assert.equal(go([100, 104, 108, 112, 113, 114, 115, 116, 117]).length, 0);
+  const t = turnText({ rule: "turtle55", tf: "1h", side: 1, entry: 100, stop: 90, targets: [120] }, { best: 116, close: 107 }, T0, null); assert.match(t, /megfordulni látszik/); assert.match(t, /\+7,0/); assert.doesNotMatch(t, /undefined|NaN|https?:/);
+});

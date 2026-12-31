@@ -11,7 +11,7 @@ import { berlinMin, prepare, signal, type ScalpKey } from "./scalp";
 export type Jel = { night?: boolean; rule: string; tf: string; side: 1 | -1; entry: number; stop: number; targets: number[]; live?: [number, number] };
 export const JEL_FROM = Date.parse("2026-12-30T14:40:00Z");             // closings are reported only for trades opened after this
 export const FIVE: ScalpKey[] = ["double_top", "flag", "head_shoulders", "rsi_div", "turtle55"];
-export const OWN_MSG = new Set(["m_morning", "push16", "two_shift", "two_shift_half"]);      // these already have their own private messages
+export const OWN_MSG = new Set(["m_morning", "push16", "two_shift", "two_shift_half", "two_shift_early"]);      // these already have their own private messages
 export const twin = (rule: string) => /_35$|_trend$/.test(rule);        // the same entry as the original rule, with other targets or a filter
 
 /** Drawable patterns on closed 5m candles (oldest first, at least 260). */
@@ -105,7 +105,7 @@ export function past(rule: string, tf: string): string {
 /** The six rules of his MT5 robot (mt5/HRVT_Proven.mq5): only these send a private signal (Dec 30, Ádám: "csak amiből robotot csináltunk … a Nasdaq 100 volt a hatodik"). */
 export const ROBOT6 = new Set(["flag|GOLD|1h", "turtle55|GOLD|1h", "early_range|GOLD|15m", "day_range|GOLD|15m", "orb|GOLD|15m", "orb_ny|QQQ|15m"]);
 /** Newer, promising gold rules (long test at least about +0.05R): they send signals too, marked as new (Dec 30, Ádám: "jelölje meg az üzenetbe, hogy ez még új"). */
-export const UJ = new Set(["m_morning|1h", "push16|1h", "two_shift|4h", "two_shift|15m", "floor_break|1m", "trend_pause|4h", "stairs|1h", "second_chance|1h", "nr7|15m", "ema_chase|15m", "ema_chase|1h", "donchian_early|4h", "turtle55_early|1h", "sweep_gap|1h"]);
+export const UJ = new Set(["m_morning|1h", "push16|1h", "two_shift_early|15m", "floor_break|1m", "trend_pause|4h", "stairs|1h", "second_chance|1h", "nr7|15m", "ema_chase|15m", "ema_chase|1h", "donchian_early|4h", "turtle55_early|1h", "sweep_gap|1h"]);
 export const isNew = (rule: string, tf: string) => UJ.has(`${rule}|${tf}`);
 export const pays = (rule: string, tf: string, symbol = "GOLD") => ROBOT6.has(`${rule}|${symbol}|${tf}`) || (symbol === "GOLD" && isNew(rule, tf));
 /** Bitcoin breakouts and MACD (Dec 31, Ádám: "Igen jelezzen a bitcoin is"): lab rules, always marked as not proven. Bitcoin never closes, so these also come at night. */
@@ -151,6 +151,11 @@ export function btcText(list: Jel[], at: number): string {
     return `<b>${jelName(x.rule)}</b> · ${TFN[x.tf] ?? x.tf}\n${SEEN[x.rule]?.(x.side) ?? ""}\n\n➡️ Belépő: <b>${n0(x.entry)}</b>\n🛑 Stop: <b>${n0(x.stop)}</b> (${n0(k)} $)\n🎯 Cél: <b>${n0(t)}</b> (${n0(Math.abs(t - x.entry))} $)\n0,10 BTC: stop −${n0(k / 10)} $, cél +${n0(Math.abs(t - x.entry) / 10)} $\n${c ? `${e >= 5 ? "🟢" : e <= -5 ? "🔴" : "🟡"} Teszt Bitcoinon: ${e > 0 ? "+" : e < 0 ? "−" : ""}${Math.abs(e)} € kötésenként, 100 € kockázattal, ${n0(c[0])} kötés` : "⚪ Teszt Bitcoinon: még nincs"}\n${x.live ? winLine("", "", x.live) : ""}`;
   };
   return `${s > 0 ? "📈 <b>Bitcoin VÉTEL</b>" : "📉 <b>Bitcoin ELADÁS</b>"} · ${hm(at)}${list.length > 1 ? ` · ${list.length} szabály` : ""}\n⚠️ <b>Laborszabály, nem bizonyított</b>\n\n${list.map(one).join("\n\n———\n\n")}\n\nTőzsdei ár, az MT5 eltérhet: a zárójeles távolságot számold a belépődtől.\nCsak jelzés, te döntesz. Nem befektetési tanács.`;
+}
+/** A warning, not an order: the signal was at least half way and all five signs of a turn stand against it. */
+export function turnText(x: Jel, w: { best: number; close: number }, at: number, gap: number | null): string {
+  const p = (v: number) => n1(v - (gap ?? 0)), m = x.side * (w.close - x.entry), b = x.side * (w.best - x.entry);
+  return `⚠️ <b>Arany ${x.side > 0 ? "vétel" : "eladás"}: megfordulni látszik</b> · ${hm(at)}\n\n<b>${jelName(x.rule)}</b> · ${TFN[x.tf] ?? x.tf}\nMár megvolt a cél fele, most viszont mind az öt fordulójel ellene szól.\n\nBelépő: ${p(x.entry)}\nLegjobb pont: ${p(w.best)} (+${n1(b)} $)\nMost: <b>${p(w.close)}</b> (${m >= 0 ? "+" : "−"}${n1(Math.abs(m))} $)\nStop: ${p(x.stop)}, cél: ${p(x.targets[0])}\n\nA teszten ilyenkor 100-ból kb. 42 mégis célba ért, 54 a stopnál végzett. Kiszállni és bent maradni átlagban ugyanannyit hozott, úgyhogy te döntesz.${gap === null ? "\nTőzsdei ár, az MT5 pár dollárral eltér." : ""}\nNem befektetési tanács.`;
 }
 /** What became of the noticed lab trades, one short silent message. */
 export function endText(list: { rule: string; tf: string; side: 1 | -1; entry: number; exit: number; why: string }[], at: number, btc = false): string {

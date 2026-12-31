@@ -1,0 +1,13 @@
+szab jel  kotes figyelm. | tartas kiszallas kulonbseg(osszes kotesre) t  elso masodik 2022ota | figyelmeztetes utan: celba ert % / stop %
+K4   H3 614 194 | +0.160 +0.111 | -0.049 t -1.5  -0.006 -0.080 -0.104 | 56% / 43%  kiszallaskor atlag +0.54 R, tartva +0.69 R
+K4   H4 614 176 | +0.160 +0.114 | -0.046 t -1.5  -0.002 -0.078 -0.099 | 53% / 45%  kiszallaskor atlag +0.47 R, tartva +0.63 R
+K4   H5 614 112 | +0.160 +0.171 | +0.011 t +0.4  +0.059 -0.024 -0.049 | 42% / 55%  kiszallaskor atlag +0.36 R, tartva +0.30 R
+K4   E3 614 502 | +0.160 +0.041 | -0.119 t -2.4  -0.053 -0.167 -0.164 | 34% / 66%  kiszallaskor atlag -0.13 R, tartva +0.02 R
+K4   E4 614 450 | +0.160 +0.043 | -0.117 t -2.6  -0.052 -0.164 -0.199 | 33% / 66%  kiszallaskor atlag -0.16 R, tartva -0.00 R
+K4   E5 614 285 | +0.160 +0.073 | -0.087 t -2.3  -0.022 -0.133 -0.177 | 35% / 64%  kiszallaskor atlag -0.13 R, tartva +0.06 R
+T55  H3 2189 733 | +0.026 +0.012 | -0.015 t -0.9  -0.025 -0.007 -0.026 | 51% / 45%  kiszallaskor atlag +0.55 R, tartva +0.59 R
+T55  H4 2189 669 | +0.026 +0.014 | -0.013 t -0.8  -0.034 +0.003 -0.022 | 48% / 48%  kiszallaskor atlag +0.46 R, tartva +0.50 R
+T55  H5 2189 447 | +0.026 +0.016 | -0.010 t -0.8  -0.021 -0.002 -0.019 | 41% / 53%  kiszallaskor atlag +0.28 R, tartva +0.33 R
+T55  E3 2189 1706 | +0.026 -0.010 | -0.036 t -1.5  -0.055 -0.022 -0.028 | 31% / 67%  kiszallaskor atlag -0.09 R, tartva -0.04 R
+T55  E4 2189 1541 | +0.026 +0.005 | -0.022 t -1.0  -0.054 +0.003 -0.019 | 30% / 68%  kiszallaskor atlag -0.10 R, tartva -0.07 R
+T55  E5 2189 1002 | +0.026 +0.019 | -0.008 t -0.4  -0.031 +0.010 -0.015 | 27% / 69%  kiszallaskor atlag -0.14 R, tartva -0.12 R
