@@ -1,11 +1,14 @@
 // The Coach beyond gold (Dec 31, Ádám: "nem csak az aranyat … a bitcoinon is van olyan pozíció, amit el tudunk kapni", "meg az összes többi is"): Bitcoin, Ethereum, silver, EUR/USD.
-// Per market: the picture of the minute, a line when a quarter-hour close breaks the band or falls back into it, the long view, and the trend rules of the lab. On these markets the rules are not proven, several lost in the long test; the message says so. Journal only.
+// Per market the same as on gold (Dec 31, Ádám: "mindegyikre adjon jelzést és ugyanúgy mutasson, írjon mindent, mint aranyon"): the picture of the minute, a line at every quarter-hour close, what it is getting ready for, its opinion on a signal, targets, endings, the hourly line, the long view.
+// The rules announced are the ones whose long test on that very market was not negative; none of them is proven there, and the opinion says so (never more than half risk). No lot and no money: the lot value differs from broker to broker. Journal only.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { band as bandOf, bandText, bigText, MARK, nowOf, play, place, runs as runRule, runSteps, stepsLine, TF, zones, type Coach } from "@/lib/coach";
+import { levelsOf } from "@/lib/advisor";
+import { almostText, argue, band as bandOf, bandText, bigText, coachText, endCoach, hourText, ladder, leftText, MARK, nearText, nowOf, play, place, pools, runs as runRule, runSteps, stepText, TF, votes, weigh, zones, type Coach, type Scene } from "@/lib/coach";
 import { BT_REF } from "@/lib/btref";
-import { fourTrends } from "@/lib/earlyrange";
+import { fourTrends, TREND_NAMES } from "@/lib/earlyrange";
 import { marketOpen } from "@/lib/hours";
-import { BTC_SET, jelName } from "@/lib/jelzes";
+import { BTC_SET, isNight, jelName, twin } from "@/lib/jelzes";
+import { blackout, upcoming } from "@/lib/macro";
 import { nearest, RULES, type Rule } from "@/lib/kozel";
 import { loadBars, type Bar, type TF as Tfm } from "@/lib/market";
 import { marketOf, type Trade } from "@/lib/naplo";
@@ -16,9 +19,11 @@ import { follow, type Say } from "./sajat";
 export const MARKETS: [string, string][] = [["BTC", "Bitcoin"], ["ETH", "Ethereum"], ["SILVER", "Ezüst"], ["EURUSD", "EUR/USD"]];
 /** Average of 100 € risked in the long test of that very market. */
 const ref = (rule: string, m: string, tf: string) => BT_REF[`${rule}|${m}|${tf}`] ?? null;
-/** Bitcoin: the six trend rules that are announced anyway. Elsewhere only the ones that did not lose in the test. */
-const told = (rule: string, m: string, tf: string) => BTC_SET.has(`${rule}|${tf}`) && (m === "BTC" || (ref(rule, m, tf)?.[1] ?? -1) > 0);
-const LIST: Rule[] = (["donchian", "turtle55", "macd_cross"] as const).flatMap((key) => (["1h", "4h"] as const).map((tf) => ({ key, tf, name: RULES.find((r) => r.key === key)?.name ?? jelName(key), wait: "" })));
+/** Every rule of the lab whose long test on that market was not negative, and on Bitcoin the six trend rules that are announced anyway. */
+const told = (rule: string, m: string, tf: string) => !twin(rule) && ((ref(rule, m, tf)?.[1] ?? -1) > 0 || (m === "BTC" && BTC_SET.has(`${rule}|${tf}`)));
+/** The rules it can see coming: the ones lib/kozel.ts can compute ahead, and the trend rules on the hourly and the four-hour chart. */
+const LIST: Rule[] = [...RULES, ...(["donchian", "turtle55", "macd_cross"] as const).flatMap((key) => (["1h", "4h"] as const).filter((tf) => !RULES.some((r) => r.key === key && r.tf === tf)).map((tf) => ({ key, tf, name: RULES.find((r) => r.key === key)?.name ?? jelName(key), wait: "" })))];
+const vol = (b: Bar[], n = 14) => { let s = 0; for (let i = b.length - n; i < b.length; i++) s += Math.max(b[i].high, b[i - 1].close) - Math.min(b[i].low, b[i - 1].close); return s / n; };
 type Row = { id: string; symbol: string; strategy: string; timeframe: string; side: string; entry: number | string; stop: number | string; init_stop: number | string | null; target: number | string; opened_at: string };
 type In = { sb: SupabaseClient; token: string; dry: boolean; now: number; nowS: number; seen: string[]; running: { id: string; data: Coach }[]; trades: Trade[]; px: Record<string, number>; say: Say };
 export async function others(o: In): Promise<string[]> {
@@ -26,31 +31,46 @@ export async function others(o: In): Promise<string[]> {
   return (await Promise.all(MARKETS.map(([m, name]) => one(o, m, name, ((data ?? []) as Row[]).filter((r) => r.symbol === m)).catch((e) => `${m}: ${String(e).slice(0, 120)}`)))).filter((x): x is string => !!x);
 }
 async function one(o: In, m: string, name: string, open: Row[]): Promise<string | null> {
-  const { nowS } = o; if (!marketOpen(m, nowS)) return null; const src = inst(m)!.binance, okx = src.startsWith("OKX:"), [r15, r1, r4, rd] = await Promise.all([loadBars(src, "15m", 400), loadBars(src, "1h", 700), loadBars(src, "4h", 400), loadBars(src, (okx ? "1Dutc" : "1d") as Tfm, 300)]); if (r15.length < 60 || nowS - r15[r15.length - 1].time > 1800) return `${m}: régi ár`;
+  const { nowS } = o, hm = (t: number) => new Date(t * 1000).toLocaleTimeString("hu-HU", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" }); if (!marketOpen(m, nowS)) return null; const src = inst(m)!.binance, okx = src.startsWith("OKX:"), [r15, r1, r4, rd] = await Promise.all([loadBars(src, "15m", 400), loadBars(src, "1h", 700), loadBars(src, "4h", 400), loadBars(src, (okx ? "1Dutc" : "1d") as Tfm, 300)]); if (r15.length < 60 || nowS - r15[r15.length - 1].time > 1800) return `${m}: régi ár`;
   // the price of his own trading program when it sends one: everything moves by the same difference
   const last = r15[r15.length - 1].close, mine = Object.entries(o.px).find(([s]) => marketOf(s) === m)?.[1], gap = mine && Math.abs(mine / last - 1) < 0.01 ? last - mine : 0, mv = (b: Bar[]) => b.map((x) => ({ ...x, open: x.open - gap, high: x.high - gap, low: x.low - gap, close: x.close - gap })), shut = (b: Bar[], sec: number) => mv(b.filter((x) => x.time + sec <= nowS)), px = last - gap;
   const l15 = mv(r15), m15 = shut(r15, 900), h1 = shut(r1, 3600), h4 = shut(r4, 14400), d1 = shut(rd, 86400), tr = fourTrends(h1, h4, d1, nowS, m), zn = zones(h4, px, 8), id = (x: string) => `${m}~${x}`, eur = (r: number) => `${r >= 0 ? "+" : "−"}${Math.abs(Math.round(r * 100))} €`;
+  const refM = (rule: string, tf: string) => { const q = ref(rule, m, tf); return q ? [q[0], q[1]] as [number, number] : null; }, quiet = isNight(o.now) && m !== "BTC";   // Bitcoin is watched at night too, as in the lab
+  const next = upcoming(o.now, 5).find((e) => e.impact === "magas" && Date.parse(e.at) > o.now && Date.parse(e.at) < o.now + 6 * 3600e3), z: Scene = { trends: tr, levels: levelsOf(m15, d1, nowS, m), pools: pools(h1.slice(-240), px), soon: next ? { name: next.name, hm: hm(Date.parse(next.at) / 1000) } : null }, news = blackout(m, o.now)?.name ?? null;
+  const plan = (c: { rules: { rule: string; tf: string }[]; side: 1 | -1; entry: number; stop: number; target: number | null }) => runRule(c.rules) ? { steps: runSteps(c, zones(h1.slice(-500), c.entry, 6)), run: true } : { steps: ladder(c, zones(h4, c.entry, 8)) };
+  /** The same opinion as on gold, without lot and money. */
+  const judge = (c: { rules: { rule: string; tf: string }[]; side: 1 | -1; entry: number; stop: number; target: number | null }, at: number, rest: Row[]): Coach => { const v = votes(rest, c.rules, c.side), code = weigh({ ...c, px: at, against: v.against.length, news, ref: refM }); return { ...c, code: { w: code.w, why: code.why }, w: code.w, lot: 0, loss: 0, capped: false, limit: 0, cur: "", balance: null, room: null, votes: v, ...argue({ ...c, votes: v }, z), ...plan(c), at: nowS, m, name }; };
   for (const side of [1, -1] as const) {   // new trades of the lab
     const l = open.filter((r) => told(r.strategy, m, r.timeframe) && r.side === (side > 0 ? "buy" : "sell") && o.now - Date.parse(r.opened_at) < 10 * 60e3 && !o.seen.includes(id(r.id))); if (!l.length) continue;
-    const best = [...l].sort((a, b) => (ref(b.strategy, m, b.timeframe)?.[1] ?? -1) - (ref(a.strategy, m, a.timeframe)?.[1] ?? -1))[0], entry = Number(best.entry) - gap, stop = Number(best.init_stop ?? best.stop) - gap, rules = [best, ...l.filter((x) => x !== best)].map((r) => ({ rule: r.strategy, tf: r.timeframe })), steps = runSteps({ side, entry, stop }, zones(h1.slice(-500), entry, 6)), c = { rules, side, entry, stop, steps, run: true, at: nowS, loss: 0, w: 0 } as unknown as Coach, q = ref(best.strategy, m, best.timeframe), yes = tr.filter((x) => x === side).length;
-    const text = priced(m, () => `<b>${name}: ${side > 0 ? "vétel" : "eladás"} jelzés</b>\n${rules.map((r) => `${jelName(r.rule)} (${TF[r.tf] ?? r.tf})`).join(", ")}\nBelépő ${n1(entry)} · stop ${n1(stop)} (${n1(Math.abs(entry - stop))} $)\n${stepsLine(c)}\nA 4 trendből ${yes} erre mutat.\n${q ? `Ezen a piacon a teszt ${q[0]} kötésből 100 € kockázatra átlag ${eur(q[1])} volt${q[1] < 0 ? ", vagyis vesztett" : ""}` : "Ezen a piacon nincs rá teszt"}. Nem bizonyított, csak figyeljük.`);
-    if (await o.say(id(best.id), "signal", text, { rules, side, entry, stop, steps, run: true, at: nowS, m })) for (const x of l) if (x.id !== best.id) await o.sb.rpc("coach_put", { token: o.token, id: id(x.id), data: { with: best.id }, claim: true });
+    const best = [...l].sort((a, b) => (ref(b.strategy, m, b.timeframe)?.[1] ?? -1) - (ref(a.strategy, m, a.timeframe)?.[1] ?? -1))[0], entry = Number(best.entry) - gap, stop = Number(best.init_stop ?? best.stop) - gap, far = Number(best.target) - gap, target = Math.abs(far - entry) > 20 * Math.abs(entry - stop) ? null : far;
+    const rules = [best, ...l.filter((x) => x !== best)].map((r) => ({ rule: r.strategy, tf: r.timeframe })), c = judge({ rules, side, entry, stop, target }, px, open.filter((q) => !l.some((x) => x.id === q.id)));
+    if (await o.say(id(best.id), "signal", priced(m, () => coachText(c, nowS)), c)) for (const x of l) if (x.id !== best.id) await o.sb.rpc("coach_put", { token: o.token, id: id(x.id), data: { with: best.id }, claim: true });
   }
-  for (const e of o.running.filter((x) => x.id.startsWith(`${m}~`))) {
-    const d = e.data; if (!d?.steps || !d.at) continue; const r = play({ ...d, steps: d.steps }, l15.filter((x) => x.time >= Math.floor(d.at! / 900) * 900), turns(h1, d.side)), head = `${jelName(d.rules[0].rule)}, ${d.side > 0 ? "vétel" : "eladás"}`;
-    for (let i = 0; i < r.hits; i++) await o.say(id(`t${i + 1}-${e.id.slice(m.length + 1)}`), "step", priced(m, () => `<b>🎯 ${name}: ${i + 1}. cél megvan, ${n1(d.steps![i].price)}</b>\n${head} ${n1(d.entry)}-ról. ${i < 2 ? "A terv szerint 20 % ki" : "Nem zárunk belőle"}${i === 1 ? ", a stop a belépőre megy" : i > 1 ? ", a stop egy céllal mögötte" : ", a stop marad"}.`), { side: d.side });
-    if (r.out !== null) await o.say(`end-${e.id}`, "end", `<b>${r.sum > 0.005 ? "✅" : r.sum < -0.005 ? "❌" : "➖"} ${name}, lezárult: ${head}</b>\n${r.turn ? "A maradék a fordulásnál ment ki" : r.hits ? "A maradék a behúzott stopnál ment ki" : "Stop"}. 100 € kockázatra, díj nélkül ${eur(r.sum)}.`, { side: d.side });
+  for (const e of o.running.filter((x) => x.id.startsWith(`${m}~`))) {   // the plan of each signal, followed on 15m candles from the signal on
+    const d0 = e.data; if (!d0?.steps || !d0.at) continue; const d = { ...d0, m, name } as Coach, r = play({ ...d, steps: d.steps! }, l15.filter((x) => x.time >= Math.floor(d.at! / 900) * 900), d.run ? turns(h1, d.side) : []);
+    for (let i = 0; i < Math.min(r.hits, d.run ? 4 : d.steps!.length - 1); i++) await o.say(id(`t${i + 1}-${e.id.slice(m.length + 1)}`), "step", priced(m, () => stepText(d, i)), { side: d.side });
+    if (r.out !== null) { await o.say(`end-${e.id}`, "end", priced(m, () => endCoach(d, r)), { side: d.side }); continue; }
+    const t = priced(m, () => almostText(d, px)); if (t) await o.say(`most-${e.id}`, "most", t, { side: d.side });
   }
   const own = await follow({ m, trades: o.trades, seen: o.seen, h1, now15: l15, m15, px, nowS, perDollar: 0, cur: "", say: o.say, tell: async () => false });   // the lot size of these markets differs from broker to broker: no money amounts
   const cur4 = Math.floor(l15[l15.length - 1].time / 14400) * 14400, part = l15.filter((x) => x.time >= cur4), b4 = [...mv(r4).filter((x) => x.time < cur4), { ...part[0], time: cur4, high: Math.max(...part.map((x) => x.high)), low: Math.min(...part.map((x) => x.low)), close: px }];
-  const near = nearest({ "15m": l15, "1h": mv(r1), "4h": b4 }, tr, LIST.filter((r) => told(r.key, m, r.tf)), 0.03).filter((x) => x.hit && x.at > nowS && !open.some((q) => q.strategy === x.rule.key && q.timeframe === x.rule.tf)).sort((a, b) => Math.abs(a.hit!.price - px) - Math.abs(b.hit!.price - px))[0], hm = (t: number) => new Date(t * 1000).toLocaleTimeString("hu-HU", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" });
-  const pic = priced(m, () => ({ ...nowOf({ px, at: nowS, m15, z: zn, runs: [], trends: tr, soon: null, near: near ? `${near.rule.name} (${TF[near.rule.tf]}), ${near.hit!.side > 0 ? "vétel" : "eladás"}, ${hm(near.at)}-kor ${n1(near.hit!.price)} ${near.hit!.price >= px ? "fölötti" : "alatti"} zárásnál.` : null }), own, mt5: false, m }));
+  const nears = nearest({ "15m": l15, "1h": mv(r1), "4h": b4 }, tr, LIST.filter((r) => told(r.key, m, r.tf)), 0.03).filter((x) => x.hit && x.at > nowS && !open.some((q) => q.strategy === x.rule.key && q.timeframe === x.rule.tf)).map((x) => ({ ...x, hit: x.hit!, far: Math.abs(x.hit!.price - px) })).sort((a, b) => a.far - b.far), near = nears[0], band = vol(m15);
+  if (!quiet) {   // what it is getting ready for: a rule that one average quarter-hour move could set off, once per candle
+    const key = (x: { rule: Rule; at: number }, sd: number) => `${x.rule.key}|${x.rule.tf}|${sd}|${x.at}`;
+    for (const x of nears.filter((y) => y.far <= band).slice(0, 3)) { const h = x.hit; if (o.seen.includes(id(`near-${key(x, h.side)}`))) continue; const c = judge({ rules: [{ rule: x.rule.key, tf: x.rule.tf }], side: h.side, entry: h.price, stop: h.stop, target: h.target }, h.price, open); await o.say(id(`near-${key(x, h.side)}`), "near", priced(m, () => nearText(c, px, x.at)), { side: h.side }); }
+    for (const q of o.seen.filter((y) => y.startsWith(id("near-")))) {   // it was close on this very candle, and has gone three times as far
+      const k = q.slice(m.length + 6), [rule, tf, sd, at] = k.split("|"), side = Number(sd) as 1 | -1; if (Number(at) <= nowS || open.some((y) => y.strategy === rule && y.timeframe === tf)) continue;
+      const x = nears.find((y) => y.rule.key === rule && y.rule.tf === tf && y.hit.side === side); if (!x || x.far > 3 * band) await o.say(id(`left-${k}`), "left", priced(m, () => leftText(rule, tf, side, px, name)), { side });
+    }
+  }
+  const pic = priced(m, () => ({ ...nowOf({ px, at: nowS, m15, z: zn, runs: [], trends: tr, soon: null, near: near ? `${near.rule.name} (${TF[near.rule.tf]}), ${near.hit.side > 0 ? "vétel" : "eladás"}, ${hm(near.at)}-kor ${n1(near.hit.price)} ${near.hit.price >= px ? "fölötti" : "alatti"} zárásnál.` : null }), own, mt5: false, m }));
   const c15 = m15[m15.length - 1], slot = c15.time, text = `<b>${name}</b>${MARK}${JSON.stringify(pic)}`; if (o.dry) { await o.say(id("pic"), "pic", text); return null; }
   // one row per market is the picture: a new one each quarter of an hour, the one before is emptied so that it does not push the messages out of the window
   if (await o.say(id(`pic-${slot}`), "pic", text)) { for (const x of o.seen.filter((q) => q.startsWith(id("pic-")) && Number(q.slice(m.length + 5)) < slot).sort((a, b) => Number(b.slice(m.length + 5)) - Number(a.slice(m.length + 5))).slice(0, 2)) await o.sb.rpc("coach_put", { token: o.token, id: x, data: { kind: "left" }, claim: false }); }
   else await o.sb.rpc("coach_put", { token: o.token, id: id(`pic-${slot}`), data: { kind: "pic", text }, claim: false });
-  const bd = bandOf(m15), pb = bandOf(m15.slice(0, -1)), was = pb ? place(pb, m15[m15.length - 2].close) : null, at = bd ? place(bd, c15.close) : null, news = at === "lo2" || at === "hi2" || (at === "in" && (was === "lo2" || was === "hi2"));
-  if (news && nowS - slot < 1800) await o.say(id(`bar-${slot}`), "bar", priced(m, () => bandText(bd, c15, was, zn).text.replace("<b>", `<b>${name}: `)));
-  const h = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", hour12: false }).format(new Date(o.now))) % 24, day = new Date(o.now).toLocaleDateString("sv-SE", { timeZone: "Europe/Vienna" }); await o.say(id(`big-${day}-${h >= 14 ? 14 : 0}`), "big", priced(m, () => bigText(d1, px, tr, h4, name)));
+  const bd = bandOf(m15), pb = bandOf(m15.slice(0, -1)), was = pb ? place(pb, m15[m15.length - 2].close) : null, at = bd ? place(bd, c15.close) : null, brk = at === "lo2" || at === "hi2" || (at === "in" && (was === "lo2" || was === "hi2"));
+  void brk; if (nowS - slot < 1800 && (!quiet || own.length > 0)) await o.say(id(`bar-${slot}`), "bar", priced(m, () => bandText(bd, c15, was, zn).text.replace("<b>", `<b>${name}: `)));   // a line at every quarter-hour close, as on gold
+  const h = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", hour12: false }).format(new Date(o.now))) % 24, day = new Date(o.now).toLocaleDateString("sv-SE", { timeZone: "Europe/Vienna" }); if (!quiet) await o.say(id(`big-${day}-${h >= 20 ? 20 : h >= 14 ? 14 : h >= 8 ? 8 : 0}`), "big", priced(m, () => bigText(d1, px, tr, h4, name)));
+  const H = Math.floor(nowS / 3600) * 3600; if (!quiet && nowS - H < 900) await o.say(id(`hour-${H}`), "hour", priced(m, () => hourText({ name, px, names: TREND_NAMES, z, near: near ? { name: `${near.rule.name} (${TF[near.rule.tf]})`, side: near.hit.side, price: near.hit.price, close: near.at } : null }, nowS)));
   return null;
 }

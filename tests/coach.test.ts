@@ -68,3 +68,12 @@ test("band: his morning, bodies 3562 and wicks 3557", () => {
   const zz = (lo: number, hi: number) => ({ lo, hi, n: 2, last: 0 }), w = nowOf({ px: 3560, at: 68 * 900 + 60, m15: b, z: { above: [zz(3581, 3588)], below: [zz(3532, 3535), zz(3498, 3503)] }, runs: [], near: null });
   assert.match(w.head, /Lefelé van közelebb a kitörés: 2,8 \$/); assert.match(w.lines[0], /3562,4 alatti zárás, megerősítés a 3557,2 alatti zárás[\s\S]*padló 3532–3535, az 22 \$ út, utána 3498–3503/); assert.match(w.lines[1], /^Fölfelé[\s\S]*plafon 3581–3588/); assert.deepEqual(w.rows.map((r) => r.p), [3581, 3579, 3575, 3562.4, 3560, 3557.2, 3535, 3503]);
 });
+
+test("another market: the opinion never goes above half risk, names the market and shows no lot", () => {
+  const ref = () => [100, 0.2] as [number, number], w = weigh({ rules: [{ rule: "flag", tf: "1h" }], side: 1, entry: 100, stop: 90, target: 120, px: 100, against: 0, news: null, ref });
+  assert.equal(w.w, 0.5); assert.match(w.why[0], /Ezen a piacon nem bizonyított: a teszt 100 kötésből 100 € kockázatra átlag \+20 € volt\./);
+  assert.equal(weigh({ rules: [{ rule: "flag", tf: "1h" }], side: 1, entry: 100, stop: 90, target: 120, px: 100, against: 2, news: null, ref }).w, 0.25);
+  const c = { rules: [{ rule: "flag", tf: "1h" }], side: 1, entry: 100, stop: 90, target: 120, code: { w: w.w, why: w.why }, w: w.w, lot: 0, loss: 0, limit: 0, cur: "", balance: null, room: null, capped: false, votes: { with: [], against: [] }, m: "ETH", name: "Ethereum" } as Coach, t = coachText(c, 1798725600);
+  assert.match(t, /Coach · Ethereum VÉTEL/); assert.match(t, /<b>Fél kockázattal vállalnám<\/b>\n/); assert.doesNotMatch(t, /lot|legkisebb méret/);
+  assert.match(endCoach(c, { hits: 0, out: 90, sum: -1 }), /Ethereum, lezárult: .*\nStop\. 100 € kockázatra, díj nélkül −100 € lett volna\./);
+});
