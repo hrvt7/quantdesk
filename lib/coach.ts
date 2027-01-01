@@ -41,6 +41,7 @@ export function weigh(o: In): { w: Weight; why: string[]; stop: boolean } {
   let k = 0;
   if (o.ref) { k++; why.push(e === null ? "Ezen a piacon nincs rá teszt." : `Ezen a piacon nem bizonyított: a teszt ${best.ref![0]} kötésből 100 € kockázatra átlag ${e >= 0 ? "+" : "−"}${Math.abs(Math.round(e * 100))} € volt${e < 0 ? ", vagyis vesztett" : ""}.`); } else if (best.night || isNew(best.r.rule, best.r.tf)) { k++; why.push("A szabály még új, nem bizonyított."); } else if (e === null || e < 0.05) { k++; why.push("A szabály hosszú távon csak nagyjából nullán van."); }
   if (o.against) { k++; why.push(`${o.against} nyitott szabály a másik irányba mutat.`); }
+  if (e !== null && e < 0) k = Math.max(k, 2);   // Jan 1: a rule that lost in its own long test never gets more than a quarter, on any market
   return { w: ([1, 0.5, 0.25] as const)[Math.min(k, 2)], why, stop: false };
 }
 
@@ -110,7 +111,7 @@ export function argue(o: { side: 1 | -1; entry: number; stop: number; target: nu
   const wall = z.levels.filter((l) => way(l.price) > 0 && way(l.price) < end / 2).sort((x, y) => way(x.price) - way(y.price))[0]; if (wall) con.push(`Közel van előtte egy szint: ${wall.name}, ${n1(wall.price)}.`);
   const list = up ? z.pools.above : z.pools.below, pull = list.find((p) => way(p) > 0.25 * dist && way(p) <= end && !z.levels.some((l) => Math.abs(l.price - p) < 0.0005 * p)); if (pull) pro.push(`Az útján érintetlen ${up ? "csúcs" : "mélypont"} van ${n1(pull)}-nál, ott valószínűleg stopok ülnek.`);
   const trap = (up ? z.pools.below : z.pools.above).find((p) => { const x = o.side * (p - o.stop); return x >= 0 && x < 0.15 * dist; }); if (trap) con.push(`A stop ott van, ahol valószínűleg másoké is (${n1(trap)} mögött), egy kiszúrás elviheti.`);
-  if (o.target !== null && dist > 0 && way(o.target) < 2 * dist - 1e-9) con.push(`A cél a stop távolságának ${(way(o.target) / dist).toLocaleString("hu-HU", { maximumFractionDigits: 1 })}-szerese, ez 1:2 alatt van. A szabály ezzel a céllal lett tesztelve.`);
+  if (o.target !== null && dist > 0 && way(o.target) < 1.95 * dist) con.push(`A cél a stop távolságának ${(way(o.target) / dist).toLocaleString("hu-HU", { maximumFractionDigits: 1 })}-szerese, ez 1:2 alatt van. A szabály ezzel a céllal lett tesztelve.`);
   if (z.soon) con.push(`${z.soon.hm}-kor nagy adat jön: ${z.soon.name}.`);
   return { pro, con };
 }

@@ -85,3 +85,9 @@ test("larger timeframes: a pierce of last week's low and back is noticed, and th
   assert.ok(w.notes.some((x) => /^Ma alá szúrt, de visszajött: .*mélypont, 95,0 \(a mai mélypont 94,0\)\.$/.test(x)), w.notes.join(" | "));
   assert.ok(w.hot[0].key.endsWith("2026-12-31"));
 });
+test("a rule that lost in its own test on this market gets a quarter at most, one that earned keeps its half", () => {
+  const o = { rules: [{ rule: "turtle55", tf: "1h" }], side: -1 as const, entry: 47790, stop: 48532, target: 46308, px: 47790, against: 0, news: null };
+  assert.equal(weigh({ ...o, ref: () => [270, -0.03] }).w, 0.25); assert.equal(weigh({ ...o, ref: () => [706, 0.04] }).w, 0.5);
+  const z = { trends: [0, 0, 0, 0], levels: [], pools: { above: [], below: [] }, soon: null }, t = (target: number) => argue({ ...o, target, votes: { with: [], against: [] } }, z).con.some((x) => x.includes("1:2 alatt"));
+  assert.equal(t(46308), false); assert.equal(t(46600), true);   // 1482 of 742 shows as 2, so it is not called short
+});
