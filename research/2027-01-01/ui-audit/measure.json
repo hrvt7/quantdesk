@@ -1,0 +1,923 @@
+{
+ "d|Irányítópult": {
+  "height": 1190,
+  "overflowX": 0,
+  "texts": 119,
+  "controls": 31,
+  "cards": 7,
+  "h2": [
+   "Coach",
+   "Figyelt piacok",
+   "Pénzmozgás",
+   "Mai állapotod",
+   "Mire figyelj ma",
+   "Mozgástér",
+   "Következő fontos adatok"
+  ],
+  "fonts": {
+   "11": 1,
+   "13": 34,
+   "14": 31,
+   "15": 33,
+   "16": 11,
+   "20": 3,
+   "22": 4,
+   "24": 1,
+   "42": 1
+  },
+  "small": [
+   "i. 11px ×1"
+  ],
+  "smallN": 1,
+  "low": [],
+  "lowN": 0,
+  "tap": [
+   "button. 72x20 ×4",
+   "button.aib 137x36 ×4",
+   "button.ln 73x24 ×1",
+   "button.ln 62x28 ×1",
+   "button.ln 32x28 ×1",
+   "button.mkb 52x19 ×1",
+   "button.mkb 44x19 ×1",
+   "button.mkb 74x19 ×1",
+   "button.mkb 41x19 ×1",
+   "button.ln 39x28 ×1"
+  ],
+  "tapN": 19,
+  "tinyN": 8,
+  "noname": []
+ },
+ "d|Coach": {
+  "height": 1954,
+  "overflowX": 0,
+  "texts": 392,
+  "controls": 24,
+  "cards": 5,
+  "h2": [
+   "Üzenetek",
+   "Napi áttekintő",
+   "Arany",
+   "Irány",
+   "Nagyobb idősíkok"
+  ],
+  "fonts": {
+   "11": 1,
+   "12": 2,
+   "13": 172,
+   "14": 44,
+   "15": 155,
+   "16": 8,
+   "17": 5,
+   "20": 1,
+   "24": 1,
+   "34": 2,
+   "42": 1
+  },
+  "small": [
+   "span. 12px ×2",
+   "i. 11px ×1"
+  ],
+  "smallN": 3,
+  "low": [],
+  "lowN": 0,
+  "tap": [
+   "summary. 690x32 ×2",
+   "button. 75x34 ×1",
+   "button. 114x34 ×1",
+   "button.aib 99x36 ×1",
+   "button. 44x31 ×1"
+  ],
+  "tapN": 6,
+  "tinyN": 0,
+  "noname": []
+ },
+ "d|Chart": {
+  "height": 1480,
+  "overflowX": 0,
+  "texts": 95,
+  "controls": 70,
+  "cards": 1,
+  "h2": [],
+  "fonts": {
+   "11": 1,
+   "12": 1,
+   "13": 25,
+   "14": 60,
+   "17": 4,
+   "19": 1,
+   "24": 1,
+   "38": 1,
+   "42": 1
+  },
+  "small": [
+   "i. 11px ×1",
+   "small. 12px ×1"
+  ],
+  "smallN": 2,
+  "low": [],
+  "lowN": 0,
+  "tap": [
+   "button.ib 40x40 ×21",
+   "button. 38x34 ×3",
+   "a. 222x20 ×2",
+   "button. 42x48 ×2",
+   "button. 70x34 ×1",
+   "button. 64x34 ×1",
+   "button. 90x34 ×1",
+   "button. 61x34 ×1",
+   "button. 109x34 ×1",
+   "button. 89x34 ×1"
+  ],
+  "tapN": 54,
+  "tinyN": 6,
+  "noname": []
+ },
+ "d|Stratégiák": {
+  "height": 1417,
+  "overflowX": 0,
+  "texts": 92,
+  "controls": 38,
+  "cards": 3,
+  "h2": [
+   "EMA 20 visszahúzás"
+  ],
+  "fonts": {
+   "11": 1,
+   "12": 9,
+   "13": 39,
+   "14": 15,
+   "16": 24,
+   "24": 1,
+   "28": 1,
+   "32": 1,
+   "42": 1
+  },
+  "small": [
+   "small. 12px ×9",
+   "i. 11px ×1"
+  ],
+  "smallN": 10,
+  "low": [],
+  "lowN": 0,
+  "tap": [
+   "summary. 302x38 ×1",
+   "button.gh 100x40 ×1",
+   "button.gh 239x40 ×1",
+   "a.ln 177x24 ×1",
+   "button. 44x31 ×1"
+  ],
+  "tapN": 5,
+  "tinyN": 0,
+  "noname": [
+   "button."
+  ]
+ },
+ "d|Piacok": {
+  "height": 3372,
+  "overflowX": 0,
+  "texts": 457,
+  "controls": 83,
+  "cards": 13,
+  "h2": [
+   "24 óra alatt",
+   "Az irányával szemben",
+   "Piacfigyelő",
+   "Most fordul"
+  ],
+  "fonts": {
+   "11": 1,
+   "12": 32,
+   "13": 118,
+   "14": 152,
+   "15": 129,
+   "16": 10,
+   "17": 4,
+   "22": 9,
+   "24": 1,
+   "42": 1
+  },
+  "small": [
+   "span. 12px ×16",
+   "small. 12px ×8",
+   "small.up 12px ×6",
+   "small.dn 12px ×2",
+   "i. 11px ×1"
+  ],
+  "smallN": 33,
+  "low": [],
+  "lowN": 0,
+  "tap": [
+   "button. 72x20 ×9",
+   "button.aib 137x36 ×9",
+   "button. 54x18 ×9",
+   "a. 350x39 ×8",
+   "button.ln 64x24 ×3",
+   "button.aib 105x36 ×2",
+   "button.aib 338x36 ×2",
+   "button.mkb 74x19 ×2",
+   "button.gh 138x40 ×1",
+   "button. 153x18 ×1"
+  ],
+  "tapN": 63,
+  "tinyN": 29,
+  "noname": []
+ },
+ "d|Napló": {
+  "height": 2411,
+  "overflowX": 0,
+  "texts": 195,
+  "controls": 52,
+  "cards": 12,
+  "h2": [
+   "Miért léptél be?",
+   "Nettó eredmény",
+   "Nyereség és veszteség hányadosa",
+   "Nyerő kötések aránya",
+   "Átlagos nyerő és bukó",
+   "Eredmény alakulása",
+   "Napok",
+   "Hét napjai szerint",
+   "Nyitás órája szerint",
+   "Kötéseid minősége",
+   "Áttekintés",
+   "Kötések"
+  ],
+  "fonts": {
+   "11": 1,
+   "12": 4,
+   "13": 49,
+   "14": 35,
+   "15": 75,
+   "16": 24,
+   "18": 1,
+   "24": 1,
+   "32": 4,
+   "42": 1
+  },
+  "small": [
+   "em. 12px ×3",
+   "i. 11px ×1",
+   "span. 12px ×1"
+  ],
+  "smallN": 5,
+  "low": [],
+  "lowN": 0,
+  "tap": [
+   "button.ln 55x24 ×15",
+   "button.ln 88x24 ×6",
+   "button.ln 87x24 ×5",
+   "button.ln 89x24 ×3",
+   "select. 152x43 ×1",
+   "button.ln 65x24 ×1",
+   "button.ln 85x24 ×1",
+   "button. 44x31 ×1"
+  ],
+  "tapN": 33,
+  "tinyN": 0,
+  "noname": []
+ },
+ "d|Szokások": {
+  "height": 900,
+  "overflowX": 0,
+  "texts": 40,
+  "controls": 23,
+  "cards": 1,
+  "h2": [
+   "Tudod, mit rontasz el. Itt látod, mennyi"
+  ],
+  "fonts": {
+   "11": 1,
+   "13": 15,
+   "14": 12,
+   "17": 8,
+   "24": 1,
+   "30": 1,
+   "42": 1,
+   "60": 1
+  },
+  "small": [
+   "i. 11px ×1"
+  ],
+  "smallN": 1,
+  "low": [],
+  "lowN": 0,
+  "tap": [
+   "button. 1154x28 ×4",
+   "select. 152x43 ×1",
+   "button. 114x34 ×1",
+   "button. 81x34 ×1",
+   "button. 80x34 ×1",
+   "button. 118x34 ×1",
+   "button. 89x34 ×1",
+   "button. 44x31 ×1"
+  ],
+  "tapN": 11,
+  "tinyN": 0,
+  "noname": []
+ },
+ "d|Számlák": {
+  "height": 988,
+  "overflowX": 0,
+  "texts": 50,
+  "controls": 21,
+  "cards": 7,
+  "h2": [
+   "Ennyit ér most",
+   "Egyenleg",
+   "Nyitott kötéseken",
+   "Ma",
+   "Mozgástér",
+   "Milyen számlán kereskedsz?",
+   "Átmennél a vizsgán?"
+  ],
+  "fonts": {
+   "11": 1,
+   "13": 22,
+   "14": 10,
+   "15": 2,
+   "16": 8,
+   "24": 1,
+   "28": 2,
+   "32": 3,
+   "42": 1
+  },
+  "small": [
+   "i. 11px ×1"
+  ],
+  "smallN": 1,
+  "low": [],
+  "lowN": 0,
+  "tap": [
+   "input. 340x41 ×3",
+   "button. 107x34 ×1",
+   "button. 106x34 ×1",
+   "input. 13x13 ×1",
+   "a.ln 98x24 ×1",
+   "button. 44x31 ×1"
+  ],
+  "tapN": 8,
+  "tinyN": 1,
+  "noname": []
+ },
+ "d|Naptár": {
+  "height": 900,
+  "overflowX": 0,
+  "texts": 140,
+  "controls": 47,
+  "cards": 0,
+  "h2": [
+   "2026. december"
+  ],
+  "fonts": {
+   "11": 1,
+   "12": 23,
+   "13": 47,
+   "14": 32,
+   "15": 32,
+   "22": 1,
+   "23": 2,
+   "24": 1,
+   "42": 1
+  },
+  "small": [
+   "small. 12px ×23",
+   "i. 11px ×1"
+  ],
+  "smallN": 24,
+  "low": [
+   "b. rgb(139, 133, 122) 4.4 ×1"
+  ],
+  "lowN": 1,
+  "tap": [
+   "input. 13x13 ×1",
+   "button. 44x31 ×1"
+  ],
+  "tapN": 2,
+  "tinyN": 1,
+  "noname": []
+ },
+ "d|Riport": {
+  "height": 1871,
+  "overflowX": 0,
+  "texts": 102,
+  "controls": 21,
+  "cards": 7,
+  "h2": [
+   "Mennyit hoztál el abból, ami benne volt",
+   "Mi maradt a végén",
+   "Szélsőségek",
+   "Vétel és eladás",
+   "Melyik piac hozta",
+   "Mekkorát nyitottál egyszerre",
+   "Mennyivel voltál a csúcsod alatt"
+  ],
+  "fonts": {
+   "11": 1,
+   "13": 45,
+   "14": 11,
+   "15": 28,
+   "16": 7,
+   "20": 4,
+   "22": 4,
+   "24": 1,
+   "42": 1
+  },
+  "small": [
+   "i. 11px ×1"
+  ],
+  "smallN": 1,
+  "low": [],
+  "lowN": 0,
+  "tap": [
+   "button.dn 34x260 ×2",
+   "select. 152x43 ×1",
+   "button. 105x34 ×1",
+   "button. 65x34 ×1",
+   "button.up 34x260 ×1",
+   "button. 44x31 ×1"
+  ],
+  "tapN": 7,
+  "tinyN": 0,
+  "noname": []
+ },
+ "d|Közösségi": {
+  "height": 1641,
+  "overflowX": 0,
+  "texts": 48,
+  "controls": 30,
+  "cards": 0,
+  "h2": [],
+  "fonts": {
+   "11": 1,
+   "13": 15,
+   "14": 30,
+   "24": 1,
+   "42": 1
+  },
+  "small": [
+   "i. 11px ×1"
+  ],
+  "smallN": 1,
+  "low": [],
+  "lowN": 0,
+  "tap": [
+   "button.ln 115x40 ×13",
+   "select. 152x43 ×1",
+   "button. 83x34 ×1",
+   "button. 73x34 ×1",
+   "button. 66x34 ×1",
+   "button. 44x31 ×1"
+  ],
+  "tapN": 18,
+  "tinyN": 0,
+  "noname": []
+ },
+ "d|errors": [
+  "c:WebSocket connection to 'wss://data-stream.binance.vision/ws/btcusdt@kline_15m' failed: Ping received after close",
+  "c:Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+ ],
+ "m|Irányítópult": {
+  "error": "TimeoutError: page.click: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('nav button:has-text(\"Irányítópult\")')\u001b[22m\n\u001b[2m    - locator resolved to <button class=\"on\" aria-current=\"page"
+ },
+ "m|Coach": {
+  "height": 2736,
+  "overflowX": 0,
+  "texts": 394,
+  "controls": 24,
+  "cards": 5,
+  "h2": [
+   "Üzenetek",
+   "Napi áttekintő",
+   "Arany",
+   "Irány",
+   "Nagyobb idősíkok"
+  ],
+  "fonts": {
+   "11": 12,
+   "12": 2,
+   "13": 161,
+   "14": 44,
+   "15": 155,
+   "16": 8,
+   "17": 5,
+   "20": 1,
+   "21": 1,
+   "22": 2,
+   "27": 1,
+   "30": 2
+  },
+  "small": [
+   "span. 11px ×11",
+   "span. 12px ×2",
+   "i. 11px ×1"
+  ],
+  "smallN": 14,
+  "low": [],
+  "lowN": 0,
+  "tap": [
+   "summary. 330x32 ×2",
+   "button. 75x34 ×1",
+   "button. 114x34 ×1",
+   "button.aib 99x36 ×1",
+   "button. 44x31 ×1"
+  ],
+  "tapN": 6,
+  "tinyN": 0,
+  "noname": []
+ },
+ "m|Chart": {
+  "height": 2388,
+  "overflowX": 0,
+  "texts": 95,
+  "controls": 70,
+  "cards": 1,
+  "h2": [],
+  "fonts": {
+   "11": 12,
+   "12": 1,
+   "13": 22,
+   "14": 52,
+   "17": 5,
+   "21": 1,
+   "27": 1,
+   "28": 1
+  },
+  "small": [
+   "span. 11px ×11",
+   "i. 11px ×1",
+   "small. 12px ×1"
+  ],
+  "smallN": 13,
+  "low": [],
+  "lowN": 0,
+  "tap": [
+   "button. 38x34 ×3",
+   "button. 70x34 ×1",
+   "button. 64x34 ×1",
+   "button. 90x34 ×1",
+   "button. 61x34 ×1",
+   "button. 109x34 ×1",
+   "button. 89x34 ×1",
+   "button. 67x34 ×1",
+   "button. 136x34 ×1",
+   "button. 114x34 ×1"
+  ],
+  "tapN": 31,
+  "tinyN": 6,
+  "noname": []
+ },
+ "m|Stratégiák": {
+  "height": 2502,
+  "overflowX": 0,
+  "texts": 92,
+  "controls": 38,
+  "cards": 3,
+  "h2": [
+   "EMA 20 visszahúzás"
+  ],
+  "fonts": {
+   "11": 12,
+   "12": 9,
+   "13": 28,
+   "14": 15,
+   "16": 24,
+   "20": 1,
+   "21": 1,
+   "24": 1,
+   "27": 1
+  },
+  "small": [
+   "span. 11px ×11",
+   "small. 12px ×9",
+   "i. 11px ×1"
+  ],
+  "smallN": 21,
+  "low": [],
+  "lowN": 0,
+  "tap": [
+   "summary. 324x38 ×1",
+   "button.gh 100x40 ×1",
+   "button.gh 286x40 ×1",
+   "a.ln 177x24 ×1",
+   "button. 44x31 ×1"
+  ],
+  "tapN": 5,
+  "tinyN": 0,
+  "noname": [
+   "button."
+  ]
+ },
+ "m|Piacok": {
+  "height": 8500,
+  "overflowX": 0,
+  "texts": 456,
+  "controls": 83,
+  "cards": 13,
+  "h2": [
+   "24 óra alatt",
+   "Az irányával szemben",
+   "Piacfigyelő",
+   "Most fordul"
+  ],
+  "fonts": {
+   "11": 12,
+   "12": 32,
+   "13": 106,
+   "14": 152,
+   "15": 129,
+   "16": 10,
+   "17": 4,
+   "21": 1,
+   "22": 9,
+   "27": 1
+  },
+  "small": [
+   "span. 12px ×16",
+   "span. 11px ×11",
+   "small. 12px ×8",
+   "small.up 12px ×6",
+   "small.dn 12px ×2",
+   "i. 11px ×1"
+  ],
+  "smallN": 44,
+  "low": [],
+  "lowN": 0,
+  "tap": [
+   "button. 72x20 ×9",
+   "button.aib 137x36 ×9",
+   "button. 54x18 ×9",
+   "a. 324x39 ×8",
+   "button.ln 64x24 ×3",
+   "button.aib 105x36 ×2",
+   "button.aib 312x36 ×2",
+   "button.mkb 74x19 ×2",
+   "button.gh 138x40 ×1",
+   "button. 153x18 ×1"
+  ],
+  "tapN": 63,
+  "tinyN": 29,
+  "noname": []
+ },
+ "m|Napló": {
+  "height": 4175,
+  "overflowX": 0,
+  "texts": 195,
+  "controls": 52,
+  "cards": 12,
+  "h2": [
+   "Miért léptél be?",
+   "Nettó eredmény",
+   "Nyereség és veszteség hányadosa",
+   "Nyerő kötések aránya",
+   "Átlagos nyerő és bukó",
+   "Eredmény alakulása",
+   "Napok",
+   "Hét napjai szerint",
+   "Nyitás órája szerint",
+   "Kötéseid minősége",
+   "Áttekintés",
+   "Kötések"
+  ],
+  "fonts": {
+   "11": 15,
+   "12": 1,
+   "13": 38,
+   "14": 35,
+   "15": 75,
+   "16": 24,
+   "18": 1,
+   "21": 1,
+   "24": 4,
+   "27": 1
+  },
+  "small": [
+   "span. 11px ×11",
+   "em. 10.5px ×3",
+   "i. 11px ×1",
+   "span. 12px ×1"
+  ],
+  "smallN": 16,
+  "low": [],
+  "lowN": 0,
+  "tap": [
+   "button.ln 55x24 ×15",
+   "button.ln 88x24 ×6",
+   "button.ln 87x24 ×5",
+   "button.ln 89x24 ×3",
+   "select. 152x43 ×1",
+   "button.ln 65x24 ×1",
+   "button.ln 85x24 ×1",
+   "button. 44x31 ×1"
+  ],
+  "tapN": 33,
+  "tinyN": 0,
+  "noname": []
+ },
+ "m|Szokások": {
+  "height": 1296,
+  "overflowX": 0,
+  "texts": 40,
+  "controls": 23,
+  "cards": 1,
+  "h2": [
+   "Tudod, mit rontasz el. Itt látod, mennyi"
+  ],
+  "fonts": {
+   "11": 12,
+   "13": 4,
+   "14": 12,
+   "17": 8,
+   "21": 1,
+   "22": 1,
+   "27": 1,
+   "38": 1
+  },
+  "small": [
+   "span. 11px ×11",
+   "i. 11px ×1"
+  ],
+  "smallN": 12,
+  "low": [],
+  "lowN": 0,
+  "tap": [
+   "button. 324x28 ×3",
+   "select. 152x43 ×1",
+   "button. 114x34 ×1",
+   "button. 81x34 ×1",
+   "button. 80x34 ×1",
+   "button. 118x34 ×1",
+   "button. 89x34 ×1",
+   "button. 44x31 ×1"
+  ],
+  "tapN": 10,
+  "tinyN": 0,
+  "noname": []
+ },
+ "m|Számlák": {
+  "height": 1855,
+  "overflowX": 0,
+  "texts": 50,
+  "controls": 21,
+  "cards": 7,
+  "h2": [
+   "Ennyit ér most",
+   "Egyenleg",
+   "Nyitott kötéseken",
+   "Ma",
+   "Mozgástér",
+   "Milyen számlán kereskedsz?",
+   "Átmennél a vizsgán?"
+  ],
+  "fonts": {
+   "11": 12,
+   "13": 11,
+   "14": 10,
+   "15": 2,
+   "16": 8,
+   "21": 1,
+   "22": 2,
+   "24": 3,
+   "27": 1
+  },
+  "small": [
+   "span. 11px ×11",
+   "i. 11px ×1"
+  ],
+  "smallN": 12,
+  "low": [],
+  "lowN": 0,
+  "tap": [
+   "input. 324x41 ×2",
+   "button. 107x34 ×1",
+   "button. 106x34 ×1",
+   "input. 218x41 ×1",
+   "input. 13x13 ×1",
+   "a.ln 98x24 ×1",
+   "button. 44x31 ×1"
+  ],
+  "tapN": 8,
+  "tinyN": 1,
+  "noname": []
+ },
+ "m|Naptár": {
+  "height": 6280,
+  "overflowX": 0,
+  "texts": 138,
+  "controls": 44,
+  "cards": 0,
+  "h2": [
+   "2027. január"
+  ],
+  "fonts": {
+   "11": 12,
+   "12": 23,
+   "13": 36,
+   "14": 31,
+   "15": 31,
+   "21": 1,
+   "22": 1,
+   "23": 2,
+   "27": 1
+  },
+  "small": [
+   "small. 12px ×23",
+   "span. 11px ×11",
+   "i. 11px ×1"
+  ],
+  "smallN": 35,
+  "low": [
+   "b. rgb(139, 133, 122) 4.4 ×1"
+  ],
+  "lowN": 1,
+  "tap": [
+   "input. 13x13 ×1",
+   "button. 44x31 ×1"
+  ],
+  "tapN": 2,
+  "tinyN": 1,
+  "noname": []
+ },
+ "m|Riport": {
+  "height": 3260,
+  "overflowX": 0,
+  "texts": 99,
+  "controls": 21,
+  "cards": 7,
+  "h2": [
+   "Mennyit hoztál el abból, ami benne volt",
+   "Mi maradt a végén",
+   "Szélsőségek",
+   "Vétel és eladás",
+   "Melyik piac hozta",
+   "Mekkorát nyitottál egyszerre",
+   "Mennyivel voltál a csúcsod alatt"
+  ],
+  "fonts": {
+   "11": 12,
+   "13": 33,
+   "14": 18,
+   "15": 19,
+   "16": 7,
+   "17": 1,
+   "19": 4,
+   "20": 3,
+   "21": 1,
+   "27": 1
+  },
+  "small": [
+   "span. 11px ×11",
+   "i. 11px ×1"
+  ],
+  "smallN": 12,
+  "low": [],
+  "lowN": 0,
+  "tap": [
+   "button.dn 34x220 ×2",
+   "select. 152x43 ×1",
+   "button. 105x34 ×1",
+   "button. 65x34 ×1",
+   "button.up 34x220 ×1",
+   "button. 44x31 ×1"
+  ],
+  "tapN": 7,
+  "tinyN": 0,
+  "noname": []
+ },
+ "m|Közösségi": {
+  "height": 3017,
+  "overflowX": 0,
+  "texts": 41,
+  "controls": 23,
+  "cards": 0,
+  "h2": [],
+  "fonts": {
+   "11": 12,
+   "13": 4,
+   "14": 23,
+   "21": 1,
+   "27": 1
+  },
+  "small": [
+   "span. 11px ×11",
+   "i. 11px ×1"
+  ],
+  "smallN": 12,
+  "low": [],
+  "lowN": 0,
+  "tap": [
+   "button.ln 115x40 ×6",
+   "select. 152x43 ×1",
+   "button. 83x34 ×1",
+   "button. 73x34 ×1",
+   "button. 66x34 ×1",
+   "button. 44x31 ×1"
+  ],
+  "tapN": 11,
+  "tinyN": 0,
+  "noname": []
+ },
+ "m|errors": [
+  "c:Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+  "c:Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+ ]
+}
