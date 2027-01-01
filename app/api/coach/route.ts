@@ -17,6 +17,7 @@ import { barOpen, marketOpen, traded } from "@/lib/hours";   // barOpen: the exc
 import { turns } from "@/lib/poz";
 import { follow } from "./sajat";
 import { luckOf } from "./szeria";
+import { fresh as bigBar, unusualText } from "@/lib/szokatlan";
 import { others } from "./tobbi";
 import { nearest, type Tf } from "@/lib/kozel";
 import { isNight, jelName, NIGHT, nightRule, pays, refOf, twin } from "@/lib/jelzes";
@@ -175,6 +176,7 @@ Terv, te döntesz. Nem befektetési tanács.`, isNight(now)).catch(() => false);
       const x = near.find((y) => y.rule.key === rule && y.rule.tf === tf && y.hit.side === side); if (!x || x.far > 3 * band) await say(`left-${s.slice(5)}`, "left", leftText(rule, tf, side, px), { side });
     }
   }
+  { const u = !quiet && m15.length && nowS - m15[m15.length - 1].time < 1800 ? bigBar(m15) : null; if (u) await say(`szok-${u.time}`, "hour", unusualText("arany", "GOLD", "15m", u)); }   // an unusually large candle, journal only (lib/szokatlan.ts)
   const last = m15.at(-1); if (last && (dry || ((!quiet || own.length > 0) && nowS - last.time < 1800))) {   // one line per quarter-hour close; the picture of this minute travels in the same line, after the mark, and is rewritten every minute
     const bd = bandOf(m15), pb = bandOf(m15.slice(0, -1)), text = `${bandText(bd, last, pb ? place(pb, m15[m15.length - 2].close) : null, zn).text}${MARK}${JSON.stringify(now1)}`, id = `bar-${last.time}`;
     if (!(await say(id, "bar", text)) && !dry) await sb.rpc("coach_put", { token, id, data: { kind: "bar", text }, claim: false });

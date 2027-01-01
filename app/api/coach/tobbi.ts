@@ -20,6 +20,7 @@ import { n1, priced } from "@/lib/szam";
 import { fits, tervOf } from "@/lib/terv";
 import { follow, type Say } from "./sajat";
 import { luckOf } from "./szeria";
+import { fresh as bigBar, unusualText } from "@/lib/szokatlan";
 import { closedPic } from "./zarva";
 export const MARKETS: [string, string][] = [["BTC", "Bitcoin"], ["ETH", "Ethereum"], ["SILVER", "Ezüst"], ["EURUSD", "EUR/USD"]];
 /** The dollar index of the exchange per market: the spot price brokers quote. */
@@ -78,6 +79,10 @@ async function one(o: In, m: string, name: string, open: Row[]): Promise<string 
       const k = q.slice(m.length + 6), [rule, tf, sd, at] = k.split("|"), side = Number(sd) as 1 | -1; if (Number(at) <= nowS || open.some((y) => y.strategy === rule && y.timeframe === tf)) continue;
       const x = nears.find((y) => y.rule.key === rule && y.rule.tf === tf && y.hit.side === side); if (!x || x.far > 3 * band) await o.say(id(`left-${k}`), "left", priced(m, () => leftText(rule, tf, side, px, name)), { side });
     }
+  }
+  if (!quiet) {   // an unusually large candle, journal only (lib/szokatlan.ts): the range on the prices he sees, the volume from the contract
+    const v15 = new Map(k15.map((x) => [x.time, x.volume])), a = m15.map((x) => ({ ...x, volume: v15.get(x.time) ?? 0 })), u = nowS - (a.at(-1)?.time ?? 0) < 1800 ? bigBar(a) : null; if (u) await o.say(id(`szok-${u.time}`), "hour", priced(m, () => unusualText(name, m, "15m", u)), { side: u.side });
+    if (m === "BTC" || m === "ETH") { const v1 = new Map(k1.map((x) => [x.time, x.volume])), b = h1.map((x) => ({ ...x, volume: v1.get(x.time) ?? 0 })), w = nowS - (b.at(-1)?.time ?? 0) < 4500 ? bigBar(b) : null; if (w) await o.say(id(`szok1h-${w.time}`), "hour", priced(m, () => unusualText(name, m, "1h", w)), { side: w.side }); }
   }
   const wd = priced(m, () => wide(h1, h4, d1, px, nowS));
   if (!quiet) { const fresh: string[] = []; for (const x of wd.hot) if (await o.say(id(`wide-${x.key}`), "hour", priced(m, () => `<b>${name}, nagyobb idősík · ${n1(px)}</b>\n${x.text}`))) fresh.push(x.text); if (fresh.length) await o.tell(priced(m, () => `🔭 <b>${name}, nagyobb idősík · ${n1(px)}</b>\n${fresh.join("\n")}\n\nTény, nem jelzés. Nem befektetési tanács.`)).catch(() => false); }
