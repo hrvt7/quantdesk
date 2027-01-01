@@ -36,3 +36,9 @@ orb|GOLD 556 0.103 51
 turtle55|GOLD 426 0.047 36
 flag|GOLD 114 0.22 43
 orb|QQQ 5 0.075 40
+
+== C) lépcsős kockázat (0,5 / 0,25 / 0,125 %), a terv korlátaival
+teljes  n=196 | 1. fázis: át   96% buk    0% nyitott    4% medián  129 nap | mindkettő: át   91% buk    0% nyitott    9% medián  205 nap
+1. fél  n=109 | 1. fázis: át  100% buk    0% nyitott    0% medián  247 nap | mindkettő: át  100% buk    0% nyitott    0% medián  315 nap
+2. fél  n= 87 | 1. fázis: át   91% buk    0% nyitott    9% medián   99 nap | mindkettő: át   80% buk    0% nyitott   20% medián  154 nap
+egy folyamatos futás 2022-09-től, cél nélkül: legmélyebb egyenleg 94251 vége 179206
