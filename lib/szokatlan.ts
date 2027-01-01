@@ -2,7 +2,7 @@ import type { Bar } from "./market";
 // An unusually large candle, said as a fact (research/2027-01-01/szokatlan-gyertya; Jan 1, Ádám's "watch engine" list: volume spike, ATR move, anomaly; "Igen" to measuring it and wiring it into the Coach).
 // Large: true range at least 3 times the median of the 96 candles before. Volume spike: at least 3 times the median volume of those candles.
 // Measured 2009–2026 (gold) and 2020–2026 (coins): after a large candle the next 12 candles move more than at other times (AFTER, against all candles), on 15m with no direction at all.
-// Direction only in one cell: Bitcoin 1h, large candle and volume spike together: +0.5 median ranges on in 12 hours, 1380 cases, t 3.9. Small and before costs: a fact for the journal, not a signal.
+// Direction only in one cell: Bitcoin 1h, large candle and volume spike together: +0.5 median ranges on in 12 hours, 1380 cases, t 3.9. Small and before costs: a fact for the journal and his private Telegram, not a signal.
 export const BIG_X = 3, BACK = 96, PAUSE = 4;
 /** [cases, how many times the usual the next 12 candles moved] */
 export const AFTER: Record<string, [number, number]> = { "GOLD|15m": [6730, 1.4], "BTC|15m": [5884, 1.6], "ETH|15m": [5706, 1.5], "BTC|1h": [1780, 1.4], "ETH|1h": [1656, 1.4] };
