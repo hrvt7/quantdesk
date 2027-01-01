@@ -5,7 +5,7 @@ test("weight: proven and unopposed is full, each doubt halves it", () => {
   assert.equal(weigh(base).w, 1); assert.equal(weigh({ ...base, against: 2 }).w, 0.5);
   assert.equal(weigh({ ...base, rules: [{ rule: "two_shift_early", tf: "15m" }] }).w, 0.5);
   assert.equal(weigh({ ...base, rules: [{ rule: "two_shift_early", tf: "15m" }], against: 1 }).w, 0.25);
-  assert.equal(weigh({ ...base, rules: [{ rule: "turtle55", tf: "1h" }] }).w, 0.5);
+  assert.equal(weigh({ ...base, rules: [{ rule: "turtle55", tf: "1h" }] }).w, 0.25);   // its long gold test is just below zero (723 trades, -0.007R)
   assert.equal(weigh({ ...base, rules: [{ rule: "turtle55", tf: "4h", night: true }] }).w, 0.5);
 });
 test("hard stops: news, price ran away, price at the stop", () => {
