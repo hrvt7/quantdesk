@@ -10,3 +10,8 @@ SPREAD minden évben ugyanaz: 0,12 / 0,30 (FŐ) / 0,50 $.
 KONTROLL A: ugyanez, de belépő a fordulógyertya záróján, rés nélkül. KONTROLL B: belépő az első záráson, amelyik visszajön a PDL fölé (forduló és rés nélkül). Mindkettő stopja és célja ugyanaz.
 SZOMSZÉDOK: idősáv New York (14:30–18:00) és egész nap (8–22); cél 3R; forduló-ablak 30 / 120 perc.
 ÁTMENT: fő cella (London, 2R, 0,30 $) > +0,05R, >= 100 kötés, mindkét félidő +, napi t >= 2,5; 2019 óta is +; jobb mindkét kontrollnál; a másik forráson is +. Ha átmegy, CSAK laborba kerül.
+
+# EREDMÉNY (2027-01-01): NEM MENT ÁT, egyértelműen veszteséges
+Fő cella (London, 2R, 0,30 $): −0,294R, 326 kötés, 28% nyerő, t −4,5, mindkét félidő és 16 évből 13 mínusz. 0,12 $ spreaddel is −0,186R (t −2,8), vagyis díj nélkül is mínusz körül van (a díj itt kb. 0,08R).
+A rés nem segít: a forduló záróján belépve −0,161R (406), a PDL fölé visszazáráskor −0,179R (275). New York −0,082R, egész nap −0,176R (920 kötés, t −4,6), 3R céllal −0,237R. Másik forrás 2023-06-tól −0,159R (61).
+Medián kockázat 2,3 $: ilyen szűk stopnál a 0,30 $ spread a kockázat 13%-a.
