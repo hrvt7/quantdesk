@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { MARK, type Now } from "@/lib/coach";
 import { marketOf } from "@/lib/naplo";
 import { n1, priced } from "@/lib/szam";
+import Attekinto from "./Attekinto";
 import Kep from "./Kep";
 import Poz from "./Poz";
 import { parts } from "./Uzenetek";
@@ -63,7 +64,7 @@ export default function Coach({ lines: all, quotes, side }: { lines: Line[] | nu
         {!lines ? <p className="few">Betöltés…</p> : !n ? <p className="few">{only ? "Még nem volt jelzés, amióta figyelek." : m === "GOLD" ? "Még nem írtam semmit. Reggel 8 és este 10 között óránként jelentkezem, jelzésnél azonnal." : "Itt még nem történt olyan, ami számít. Kitörésnél és jelzésnél írok."}</p>
           : list.map((x, i) => <div key={x.id} className="cmw">{(!i || day(list[i - 1].at) !== day(x.at)) && <h3>{day(x.at)}</h3>}<article className={cls(x)}><header><em>{TAG[x.kind]}</em><time dateTime={x.at}>{hm(x.at)}</time></header><Text s={x.text.replace(/\n+Vélemény, te döntesz\. Nem befektetési tanács\.$/, "")} /></article></div>)}
       </div></section>
-    <div className="cside">{!!now?.own?.length && <Poz now={now} price={price} />}{now ? <Kep key={m} now={now} price={price} big={big?.text} /> : <p className="few">{lines ? m === "GOLD" ? "Reggel 8 és este 10 között figyelem az aranyat." : "Ez a piac most zárva van, vagy egy percen belül itt lesz a kép." : "Betöltés…"}</p>}
+    <div className="cside"><Attekinto />{!!now?.own?.length && <Poz now={now} price={price} />}{now ? <Kep key={m} now={now} price={price} big={big?.text} /> : <p className="few">{lines ? m === "GOLD" ? "Reggel 8 és este 10 között figyelem az aranyat." : "Ez a piac most zárva van, vagy egy percen belül itt lesz a kép." : "Betöltés…"}</p>}
       <p className="few">A szintek a múltból jönnek, nem jóslat. A Coach csak véleményt ír, nem nyit és nem zár semmit.</p></div>
   </div>;
 }
