@@ -21,6 +21,7 @@ import Riport from "./Riport";
 import Strategiak from "./Strategiak";
 import Coach, { CoachMini, pics, picture, useCoach, type Line } from "./Coach";
 import { Kepek } from "./Terv";
+import Piacfigyelo from "./Piacfigyelo";
 import Kartyak from "./Kartyak";
 import Idovonal from "./Idovonal";
 import * as X from "@/lib/esely";
@@ -275,6 +276,7 @@ function Markets({ mk, out, err, chart, choose, now, trades, sync, only }: { onl
     {!only && <><div className="mkh"><p className="few">{out.length ? `Most nem jön ár: ${out.map((k) => P.inst(k)?.label).join(", ")}. Percenként újra próbálom.` : ""}</p><button className="gh" onClick={choose}>Piacok beállítása</button></div>
     <section className="cd strip"><h2>24 óra alatt</h2><Flow rows={[...mk].sort((a, b) => Number(a.shut) - Number(b.shut) || Math.abs(b.ch) - Math.abs(a.ch)).map((m) => ({ k: m.label, v: m.shut ? null : m.ch }))} /></section>
     <section className={`cd strip ${anti.length ? "warn" : ""}`}><h2><Tip label="Mit jelent ez?" text="A négyórás irány még az egyik felé mutat, de az ár 24 óra alatt a másik felé ment, érezhetően. Lehet visszahúzódás, lehet a fordulat eleje. Csak szól, hogy nézd meg a chartot."><u>Az irányával szemben</u></Tip></h2>{anti.length ? <ul className="at">{anti.map((m) => <li key={m.key}><button className="ln" onClick={() => chart(m.key)}>{m.label}</button><span>négy órán {m.tr[1] > 0 ? "fölfelé" : "lefelé"}, mégis</span><em className={tone(m.ch)}>{pct(m.ch)}</em></li>)}</ul> : <p className="few">Most egyik piac sem.</p>}</section>
+    <Piacfigyelo />
     <Fordul feed={el} keys={mk.map((m) => m.key)} open={setEk} />
     <p className="few">A pontszám azt mutatja, hol áll most a piac: fele az irány négy idősíkon, fele az, mekkorát ment 24 óra alatt a szokásoshoz képest. Nem jóslat; hogy a négyórás irány eddig hányszor vált be, a kártya alján látod.</p></>}
     <div className="g mkg">{mk.map((m, i) => <Card key={m.key} cls="mkc">
