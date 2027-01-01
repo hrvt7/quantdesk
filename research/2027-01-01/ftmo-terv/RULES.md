@@ -27,3 +27,7 @@ Az első futás szerint a teljes −10 % a szűk keresztmetszet (legnagyobb viss
 Egy lépcsős változatot nézek meg, mást nem: C) a B korlátai, és a kockázat az egyenleghez igazodik:
 egyenleg > 97 000 $: 0,5 %; 94 000–97 000 $: 0,25 %; 94 000 $ alatt: 0,125 %. (Mindig a nap eleji egyenleg dönt.)
 Ugyanazok a kimenetek. Ha a bukás mindkét félben ≤ 10 %, ez lesz az ajánlás a sima 0,25 % helyett, mert gyorsabb.
+
+## 2. kiegészítés (21:4x, futtatás előtt)
+Az FTMO-robotban (mt5/HRVT_FTMO.mq5) a `day_range` és az `orb` aranyon KI van kapcsolva, mert 2012–2022 között nem kerestek. Az első futás kötéseinek kétharmada ebből a kettőből jött, tehát az túl szép képet ad.
+D) Ugyanaz a számolás csak a két bekapcsolt, a fájlban meglévő szabállyal: arany `flag 1h` + `turtle55 1h` (a turtle itt a 100 napos trendszűrő nélkül szerepel, mert a fájl úgy tartalmazza). Rögzített 0,25 / 0,5 / 0,75 / 1,0 % és a C lépcső, a B korlátaival. Ez lesz az irányadó a tervben; az A–C a bővebb készlet felső becslése.
