@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import type * as J from "@/lib/naplo";
 import { ElemzesResz, useElemzes } from "./Elemzes";
 import { useGap, type Quotes } from "./gap";
+import GammaResz from "./GammaResz";
 import Reszlet from "./Piackartya";
 import Terv, { usePlan } from "./Terv";
 
@@ -16,6 +17,7 @@ export default function Reszletek({ m, trades, sync, now, close }: { m: Piac; tr
     <header><div><small>Részletek · {p(m.px)}{m.shut ? " · zárva" : ` · ${m.ch < 0 ? "−" : "+"}${Math.abs(m.ch).toFixed(2).replace(".", ",")}%`}</small><h2>{m.label}</h2></div><button ref={box} className="gh" onClick={close}>Bezár</button></header>
     {plan ? <Terv t={plan.plan} px={Math.abs((m.px + gap) / plan.px - 1) < 0.015 ? m.px + gap : plan.px} m={m.key} /> : <p className="few">Ehhez a piachoz nincs terv: a nagy irányt és a döntő szinteket 34 piacra számolom.</p>}
     <ElemzesResz k={m.key} feed={feed} gap={gap} trades={trades} />
+    {m.key === "BTC" && <GammaResz px={m.px + gap} />}
     <section><h3>Pontszám és idősíkok: merre mozog most</h3><Reszlet k={m.key} n={0} now={now} st={{ tr: m.tr, ch: m.ch, typ: m.typ, ratio: m.move?.ratio ?? null, shut: m.shut }} /></section>
     <p className="few">A pontszám fele az irány négy idősíkon, fele az, mekkorát ment 24 óra alatt a szokásoshoz képest. Minden szám gyertyákból és a naptárból számolva. Háttér, nem belépőjel.</p>
   </div></div></div>, document.body);
