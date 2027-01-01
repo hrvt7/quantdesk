@@ -1,0 +1,54 @@
+
+== BTC 5 perc | 2020-01-01– | költség medián 0.25R
+FŐ 2R       n  4712 -0.302R nyerő  34% t -14.5 | felek -0.272/-0.327 | költség nélkül +0.006
+  esés      n  2389 -0.320R nyerő  33% t -11.0
+  emelkedés n  2323 -0.284R nyerő  35% t -9.5
+M1 mélypont n  4712 -0.332R nyerő  45% t -21.2 | költség nélkül -0.024
+M2 követő   n  4712 -0.347R nyerő  23% t -12.6 | költség nélkül -0.039
+A azonnal   n  6695 -0.183R nyerő  35% t -10.8 | költség nélkül +0.012
+B kis gyertya n 19591 -0.402R nyerő  33% t -39.6 | költség nélkül -0.013
+
+== BTC 15 perc | 2020-01-01– | költség medián 0.14R
+FŐ 2R       n  1701 -0.090R nyerő  37% t -2.6 | felek -0.111/-0.072 | költség nélkül +0.082
+  esés      n   844 -0.081R nyerő  37% t -1.6
+  emelkedés n   857 -0.098R nyerő  36% t -2.0
+M1 mélypont n  1701 -0.140R nyerő  52% t -5.2 | költség nélkül +0.032
+M2 követő   n  1701 +0.022R nyerő  27% t +0.3 | költség nélkül +0.194
+A azonnal   n  2282 +0.019R nyerő  39% t +0.6 | költség nélkül +0.114
+B kis gyertya n  5677 -0.269R nyerő  32% t -14.4 | költség nélkül -0.040
+
+== ETH 5 perc | 2020-01-01– | költség medián 0.19R
+FŐ 2R       n  4575 -0.208R nyerő  35% t -9.8 | felek -0.169/-0.243 | költség nélkül +0.037
+  esés      n  2321 -0.217R nyerő  35% t -7.3
+  emelkedés n  2254 -0.198R nyerő  35% t -6.5
+M1 mélypont n  4575 -0.247R nyerő  46% t -14.6 | költség nélkül -0.002
+M2 követő   n  4575 -0.208R nyerő  24% t -5.8 | költség nélkül +0.037
+A azonnal   n  6249 -0.094R nyerő  36% t -5.3 | költség nélkül +0.045
+B kis gyertya n 20202 -0.282R nyerő  34% t -27.9 | költség nélkül +0.027
+
+== ETH 15 perc | 2020-01-01– | költség medián 0.11R
+FŐ 2R       n  1632 -0.110R nyerő  34% t -3.1 | felek -0.090/-0.128 | költség nélkül +0.024
+  esés      n   837 -0.108R nyerő  34% t -2.2
+  emelkedés n   795 -0.113R nyerő  34% t -2.2
+M1 mélypont n  1632 -0.147R nyerő  50% t -5.3 | költség nélkül -0.013
+M2 követő   n  1632 -0.064R nyerő  27% t -1.3 | költség nélkül +0.070
+A azonnal   n  2163 +0.012R nyerő  38% t +0.4 | költség nélkül +0.081
+B kis gyertya n  5894 -0.179R nyerő  33% t -9.7 | költség nélkül -0.009
+
+== ARANY 5 perc | 2009-03-15– | költség medián 0.09R
+FŐ 2R       n  6902 -0.071R nyerő  34% t -4.2 | felek -0.073/-0.069 | költség nélkül +0.007
+  esés      n  3509 -0.092R nyerő  33% t -3.9
+  emelkedés n  3393 -0.049R nyerő  35% t -2.0
+M1 mélypont n  6902 -0.107R nyerő  55% t -9.4 | költség nélkül -0.029
+M2 követő   n  6902 -0.079R nyerő  28% t -4.0 | költség nélkül -0.001
+A azonnal   n 10267 -0.047R nyerő  36% t -2.8 | költség nélkül +0.010
+B kis gyertya n 24411 -0.113R nyerő  33% t -12.5 | költség nélkül -0.024
+
+== ARANY 15 perc | 2009-03-15– | költség medián 0.05R
+FŐ 2R       n  2603 -0.039R nyerő  34% t -1.4 | felek -0.012/-0.066 | költség nélkül +0.014
+  esés      n  1345 -0.050R nyerő  34% t -1.3
+  emelkedés n  1258 -0.028R nyerő  35% t -0.7
+M1 mélypont n  2603 -0.068R nyerő  53% t -3.2 | költség nélkül -0.014
+M2 követő   n  2603 -0.066R nyerő  29% t -1.9 | költség nélkül -0.013
+A azonnal   n  3866 -0.014R nyerő  36% t -0.5 | költség nélkül +0.016
+B kis gyertya n  7338 -0.094R nyerő  33% t -5.7 | költség nélkül -0.023
