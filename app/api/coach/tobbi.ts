@@ -17,7 +17,9 @@ import { marketOf, type Trade } from "@/lib/naplo";
 import { turns } from "@/lib/poz";
 import { inst } from "@/lib/piacok";
 import { n1, priced } from "@/lib/szam";
+import { fits, tervOf } from "@/lib/terv";
 import { follow, type Say } from "./sajat";
+import { closedPic } from "./zarva";
 export const MARKETS: [string, string][] = [["BTC", "Bitcoin"], ["ETH", "Ethereum"], ["SILVER", "Ezüst"], ["EURUSD", "EUR/USD"]];
 /** The dollar index of the exchange per market: the spot price brokers quote. */
 const SPOT: Record<string, string> = { BTC: "OKXI:BTC-USD", ETH: "OKXI:ETH-USD", SILVER: "OKXI:XAG-USD" };
@@ -35,7 +37,7 @@ export async function others(o: In): Promise<string[]> {
   return (await Promise.all(MARKETS.map(([m, name]) => one(o, m, name, ((data ?? []) as Row[]).filter((r) => r.symbol === m)).catch((e) => `${m}: ${String(e).slice(0, 120)}`)))).filter((x): x is string => !!x);
 }
 async function one(o: In, m: string, name: string, open: Row[]): Promise<string | null> {
-  const { nowS } = o, hm = (t: number) => new Date(t * 1000).toLocaleTimeString("hu-HU", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" }); if (!marketOpen(m, nowS)) return null; const src = inst(m)!.binance, okx = src.startsWith("OKX:"), sp = SPOT[m], full = () => Promise.all([loadBars(src, "15m", 700), loadBars(src, "1h", 700), loadBars(src, "4h", 400), loadBars(src, (okx ? "1Dutc" : "1d") as Tfm, 300)]);
+  const { nowS } = o, hm = (t: number) => new Date(t * 1000).toLocaleTimeString("hu-HU", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" }); if (!marketOpen(m, nowS)) { await closedPic({ sb: o.sb, token: o.token, dry: o.dry, nowS, seen: o.seen, say: o.say }, m, name); return null; } const src = inst(m)!.binance, okx = src.startsWith("OKX:"), sp = SPOT[m], full = () => Promise.all([loadBars(src, "15m", 700), loadBars(src, "1h", 700), loadBars(src, "4h", 400), loadBars(src, (okx ? "1Dutc" : "1d") as Tfm, 300)]);
   // Spot prices, as on gold (Dec 31, Ádám: "ne csak aranyon jöjjön azonnali ár, minden másra is"). Measured that evening on 4-hour closes: Bitcoin and Ethereum in USDT stood 0.03–0.15 % above the dollar index, the silver contract 0.02–0.10 $ above spot,
   // and EUR/USDT 4–18 pips away, each wandering. Levels: the exchange's dollar index (sp); EUR/USD has no usable index, its candles move by the distance from a bank's quote of this minute.
   // The rules of the lab run on the contract (k15, k1, k4), moved by the distance of this minute.
@@ -78,7 +80,8 @@ async function one(o: In, m: string, name: string, open: Row[]): Promise<string 
   }
   const wd = priced(m, () => wide(h1, h4, d1, px, nowS));
   if (!quiet) { const fresh: string[] = []; for (const x of wd.hot) if (await o.say(id(`wide-${x.key}`), "hour", priced(m, () => `<b>${name}, nagyobb idősík · ${n1(px)}</b>\n${x.text}`))) fresh.push(x.text); if (fresh.length) await o.tell(priced(m, () => `🔭 <b>${name}, nagyobb idősík · ${n1(px)}</b>\n${fresh.join("\n")}\n\nTény, nem jelzés. Nem befektetési tanács.`)).catch(() => false); }
-  const pic = priced(m, () => ({ ...nowOf({ px, at: nowS, m15, z: zn, runs: [], trends: tr, soon: null, near: near ? `${near.rule.name} (${TF[near.rule.tf]}), ${near.hit.side > 0 ? "vétel" : "eladás"}, ${hm(near.at)}-kor ${n1(near.hit.price)} ${near.hit.price >= px ? "fölötti" : "alatti"} zárásnál.` : null }), own, mt5: false, m, wide: wd, ...(m === "EURUSD" ? { off: +gapK.toFixed(5) } : {}) }));
+  const tv = priced(m, () => { const t = tervOf(h1, h4, d1, px, tr, nowS); if (t && near) t.near = fits(t, `${near.rule.name} (${TF[near.rule.tf]})`, near.hit.side, near.hit.price); return t; });   // the plan (lib/terv.ts), on the page only
+  const pic = priced(m, () => ({ ...nowOf({ px, at: nowS, m15, z: zn, runs: [], trends: tr, soon: null, near: near ? `${near.rule.name} (${TF[near.rule.tf]}), ${near.hit.side > 0 ? "vétel" : "eladás"}, ${hm(near.at)}-kor ${n1(near.hit.price)} ${near.hit.price >= px ? "fölötti" : "alatti"} zárásnál.` : null }), own, mt5: false, m, wide: wd, plan: tv, ...(m === "EURUSD" ? { off: +gapK.toFixed(5) } : {}) }));
   const c15 = m15[m15.length - 1], slot = c15.time, text = `<b>${name}</b>${MARK}${JSON.stringify(pic)}`; if (o.dry) { await o.say(id("pic"), "pic", text); return null; }
   // one row per market is the picture: a new one each quarter of an hour, the one before is emptied so that it does not push the messages out of the window
   if (await o.say(id(`pic-${slot}`), "pic", text)) { for (const x of o.seen.filter((q) => q.startsWith(id("pic-")) && Number(q.slice(m.length + 5)) < slot).sort((a, b) => Number(b.slice(m.length + 5)) - Number(a.slice(m.length + 5))).slice(0, 2)) await o.sb.rpc("coach_put", { token: o.token, id: x, data: { kind: "left" }, claim: false }); }

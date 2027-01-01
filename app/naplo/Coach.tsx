@@ -30,6 +30,8 @@ const leanOf = (n?: Now | null) => { const lo = n?.rows.find((r) => r.what === "
 const MK: [string, string][] = [["GOLD", "Arany"], ["BTC", "Bitcoin"], ["ETH", "Ethereum"], ["SILVER", "Ezüst"], ["EURUSD", "EUR/USD"]];
 /** The market a message is about: the server writes it into the id, gold has no mark. */
 const marketIn = (x: Line) => /([A-Z]+)~/.exec(x.id)?.[1] ?? "GOLD", seenIn = (l: Line[] | null | undefined, m: string) => (l ?? []).filter((x) => marketIn(x) === m);
+/** The newest picture of every market. */
+export const pics = (l: Line[] | null | undefined) => { const o: Record<string, Now> = {}; for (const x of l ?? []) if (x.now) o[marketIn(x)] = x.now; return o; };
 /** The Coach's picture of the minute, or null when it is older than ten minutes. */
 export const picture = (l: Line[] | null | undefined) => { const n = seenIn(l, "GOLD").filter((x) => x.kind === "bar").at(-1)?.now; return n && Date.now() / 1000 - n.at < 600 ? n : null; };
 export default function Coach({ lines: all, quotes, side }: { lines: Line[] | null; quotes?: Record<string, number> | null; side?: ReactNode }) {

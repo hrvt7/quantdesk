@@ -19,7 +19,8 @@ import { Fordul, useElemzes } from "./Elemzes";
 import { Belepok, Miert, WhyPick } from "./Belepo";
 import Riport from "./Riport";
 import Strategiak from "./Strategiak";
-import Coach, { CoachMini, picture, useCoach, type Line } from "./Coach";
+import Coach, { CoachMini, pics, picture, useCoach, type Line } from "./Coach";
+import { Kepek } from "./Terv";
 import Kartyak from "./Kartyak";
 import Idovonal from "./Idovonal";
 import * as X from "@/lib/esely";
@@ -165,7 +166,8 @@ function App({ data, bad, save, leave, guest, msgs, coach }: { coach?: Line[] | 
   const chart = (k: string) => { setPick(k); go("chart"); };
   const p = { guest, choose, sync: data?.sync ?? null, chart, list, own, notes, set, now, mk: mk.m, go, setOpen };
   const sel = own.find((t) => t.id === open);
-  return (
+  const kepek = useMemo(() => pics(coach), [coach]);
+  return (<Kepek.Provider value={kepek}>
     <div className="nj">
       <aside><Brand /><nav aria-label="Menü">{NAV.map(([k, n, d]) => <button key={k} className={view === k ? "on" : ""} aria-current={view === k ? "page" : undefined} onClick={() => go(k)}><Ico d={d} /><span>{n}</span></button>)}</nav></aside>
       <main>
@@ -185,7 +187,7 @@ function App({ data, bad, save, leave, guest, msgs, coach }: { coach?: Line[] | 
       </main>
       {sel && <Detail key={sel.id} t={sel} {...p} save={save} close={() => setOpen(null)} />}
     </div>
-  );
+  </Kepek.Provider>);
 }
 type Pr = { guest?: boolean; choose: () => void; sync: Data["sync"]; chart: (k: string) => void; list: J.Trade[]; own: J.Trade[]; notes: Record<string, J.Note>; set: J.Settings; now: number; mk: Mk[]; go: (v: View) => void; setOpen: (id: string | null) => void };
 const hello = (t: number, guest?: boolean) => { const h = J.hourOf(new Date(t).toISOString()); return `${h < 5 ? "Jó éjt" : h < 10 ? "Jó reggelt" : h < 18 ? "Szia" : "Jó estét"}${guest ? "" : ", Ádám"}!`; };

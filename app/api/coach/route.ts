@@ -5,6 +5,8 @@ import { createClient } from "@supabase/supabase-js";
 import { levelsOf } from "@/lib/advisor";
 import { telegram } from "@/lib/alerts";
 import { almostText, argue, band as bandOf, bandText, bigText, budget, coachText, endCoach, hourText, keepTrue, ladder, leftText, MARK, nowOf, runs as runRule, runSteps, nearText, place, play, plainWhy, pools, roomLeft, sizeFor, stepText, TF, votes, weigh, wide, zones, type Coach, type Scene, type Weight } from "@/lib/coach";
+import { fits, tervOf } from "@/lib/terv";
+import { closedPic } from "./zarva";
 import { fourTrends, TREND_NAMES } from "@/lib/earlyrange";
 import { DECIDER } from "@/lib/elo/brain";
 import { goldGap } from "@/lib/elo/spot";
@@ -68,7 +70,7 @@ export async function GET(req: Request) {
   const out: unknown[] = [];
   const say = async (id: string, kind: string, text: string, more: object = {}) => { if (dry) { out.push({ kind, text }); return false; } if (g.seen.includes(id)) return false; const { data: ok, error: e } = await sb.rpc("coach_put", { token, id, data: { ...more, kind, text }, claim: true }); if (e) throw new Error(e.message); if (ok) out.push(id); return ok === true; };
   const rest = await others({ sb, token, dry, now, nowS, seen: g.seen, running: g.running ?? [], trades: FOLLOW && g.sync && now - Date.parse(g.sync.at) < 5 * 60e3 ? g.trades : [], px: g.sync && now - Date.parse(g.sync.at) < 5 * 60e3 ? g.sync.px ?? {} : {}, say, tell: (t) => telegram(t, isNight(now)) }).catch((e) => [String(e).slice(0, 200)]); if (rest.length) out.push({ others: rest });
-  if (!marketOpen("GOLD", nowS) && !fresh.length) return Response.json({ out });
+  if (!marketOpen("GOLD", nowS) && !fresh.length) { await closedPic({ sb, token, dry, nowS, seen: g.seen, say }, "GOLD", "Arany").catch((e) => out.push({ zarva: String(e).slice(0, 200) })); return Response.json({ out }); }
 
   const load = (tf: string, n: number) => loadBars(SRC, tf as Tfm, n), none = () => [] as Bar[];
   // The candles are the spot index of the exchange (Dec 31, Ádám: "biztos jól írja a szinteket?", "csúszás is van"): against his broker's 15m candles of that evening they differ by 0.2–0.4 $.
@@ -149,7 +151,7 @@ Terv, te döntesz. Nem befektetési tanács.`, isNight(now)).catch(() => false);
   const b4 = [...down(k4).filter((x) => x.time < F), { ...part[0], time: F, high: Math.max(...part.map((x) => x.high)), low: Math.min(...part.map((x) => x.low)), close: c15[c15.length - 1].close }], band = vol(m15);
   const near = nearest({ "15m": traded("GOLD", c15, 900), "1h": traded("GOLD", down(k1), 3600), "4h": traded("GOLD", b4, 14400) }, tr).filter((x) => x.hit && x.at > nowS && !open.some((o) => o.strategy === x.rule.key && o.timeframe === x.rule.tf)).map((x) => ({ ...x, hit: x.hit!, far: Math.abs(x.hit!.price - px) })).sort((a, b) => a.far - b.far);
   const n0 = near[0], now1 = nowOf({ px, at: nowS, m15, z: zn, runs: [], trends: tr, soon: z.soon ? `${z.soon.hm} ${z.soon.name}` : null, near: n0 ? `${n0.rule.name} (${TF[n0.rule.tf]}), ${n0.hit.side > 0 ? "vétel" : "eladás"}, ${HM(n0.at)}-kor ${n0.hit.price.toFixed(1).replace(".", ",")} ${n0.hit.price >= px ? "fölötti" : "alatti"} zárásnál.` : null });
-  now1.own = own; now1.runs = own.slice(0, 2).map((o) => ({ name: "Nyitott pozíciód", side: o.side, entry: o.avg, stop: o.stop ?? o.avg - o.side * Math.abs(o.steps[0] - o.avg), goals: o.steps, hits: o.hits })); now1.mt5 = mt5; const wd = wide(h1, h4, d1, px, nowS); now1.wide = wd; if (dry) out.push(now1);
+  now1.own = own; now1.runs = own.slice(0, 2).map((o) => ({ name: "Nyitott pozíciód", side: o.side, entry: o.avg, stop: o.stop ?? o.avg - o.side * Math.abs(o.steps[0] - o.avg), goals: o.steps, hits: o.hits })); now1.mt5 = mt5; const wd = wide(h1, h4, d1, px, nowS); now1.wide = wd; now1.plan = tervOf(h1, h4, d1, px, tr, nowS); if (now1.plan && n0) now1.plan.near = fits(now1.plan, `${n0.rule.name} (${TF[n0.rule.tf]})`, n0.hit.side, n0.hit.price);   // the plan (lib/terv.ts): on the page only, the messages stay as short as they were if (dry) out.push(now1);
   const quiet = isNight(now), id = (x: { rule: { key: string; tf: Tf }; at: number }, s: number) => `${x.rule.key}|${x.rule.tf}|${s}|${x.at}`;
   if (!quiet || dry) {
     for (const x of (dry ? near.slice(0, 1) : near.filter((y) => y.far <= band)).slice(0, 3)) {

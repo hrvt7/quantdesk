@@ -1,9 +1,10 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import * as E from "@/lib/elemzes";
 import * as J from "@/lib/naplo";
 import * as P from "@/lib/piacok";
+import Terv, { Kepek } from "./Terv";
 
 export type Fresh = { k: string; key: string; side: number; at: number };
 export type Stat = { k: string; key: string; side: number; n: number; ok: number };
@@ -38,19 +39,21 @@ export function Fordul({ feed, keys, open }: { feed: Feed; keys: string[]; open:
 /** The reading on a market card: one line, and a window with everything behind it. gap: the broker's price minus ours. */
 export default function Elemzes({ k, feed, gap, on, setOn, trades }: { k: string; feed: Feed; gap: number; on: boolean; setOn: (on: boolean) => void; trades: J.Trade[] }) {
   const n = feed?.notes.get(k), inst = P.inst(k)!, [now, setNow] = useState(() => Date.now()); useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t); }, []);
+  const kep = useContext(Kepek)[k], plan = kep?.plan ?? null;
   if (!n) return null;
   const fb = (x: number) => x.toLocaleString("hu-HU", { minimumFractionDigits: inst.digits, maximumFractionDigits: inst.digits }), f = (x: number) => fb(x + gap), old = now - n.at > OLD, c = E.confirm(n);
-  if (n.shut) return <div className="elz"><p className="few">Élő elemzés: a piac zárva, nyitás után újra számolom.</p></div>;
+  const pl = plan && now / 1000 - kep!.at < (kep!.shut ? 4 * 86400 : 900) ? plan : null, terv = pl && <Terv t={pl} px={kep!.px} m={k} />;   // the Coach's plan (lib/terv.ts), in its own spot prices
+  if (n.shut) return <div className="elz"><p className="few">Élő elemzés: a piac zárva, nyitás után újra számolom.</p>{pl && <><button className="aib" onClick={() => setOn(true)} aria-haspopup="dialog">Terv a nyitásra</button>{on && <Zarva label={inst.label} close={() => setOn(false)}>{terv}</Zarva>}</>}</div>;
   if (old) return <div className="elz"><p className="few">Az élő elemzés most nem frissül, az utolsó {hhmm(n.at)}-kor készült.</p></div>;
   return <div className="elz">
     <p className="elw"><b className={cls(n.lean)}>{E.LEAN[String(n.lean)]}</b><small>{n.up.length} jel föl, {n.dn.length} le{n.thin ? " · vékony piac" : ""} · {hhmm(n.at)}</small></p>
     <button className="aib" onClick={() => setOn(true)} aria-haspopup="dialog">Élő elemzés</button>
     {c.t && <p className="elc">{E.fill(c.t, c.p, f)}</p>}
-    {on && <Window n={n} feed={feed!} label={inst.label} f={f} fb={fb} gap={gap} trades={trades} close={() => setOn(false)} />}
+    {on && <Window terv={terv} n={n} feed={feed!} label={inst.label} f={f} fb={fb} gap={gap} trades={trades} close={() => setOn(false)} />}
   </div>;
 }
 
-function Window({ n, feed, label, f, fb, gap, trades, close }: { n: E.Note; feed: NonNullable<Feed>; label: string; f: (x: number) => string; fb: (x: number) => string; gap: number; trades: J.Trade[]; close: () => void }) {
+function Window({ terv, n, feed, label, f, fb, gap, trades, close }: { terv?: ReactNode; n: E.Note; feed: NonNullable<Feed>; label: string; f: (x: number) => string; fb: (x: number) => string; gap: number; trades: J.Trade[]; close: () => void }) {
   const box = useRef<HTMLButtonElement>(null), c = E.confirm(n), mine = trades.filter((t) => !t.close && J.marketOf(t.sym) === n.k), pos = E.position(n, mine, gap, fb);
   useEffect(() => { const was = document.activeElement as HTMLElement | null; box.current?.focus(); const esc = (x: KeyboardEvent) => { if (x.key === "Escape") close(); }; document.addEventListener("keydown", esc); const o = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.removeEventListener("keydown", esc); document.body.style.overflow = o; was?.focus?.(); }; /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
   const extra = (r: E.Row) => {
@@ -69,7 +72,16 @@ function Window({ n, feed, label, f, fb, gap, trades, close }: { n: E.Note; feed
     <section><h3>Felfelé mutat</h3>{rows(n.up, "eu")}</section>
     <section><h3>Lefelé mutat</h3>{rows(n.dn, "ed")}</section>
     {n.obs.length > 0 && <section><h3>Jó tudni</h3>{rows(n.obs, "")}</section>}
+    {terv}
     {n.levels.length > 0 && <section><h3>Szintek</h3><dl className="kv elv">{lv.map((l) => <div key={`${l.side}${l.p}`} className={l.side ? "" : "now"}><dt>{l.what}</dt><dd>{f(l.p)}</dd></div>)}</dl></section>}
     <p className="few">{n.flow ? "Számolt adat, AI nélkül. A vétel és eladás, a nyitott kötések és az ajánlatok az OKX határidős piacáról jönnek, ötperces bontásban, percenként újraszámolva." : "Számolt adat, AI nélkül. Devizánál nincs nyilvános vétel–eladás adat, itt csak az ár alakja és a szintek számítanak."}{gap ? " Az árakat a brókered árára számolom át." : ""} Hogy egy jel után merre ment az ár, azt innentől magam mérem, és ide írom. Háttér, nem belépőjel.</p>
   </div></div></div>, document.body);
+}
+
+/** The window of a closed market: only the plan for the reopening. */
+function Zarva({ label, close, children }: { label: string; close: () => void; children: ReactNode }) {
+  const box = useRef<HTMLButtonElement>(null);
+  useEffect(() => { const was = document.activeElement as HTMLElement | null; box.current?.focus(); const esc = (x: KeyboardEvent) => { if (x.key === "Escape") close(); }; document.addEventListener("keydown", esc); const o = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.removeEventListener("keydown", esc); document.body.style.overflow = o; was?.focus?.(); }; /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  return createPortal(<div className="nj ovp"><div className="ov mid" onClick={(x) => x.target === x.currentTarget && close()}><div className="asw" role="dialog" aria-modal="true" aria-label={`Terv a nyitásra, ${label}`}>
+    <header><div><small>Terv a nyitásra</small><h2>{label}</h2></div><button ref={box} className="gh" onClick={close}>Bezár</button></header>{children}<p className="few">Az utolsó nyitott óra gyertyáiból, óránként újraszámolva. Háttér, nem belépőjel.</p></div></div></div>, document.body);
 }

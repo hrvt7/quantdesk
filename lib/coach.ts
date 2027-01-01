@@ -8,6 +8,7 @@ import type { Guard } from "./prop";
 import { jelName } from "./jelzes";
 import { n1, p0 } from "./szam";
 import { rungs, stopAfter, type Own } from "./poz";
+import type { Terv } from "./terv";
 
 /** The voters of research/2026-12-31/egyutt: only breakout and trend rules on 1h and 4h, and three rules on 15m. A rule votes while its lab trade is open. */
 const VOTE = new Set(["donchian", "turtle55", "inside_bar", "momentum", "squeeze", "flag", "day_range", "orb", "ema_cross", "macd_cross", "ema_pullback", "fib_pullback"]), FAST = new Set(["day_range", "orb", "flag"]);
@@ -148,7 +149,7 @@ export function bandText(b: Band | null, c: Bar, was: Place | null, z: { above: 
 }
 export const MARK = "\n§";   // between a close's text and the picture of the minute that travels with it
 export type Row = { p: number; to?: number; what: string; kind: "ceil" | "floor" | "up" | "dn" | "stop" | "goal" | "px" };
-export type Now = { px: number; at: number; close: number; head: string; lines: string[]; rows: Row[]; bars?: number[][]; band?: { lo: number; hi: number; bodyLo: number; bodyHi: number } | null; trends?: number[]; runs?: { name: string; side: 1 | -1; entry: number; stop: number; goals: number[]; hits: number }[]; soon?: string | null; own?: Own[]; mt5?: boolean; m?: string; wide?: Wide; off?: number };   // off: how far the exchange price the page can ask for stands above the price shown here (EUR/USD)
+export type Now = { px: number; at: number; close: number; head: string; lines: string[]; rows: Row[]; bars?: number[][]; band?: { lo: number; hi: number; bodyLo: number; bodyHi: number } | null; trends?: number[]; runs?: { name: string; side: 1 | -1; entry: number; stop: number; goals: number[]; hits: number }[]; soon?: string | null; own?: Own[]; mt5?: boolean; m?: string; wide?: Wide; off?: number; plan?: Terv | null; shut?: boolean };   // off: how far the exchange price the page can ask for stands above the price shown here (EUR/USD); plan: lib/terv.ts; shut: drawn while the market is closed, from its last open candles
 /** What it is watching this minute (Dec 31, Ádám: "lássam, hogy éppen hogy gondolkodik … mi alatt kell zárni, mi fölött, mikor teljesül a stop, meddig eshet, hol a következő plafon"). Rewritten every minute. */
 export function nowOf(o: { px: number; at: number; m15: Bar[]; z: { above: Zone[]; below: Zone[] }; runs: { c: Coach; hits: number }[]; near: string | null; trends?: number[]; soon?: string | null }): Now {
   const { px, m15, z } = o, b = band([...m15, { time: 0, open: px, high: px, low: px, close: px, volume: 0 } as Bar]), close = (Math.floor(o.at / 900) + 1) * 900, rg = (v: Zone) => (p0(v.lo) === p0(v.hi) ? p0(v.lo) : `${p0(v.lo)}–${p0(v.hi)}`), rows: Row[] = [{ p: px, what: "Most", kind: "px" }], lines: string[] = [];
