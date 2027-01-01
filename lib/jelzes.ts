@@ -121,7 +121,9 @@ export const NIGHT_LINE = "🌙 <b>Éjszakai jel, még figyeljük, nem bizonyít
 export const isNight = (at: number) => { const h = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", hour12: false }).format(new Date(at))) % 24; return h < 8 || h >= 22; };
 export const nightRule = (account: string, symbol: string, rule: string, tf: string) => account === "lab" && symbol === "GOLD" && `${rule}|${tf}` in NIGHT;
 // share of winners in the long test, where it was measured
-export const WIN: Record<string, number> = { "flag|1h": 37, "turtle55|1h": 35, "early_range|15m": 49, "day_range|15m": 50, "orb|15m": 49, "ema_chase|15m": 33, "donchian_early|4h": 42, "turtle55_early|1h": 35, "m_morning|1h": 32, "push16|1h": 40, "sweep_gap|1h": 40, "ote_gap|1h": 26, "sweep_gap_q|1h": 44, "ote_gap_q|1h": 34 };
+export const WIN: Record<string, number> = { "flag|1h": 37, "turtle55|1h": 35, "early_range|15m": 49, "day_range|15m": 50, "orb|15m": 49, "ema_chase|15m": 33, "donchian_early|4h": 42, "turtle55_early|1h": 35, "m_morning|1h": 32, "push16|1h": 40, "sweep_gap|1h": 40, "ote_gap|1h": 26, "sweep_gap_q|1h": 44, "ote_gap_q|1h": 34,
+  // Jan 1: read from each rule's own long test (research/2027-01-01/bukosorozat); trend_pause and nr7 were run again for all their trades (142 and 286)
+  "stairs|1h": 31, "second_chance|1h": 31, "trend_pause|4h": 39, "nr7|15m": 49, "floor_break|1m": 31, "two_shift_early|15m": 39, "ema_chase|1h": 52 };
 export const NEW_LINE = "🆕 <b>Új szabály, még figyeljük, nem bizonyított</b>";
 /** How often it wins: in the long test and live in the lab. live = [closed trades, winners]. */
 export function winLine(rule: string, tf: string, live?: [number, number]): string {
