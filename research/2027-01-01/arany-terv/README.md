@@ -1,4 +1,4 @@
-# Arany, teljes idősík-elemzés a január 2-i nyitás előtt (2027-01-01, Ádám kérésére). Adat: azonnali index (OKX XAU-USD), zárt órák nélkül; Vanquish képei: napi csúcs 3593,98, mély 3509,07 (nálunk 3593,77 / 3509,71).
+# Arany, teljes idősík-elemzés a január 4-i (hétfő 0:00 Bécs) nyitás előtt (2027-01-01, Ádám kérésére). Adat: azonnali index (OKX XAU-USD), zárt órák nélkül; Vanquish képei: napi csúcs 3593,98, mély 3509,07 (nálunk 3593,77 / 3509,71).
 Heti: esik 2026-01 (5607) óta, alacsonyabb csúcsok és aljak, 4 piros hét, záró 3580, EMA20 3930. Novemberi mély 3428.
 Napi: EMA20 3642 és EMA50 3770 alatt, mindkettő esik; utolsó csúcs 3854 (dec 9). Dec 31: új mély 3509,7, majd +60 $, záró 3581,6 (0,88 ATR).
 4 órás: eső szerkezet (3689, 3662, 3624), EMA50 3597, EMA200 3705; ár az EMA20 (3570) fölött.
