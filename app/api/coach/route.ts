@@ -1,5 +1,6 @@
 // AI Coach (Dec 31, Ádám), every minute (pg_cron). It writes into the chat window of the journal: which rule it is getting ready for, its opinion on every announced gold signal (this one goes to his Telegram too), how it ended, and once an hour where the market stands.
 // Advice only: it opens nothing. Every number and sentence comes from lib/coach.ts, free of charge. PAID: the written opinion of the AI on signals, ready but off (Ádám: "Nekem elég, ha csak ki nem akarok én neki válaszolni").
+import { FX_TOLD, fxDue, type FxTrade } from "@/lib/devizajel";
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@supabase/supabase-js";
 import { levelsOf } from "@/lib/advisor";
@@ -71,6 +72,9 @@ export async function GET(req: Request) {
   const out: unknown[] = [];
   const say = async (id: string, kind: string, text: string, more: object = {}) => { if (dry) { out.push({ kind, text }); return false; } if (g.seen.includes(id)) return false; const { data: ok, error: e } = await sb.rpc("coach_put", { token, id, data: { ...more, kind, text }, claim: true }); if (e) throw new Error(e.message); if (ok) out.push(id); return ok === true; };
   const rest = await others({ sb, token, dry, now, nowS, seen: g.seen, running: g.running ?? [], trades: FOLLOW && g.sync && now - Date.parse(g.sync.at) < 5 * 60e3 ? g.trades : [], px: g.sync && now - Date.parse(g.sync.at) < 5 * 60e3 ? g.sync.px ?? {} : {}, say, tell: (t) => telegram(t, isNight(now)) }).catch((e) => [String(e).slice(0, 200)]); if (rest.length) out.push({ others: rest });
+  // the other main currency pairs: only what the lab opened or closed on an announced cell, in a short message
+  if (!dry) try { const since = new Date(now - 65 * 60e3).toISOString(), { data: fx } = await sb.from("scalp_trades").select("id,symbol,strategy,timeframe,side,entry,stop,init_stop,target,r,opened_at,closed_at,exit_reason").eq("account", "lab").in("symbol", FX_TOLD.map(([k]) => k)).or(`opened_at.gte.${since},closed_at.gte.${since}`).limit(300);
+    for (const x of fxDue((fx ?? []) as FxTrade[], now)) if (await say(x.id, x.kind, x.text, { side: x.side })) await telegram(`🧠 ${x.text}`, isNight(now)).catch(() => false); } catch (e) { out.push({ fx: String(e).slice(0, 200) }); }
   // the daily review, once a morning from eight (lib/attekinto.ts): into the journal and, in short, to his private Telegram
   { const vh = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", hour12: false }).format(new Date(now))) % 24, id = `nap-${dayOf(now)}`;
     if (!dry && vh >= 8 && !g.seen.includes(id)) try { const all: Lab[] = []; for (let p = 0; p < 6; p++) { const { data, error: e } = await sb.from("scalp_trades").select(COLS).eq("account", "lab").in("symbol", FIVE.map(([k]) => k)).or(`closed_at.is.null,closed_at.gte.${new Date(now - 31 * 86400e3).toISOString()}`).order("opened_at", { ascending: false }).range(p * 1000, p * 1000 + 999); if (e) throw new Error(e.message); all.push(...(data as Lab[])); if (data.length < 1000) break; }
