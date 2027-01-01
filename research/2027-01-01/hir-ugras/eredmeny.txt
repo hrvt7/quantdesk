@@ -1,0 +1,17 @@
+lefedettség: a tagnapok 76%-ára van ár (684 részvény)
+ugrás>=10%  5 nap    n 1273 | R átlag -0.059 nyerő 42% felek -0.005/-0.113 t -1.6 | stop nélkül -0.4% SPY +0.1% többlet -0.5% (t -1.5) medián -0.3%
+ugrás>=10% 20 nap    n 1258 | R átlag +0.020 nyerő 39% felek +0.022/+0.018 t +0.3 | stop nélkül +0.6% SPY +0.9% többlet -0.4% (t -0.8) medián -0.5%
+ugrás>=10% 60 nap    n 1234 | R átlag +0.114 nyerő 30% felek +0.108/+0.120 t +1.4 | stop nélkül +4.2% SPY +3.4% többlet +0.8% (t +1.1) medián -0.4%
+ugrás>=15%  5 nap    n  524 | R átlag -0.041 nyerő 42% felek -0.034/-0.047 t -0.6 | stop nélkül -0.3% SPY +0.3% többlet -0.6% (t -0.9) medián -0.3%
+ugrás>=15% 20 nap FŐ n  518 | R átlag +0.101 nyerő 40% felek +0.032/+0.169 t +1.1 | stop nélkül +1.2% SPY +1.3% többlet -0.1% (t -0.1) medián -0.5%
+ugrás>=15% 60 nap    n  510 | R átlag +0.298 nyerő 31% felek +0.249/+0.346 t +1.9 | stop nélkül +6.5% SPY +4.1% többlet +2.4% (t +1.5) medián -0.2%
+ugrás>=25%  5 nap    n  144 | R átlag -0.228 nyerő 35% felek -0.228/-0.228 t -1.9 | stop nélkül -2.3% SPY +0.3% többlet -2.6% (t -1.6) medián -0.8%
+ugrás>=25% 20 nap    n  143 | R átlag -0.120 nyerő 35% felek -0.037/-0.202 t -0.8 | stop nélkül -1.5% SPY +0.9% többlet -2.3% (t -0.9) medián -1.3%
+ugrás>=25% 60 nap    n  142 | R átlag +0.002 nyerő 30% felek -0.190/+0.194 t +0.0 | stop nélkül +2.8% SPY +3.4% többlet -0.7% (t -0.2) medián +0.1%
+évek (n, R): 2006:9,-0.98  2007:11,+0.25  2008:38,-0.32  2009:61,+0.16  2010:16,+0.53  2011:16,-1.39  2012:16,+0.44  2013:14,+0.66  2014:11,-0.04  2015:16,-0.01  2016:19,+0.17  2017:13,+1.35  2018:18,-0.37  2019:14,+0.42  2020:68,-0.04  2021:14,-0.08  2022:14,+0.73  2023:13,+1.11  2024:42,-0.12  2025:43,-0.04  2026:52,+0.48
+legnagyobb 5 nyerő: FTNT 2026-05-07 +13.3R, CEG 2022-07-28 +11.4R, FHN 2008-07-15 +8.3R, DDOG 2026-05-07 +8.0R, NFLX 2015-01-21 +7.8R
+a legjobb 5% nélkül az átlag -0.198R
+TÜKÖR esés>=10% után vétel, 20 nap, stop nélkül: n 1758 átlag +2.0% többlet +1.1% (t +1.5) medián -0.6% nyerő 51%
+TÜKÖR esés>=15% után vétel, 20 nap, stop nélkül: n 725 átlag +4.6% többlet +3.4% (t +2.4) medián -0.7% nyerő 52%
+TÜKÖR esés>=25% után vétel, 20 nap, stop nélkül: n 170 átlag +10.1% többlet +9.2% (t +2.4) medián +0.9% nyerő 52%
+MRNA jelek: 2022-12-13 +20% -> 20 nap -4%, 2024-05-02 +13% -> 20 nap +14%, 2024-05-22 +14% -> 20 nap -17%, 2025-10-30 +14% -> 20 nap -7%, 2026-08-19 +177% -> 20 nap +5%, 2026-08-25 +14% -> 20 nap +18%
