@@ -51,6 +51,7 @@ import { checkAlerts, telegram } from "@/lib/alerts";
 import { CHASE, emaChase } from "@/lib/elszaladt";
 import { KG, KQ, sweepGap, sweepQuarter } from "@/lib/kisopres";
 import { live as oteLive, OQ, OTE, reached as oteReached } from "@/lib/ote";
+import { fill as vhFill, orders as vhOrders, VH, type Order as VhOrder } from "@/lib/visszahuzas";
 import { EARLY2, EARLY2_RISK, levels as earlyLevels, touch as earlyTouch, type EarlyLevels } from "@/lib/elobb";
 import { BTC_FROM, BTC_SET, btcText, endText, isNight, JEL_FROM, jelText, nightRule, turnText, nasText, NEW_LINE, OWN_MSG, pays, SIX_FROM, twin, winLine, type Jel } from "@/lib/jelzes";
 import { MACRO, blackout, fmtHu, offHours } from "@/lib/macro";
@@ -102,6 +103,7 @@ const TFS = ["1m", "5m", "15m", "1h", "4h", "1d"] as const;
 const OPEN_TF = new Set<string>(["15m", "1h", "4h", "1d"]);   // 1m and 5m stopped Dec 20 (fees > moves); their trades are archived
 const earlyCache = new Map<string, EarlyLevels>();
 const oteCache: { slot: string; list: ReturnType<typeof oteLive>; old: Bar[] } = { slot: "", list: [], old: [] };
+const vhCache: { slot: number; list: VhOrder[] } = { slot: 0, list: [] };
 const MAX_LEV = 3;                         // notional at most 3× the lab balance
 
 // gold trades only while the real (spot/futures) gold market is open: PAXG trades 24/7 but barely moves at weekends
@@ -917,6 +919,24 @@ export async function GET(req: Request) {
       }
     }
   } catch (e) { no(`lab:${OTE.key} ${String(e).slice(0, 80)}`); }
+  // gold, half way back after a turn on 5m candles (lib/visszahuzas.ts): failed its strict test, runs silently to see what it does on the market of today
+  if (!goldClosed() && !offHours("GOLD")) try {
+    const g = SYMS.find((x) => x.key === "GOLD")!, slot = Math.floor(nowS / 300) * 300, H = Math.floor(nowS / 3600) * 3600;
+    if (vhCache.slot !== slot) { const [h, f] = await Promise.all([barsOf(g, "1h", 900), barsOf(g, "5m", 900)]), h1 = goldBars(h).filter((x) => x.time + 3600 <= H), m5 = f.filter((x) => x.time + 300 <= slot && marketOpen("GOLD", x.time + 150));
+      if (h1.at(-1)?.time === H - 3600 && m5.at(-1)?.time === slot - 300) Object.assign(vhCache, { slot, list: vhOrders(h1, m5).filter((x) => x.at > slot - VH.wait) }); else { vhCache.list = []; if (marketOpen("GOLD", H - 60) && nowS - slot > 120) no(`lab:${VH.key}_no_data`); } }
+    const list = vhCache.list.filter((x) => nowS < x.at + VH.wait + 120);
+    if (list.length) {
+      const m1 = (await barsOf(g, "1m", 140)).filter((x) => x.time + 60 <= nowS && marketOpen("GOLD", x.time)), { data: past, error: e } = await sb.from("scalp_trades").select("id,side,closed_at").eq("account", "lab").eq("strategy", VH.key).order("opened_at", { ascending: false }).limit(20); if (e) throw e;
+      for (const side of [1, -1] as const) {   // one trade per side at a time; an order made while one was open does not count, as in the test
+        const mine = (past ?? []).filter((p) => p.side === (side > 0 ? "buy" : "sell")); if (mine.some((p) => !p.closed_at)) continue; const free = Math.max(0, ...mine.map((p) => Date.parse(p.closed_at!) / 1000));
+        for (const x of list.filter((y) => y.side === side && y.at > free)) {
+          const m = vhFill(x, m1), id = `VH-GOLD-${x.at}-${side > 0 ? "b" : "s"}`; if (!m || nowS - m.time > 600 || mine.some((p) => p.id === id)) continue;
+          opens.push({ id, strategy: VH.key, symbol: "GOLD", timeframe: VH.tf, side: side > 0 ? "buy" : "sell", qty: +Math.min((bal * RISK * VH.risk) / Math.abs(x.entry - x.stop), (bal * MAX_LEV) / x.entry, freeQty("GOLD", bal, x.entry, 0)).toFixed(6), entry: +x.entry.toFixed(g.d), stop: +x.stop.toFixed(g.d), target: +x.target.toFixed(g.d),
+            max_bars: VH.maxBars, entry_bar: m.time + 60 - 3600, account: "lab", regime: `5 perces váltás után félúton, csak adatgyűjtés${(side > 0 ? m.low <= x.stop : m.high >= x.stop) ? "; a belépő perc a stop árát is érte" : ""}` }); break;
+        }
+      }
+    }
+  } catch (e) { no(`lab:${VH.key} ${String(e).slice(0, 80)}`); }
   // the two gold rules he may follow by hand (lib/handsignal.ts), to his private chat: a warning five minutes before the hourly close, then "now" or "it did not come"
   try {
     const H = Math.floor(nowS / 3600) * 3600, into = nowS - H, held = (rule: string) => ((open ?? []) as Open[]).some((o) => o.account === "lab" && (o.strategy as string) === rule && !closes.some((c) => c.id === o.id));

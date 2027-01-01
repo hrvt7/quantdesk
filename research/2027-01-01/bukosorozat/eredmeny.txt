@@ -1,0 +1,14 @@
+cellak 508 | 100-as szakaszok 921 | a hatar folott 39 = 4.2 %
+nyero 25%: hatar 20, 6+ bukó eselye 100%, 10+ 79%
+nyero 30%: hatar 17, 6+ bukó eselye 99%, 10+ 58%
+nyero 33%: hatar 15, 6+ bukó eselye 97%, 10+ 45%
+nyero 40%: hatar 12, 6+ bukó eselye 87%, 10+ 20%
+nyero 50%: hatar 9, 6+ bukó eselye 55%, 10+ 4%
+(0.5, 'turtle55|USDCAD|1h', 35, 14, 16, 255)
+(0.5, 'rsi2|EURUSD|1h', 58, 7, 10, 269)
+(0.5, 'flag|ETH|15m', 36, 14, 16, 261)
+(0.5, 'fib_pullback|ETH|1h', 39, 13, 15, 220)
+(0.5, 'bb_fade|QQQ|1h', 32, 16, 17, 226)
+(0.3333333333333333, 'turtle55|NZDUSD|1h', 34, 15, 18, 335)
+(0.3333333333333333, 'turtle55|GBPJPY|1h', 31, 17, 20, 317)
+(0.3333333333333333, 'inside_bar|ETH|1h', 37, 14, 16, 394)

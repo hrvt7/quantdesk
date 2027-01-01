@@ -8,6 +8,7 @@ import * as P from "@/lib/piacok";
 import Picker from "./Picker";
 import { marketOpen } from "@/lib/hours";
 import { supabase } from "@/lib/supabase";
+import { streakLimit } from "@/lib/sorozat";
 import * as J from "@/lib/naplo";
 import Live from "./Live";
 import Exits from "./Exits";
@@ -301,6 +302,7 @@ function Mind({ guest, list, own, notes, set, now, setOpen, save }: Pr & { save:
   const s = J.streak(list), last = J.closed(list).slice(-12), hours = J.byHour(list).filter((x) => x.n >= 5), best = [...hours].sort((a, b) => b.net / b.n - a.net / a.n)[0];
   const feel = J.FEELINGS.map((k) => { const x = J.closed(list).filter((t) => notes[t.id]?.feel === k); return { k, n: x.length, net: x.reduce((a, t) => a + J.net(t), 0) }; }).filter((x) => x.n);
   if (!own.length) return <Rules guest={guest} set={set} save={save} />;
+  const lim = st.n >= J.NEED.enough ? streakLimit(J.closed(list).filter((t) => J.net(t) > 0).length / st.n) : NaN;   // his own win rate, from twenty closed trades on
   const enough = st.n >= J.NEED.some, risk = d ? 1 - d.calm / 100 : 0, lvl = !d || d.calm >= 75 ? "lo" : d.calm >= 55 ? "mid" : "hi";
   const [tab, setTab] = useState("ar");
   const warn: [string, string][] = [], good: [string, string][] = [];
@@ -319,7 +321,7 @@ function Mind({ guest, list, own, notes, set, now, setOpen, save }: Pr & { save:
     {tab === "all" && <div className="g four">
       <Card t="Fegyelempont"><div className="rg"><Ring v={(d?.score ?? 0) / 100} label="" gold /><p className="kp">{d ? `${Math.round(d.score)}%` : "–"}<small>nem nézi, hogy nyert-e</small></p></div></Card>
       <Card t="Egy kötés átlaga"><p className={`kp ${tone(st.exp ?? 0)}`}>{st.exp != null ? eur(st.exp) : "–"}</p><small>díjak után, {st.n} lezárt kötésből</small></Card>
-      <Card t="Sorozat"><p className="kp">{s === 0 ? "–" : s > 0 ? `${s} nyerő` : `${-s} bukó`}</p><div className="stk">{last.map((t) => <i key={t.id} className={tone(J.net(t))} title={eur(J.net(t))} />)}</div></Card>
+      <Card t="Sorozat"><p className="kp">{s === 0 ? "–" : s > 0 ? `${s} nyerő` : `${-s} bukó`}</p><div className="stk">{last.map((t) => <i key={t.id} className={tone(J.net(t))} title={eur(J.net(t))} />)}</div><small>{lim ? (-s > lim ? `Ez már több a szokásosnál. A nyerési arányoddal 100 kötésben ${lim} bukó jöhet egymás után.` : `A nyerési arányoddal 100 kötésben akár ${lim} bukó is jöhet egymás után.`) : `${J.NEED.enough} lezárt kötéstől mutatom, mekkora bukósorozat szokásos nálad.`}</small></Card>
       <Card t="Mai kötésszám"><p className="kp">{b.today}</p><small>{b.usual != null ? `azokon a napokon, amikor kötsz, átlagosan ${num(b.usual, 1)}` : "még nincs mihez mérni"}</small></Card>
       <Card t="Eligazítás" sub="a kötéseidből számolva" cls="w4 bf">
         <div className="bfm"><div className="bfl">

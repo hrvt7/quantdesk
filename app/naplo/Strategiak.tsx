@@ -6,6 +6,7 @@ import { nearest, SEC, type Near, type Rule, type Tf } from "@/lib/kozel";
 import { loadBars, type Bar, type TF } from "@/lib/market";
 import * as J from "@/lib/naplo";
 import * as P from "@/lib/piacok";
+import { streakLimit, winOf } from "@/lib/sorozat";
 import { groupOf, pastOf, STRATS, stratsFor, tfOf, type Strat } from "@/lib/strategiak";
 import { supabase } from "@/lib/supabase";
 import { useGap, type Quotes } from "./gap";
@@ -47,7 +48,7 @@ export default function Strategiak({ keys, trades, now, sync, chart }: { keys: s
   const rowsOf = (k: string) => { const p = live[k]?.px ?? 0; return stratsFor(k).map((s) => {
     const mine = (live[k]?.near ?? []).filter((x) => x.rule.key === s.key), run = (tf: string) => open.find((o) => o.symbol === k && o.strategy === s.key && o.timeframe === tf), free = mine.filter((x) => x.hit && !run(x.rule.tf)).sort((a, b) => Math.abs(a.hit!.price - p) - Math.abs(b.hit!.price - p))[0], tf = free?.rule.tf ?? tfOf(s, k);
     return { s, tf, g: groupOf(s, k), near: free ?? null, far: free ? Math.abs(free.hit!.price - p) : Infinity, run: free ? undefined : run(tf) }; }).sort((a, b) => (a.near ? 0 : a.run ? 1 : 2) - (b.near ? 0 : b.run ? 1 : 2) || a.far - b.far); };
-  const rows = rowsOf(key), good = rows.filter((r) => r.g === "jo"), rest = rows.filter((r) => r.g !== "jo"), cur = rows.find((r) => r.s.key === sel) ?? good[0] ?? rows[0], first = good.find((r) => r.near), s: Strat = cur.s, m = MINTAK[s.key], past = pastOf(s, key), hit = cur.near?.hit;
+  const rows = rowsOf(key), good = rows.filter((r) => r.g === "jo"), rest = rows.filter((r) => r.g !== "jo"), cur = rows.find((r) => r.s.key === sel) ?? good[0] ?? rows[0], first = good.find((r) => r.near), s: Strat = cur.s, m = MINTAK[s.key], past = pastOf(s, key), won = past?.win ?? winOf(s.key, key, tfOf(s, key)), longRun = won ? streakLimit(won / 100) : 0, hit = cur.near?.hit;
   const svg = useMemo(() => (w ? draw(m, w, !bare) : ""), [m, w, bare]);
   const pickRow = (k: string) => { setSel(k); setBare(false); if (window.innerWidth < 1000) setTimeout(() => top.current?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }), 40); };
   const toChart = () => { try { const v = JSON.parse(localStorage.getItem("naplo.ch.wins") ?? "[]") as { k: string; tf: string }[]; v[0] = { k: key, tf: cur.tf }; localStorage.setItem("naplo.ch.wins", JSON.stringify(v)); } catch { /* private mode */ } chart(key); };
@@ -67,7 +68,8 @@ export default function Strategiak({ keys, trades, now, sync, chart }: { keys: s
           <button className="gh" onClick={toChart}>Megnyitom a chartot, rárajzolom</button></div>
         <ol>{s.steps.map((x) => <li key={x}>{x}</li>)}</ol>
         <dl><div><dt className="dn">Stop</dt><dd>{s.stop}</dd></div><div><dt className="up">Cél</dt><dd>{s.target}</dd></div><div><dt>Hagyd ki</dt><dd>{s.skip}</dd></div>
-          <div><dt>Hosszú teszt</dt><dd>{past ? `${inst.label}: ${past.n} kötés, ${past.win ? `100-ból ${past.win} nyert, ` : ""}${past.eur === 0 ? "nagyjából nulla" : `átlagban ${past.eur > 0 ? "+" : "−"}${Math.abs(past.eur)} €`} kötésenként, 100 € kockázattal.${past.n < 60 ? " Ez kevés kötés, még nem bizonyíték." : ""}` : `${inst.label}: ezen a piacon még nem teszteltük.`}</dd></div></dl>
+          <div><dt>Hosszú teszt</dt><dd>{past ? `${inst.label}: ${past.n} kötés, ${won ? `100-ból ${won} nyert, ` : ""}${past.eur === 0 ? "nagyjából nulla" : `átlagban ${past.eur > 0 ? "+" : "−"}${Math.abs(past.eur)} €`} kötésenként, 100 € kockázattal.${past.n < 60 ? " Ez kevés kötés, még nem bizonyíték." : ""}` : `${inst.label}: ezen a piacon még nem teszteltük.`}</dd></div>
+            {longRun ? <div><dt>Bukósorozat</dt><dd>Ilyen nyerési aránynál 100 kötésben akár {longRun} bukó is jöhet egymás után. Ennél hosszabbnál állj meg, és nézd át a szabályt.</dd></div> : null}</dl>
         <p className="few"><a className="ln" href="/oktato.html#kviz" target="_blank" rel="noreferrer">Kvíz: felismered rajz nélkül?</a></p>
       </section></div>
   </div>;

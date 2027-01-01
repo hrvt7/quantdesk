@@ -1,6 +1,6 @@
 // AI Coach (Dec 31, Ádám), every minute (pg_cron). It writes into the chat window of the journal: which rule it is getting ready for, its opinion on every announced gold signal (this one goes to his Telegram too), how it ended, and once an hour where the market stands.
 // Advice only: it opens nothing. Every number and sentence comes from lib/coach.ts, free of charge. PAID: the written opinion of the AI on signals, ready but off (Ádám: "Nekem elég, ha csak ki nem akarok én neki válaszolni").
-import { FX_TOLD, fxDue, type FxTrade } from "@/lib/devizajel";
+import { FX_TOLD, fxDue, fxWorth, type FxTrade } from "@/lib/devizajel";
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@supabase/supabase-js";
 import { levelsOf } from "@/lib/advisor";
@@ -16,6 +16,7 @@ import { stateOf, stateView } from "@/lib/elo/state";
 import { barOpen, marketOpen, traded } from "@/lib/hours";   // barOpen: the exchange goes on flat through nights, weekends and holidays; a band drawn from those candles would call every opening a breakout (Jan 1)
 import { turns } from "@/lib/poz";
 import { follow } from "./sajat";
+import { luckOf } from "./szeria";
 import { others } from "./tobbi";
 import { nearest, type Tf } from "@/lib/kozel";
 import { isNight, jelName, NIGHT, nightRule, pays, refOf, twin } from "@/lib/jelzes";
@@ -74,7 +75,8 @@ export async function GET(req: Request) {
   const rest = await others({ sb, token, dry, now, nowS, seen: g.seen, running: g.running ?? [], trades: FOLLOW && g.sync && now - Date.parse(g.sync.at) < 5 * 60e3 ? g.trades : [], px: g.sync && now - Date.parse(g.sync.at) < 5 * 60e3 ? g.sync.px ?? {} : {}, say, tell: (t) => telegram(t, isNight(now)) }).catch((e) => [String(e).slice(0, 200)]); if (rest.length) out.push({ others: rest });
   // the other main currency pairs: only what the lab opened or closed on an announced cell, in a short message
   if (!dry) try { const since = new Date(now - 65 * 60e3).toISOString(), { data: fx } = await sb.from("scalp_trades").select("id,symbol,strategy,timeframe,side,entry,stop,init_stop,target,r,opened_at,closed_at,exit_reason").eq("account", "lab").in("symbol", FX_TOLD.map(([k]) => k)).or(`opened_at.gte.${since},closed_at.gte.${since}`).limit(300);
-    for (const x of fxDue((fx ?? []) as FxTrade[], now)) if (await say(x.id, x.kind, x.text, { side: x.side })) await telegram(`🧠 ${x.text}`, isNight(now)).catch(() => false); } catch (e) { out.push({ fx: String(e).slice(0, 200) }); }
+    const list = (fx ?? []) as FxTrade[], luck = new Map(await Promise.all(list.filter((t) => !t.closed_at && now - Date.parse(t.opened_at) < 20 * 60e3 && fxWorth(t)).map(async (t) => [t.id, await luckOf(sb, t.strategy, t.symbol, t.timeframe).catch(() => "")] as const)));
+    for (const x of fxDue(list, now, (t) => luck.get(t.id) ?? "")) if (await say(x.id, x.kind, x.text, { side: x.side })) await telegram(`🧠 ${x.text}`, isNight(now)).catch(() => false); } catch (e) { out.push({ fx: String(e).slice(0, 200) }); }
   // the daily review, once a morning from eight (lib/attekinto.ts): into the journal and, in short, to his private Telegram
   { const vh = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", hour12: false }).format(new Date(now))) % 24, id = `nap-${dayOf(now)}`;
     if (!dry && vh >= 8 && !g.seen.includes(id)) try { const all: Lab[] = []; for (let p = 0; p < 6; p++) { const { data, error: e } = await sb.from("scalp_trades").select(COLS).eq("account", "lab").in("symbol", FIVE.map(([k]) => k)).or(`closed_at.is.null,closed_at.gte.${new Date(now - 31 * 86400e3).toISOString()}`).order("opened_at", { ascending: false }).range(p * 1000, p * 1000 + 999); if (e) throw new Error(e.message); all.push(...(data as Lab[])); if (data.length < 1000) break; }
@@ -102,10 +104,10 @@ export async function GET(req: Request) {
     const list = fresh.filter((r) => r.side === (side > 0 ? "buy" : "sell")); if (!list.length) continue;
     const best = [...list].sort((a, b) => (refOf(b.strategy, b.timeframe)?.[1] ?? -1) - (refOf(a.strategy, a.timeframe)?.[1] ?? -1))[0], move = (dry ? px + gap - Number(best.entry) : 0) - gap;
     const entry = Number(best.entry) + move, stop = Number(best.init_stop ?? best.stop) + move, far = Number(best.target) + move, dist = Math.abs(entry - stop), target = Math.abs(far - entry) > 20 * dist ? null : far;   // rules without a target store a far one
-    const rules = list.map((r) => ({ rule: r.strategy, tf: r.timeframe, night: byNight(r) })), v = votes(open.filter((o) => !list.some((x) => x.id === o.id)), rules, side);
+    const rules = [best, ...list.filter((r) => r !== best)].map((r) => ({ rule: r.strategy, tf: r.timeframe, night: byNight(r) })), v = votes(open.filter((o) => !list.some((x) => x.id === o.id)), rules, side);
     const code = weigh({ rules, side, entry, stop, target, px, against: v.against.length, news: ex?.name ?? null });
     const size = (x: Weight) => { const b = budget(set.limit, x, room), z = perDollar ? sizeFor(b.risk, dist, perDollar) : null; return { w: x, lot: z?.lot ?? 0, loss: z?.loss ?? 0, capped: b.capped }; };
-    let c: Coach = { rules, side, entry, stop, target, code: { w: code.w, why: code.why }, ...size(code.w), limit: set.limit, cur, balance: g.sync?.equity ?? null, room, votes: v, ...argue({ side, entry, stop, target, votes: v }, z), ...plan({ rules, side, entry, stop, target }), at: nowS };
+    let c: Coach = { rules, side, entry, stop, target, code: { w: code.w, why: code.why }, ...size(code.w), limit: set.limit, cur, balance: g.sync?.equity ?? null, room, votes: v, ...argue({ side, entry, stop, target, votes: v }, z), ...plan({ rules, side, entry, stop, target }), at: nowS, luck: await luckOf(sb, rules[0].rule, "GOLD", rules[0].tf, rules[0].night).catch(() => "") };
     if (!dry) {   // the coded verdict is stored first, so a failed AI call loses nothing
       const mine = await sb.rpc("coach_put", { token, id: best.id, data: { ...c, kind: "signal", text: coachText(c, nowS) }, claim: true }); if (mine.error || mine.data !== true) continue;
       for (const x of list) if (x.id !== best.id) await sb.rpc("coach_put", { token, id: x.id, data: { with: best.id }, claim: true });

@@ -19,6 +19,7 @@ import { inst } from "@/lib/piacok";
 import { n1, priced } from "@/lib/szam";
 import { fits, tervOf } from "@/lib/terv";
 import { follow, type Say } from "./sajat";
+import { luckOf } from "./szeria";
 import { closedPic } from "./zarva";
 export const MARKETS: [string, string][] = [["BTC", "Bitcoin"], ["ETH", "Ethereum"], ["SILVER", "Ezüst"], ["EURUSD", "EUR/USD"]];
 /** The dollar index of the exchange per market: the spot price brokers quote. */
@@ -57,7 +58,7 @@ async function one(o: In, m: string, name: string, open: Row[]): Promise<string 
     const l = open.filter((r) => told(r.strategy, m, r.timeframe) && costShare(m, Number(r.entry), Number(r.init_stop ?? r.stop)) <= COST_MAX &&   // no signal where the costs would take more than a fifth of the risk (Jan 1 audit: Ethereum)
       r.side === (side > 0 ? "buy" : "sell") && o.now - Date.parse(r.opened_at) < 10 * 60e3 && !o.seen.includes(id(r.id))); if (!l.length) continue;
     const best = [...l].sort((a, b) => (ref(b.strategy, m, b.timeframe)?.[1] ?? -1) - (ref(a.strategy, m, a.timeframe)?.[1] ?? -1))[0], entry = Number(best.entry) - gapK, stop = Number(best.init_stop ?? best.stop) - gapK, far = Number(best.target) - gapK, target = Math.abs(far - entry) > 20 * Math.abs(entry - stop) ? null : far;
-    const rules = [best, ...l.filter((x) => x !== best)].map((r) => ({ rule: r.strategy, tf: r.timeframe })), c = judge({ rules, side, entry, stop, target }, px, open.filter((q) => !l.some((x) => x.id === q.id)));
+    const rules = [best, ...l.filter((x) => x !== best)].map((r) => ({ rule: r.strategy, tf: r.timeframe })), c: Coach = { ...judge({ rules, side, entry, stop, target }, px, open.filter((q) => !l.some((x) => x.id === q.id))), luck: await luckOf(o.sb, best.strategy, m, best.timeframe).catch(() => "") };
     const text = priced(m, () => coachText(c, nowS)); if (await o.say(id(best.id), "signal", text, c)) { await o.tell(text).catch(() => false); for (const x of l) if (x.id !== best.id) await o.sb.rpc("coach_put", { token: o.token, id: id(x.id), data: { with: best.id }, claim: true }); }
   }
   const plan1 = async (i: string, kind: string, text: string, side: number) => { if (await o.say(i, kind, text, { side })) await o.tell(`🧠 ${text}\n\nTerv, te döntesz. Nem befektetési tanács.`).catch(() => false); };
