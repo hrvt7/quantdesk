@@ -22,6 +22,7 @@ import Strategiak from "./Strategiak";
 import Coach, { CoachMini, pics, picture, useCoach, type Line } from "./Coach";
 import { Kepek, Rovid, findPlan } from "./Terv";
 import Piacfigyelo from "./Piacfigyelo";
+import Temak from "./Temak";
 import Kartyak from "./Kartyak";
 import Idovonal from "./Idovonal";
 import * as X from "@/lib/esely";
@@ -256,7 +257,7 @@ function Markets({ mk, out, err, chart, choose, now, trades, sync, only }: { onl
     {!only && <>
     {anti.length > 0 && <section className="cd strip warn"><h2><Tip label="Mit jelent ez?" text="A napi és a heti trend az egyik felé mutat, de az ár 24 óra alatt érezhetően a másik felé ment. Lehet visszahúzódás, lehet a fordulat eleje. Csak szól, hogy nézd meg a chartot."><u>A nagy iránnyal szemben</u></Tip></h2><ul className="at">{anti.map(({ m, b }) => <li key={m.key}><button className="ln" onClick={() => chart(m.key)}>{m.label}</button><span>a nagy irány {b > 0 ? "fölfelé" : "lefelé"}, mégis</span><em className={tone(m.ch)}>{pct(m.ch)}</em></li>)}</ul></section>}
     <Fordul feed={el} keys={mk.map((m) => m.key)} open={setEk} />
-    <Piacfigyelo skip={mk.map((m) => m.key)} /></>}
+    <Piacfigyelo skip={mk.map((m) => m.key)} /><Temak /></>}
     {det && <Reszletek m={det} trades={trades} sync={sync} now={now} close={() => setEk(null)} />}
   </>);
 }

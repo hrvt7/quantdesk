@@ -9,3 +9,7 @@ KONTROLL L: ugyanez a limit, stop, cél, ugyanazokban az órákban és irányban
 SZOMSZÉDOK (robusztusság): ablak 16 / 24 / 36, forduló 2 / 3 / 4.
 MÁSIK ÁRFORRÁS: /tmp/m1.csv, 2023-06-tól.
 ÁTMENT: fő cella (3R, 0,30 $) > +0,05R, >= 100 kötés, mindkét félidő +, napi t >= 3; 2019 óta is +; jobb L-nél; a 9 szomszédból legalább 7 plusz; a másik forráson is +. Ha átmegy, CSAK laborba kerül.
+
+# EREDMÉNY (2027-01-01): NEM MENT ÁT
+Fő cella (3R, 0,30 $ spread): −0,016R, 4222 kötés, t −0,6, felek −0,082/+0,050; 9 szomszédból 3 plusz. Az előző mérés pluszát nagyrészt az arányos, a régi évekre túl olcsó díj adta.
+0,12 $ spreaddel +0,083R (t 3,0), 2019 óta +0,137R; a másik forráson 2023-06-tól +0,178R; 0,30 $-ral +0,135R, 0,50 $-ral +0,066R. A plusz nagy része 2025–2026-ból jön (+0,42 és +0,25), 2019 és 2023 mínusz. A váltás számít: a váltás nélküli kontroll jóval rosszabb.
