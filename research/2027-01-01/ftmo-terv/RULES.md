@@ -21,3 +21,9 @@ Ajánlás előre rögzítve: a legnagyobb kockázat, amelynél a B változat buk
 
 ## Korlátok (előre)
 Az indulások átfedik egymást, tehát nem függetlenek. A nyitott kötések napközbeni lebegő vesztesége nincs benne (az FTMO a tőkét nézi, nem az egyenleget), ezért a valós bukási arány ennél valamivel nagyobb. 2022–2026 az aranynak erős emelkedő időszaka volt. A dec. 22-i adat a csúszás nélküli változat.
+
+## Kiegészítés (az első futás után, a második előtt írva, 21:3x)
+Az első futás szerint a teljes −10 % a szűk keresztmetszet (legnagyobb visszaesés 30,8 R), nem a napi −5 %.
+Egy lépcsős változatot nézek meg, mást nem: C) a B korlátai, és a kockázat az egyenleghez igazodik:
+egyenleg > 97 000 $: 0,5 %; 94 000–97 000 $: 0,25 %; 94 000 $ alatt: 0,125 %. (Mindig a nap eleji egyenleg dönt.)
+Ugyanazok a kimenetek. Ha a bukás mindkét félben ≤ 10 %, ez lesz az ajánlás a sima 0,25 % helyett, mert gyorsabb.

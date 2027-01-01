@@ -1,0 +1,38 @@
+kötés összesen 1761 8–22 között 1682 átlag R 0.099 nyerő % 47
+kereskedési nap 883 kötés/nap átlag 1.9 2022-09-19 2026-12-21
+
+== A) minden jel
+0.25% teljes  n=196 | 1. fázis: át   91% buk    0% nyitott    9% medián  244 nap | mindkettő: át   81% buk    0% nyitott   19% medián  457 nap
+0.25% 1. fél  n=109 | 1. fázis: át  100% buk    0% nyitott    0% medián  337 nap | mindkettő: át  100% buk    0% nyitott    0% medián  556 nap
+0.25% 2. fél  n= 87 | 1. fázis: át   79% buk    0% nyitott   21% medián  193 nap | mindkettő: át   57% buk    0% nyitott   43% medián  332 nap
+0.50% teljes  n=196 | 1. fázis: át   86% buk    9% nyitott    5% medián  112 nap | mindkettő: át   80% buk   12% nyitott    8% medián  172 nap
+0.50% 1. fél  n=109 | 1. fázis: át   83% buk   17% nyitott    0% medián  185 nap | mindkettő: át   78% buk   22% nyitott    0% medián  253 nap
+0.50% 2. fél  n= 87 | 1. fázis: át   90% buk    0% nyitott   10% medián   90 nap | mindkettő: át   82% buk    0% nyitott   18% medián  144 nap
+0.75% teljes  n=196 | 1. fázis: át   72% buk   27% nyitott    2% medián   51 nap | mindkettő: át   60% buk   37% nyitott    3% medián   93 nap
+0.75% 1. fél  n=109 | 1. fázis: át   52% buk   48% nyitott    0% medián   49 nap | mindkettő: át   38% buk   62% nyitott    0% medián   87 nap
+0.75% 2. fél  n= 87 | 1. fázis: át   97% buk    0% nyitott    3% medián   55 nap | mindkettő: át   89% buk    5% nyitott    7% medián   94 nap
+1.00% teljes  n=196 | 1. fázis: át   69% buk   31% nyitott    0% medián   32 nap | mindkettő: át   55% buk   45% nyitott    0% medián   63 nap
+1.00% 1. fél  n=109 | 1. fázis: át   50% buk   50% nyitott    0% medián   25 nap | mindkettő: át   35% buk   65% nyitott    0% medián   50 nap
+1.00% 2. fél  n= 87 | 1. fázis: át   93% buk    7% nyitott    0% medián   37 nap | mindkettő: át   79% buk   21% nyitott    0% medián   66 nap
+
+== B) terv korlátaival (max 3/nap, 2 bukó után állj)
+0.25% teljes  n=196 | 1. fázis: át   91% buk    0% nyitott    9% medián  239 nap | mindkettő: át   82% buk    0% nyitott   18% medián  504 nap
+0.25% 1. fél  n=109 | 1. fázis: át  100% buk    0% nyitott    0% medián  326 nap | mindkettő: át  100% buk    0% nyitott    0% medián  584 nap
+0.25% 2. fél  n= 87 | 1. fázis: át   79% buk    0% nyitott   21% medián  203 nap | mindkettő: át   59% buk    0% nyitott   41% medián  330 nap
+0.50% teljes  n=196 | 1. fázis: át   85% buk   12% nyitott    3% medián  115 nap | mindkettő: át   77% buk   15% nyitott    8% medián  175 nap
+0.50% 1. fél  n=109 | 1. fázis: át   78% buk   22% nyitott    0% medián  178 nap | mindkettő: át   72% buk   28% nyitott    0% medián  226 nap
+0.50% 2. fél  n= 87 | 1. fázis: át   94% buk    0% nyitott    6% medián   97 nap | mindkettő: át   82% buk    0% nyitott   18% medián  154 nap
+0.75% teljes  n=196 | 1. fázis: át   79% buk   20% nyitott    1% medián   70 nap | mindkettő: át   67% buk   30% nyitott    3% medián  102 nap
+0.75% 1. fél  n=109 | 1. fázis: át   64% buk   36% nyitott    0% medián   82 nap | mindkettő: át   49% buk   51% nyitott    0% medián  136 nap
+0.75% 2. fél  n= 87 | 1. fázis: át   98% buk    0% nyitott    2% medián   63 nap | mindkettő: át   90% buk    3% nyitott    7% medián  100 nap
+1.00% teljes  n=196 | 1. fázis: át   73% buk   27% nyitott    0% medián   38 nap | mindkettő: át   63% buk   37% nyitott    0% medián   73 nap
+1.00% 1. fél  n=109 | 1. fázis: át   54% buk   46% nyitott    0% medián   30 nap | mindkettő: át   41% buk   59% nyitott    0% medián   66 nap
+1.00% 2. fél  n= 87 | 1. fázis: át   97% buk    3% nyitott    0% medián   43 nap | mindkettő: át   90% buk   10% nyitott    0% medián   78 nap
+
+legrosszabb nap (minden jel) -4.03 R; leghosszabb bukósorozat 13
+legnagyobb visszaesés R-ben (minden jel) 30.8 | összes R 165.9
+day_range|GOLD 581 0.109 52
+orb|GOLD 556 0.103 51
+turtle55|GOLD 426 0.047 36
+flag|GOLD 114 0.22 43
+orb|QQQ 5 0.075 40
