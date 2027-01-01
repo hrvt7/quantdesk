@@ -1,0 +1,10 @@
+FŐ (két pár, 2R): n  215 átlag -0.080R nyerő 33% felek -0.064/-0.095 t -0.9
+  EURUSD: n  113 átlag -0.158R nyerő 30% felek -0.076/-0.238 t -1.3
+  GBPUSD: n  102 átlag +0.007R nyerő 36% felek -0.050/+0.064 t +0.1
+cél 3R: n  202 átlag -0.003R nyerő 29% felek +0.126/-0.132 t -0.0
+csak EMA-visszahúzás: n  179 átlag -0.222R nyerő 28% felek -0.169/-0.274 t -2.2
+csak mélypont: n   74 átlag +0.341R nyerő 47% felek +0.343/+0.340 t +2.0
+csak elnyelő: n  121 átlag +0.096R nyerő 40% felek +0.097/+0.095 t +0.7
+csak tűgyertya: n  135 átlag -0.251R nyerő 27% felek -0.248/-0.255 t -2.1
+KONTROLL gyertyaminta nélkül: n  544 átlag -0.060R nyerő 34% felek -0.051/-0.068 t -0.9
+vétel: n   98 átlag -0.139R nyerő 31% felek -0.098/-0.180 t -1.0 | eladás: n  117 átlag -0.029R nyerő 35% felek -0.034/-0.025 t -0.2

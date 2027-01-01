@@ -94,3 +94,10 @@ test("movement: against the same hours of the same market, only while it was ope
   assert.equal(J.moveWord(J.movement(quiet, all)), "átlag alatt"); const w = J.movement(wild, all)!; assert.equal(J.moveWord(w), "átlag fölött"); assert.ok(Math.abs(w.ratio - 3) < 1e-9); assert.equal(w.days, 30);
   assert.equal(J.movement(quiet, (t) => t < (end - 1) * 3600), null); assert.equal(J.movement(h.slice(-24 * 10), all), null); assert.ok(Math.abs(J.typicalDay([{ time: 0, high: 1, low: 1, close: 100 }, { time: 86400, high: 1, low: 1, close: 102 }]) - 2) < 1e-9);
 });
+test("the three limits of Jan 1: trades a day, weekly loss, a target nearer than twice the stop; nothing before they were made", () => {
+  const T = (id: string, open: string, close: string | undefined, pnl: number, more: Partial<J.Trade> = {}): J.Trade => ({ id, sym: "XAUUSD", side: "buy", lots: 0.1, open, close, in: 100, sl: 99, pnl: close ? pnl : undefined, ...more }), s = { ...J.DEFAULTS, cool: 0, stop: 0, week: 300, maxDay: 2 };
+  const ts = [T("old", "2026-12-30T10:00:00Z", "2026-12-30T11:00:00Z", -500, { tp: 100.5 }), T("a", "2027-01-04T09:00:00Z", "2027-01-04T09:30:00Z", -200, { tp: 103 }), T("b", "2027-01-04T10:00:00Z", "2027-01-04T10:30:00Z", -150, { tp: 101.5 }), T("c", "2027-01-04T12:00:00Z", undefined, 0), T("d", "2027-01-05T09:00:00Z", undefined, 0, { tp: 102 })];
+  const f = J.flags(ts, {}, s), g = (id: string) => [...f.get(id)!].sort();
+  assert.deepEqual(g("old"), ["tul_nagy"]); assert.deepEqual(g("a"), []); assert.deepEqual(g("b"), ["rossz_arany"]); assert.deepEqual(g("c"), ["heti_limit", "sok_kotes"]); assert.deepEqual(g("d"), ["heti_limit"]);
+  assert.equal(J.weekOf("2027-01-05T09:00:00Z"), "2027-01-04"); assert.equal(J.weekLoss(ts, Date.parse("2027-01-05T09:00:00Z")), 350); assert.equal(J.openedOn(ts, Date.parse("2027-01-04T12:00:00Z")), 3); assert.equal(J.ratioOf(ts[2]), 1.5); assert.equal(J.ratioOf(ts[3]), null);
+});

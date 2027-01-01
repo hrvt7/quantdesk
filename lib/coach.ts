@@ -110,6 +110,7 @@ export function argue(o: { side: 1 | -1; entry: number; stop: number; target: nu
   const wall = z.levels.filter((l) => way(l.price) > 0 && way(l.price) < end / 2).sort((x, y) => way(x.price) - way(y.price))[0]; if (wall) con.push(`Közel van előtte egy szint: ${wall.name}, ${n1(wall.price)}.`);
   const list = up ? z.pools.above : z.pools.below, pull = list.find((p) => way(p) > 0.25 * dist && way(p) <= end && !z.levels.some((l) => Math.abs(l.price - p) < 0.0005 * p)); if (pull) pro.push(`Az útján érintetlen ${up ? "csúcs" : "mélypont"} van ${n1(pull)}-nál, ott valószínűleg stopok ülnek.`);
   const trap = (up ? z.pools.below : z.pools.above).find((p) => { const x = o.side * (p - o.stop); return x >= 0 && x < 0.15 * dist; }); if (trap) con.push(`A stop ott van, ahol valószínűleg másoké is (${n1(trap)} mögött), egy kiszúrás elviheti.`);
+  if (o.target !== null && dist > 0 && way(o.target) < 2 * dist - 1e-9) con.push(`A cél a stop távolságának ${(way(o.target) / dist).toLocaleString("hu-HU", { maximumFractionDigits: 1 })}-szerese, ez 1:2 alatt van. A szabály ezzel a céllal lett tesztelve.`);
   if (z.soon) con.push(`${z.soon.hm}-kor nagy adat jön: ${z.soon.name}.`);
   return { pro, con };
 }

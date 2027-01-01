@@ -8,3 +8,8 @@ DÍJ oda-vissza: EUR/USD 1,0 pip, GBP/USD 1,4 pip.
 SZOMSZÉDOK: csak EMA-visszahúzás / csak mélypont; csak elnyelő / csak tűgyertya; cél 2R / 3R.
 KONTROLL: ugyanaz gyertyaminta nélkül (számít-e a „megerősítő gyertya”).
 ÁTMENT: a két pár együtt, 2R: > +0,05R, >= 100 kötés, mindkét félidő +, heti t >= 2, mindkét páron külön is +. Ha átmegy, CSAK laborba kerül.
+
+# EREDMÉNY (2027-01-01): NEM MENT ÁT
+Két pár együtt, 2R: −0,080R, 215 kötés, 33% nyerő, mindkét félidő mínusz. EUR/USD −0,158R, GBP/USD +0,007R. 3R céllal nulla.
+A „megerősítő gyertya” nem segít: minta nélkül −0,060R (544 kötés), vagyis ugyanannyi. A tűgyertya kifejezetten rossz (−0,25R, t −2,1), az elnyelő +0,10R (t 0,7).
+Érdekes, de nem előre kijelölt szomszéd: csak a korábbi mélyponthoz visszahúzó változat +0,34R, 47% nyerő, de 74 kötés (t 2,0) és 9 cella legjobbja: nem bizonyított.

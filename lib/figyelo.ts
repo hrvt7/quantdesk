@@ -1,4 +1,4 @@
-import { byHand, closed, dayOf, flags, lossesOn, net, type Settings, type Trade } from "./naplo";
+import { byHand, closed, dayOf, flags, lossesOn, net, openedOn, ratioOf, RR_MIN, weekLoss, type Settings, type Trade } from "./naplo";
 import { worth } from "./prop";
 
 /** Live watch: right after a trade opened by hand, says in the private chat which of the trader's own rules it breaks. Facts and numbers only.
@@ -15,6 +15,9 @@ export function reasons(t: Trade, all: Trade[], s: Settings, now: number, cur: s
   const at = Date.parse(t.open), last = closed(own).filter((x) => x.id !== t.id && Date.parse(x.close!) <= at).slice(-1)[0], out: string[] = [], risk = atStop(t, all);
   if (f.has("bosszu") && last) { const m = Math.max(0, Math.floor((at - Date.parse(last.close!)) / 60e3)); out.push(`${m < 1 ? "Egy percen belül" : `${m} perccel`} egy ${money(net(last), cur)}-s bukó után nyitottad. A türelmi időd ${s.cool} perc.`); }
   const lost = s.stop ? lossesOn(own.filter((x) => x.id !== t.id), at) : []; if (s.stop && lost.length >= s.stop) out.push(`Ma már ${lost.length} bukód volt, összesen ${money(lost.reduce((a, x) => a + net(x), 0), cur)}. A szabályod: ${s.stop} bukó után vége a napnak.`);
+  if (f.has("sok_kotes")) out.push(`Ez ma a ${openedOn(own, at)}. kötésed. A napi határod ${s.maxDay}.`);
+  if (f.has("heti_limit")) out.push(`A heted már ${money(weekLoss(own.filter((x) => x.id !== t.id), at), cur)} mínuszban van. A heti határod ${money(s.week ?? 0, cur)}: erre a hétre vége.`);
+  if (f.has("rossz_arany")) out.push(`A cél a stop távolságának csak ${(ratioOf(t) ?? 0).toLocaleString("hu-HU", { maximumFractionDigits: 1 })}-szerese. A szabályod: legalább ${RR_MIN}-szerese.`);
   if (f.has("ratoltes")) out.push("Mínuszban lévő kötésre töltöttél rá, ugyanabba az irányba.");
   if (f.has("lot_no") && last && dayOf(last.close!) === dayOf(t.open)) out.push(`Bukó után nagyobb a lot: ${lot(last.lots)} helyett ${lot(t.lots)}.`);
   if (!t.sl && now - at >= GRACE) out.push("Nincs rajta stop.");

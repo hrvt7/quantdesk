@@ -3,10 +3,13 @@ import { fromBroker } from "./piacok";
 export type Trade = { id: string; sym: string; side: "buy" | "sell"; lots: number; open: string; close?: string; in: number; out?: number; sl?: number; tp?: number; pnl?: number; fee?: number; swap?: number; magic?: number; src?: string; old?: boolean };   // old: made on an earlier account; stays in the statistics, does not count toward the limits of today
 export type Feeling = "nyugodt" | "feszült" | "ideges" | "unott" | "eufórikus";
 export type Note = { setup?: number; exec?: number; plan?: "igen" | "részben" | "nem"; feel?: Feeling; text?: string; tags?: string; why?: string; whyAt?: string };   // why: the reason for the entry; whyAt: when it was marked, so a mark made after the result can be told apart
-export type Settings = { limit: number; cool: number; stop?: number; watch?: boolean; noStops?: boolean; setups?: string[]; prop?: { start: number; day: number; max: number; tell?: boolean } };   // watch: tell on Telegram when a new hand trade breaks these rules; noStops: the source did not say whether there was a stop
+export type Settings = { limit: number; cool: number; stop?: number; week?: number; maxDay?: number; watch?: boolean; noStops?: boolean; setups?: string[]; prop?: { start: number; day: number; max: number; tell?: boolean } };   // watch: tell on Telegram when a new hand trade breaks these rules; noStops: the source did not say whether there was a stop
 /** The currency sign of the account being looked at. */
 export const unit = { s: "€" };
-export const DEFAULTS: Settings = { limit: 200, cool: 30, stop: 2 };   // € per trade; minutes to wait after a loss; losing trades after which the day is over (0 = no such rule)
+export const DEFAULTS: Settings = { limit: 200, cool: 30, stop: 2, week: 1000, maxDay: 3 };   // week: the most the closed trades of a week may lose together; maxDay: trades opened a day (0 = no such rule). Jan 1, Ádám's ten rules
+/** The three limits of Jan 1 (weekly loss, trades a day, target at least twice the stop) judge only trades opened from here on: a rule does not reach back before it was made. */
+export const LIMITS_FROM = "2027-01-01T17:05:00Z";
+export const RR_MIN = 2;   // € per trade; minutes to wait after a loss; losing trades after which the day is over (0 = no such rule)
 export const FEELINGS: Feeling[] = ["nyugodt", "feszült", "ideges", "unott", "eufórikus"];
 /** Ádám, Dec 26: the trades made before were without any system, nothing may be concluded from them. */
 export const START = "2026-12-26T21:45:00Z"; // the one trade still open that night is in; everything before it is out
@@ -31,7 +34,14 @@ export function stats(ts: Trade[]) {
   return { n: c.length, wins: w.length, losses: l.length, net: sum(n), fees: sum(c.map((t) => (t.fee ?? 0) + (t.swap ?? 0))), pf: l.length ? sum(w) / -sum(l) : null, avgWin: w.length ? sum(w) / w.length : null, avgLoss: l.length ? sum(l) / l.length : null, exp: c.length ? sum(n) / c.length : null, dd, curve };
 }
 
-export type Flag = "bosszu" | "tul_nagy" | "lot_no" | "nincs_stop" | "terv_ellen" | "ratoltes";
+export type Flag = "bosszu" | "tul_nagy" | "lot_no" | "nincs_stop" | "terv_ellen" | "ratoltes" | "sok_kotes" | "heti_limit" | "rossz_arany";
+/** Monday of the Budapest week a moment falls in. */
+export const weekOf = (iso: string) => { const d = new Date(`${dayOf(iso)}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - weekdayOf(iso)); return d.toISOString().slice(0, 10); };
+/** Target over stop distance of a trade; null when one of them is missing or the stop is no longer a risk. */
+export const ratioOf = (t: Trade) => { if (!t.sl || !t.tp) return null; const d = t.side === "buy" ? 1 : -1, risk = d * (t.in - t.sl), win = d * (t.tp - t.in); return risk > 0 && win > 0 ? win / risk : null; };
+/** Hand trades opened on the day of `at`, up to it; and what the closed trades of its week have lost by then (0 when in profit). */
+export const openedOn = (ts: Trade[], at: number) => { const d = dayOf(new Date(at).toISOString()); return hand(ts).filter((t) => !t.old && ms(t.open) <= at && dayOf(t.open) === d).length; };
+export const weekLoss = (ts: Trade[], at: number) => { const w = weekOf(new Date(at).toISOString()); return Math.max(0, -sum(closed(hand(ts)).filter((t) => !t.old && ms(t.close!) <= at && weekOf(t.close!) === w).map(net))); };
 export const HABITS: Record<Flag, { name: string; how: string; fix: string }> = {
   bosszu: { name: "Bosszúkötés", how: "Egy bukó zárása után a türelmi időn belül nyitott új kötés.", fix: "Bukó után állj fel a géptől, amíg a türelmi idő le nem telik." },
   tul_nagy: { name: "Túl sokáig tartott bukó", how: "A bukó nagyobb lett a kötésenkénti határodnál. Csak a határ fölötti rész számít.", fix: "A stop nyitáskor kerüljön be, a határodhoz számolt lottal." },
@@ -39,15 +49,20 @@ export const HABITS: Record<Flag, { name: string; how: string; fix: string }> = 
   nincs_stop: { name: "Stop nélkül", how: "A kötésen nem volt stop.", fix: "Stop nélkül ne nyíljon kötés." },
   terv_ellen: { name: "Terv ellen", how: "Te jelölted be, hogy nem a tervedet követted.", fix: "Írd le a tervet, mielőtt megnyomod a gombot." },
   ratoltes: { name: "Rátöltés mínuszban", how: "Új kötés ugyanabba az irányba, miközben a nyitott már mínuszban volt.", fix: "Mínuszos kötéshez ne adj hozzá újat." },
+  sok_kotes: { name: "Túl sok kötés egy nap", how: "A napi kötésszámod fölött nyitott kötés.", fix: "Ha megvan a napi kötésszámod, zárd be a platformot." },
+  heti_limit: { name: "Heti határ után nyitva", how: "Amikor nyitottad, a hét lezárt kötései már elvitték a heti határodat.", fix: "Ha a heti határ megvan, azon a héten nincs új kötés." },
+  rossz_arany: { name: "Közeli cél", how: "A cél közelebb volt, mint a stop távolságának kétszerese.", fix: "Csak ott lépj be, ahol a cél legalább kétszer olyan messze van, mint a stop." },
 };
 
 /** Which habits apply to each trade. Only facts known from the record; no guess about the reason. */
 export function flags(ts: Trade[], notes: Record<string, Note>, s: Settings): Map<string, Set<Flag>> {
   // one pass in time order: `done` walks the closes, `live` holds what is still open, so years of trades stay quick
   const o = hand(ts).map((t) => ({ t, a: ms(t.open), z: t.close ? ms(t.close) : Infinity })).sort((x, y) => x.a - y.a), out = new Map<string, Set<Flag>>();
-  const ends = o.filter((x) => x.z < Infinity).sort((x, y) => x.z - y.z); let i = 0, live: typeof o = [], last: Trade | null = null;
+  const ends = o.filter((x) => x.z < Infinity).sort((x, y) => x.z - y.z), perDay = new Map<string, number>(), perWeek = new Map<string, number>(), from = ms(LIMITS_FROM); let i = 0, live: typeof o = [], last: Trade | null = null;
   for (const x of o) {
-    const { t, a } = x, f = new Set<Flag>(); while (i < ends.length && ends[i].z <= a && ends[i] !== x) last = ends[i++].t;
+    const { t, a } = x, f = new Set<Flag>(); while (i < ends.length && ends[i].z <= a && ends[i] !== x) { last = ends[i++].t; if (!last.old) { const w = weekOf(last.close!); perWeek.set(w, (perWeek.get(w) ?? 0) + net(last)); } }
+    if (a >= from && !t.old) { const d = dayOf(t.open), k = (perDay.get(d) ?? 0) + 1, r = ratioOf(t); perDay.set(d, k);
+      if (s.maxDay && k > s.maxDay) f.add("sok_kotes"); if (s.week && -(perWeek.get(weekOf(t.open)) ?? 0) >= s.week) f.add("heti_limit"); if (r !== null && r < RR_MIN - 1e-9) f.add("rossz_arany"); }
     if (last && net(last) < 0) {
       if (a - ms(last.close!) < s.cool * 60e3) f.add("bosszu");
       if (last.sym === t.sym && t.lots >= 1.5 * last.lots - 1e-9) f.add("lot_no");
@@ -83,7 +98,7 @@ export function habits(ts: Trade[], notes: Record<string, Note>, s: Settings) {
   return { list, total: Math.max(list[0]?.cost ?? 0, price(whole, c.filter((t) => !ids.has(t.id))).cost + rest) };   // never less than its dearest part
 }
 
-const WEIGHT: Record<Flag, number> = { bosszu: 25, lot_no: 20, nincs_stop: 25, tul_nagy: 20, terv_ellen: 25, ratoltes: 20 };
+const WEIGHT: Record<Flag, number> = { bosszu: 25, lot_no: 20, nincs_stop: 25, tul_nagy: 20, terv_ellen: 25, ratoltes: 20, sok_kotes: 15, heti_limit: 25, rossz_arany: 10 };
 /** 0–100 for one trade: 100 minus the weight of every habit in it. Never looks at whether it won. */
 export const tradeScore = (f?: Set<Flag>) => Math.max(0, 100 - sum([...(f ?? [])].map((k) => WEIGHT[k])));
 export const gradeOf = (x: number) => (x >= 95 ? "A" : x >= 75 ? "B" : x >= 55 ? "C" : x >= 35 ? "D" : "E");
