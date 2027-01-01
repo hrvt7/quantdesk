@@ -1,0 +1,90 @@
+
+== arany, 15 perc  (piacok: 1)
+I S1 T2  W: n    35  atl -0.578R  nyero 20.0%  1.fel -0.844  2.fel -0.326  t -2.8
+          A: n    26  atl -0.254R  nyero 30.8%  1.fel -0.010  2.fel -0.498  t -0.9
+I S1 T4  W: n    35  atl -0.606R  nyero 11.4%  1.fel -0.903  2.fel -0.326  t -2.2
+          A: n    26  atl -0.407R  nyero 15.4%  1.fel -0.010  2.fel -0.805  t -1.1
+I S2 T2  W: n    43  atl -0.302R  nyero 27.9%  1.fel -0.385  2.fel -0.222  t -1.6
+          A: n    36  atl +0.042R  nyero 36.1%  1.fel +0.464  2.fel -0.381  t +0.2
+I S2 T4  W: n    43  atl -0.485R  nyero 18.6%  1.fel -0.701  2.fel -0.279  t -2.4
+          A: n    36  atl +0.241R  nyero 27.8%  1.fel +0.551  2.fel -0.069  t +0.7
+F S1 T2  W: n    37  atl -0.187R  nyero 32.4%  1.fel -0.335  2.fel -0.046  t -0.8
+          A: n    28  atl -0.650R  nyero 21.4%  1.fel -0.481  2.fel -0.820  t -2.5
+F S1 T4  W: n    37  atl +0.057R  nyero 24.3%  1.fel -0.057  2.fel +0.164  t +0.2
+          A: n    28  atl -0.936R  nyero  7.1%  1.fel -1.124  2.fel -0.749  t -3.3
+F S2 T2  W: n    49  atl -0.110R  nyero 32.7%  1.fel +0.082  2.fel -0.294  t -0.5
+          A: n    43  atl +0.128R  nyero 41.9%  1.fel +0.424  2.fel -0.155  t +0.5
+F S2 T4  W: n    49  atl +0.145R  nyero 30.6%  1.fel +0.394  2.fel -0.093  t +0.5
+          A: n    42  atl +0.217R  nyero 28.6%  1.fel +0.618  2.fel -0.183  t +0.6
+
+== arany, 1 ora  (piacok: 1)
+I S1 T2  W: n     3  atl +0.916R  nyero 66.7%  1.fel -1.038  2.fel +1.893  t +0.0
+          A: n     1  atl -1.149R  nyero  0.0%  1.fel +nan  2.fel -1.149  t +0.0
+I S1 T4  W: n     3  atl -0.581R  nyero 33.3%  1.fel -1.038  2.fel -0.352  t +0.0
+          A: n     1  atl -1.149R  nyero  0.0%  1.fel +nan  2.fel -1.149  t +0.0
+I S2 T2  W: n     3  atl +0.209R  nyero 66.7%  1.fel +0.073  2.fel +0.277  t +0.0
+          A: n     1  atl -1.039R  nyero  0.0%  1.fel +nan  2.fel -1.039  t +0.0
+I S2 T4  W: n     3  atl -0.164R  nyero 66.7%  1.fel +0.073  2.fel -0.283  t +0.0
+          A: n     1  atl -1.039R  nyero  0.0%  1.fel +nan  2.fel -1.039  t +0.0
+F S1 T2  W: n 0
+          A: n 0
+F S1 T4  W: n 0
+          A: n 0
+F S2 T2  W: n 0
+          A: n     1  atl -1.035R  nyero  0.0%  1.fel +nan  2.fel -1.035  t +0.0
+F S2 T4  W: n 0
+          A: n     1  atl -1.035R  nyero  0.0%  1.fel +nan  2.fel -1.035  t +0.0
+
+== kripto, 15 perc  (piacok: 2)
+I S1 T2  W: n    28  atl -0.942R  nyero 28.6%  1.fel -0.895  2.fel -0.990  t -3.0
+          A: n    20  atl -0.693R  nyero 35.0%  1.fel -0.744  2.fel -0.642  t -2.0
+I S1 T4  W: n    28  atl -0.907R  nyero 17.9%  1.fel -1.038  2.fel -0.775  t -2.3
+          A: n    20  atl +0.007R  nyero 35.0%  1.fel -0.144  2.fel +0.158  t +0.0
+I S2 T2  W: n    33  atl +0.135R  nyero 42.4%  1.fel +0.172  2.fel +0.100  t +0.5
+          A: n    26  atl +0.281R  nyero 50.0%  1.fel +0.079  2.fel +0.483  t +1.0
+I S2 T4  W: n    33  atl +0.355R  nyero 33.3%  1.fel +0.019  2.fel +0.671  t +1.0
+          A: n    26  atl +0.168R  nyero 34.6%  1.fel +0.723  2.fel -0.387  t +0.4
+F S1 T2  W: n    16  atl -0.262R  nyero 43.8%  1.fel -0.202  2.fel -0.322  t -0.6
+          A: n    21  atl -0.789R  nyero 28.6%  1.fel -0.321  2.fel -1.215  t -2.4
+F S1 T4  W: n    16  atl -0.324R  nyero 25.0%  1.fel -0.452  2.fel -0.197  t -0.5
+          A: n    21  atl -0.694R  nyero 19.0%  1.fel -0.521  2.fel -0.852  t -1.5
+F S2 T2  W: n    32  atl -0.113R  nyero 34.4%  1.fel -0.363  2.fel +0.137  t -0.5
+          A: n    32  atl -0.079R  nyero 40.6%  1.fel -0.126  2.fel -0.033  t -0.3
+F S2 T4  W: n    32  atl +0.185R  nyero 28.1%  1.fel -0.118  2.fel +0.487  t +0.5
+          A: n    32  atl +0.155R  nyero 34.4%  1.fel +0.034  2.fel +0.277  t +0.4
+
+== kripto, 1 ora  (piacok: 2)
+I S1 T2  W: n     8  atl -0.943R  nyero 12.5%  1.fel -0.551  2.fel -1.335  t -2.1
+          A: n     4  atl -1.428R  nyero  0.0%  1.fel -1.490  2.fel -1.366  t -19.4
+I S1 T4  W: n     8  atl -0.693R  nyero 12.5%  1.fel -0.051  2.fel -1.335  t -1.0
+          A: n     4  atl -1.428R  nyero  0.0%  1.fel -1.490  2.fel -1.366  t -19.4
+I S2 T2  W: n     9  atl -0.077R  nyero 33.3%  1.fel +1.177  2.fel -1.081  t -0.1
+          A: n     5  atl -1.105R  nyero  0.0%  1.fel -1.058  2.fel -1.137  t -36.0
+I S2 T4  W: n     9  atl -0.638R  nyero 11.1%  1.fel -0.084  2.fel -1.081  t -1.3
+          A: n     5  atl -1.105R  nyero  0.0%  1.fel -1.058  2.fel -1.137  t -36.0
+F S1 T2  W: n     4  atl -1.296R  nyero  0.0%  1.fel -1.148  2.fel -1.443  t -14.8
+          A: n     4  atl +0.104R  nyero 50.0%  1.fel +0.286  2.fel -0.078  t +0.1
+F S1 T4  W: n     4  atl -1.296R  nyero  0.0%  1.fel -1.148  2.fel -1.443  t -14.8
+          A: n     4  atl +1.104R  nyero 50.0%  1.fel +1.286  2.fel +0.922  t +0.8
+F S2 T2  W: n     4  atl -0.316R  nyero 25.0%  1.fel -1.037  2.fel +0.405  t -0.4
+          A: n     6  atl +0.362R  nyero 50.0%  1.fel +0.922  2.fel -0.199  t +0.5
+F S2 T4  W: n     4  atl -1.066R  nyero  0.0%  1.fel -1.037  2.fel -1.095  t -53.6
+          A: n     6  atl +1.088R  nyero 50.0%  1.fel +2.255  2.fel -0.079  t +1.0
+
+== egyeb, 1 ora  (piacok: 19)
+I S1 T2  W: n    14  atl -0.451R  nyero 28.6%  1.fel -0.424  2.fel -0.478  t -1.1
+          A: n    21  atl -0.266R  nyero 33.3%  1.fel +0.024  2.fel -0.530  t -0.9
+I S1 T4  W: n    14  atl -0.594R  nyero 14.3%  1.fel -1.281  2.fel +0.094  t -1.2
+          A: n    21  atl -0.076R  nyero 23.8%  1.fel -0.176  2.fel +0.015  t -0.2
+I S2 T2  W: n    19  atl -0.416R  nyero 21.1%  1.fel -0.417  2.fel -0.415  t -1.4
+          A: n    24  atl +0.249R  nyero 45.8%  1.fel -0.051  2.fel +0.548  t +0.8
+I S2 T4  W: n    19  atl -0.722R  nyero 10.5%  1.fel -0.951  2.fel -0.515  t -2.6
+          A: n    24  atl +0.066R  nyero 29.2%  1.fel -0.166  2.fel +0.298  t +0.2
+F S1 T2  W: n    10  atl -0.020R  nyero 40.0%  1.fel +0.623  2.fel -0.663  t -0.0
+          A: n    14  atl -0.288R  nyero 35.7%  1.fel +0.263  2.fel -0.838  t -0.7
+F S1 T4  W: n    10  atl -0.220R  nyero 20.0%  1.fel -0.177  2.fel -0.263  t -0.3
+          A: n    14  atl -0.073R  nyero 28.6%  1.fel +0.406  2.fel -0.553  t -0.1
+F S2 T2  W: n    15  atl +0.168R  nyero 40.0%  1.fel +0.620  2.fel -0.228  t +0.4
+          A: n    19  atl -0.384R  nyero 26.3%  1.fel +0.083  2.fel -0.803  t -1.3
+F S2 T4  W: n    15  atl +0.461R  nyero 33.3%  1.fel +1.049  2.fel -0.054  t +0.8
+          A: n    19  atl -0.064R  nyero 26.3%  1.fel +0.749  2.fel -0.796  t -0.1

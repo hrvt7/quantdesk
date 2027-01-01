@@ -13,3 +13,8 @@ Adat: arany 1 perc → 15 perc és 1 óra, 2009-03 → 2026-12 (8–22 óra Béc
 KÖLTSÉG: arany 0,35 $ 3600 $-nál arányosan; kripto 0,10 %; deviza 1,5 pip; indexek és nyersanyagok a terv-kisopres méréssel azonos.
 CELLÁK piaccsoportonként: 2 idősík (a 20 piacon 1) × 2 rés × 2 stop × 2 cél = 16 (8). FŐ PRÓBA: I, S2, T4, W (ez a videó).
 ÁTMENT: átlag > +0,05R, legalább 100 kötés, mindkét félidő pluszos, napokra csoportosított t >= 3, és jobb az A-nál.
+
+# EREDMÉNY (2027-01-01)
+Egyik cella sem ment át, egyikben sincs 100 kötés (eredmeny.txt). A jel ritka: aranyon 15 év alatt 15 percen cellánként 40–60 kötés, 1 órán 0–3; Bitcoin+Ethereum 7 év alatt 15 percen 16–33, 1 órán 4–9; a 19 további piacon 2,5 év alatt együtt 10–24.
+A kis szám mellett minden átlag zajszinten van (t −3 … +1). Ahol több a kötés, ott a trend iránya (W) nem jobb az ellene kötöttnél (A). Laborba nem kerül; a laborban futó sweep_gap és ote_gap szabályok gyűjtik tovább a hasonló jeleket.
+Korlát: a „sáv" és az „egyforma csúcs" számszerű határa (40 gyertya, 4 ATR, 0,25 ATR) a mi rögzítésünk, a videó szemre dönt; teljesülés gyertyasoron, nem percen.
