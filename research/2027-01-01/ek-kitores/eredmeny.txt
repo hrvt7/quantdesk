@@ -1,0 +1,28 @@
+arany   4h 2R  n=  31 atlag=-0.405R nyero=22.6% t=-1.86 felek=-0.545/-0.274
+           csak vetel (eso ek): n=   9 atlag=-1.035R nyero= 0.0% t=-132.02 felek=-1.031/-1.040
+           csak eladas (emelkedo ek): n=  22 atlag=-0.148R nyero=31.8% t=-0.51 felek=-0.302/-0.019
+           EMA200 iranyaba: n=   9 atlag=-0.361R nyero=22.2% t=-0.82 felek=-1.032/+0.478
+           EMA200 ellen: n=  22 atlag=-0.423R nyero=22.7% t=-1.66 felek=-0.301/-0.525
+arany   4h T   n=  29 atlag=-0.519R nyero=17.2% t=-2.40 felek=-0.672/-0.354
+arany   4h 30  n=  31 atlag=-0.267R nyero=25.8% t=-1.00 felek=-0.346/-0.194
+arany   1h 2R  n=  84 atlag=-0.128R nyero=32.1% t=-0.87 felek=+0.119/-0.273
+           csak vetel (eso ek): n=  32 atlag=+0.040R nyero=37.5% t=+0.16 felek=+0.473/-0.257
+           csak eladas (emelkedo ek): n=  52 atlag=-0.232R nyero=28.8% t=-1.27 felek=-0.137/-0.282
+           EMA200 iranyaba: n=  31 atlag=+0.078R nyero=38.7% t=+0.30 felek=+0.379/-0.244
+           EMA200 ellen: n=  53 atlag=-0.249R nyero=28.3% t=-1.40 felek=-0.160/-0.284
+arany   1h T   n=  81 atlag=-0.109R nyero=28.4% t=-0.56 felek=-0.132/-0.097
+arany   1h 30  n=  85 atlag=-0.038R nyero=30.6% t=-0.22 felek=+0.289/-0.236
+BTC+ETH 4h 2R  n=  31 atlag=+0.272R nyero=41.9% t=+1.02 felek=+0.356/+0.212
+           csak vetel (eso ek): n=  13 atlag=+0.894R nyero=61.5% t=+2.23 felek=+1.977/+0.568
+           csak eladas (emelkedo ek): n=  18 atlag=-0.176R nyero=27.8% t=-0.54 felek=-0.130/-0.233
+           EMA200 iranyaba: n=   9 atlag=+0.705R nyero=55.6% t=+1.39 felek=+0.966/+0.184
+           EMA200 ellen: n=  22 atlag=+0.095R nyero=36.4% t=+0.31 felek=-0.166/+0.218
+BTC+ETH 4h T   n=  30 atlag=-0.174R nyero=33.3% t=-0.76 felek=-0.182/-0.167
+BTC+ETH 4h 30  n=  31 atlag=+0.044R nyero=32.3% t=+0.14 felek=-0.052/+0.115
+BTC+ETH 1h 2R  n= 129 atlag=-0.090R nyero=33.3% t=-0.75 felek=-0.195/+0.041
+           csak vetel (eso ek): n=  53 atlag=+0.093R nyero=39.6% t=+0.47 felek=+0.136/+0.040
+           csak eladas (emelkedo ek): n=  76 atlag=-0.218R nyero=28.9% t=-1.42 felek=-0.418/+0.042
+           EMA200 iranyaba: n=  45 atlag=-0.065R nyero=33.3% t=-0.31 felek=-0.247/+0.125
+           EMA200 ellen: n=  84 atlag=-0.104R nyero=33.3% t=-0.70 felek=-0.170/-0.011
+BTC+ETH 1h T   n= 127 atlag=-0.249R nyero=28.3% t=-1.92 felek=-0.450/+0.007
+BTC+ETH 1h 30  n= 128 atlag=-0.137R nyero=25.0% t=-0.79 felek=-0.228/-0.024
