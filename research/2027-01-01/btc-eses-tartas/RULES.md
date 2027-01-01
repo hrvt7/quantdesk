@@ -19,3 +19,7 @@ Költség körönként: 0,075 % (FTMO jutalék 0,0325 % oldalanként + 0,01 % cs
 Kimenet: átlag R, nyerő %, t, két fél (2020–2023-06, 2023-07–), T−K páros különbség t-vel.
 „A tartás jobb": T−K > 0 mindkét félben, t ≥ 2. „Az esésbe eladás önmagában jó belépő": T > +0,05 R, ≥ 100 eset, mindkét fél +, t ≥ 2,5.
 Ugyanez tükrözve emelkedésre (vétel) csak tájékoztatásul.
+
+
+## Megjegyzés a futás után
+Az első futásban a tükrözött (emelkedés) ág K/K2 sora kódhibás volt (negatív áraknál a 0 mint alapérték); javítva, az esés ág számai nem változtak.

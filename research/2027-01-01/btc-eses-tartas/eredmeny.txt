@@ -1,0 +1,37 @@
+
+== BTCUSDT esés, költség 0.075% | költség R-ben körönként medián 0.037, tartás medián 105 perc, körök K 6.0 K2 2.4
+tartás       n  729 átlag -0.026R nyerő  36% t -1.1 | felek -0.019 / -0.031
+félzárás     n  729 átlag -0.015R nyerő  37% t -0.7 | felek -0.007 / -0.022
+ki-be 0,25R  n  729 átlag -0.220R nyerő  26% t -12.1 | felek -0.188 / -0.246
+ki-be 0,5R   n  729 átlag -0.092R nyerő  34% t -4.4 | felek -0.098 / -0.087
+T−K   +0.194R t +9.8 felek +0.169 / +0.215; T jobb 66%
+T−K2  +0.066R t +5.4 felek +0.078 / +0.055; T jobb 62%
+T−F   -0.010R t -1.6 felek -0.012 / -0.009; T jobb 6%
+a legjobb 10% esemény adja az összes nyereség 66%-át; T medián -0.15R
+kontroll T véletlen időpontban n 2187 átlag -0.220R nyerő  21% t -5.8
+
+== ETHUSDT esés, költség 0.075% | költség R-ben körönként medián 0.027, tartás medián 100 perc, körök K 6.0 K2 2.5
+tartás       n  730 átlag -0.035R nyerő  35% t -1.6 | felek -0.047 / -0.025
+félzárás     n  730 átlag -0.021R nyerő  36% t -1.0 | felek -0.025 / -0.017
+ki-be 0,25R  n  730 átlag -0.181R nyerő  28% t -10.8 | felek -0.179 / -0.183
+ki-be 0,5R   n  730 átlag -0.070R nyerő  34% t -3.4 | felek -0.088 / -0.053
+T−K   +0.146R t +8.1 felek +0.132 / +0.159; T jobb 62%
+T−K2  +0.034R t +2.9 felek +0.041 / +0.029; T jobb 54%
+T−F   -0.015R t -2.4 felek -0.022 / -0.008; T jobb 6%
+a legjobb 10% esemény adja az összes nyereség 65%-át; T medián -0.19R
+kontroll T véletlen időpontban n 2190 átlag -0.078R nyerő  24% t -1.5
+
+== BTCUSDT emelkedés, költség 0.075% | költség R-ben körönként medián 0.038, tartás medián 110 perc, körök K 5.0 K2 2.0
+tartás       n  735 átlag -0.022R nyerő  36% t -0.9 | felek -0.006 / -0.036
+félzárás     n  735 átlag -0.022R nyerő  37% t -1.0 | felek -0.007 / -0.035
+ki-be 0,25R  n  735 átlag -0.232R nyerő  26% t -13.6 | felek -0.207 / -0.255
+ki-be 0,5R   n  735 átlag -0.107R nyerő  35% t -5.8 | felek -0.103 / -0.110
+T−K   +0.210R t +9.7 felek +0.200 / +0.219; T jobb 74%
+T−K2  +0.085R t +5.6 felek +0.096 / +0.074; T jobb 64%
+T−F   -0.000R t -0.0 felek +0.001 / -0.001; T jobb 6%
+a legjobb 10% esemény adja az összes nyereség 65%-át; T medián -0.15R
+kontroll T véletlen időpontban n 2205 átlag -0.202R nyerő  22% t -5.2
+
+BTC esés, költség 0.00%: T +0.013R | F +0.023R | K +0.016R | K2 +0.003R
+
+BTC esés, költség 0.15%: T -0.065R | F -0.054R | K -0.456R | K2 -0.186R
