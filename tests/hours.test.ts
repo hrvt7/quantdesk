@@ -11,7 +11,7 @@ test("forex: weekend, summer time", () => { assert.equal(marketOpen("EURUSD", T(
 test("trades opened earlier keep the clock", () => assert.equal(tradeLimit({ symbol: "NVDA", strategy: "flag", entry_bar: 0, max_bars: 40, opened_at: "2026-12-22T15:00:00Z" }, 3600), 41 * 3600));
 test("gap fills", () => { assert.equal(stopFill(1, 100, 97), 97); assert.equal(stopFill(1, 100, 101), 100); assert.equal(stopFill(-1, 100, 103), 103); });
 import { slipCost } from "../lib/costs";
-test("slippage: per market fill, at least one spread", () => { assert.ok(Math.abs(slipCost("GOLD", 3600, 1, 2) - 0.216) < 1e-9); assert.ok(Math.abs(slipCost("BTC", 45000, 1, 1) - 12.05) < 1e-9); });
+test("slippage: per market fill, at least one spread; crypto 0.01 % of the price", () => { assert.ok(Math.abs(slipCost("GOLD", 3600, 1, 2) - 0.216) < 1e-9); assert.ok(Math.abs(slipCost("BTC", 45000, 1, 1) - 4.5) < 1e-9); assert.ok(Math.abs(slipCost("SILVER", 42, 1, 1) - 0.0114) < 1e-9); });
 import { closingSoon } from "../lib/hours";
 import { offHours } from "../lib/macro";
 test("gold at Christmas and New Year: early close, no evening session before the holiday, open again on Sunday", () => {

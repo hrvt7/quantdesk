@@ -7,7 +7,8 @@ import { almostText, argue, band as bandOf, bandText, bigText, coachText, endCoa
 import { BT_REF } from "@/lib/btref";
 import { fourTrends, TREND_NAMES } from "@/lib/earlyrange";
 import { eurGap } from "@/lib/elo/spot";
-import { barOpen, marketOpen } from "@/lib/hours";
+import { barOpen, marketOpen, traded } from "@/lib/hours";
+import { COST_MAX, costShare } from "@/lib/costs";
 import { BTC_SET, isNight, jelName, twin } from "@/lib/jelzes";
 import { blackout, upcoming } from "@/lib/macro";
 import { nearest, RULES, type Rule } from "@/lib/kozel";
@@ -51,7 +52,8 @@ async function one(o: In, m: string, name: string, open: Row[]): Promise<string 
   /** The same opinion as on gold, without lot and money. */
   const judge = (c: { rules: { rule: string; tf: string }[]; side: 1 | -1; entry: number; stop: number; target: number | null }, at: number, rest: Row[]): Coach => priced(m, () => { const v = votes(rest, c.rules, c.side), code = weigh({ ...c, px: at, against: v.against.length, news, ref: refM }); return { ...c, code: { w: code.w, why: code.why }, w: code.w, lot: 0, loss: 0, capped: false, limit: 0, cur: "", balance: null, room: null, votes: v, ...argue({ ...c, votes: v }, z), ...plan(c), at: nowS, m, name }; });
   for (const side of [1, -1] as const) {   // new trades of the lab
-    const l = open.filter((r) => told(r.strategy, m, r.timeframe) && r.side === (side > 0 ? "buy" : "sell") && o.now - Date.parse(r.opened_at) < 10 * 60e3 && !o.seen.includes(id(r.id))); if (!l.length) continue;
+    const l = open.filter((r) => told(r.strategy, m, r.timeframe) && costShare(m, Number(r.entry), Number(r.init_stop ?? r.stop)) <= COST_MAX &&   // no signal where the costs would take more than a fifth of the risk (Jan 1 audit: Ethereum)
+      r.side === (side > 0 ? "buy" : "sell") && o.now - Date.parse(r.opened_at) < 10 * 60e3 && !o.seen.includes(id(r.id))); if (!l.length) continue;
     const best = [...l].sort((a, b) => (ref(b.strategy, m, b.timeframe)?.[1] ?? -1) - (ref(a.strategy, m, a.timeframe)?.[1] ?? -1))[0], entry = Number(best.entry) - gapK, stop = Number(best.init_stop ?? best.stop) - gapK, far = Number(best.target) - gapK, target = Math.abs(far - entry) > 20 * Math.abs(entry - stop) ? null : far;
     const rules = [best, ...l.filter((x) => x !== best)].map((r) => ({ rule: r.strategy, tf: r.timeframe })), c = judge({ rules, side, entry, stop, target }, px, open.filter((q) => !l.some((x) => x.id === q.id)));
     const text = priced(m, () => coachText(c, nowS)); if (await o.say(id(best.id), "signal", text, c)) { await o.tell(text).catch(() => false); for (const x of l) if (x.id !== best.id) await o.sb.rpc("coach_put", { token: o.token, id: id(x.id), data: { with: best.id }, claim: true }); }
@@ -65,7 +67,7 @@ async function one(o: In, m: string, name: string, open: Row[]): Promise<string 
   }
   const own = await follow({ m, trades: o.trades, seen: o.seen, h1, now15: l15, m15, px, nowS, perDollar: 0, cur: "", say: o.say, tell: async () => false });   // the lot size of these markets differs from broker to broker: no money amounts
   const q15 = mk(k15), cur4 = Math.floor(q15[q15.length - 1].time / 14400) * 14400, part = q15.filter((x) => x.time >= cur4), b4 = [...mk(k4).filter((x) => x.time < cur4), { ...part[0], time: cur4, high: Math.max(...part.map((x) => x.high)), low: Math.min(...part.map((x) => x.low)), close: px }];
-  const nears = nearest({ "15m": q15, "1h": mk(k1), "4h": b4 }, tr, LIST.filter((r) => told(r.key, m, r.tf)), 0.03).filter((x) => x.hit && x.at > nowS && !open.some((q) => q.strategy === x.rule.key && q.timeframe === x.rule.tf)).map((x) => ({ ...x, hit: x.hit!, far: Math.abs(x.hit!.price - px) })).sort((a, b) => a.far - b.far), near = nears[0], band = vol(m15);
+  const nears = nearest({ "15m": traded(m, q15, 900), "1h": traded(m, mk(k1), 3600), "4h": traded(m, b4, 14400) }, tr, LIST.filter((r) => told(r.key, m, r.tf)), 0.03).filter((x) => x.hit && x.at > nowS && !open.some((q) => q.strategy === x.rule.key && q.timeframe === x.rule.tf)).map((x) => ({ ...x, hit: x.hit!, far: Math.abs(x.hit!.price - px) })).sort((a, b) => a.far - b.far), near = nears[0], band = vol(m15);
   if (!quiet) {   // what it is getting ready for: a rule that one average quarter-hour move could set off, once per candle
     const key = (x: { rule: Rule; at: number }, sd: number) => `${x.rule.key}|${x.rule.tf}|${sd}|${x.at}`;
     for (const x of nears.filter((y) => y.far <= band).slice(0, 3)) { const h = x.hit; if (o.seen.includes(id(`near-${key(x, h.side)}`))) continue; const c = judge({ rules: [{ rule: x.rule.key, tf: x.rule.tf }], side: h.side, entry: h.price, stop: h.stop, target: h.target }, h.price, open); await o.say(id(`near-${key(x, h.side)}`), "near", priced(m, () => nearText(c, px, x.at)), { side: h.side }); }

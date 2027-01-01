@@ -7,4 +7,4 @@ test("only new trades count, split by the cost at entry, with the first stop", (
   assert.deepEqual([s.keep.n, s.keep.open, s.keep.eur, s.skip.n, s.skip.eur], [1, 1, 1500, 1, -1200]);
 });
 
-test("the ETH structure breakout of Dec 26 costs more than its risk, a normal gold one passes", () => { assert.ok(costShare("ETH", 1574.26, 1568.78) > 1); assert.ok(costShare("GOLD", 3598.7, 3605.85) < 0.2); });
+test("the ETH structure breakout of Dec 26 costs more than half its risk, a normal gold one passes", () => { assert.ok(costShare("ETH", 1574.26, 1568.78) > 0.5); assert.ok(costShare("GOLD", 3598.7, 3605.85) < 0.2); });

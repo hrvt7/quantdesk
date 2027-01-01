@@ -1,4 +1,5 @@
 "use client";
+import { marketOpen } from "@/lib/hours";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/lib/supabase";
@@ -40,8 +41,8 @@ export default function Coach({ lines: all, quotes, side }: { lines: Line[] | nu
   const off = pic("EURUSD")?.off ?? null, offR = useRef(off); offR.current = off;
   useEffect(() => { let stop = false; const IX: [string, string][] = [["GOLD", "XAU-USD"], ["SILVER", "XAG-USD"], ["BTC", "BTC-USD"], ["ETH", "ETH-USD"]];
     const go = async () => { if (document.visibilityState === "hidden") return; const out: Record<string, number> = {};
-      await Promise.all([...IX.map(async ([k, i]) => { try { const j = (await (await fetch(`https://www.okx.com/api/v5/market/index-tickers?instId=${i}`, { cache: "no-store" })).json()) as { data?: { idxPx: string; ts: string }[] }, d = j.data?.[0]; if (d && Date.now() - Number(d.ts) < 30000 && Number(d.idxPx) > 0) out[k] = Number(d.idxPx); } catch { /* the picture of the minute stays */ } }),
-        (async () => { try { if (offR.current == null) return; const j = (await (await fetch("https://api.binance.com/api/v3/ticker/price?symbol=EURUSDT", { cache: "no-store" })).json()) as { price?: string }; if (Number(j.price) > 0) out.EURUSD = Number(j.price) - offR.current; } catch { /* same */ } })()]);
+      await Promise.all([...IX.map(async ([k, i]) => { try { const j = (await (await fetch(`https://www.okx.com/api/v5/market/index-tickers?instId=${i}`, { cache: "no-store" })).json()) as { data?: { idxPx: string; ts: string }[] }, d = j.data?.[0]; if (d && marketOpen(k, Date.now() / 1000) && Date.now() - Number(d.ts) < 30000 && Number(d.idxPx) > 0) out[k] = Number(d.idxPx);   /* a closed market keeps its last real price: the index goes on moving on holidays */ } catch { /* the picture of the minute stays */ } }),
+        (async () => { try { if (offR.current == null || !marketOpen("EURUSD", Date.now() / 1000)) return; const j = (await (await fetch("https://api.binance.com/api/v3/ticker/price?symbol=EURUSDT", { cache: "no-store" })).json()) as { price?: string }; if (Number(j.price) > 0) out.EURUSD = Number(j.price) - offR.current; } catch { /* same */ } })()]);
       if (!stop) setTick(out); };
     go(); const t = setInterval(go, 3000); return () => { stop = true; clearInterval(t); }; }, []);
   // the sphere on the whole screen (Dec 31, Ádám: "teljes kijelzőre … a háttér maradjon"): the page keeps its background, everything else steps aside; where the browser can, its own frame goes too

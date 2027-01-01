@@ -45,6 +45,9 @@ export function barOpen(key: string, t: number, sec: number) {
   return sec >= 1800 ? false : marketOpen(key, t + sec - 1);
 }
 
+/** Only the candles in which the market's broker trades. Gold, silver and EUR/USD come from exchanges that go on through nights, weekends and holidays; those flat candles bend every average, band and 55-candle high (Jan 1, 2027). */
+export const traded = <T extends { time: number }>(key: string, b: T[], sec: number): T[] => (kindOf(key) === "crypto" ? b : b.filter((x) => barOpen(key, x.time, sec)));
+
 /** Moment when the max-th real bar after the entry bar closes: the time limit of the trade. */
 export function limitAt(key: string, sec: number, entryBar: number, max: number) {
   let t = entryBar, n = 0;

@@ -1,3 +1,4 @@
+import { marketOpen } from "./hours";
 // Where the numbers of a live reading come from. Server only: the public market-data pages of OKX and Binance, no key, no account.
 // Metals and crypto are read on the OKX perpetual (it publishes who hits the market and the open interest); the euro has prices alone.
 import type { Bar } from "./market";
@@ -53,7 +54,7 @@ export async function readAll(now: number, keys: string[] = Object.keys(MARKETS)
   const raw: Record<string, Raw> = {}, failed: Record<string, string> = {}, shut = weekend(now);
   for (const [n, k] of keys.entries()) { if (n && MARKETS[k].okx) await wait(450); try { raw[k] = await read(k); } catch (e) { failed[k] = e instanceof Error ? e.message : String(e); } }   // the statistics pages allow five questions in two seconds
   const notes = Object.entries(raw).map(([k, r]) => {
-    const m = MARKETS[k], off = !!m.week && shut, rel: Rel[] = [];
+    const m = MARKETS[k], off = !!m.week && (shut || !marketOpen(k, now / 1000)), /* holidays too, not only weekends */ rel: Rel[] = [];
     for (const [key, up, dn, of] of m.rel) { const o = raw[key]; if (!o || (MARKETS[key].week && shut)) continue; const h = half(o.bars, now); if (h) rel.push({ key, up, dn, of, ...h }); }
     const x: Input = { k, now, bars: r.bars, flow: r.flow, oi: r.oi, book: r.book, crowd: r.crowd, liq: r.liq, rel, shift: r.shift, shut: off };
     return analyse(x);

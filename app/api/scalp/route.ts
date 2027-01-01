@@ -59,7 +59,7 @@ import { UNIVERSE } from "@/lib/universe";
 import { lastPrices, loadWeekly, refreshStocks, scanWeekly, settleWeekly } from "@/lib/weekly";
 import { freeQty, riskFor, slipCost, tradeCost, usedMargin } from "@/lib/costs";
 import { sizePosition } from "@/lib/broker";
-import { closingSoon, barOpen, marketOpen, realRules, stockCloseMin, stopFill, tradeLimit } from "@/lib/hours";
+import { closingSoon, barOpen, kindOf, marketOpen, realRules, stockCloseMin, stopFill, traded, tradeLimit } from "@/lib/hours";
 import { wayOf } from "@/lib/elo/desk";
 import { FX_MAX_AGE_S, convActive, quoteUsd, type Rates } from "@/lib/fx";
 
@@ -90,6 +90,8 @@ const loadOf = (s: { bin: string; stock?: string }, tf: string, n: number): Prom
   // shares: regular session only, as in the backtests (IEX also sends thin pre-market and after-hours bars)
   s.stock ? stockBars(s.stock, tf as "1m" | "15m" | "1h" | "4h", tf === "1m" ? 400 : Math.ceil(n * 1.6)).then((b) => b.filter((x) => barOpen(s.stock!, x.time, SEC[tf])).slice(-n)) : loadBars(s.bin, tf as unknown as TF, n);
 // One run asks for the same candles many times (gold's hourly ones in nine rules): each market and timeframe is loaded once per run, a shorter list is cut from a longer one (Dec 31 audit).
+/** Candles to ask for so that 300 traded ones are left: the exchange candles of gold, silver and EUR/USD hold closed hours too. */
+const span = (s: { key: string; bin: string; stock?: string }) => (s.stock || s.bin.startsWith("FX:") || kindOf(s.key) === "crypto" ? 300 : 700);
 const memo = new Map<string, { n: number; p: Promise<Bar[]> }>();
 const barsOf = (s: { bin: string; stock?: string }, tf: string, n: number): Promise<Bar[]> => {
   const k = `${s.stock ?? s.bin}|${tf}`, old = memo.get(k); if (old && old.n >= n) return old.p.then((b) => b.slice(-n));
@@ -402,7 +404,8 @@ export async function GET(req: Request) {
     await Promise.all(syms.map((k) => { const sy = SYMS.find((x) => x.key === k) ?? [...MX_COINS, ...BIG_EXTRA].find((x) => x.key === k); return sy ? barsOf(sy, "1m", 5).catch(() => []) : null; }));   // all at once; the loop below finds them ready
     for (const k of syms) {
       const sy = SYMS.find((x) => x.key === k) ?? [...MX_COINS, ...BIG_EXTRA].find((x) => x.key === k); if (!sy) continue;
-      const b1 = (await barsOf(sy, "1m", 5).catch(() => [] as Bar[])).filter((b) => b.time + 60 <= nowS);
+      // stored forex has hourly candles only: the last CLOSED one is used, whose high and low are complete (Jan 1: the forming one was a single snapshot, stops were found an hour late and filled 0.2R beyond their price on average)
+      const b1 = (await barsOf(sy, "1m", 5).catch(() => [] as Bar[])).filter((b) => b.time + (sy.bin.startsWith("FX:") ? 3600 : 60) <= nowS);
       if (b1.length) last.set(k, b1[b1.length - 1]);
       // gold trades opened on PAXG prices before the switch keep being managed on PAXG
       if (k === "GOLD") { const p1 = (await loadBars("PAXGUSDT", "1m" as unknown as TF, 5).catch(() => [] as Bar[])).filter((b) => b.time + 60 <= nowS); if (p1.length) last.set("GOLD_PAXG", p1[p1.length - 1]); }
@@ -428,7 +431,7 @@ export async function GET(req: Request) {
         if (hit >= parts) { exit = T[parts - 1]; why = `mind a ${parts} cél`; rem = 0; }
       } else if (side > 0 ? b.high >= Number(o.target) : b.low <= Number(o.target)) { exit = Number(o.target); why = "cél"; }
       // time limit: real bars, as in the backtests; shares leave 3 minutes early, so an exit at the session close still fills that day
-      if (exit === null && b.time + 60 + (real1 && SYMS.find((x) => x.key === o.symbol)?.stock ? 180 : 0) >= tradeLimit(o, sec)) { exit = b.close; why = parts ? `időkorlát (${hit}/${parts} cél)` : "időkorlát"; }
+      if (exit === null && b.time + (FXK.has(o.symbol) ? 3600 : 60) + (real1 && SYMS.find((x) => x.key === o.symbol)?.stock ? 180 : 0) >= tradeLimit(o, sec)) { exit = b.close; why = parts ? `időkorlát (${hit}/${parts} cél)` : "időkorlát"; }
       if (exit === null) {
         // live mark (unrealized result incl. estimated costs) so open positions are visible in the database
         const up = real + cv * (side * (b.close - entry) * qty * Math.max(rem, 0) - (asFuture(o) ? NOISE.cost * entry * qty : tradeCost(o.symbol, entry, qty, openT(o), b.time + 60, side, o.account === "alpaca" ? "alpaca" : "ic").total + slip(o, 1 + Math.max(rem, 0))));
@@ -455,7 +458,7 @@ export async function GET(req: Request) {
 
   // the candles of every market and timeframe that is due now, asked for at once: one after the other they took the run past its time at the top of the hour
   await Promise.all(TFS.flatMap((tf) => SYMS.map((s) => { const sec = SEC[tf], fx = FXK.has(s.key), since = nowS - Math.floor(nowS / sec) * sec - (fx ? fxLag(tf) : 0);
-    return (fx && !FX_TF.has(tf)) || since < 0 || since >= 90 || (s.stock && !STOCK_TF.has(tf)) || (!OPEN_TF.has(tf) && !((open ?? []) as Open[]).some((o) => o.symbol === s.key && o.timeframe === tf)) ? null : barsOf(s, tf, 300).catch(() => []); })));
+    return (fx && !FX_TF.has(tf)) || since < 0 || since >= 90 || (s.stock && !STOCK_TF.has(tf)) || (!OPEN_TF.has(tf) && !((open ?? []) as Open[]).some((o) => o.symbol === s.key && o.timeframe === tf)) ? null : barsOf(s, tf, span(s)).catch(() => []); })));
   for (const tf of TFS) for (const s of SYMS) {
     const sec = SEC[tf];
     const lag = FXK.has(s.key) ? fxLag(tf) : 0;
@@ -464,8 +467,8 @@ export async function GET(req: Request) {
     if (Date.now() - t0 > 24000) break;
     if (!OPEN_TF.has(tf) && !((open ?? []) as Open[]).some((o) => o.symbol === s.key && o.timeframe === tf)) continue;
     if (s.stock && !STOCK_TF.has(tf)) continue;
-    const raw: Bar[] = await barsOf(s, tf, 300).catch(() => []);
-    const bars = raw.filter((b) => b.time + sec <= nowS);           // closed bars only
+    const raw: Bar[] = await barsOf(s, tf, span(s)).catch(() => []);
+    const bars = traded(s.key, raw.filter((b) => b.time + sec <= nowS), sec).slice(-300);           // closed bars only, and only those in which the broker trades
     if (bars.length < 220) continue;
     const p = prepare(bars);
     const idx = new Map(bars.map((b, i) => [b.time, i]));

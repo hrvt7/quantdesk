@@ -17,3 +17,10 @@ Módszer: adatbázis-lekérdezések (scalp_trades 4 100 lezárt kötés, pg_cron
 ## Takarítás
 - 13 örökre nyitott kötés archivált számlákon (dec 20), 2 az elo_proba1-en (dec 23); 23 lezárt kötés qty = 0 és üres eredménnyel (dec 21–23).
 - labx-ben ugyanabból a szabályból több nyitott kötés: szándékos (dec 26).
+
+## 2. kör, 2027-01-01 (Ádám: "ilyeneket is … minden hibát javíts ki, hogy hibátlan jelzőrendszer legyen")
+Az első kör a számításokat nézte, a zárt piaci gyertyákat nem. Hibafajta: arany, ezüst és EUR/USD tőzsdei gyertyái éjjel, hétvégén és ünnepnap is jönnek, laposan.
+Javítva: chart és szintvonalak (azonnali árból), Szintek doboz, Piackártyák, Stratégiák, Közel, Coach sáv/szintek/legközelebbi szabály, a labor általános szabályai (lib/hours traded()), a Coach élő ára zárt piacon áll, a piacelemzés ünnepnapot is zártnak vesz.
+Deviza: a kilépés a LEZÁRT órás gyertyából megy; a lab és labx 718 lezárt devizakötése lab_deviza_archiv / labx_deviza_archiv számlára került (átlag −0,25R, nem megbízható), a mérés 2027-01-01-től indul.
+Kripto csúszás: 0,01 % teljesülésenként, spread-küszöb nélkül. A többi piac Coach-jelzése csak akkor megy, ha a díj a kockázat legfeljebb 20 %-a.
+Nyitott: BT_REF tesztszámok csúszás nélkül (újra kell generálni).

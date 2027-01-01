@@ -67,7 +67,10 @@ export function tradeCost(symbol: string, entry: number, qty: number, openS: num
  *  and never less than one average spread. A target is a limit order, so it does not slip. */
 const SLIP: Record<string, number> = { NVDA: 0.0002, QQQ: 0.0002, V: 0.0002, ANT: 0.0005 };
 /** fills: market fills counted by size, 1 = entry only, 2 = entry and the whole exit. In the quote currency, like tradeCost. */
-export const slipCost = (symbol: string, entry: number, qty: number, fills: number) => Math.max(specAt(symbol, entry).spread, (SLIP[symbol] ?? 0.00003) * entry) * qty * fills;
+// Crypto (Jan 1, 2027 audit): 0.01 % per fill and no spread floor. A whole extra spread per fill made an Ethereum trade cost 0.49 % of the price, three times its measured spread,
+// and 216 lab trades lost 0.97R on average with it against 0.04R without any cost. Still an estimate.
+const CRYPTO_SLIP = new Set(["BTC", "ETH"]);
+export const slipCost = (symbol: string, entry: number, qty: number, fills: number) => (CRYPTO_SLIP.has(symbol) ? 0.0001 * entry : Math.max(specAt(symbol, entry).spread, (SLIP[symbol] ?? 0.00003) * entry)) * qty * fills;
 
 /** What a trade is expected to cost (spread, commission, slippage in and out) as a share of what it risks, known before it opens. */
 export const costShare = (symbol: string, entry: number, stop: number) => { const s = specAt(symbol, entry), d = Math.abs(entry - stop); return d > 0 ? (s.spread + 2 * s.commSide + slipCost(symbol, entry, 1, 2)) / d : 1; };

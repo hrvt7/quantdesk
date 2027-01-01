@@ -9,7 +9,7 @@ import { fourTrends, TREND_NAMES } from "@/lib/earlyrange";
 import { DECIDER } from "@/lib/elo/brain";
 import { goldGap } from "@/lib/elo/spot";
 import { stateOf, stateView } from "@/lib/elo/state";
-import { barOpen, marketOpen } from "@/lib/hours";   // barOpen: the exchange goes on flat through nights, weekends and holidays; a band drawn from those candles would call every opening a breakout (Jan 1)
+import { barOpen, marketOpen, traded } from "@/lib/hours";   // barOpen: the exchange goes on flat through nights, weekends and holidays; a band drawn from those candles would call every opening a breakout (Jan 1)
 import { turns } from "@/lib/poz";
 import { follow } from "./sajat";
 import { others } from "./tobbi";
@@ -147,7 +147,7 @@ Terv, te döntesz. Nem befektetési tanács.`, isNight(now)).catch(() => false);
   // what it is getting ready for: a rule that one average quarter-hour move could set off, once per candle
   const c15 = down(k15), F = Math.floor(c15[c15.length - 1].time / 14400) * 14400, part = c15.filter((x) => x.time >= F);
   const b4 = [...down(k4).filter((x) => x.time < F), { ...part[0], time: F, high: Math.max(...part.map((x) => x.high)), low: Math.min(...part.map((x) => x.low)), close: c15[c15.length - 1].close }], band = vol(m15);
-  const near = nearest({ "15m": c15, "1h": down(k1), "4h": b4 }, tr).filter((x) => x.hit && x.at > nowS && !open.some((o) => o.strategy === x.rule.key && o.timeframe === x.rule.tf)).map((x) => ({ ...x, hit: x.hit!, far: Math.abs(x.hit!.price - px) })).sort((a, b) => a.far - b.far);
+  const near = nearest({ "15m": traded("GOLD", c15, 900), "1h": traded("GOLD", down(k1), 3600), "4h": traded("GOLD", b4, 14400) }, tr).filter((x) => x.hit && x.at > nowS && !open.some((o) => o.strategy === x.rule.key && o.timeframe === x.rule.tf)).map((x) => ({ ...x, hit: x.hit!, far: Math.abs(x.hit!.price - px) })).sort((a, b) => a.far - b.far);
   const n0 = near[0], now1 = nowOf({ px, at: nowS, m15, z: zn, runs: [], trends: tr, soon: z.soon ? `${z.soon.hm} ${z.soon.name}` : null, near: n0 ? `${n0.rule.name} (${TF[n0.rule.tf]}), ${n0.hit.side > 0 ? "vétel" : "eladás"}, ${HM(n0.at)}-kor ${n0.hit.price.toFixed(1).replace(".", ",")} ${n0.hit.price >= px ? "fölötti" : "alatti"} zárásnál.` : null });
   now1.own = own; now1.runs = own.slice(0, 2).map((o) => ({ name: "Nyitott pozíciód", side: o.side, entry: o.avg, stop: o.stop ?? o.avg - o.side * Math.abs(o.steps[0] - o.avg), goals: o.steps, hits: o.hits })); now1.mt5 = mt5; const wd = wide(h1, h4, d1, px, nowS); now1.wide = wd; if (dry) out.push(now1);
   const quiet = isNight(now), id = (x: { rule: { key: string; tf: Tf }; at: number }, s: number) => `${x.rule.key}|${x.rule.tf}|${s}|${x.at}`;

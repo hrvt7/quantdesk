@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { fourTrends } from "@/lib/earlyrange";
-import { marketOpen } from "@/lib/hours";
+import { marketOpen, traded } from "@/lib/hours";
 import { nearest, RULES, SEC, type Near, type Tf } from "@/lib/kozel";
 import { loadBars, type Bar, type TF } from "@/lib/market";
 import * as J from "@/lib/naplo";
@@ -21,10 +21,10 @@ export default function Kozel({ trades, now, sync }: { trades: J.Trade[]; now: n
     const go = async () => {
       if (busy || document.visibilityState !== "visible") return; busy = true;
       try {
-        const [m15, h1] = await Promise.all([loadBars(OKX, "15m", 600), loadBars(OKX, "1h", 600)]);
+        const [m15, h1] = (await Promise.all([loadBars(OKX, "15m", 600), loadBars(OKX, "1h", 600)])).map((b, i) => traded("GOLD", b, i ? 3600 : 900));
         if (!big || Date.now() - big.at > 600000) { const [h4, d1] = await Promise.all([loadBars(OKX, "4h" as TF, 500), loadBars(OKX, "1Dutc" as TF, 300)]); big = { h4, d1, at: Date.now() }; }
         const c = m15[m15.length - 1], F = Math.floor(c.time / SEC["4h"]) * SEC["4h"], part = m15.filter((x) => x.time >= F), h4 = [...big.h4.filter((x) => x.time < F), { ...part[0], time: F, high: Math.max(...part.map((x) => x.high)), low: Math.min(...part.map((x) => x.low)), close: c.close }];
-        if (stop) return; setList(nearest({ "15m": m15, "1h": h1, "4h": h4 }, fourTrends(h1, big.h4, big.d1, c.time + 900))); setPx(c.close); setErr(false);
+        if (stop) return; setList(nearest({ "15m": m15, "1h": h1, "4h": traded("GOLD", h4, 14400) }, fourTrends(h1, big.h4, big.d1, c.time + 900))); setPx(c.close); setErr(false);
         const { data } = await supabase.from("scalp_trades").select("strategy,timeframe,side,entry").eq("account", "lab").eq("symbol", "GOLD").is("closed_at", null).in("strategy", [...new Set(RULES.map((r) => r.key))]); if (!stop && data) setOpen(data as Open[]);
       } catch { if (!stop) setErr(true); } finally { busy = false; }
     };

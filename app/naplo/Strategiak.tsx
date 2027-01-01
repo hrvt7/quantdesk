@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fourTrends } from "@/lib/earlyrange";
-import { marketOpen } from "@/lib/hours";
+import { marketOpen, traded } from "@/lib/hours";
 import { nearest, SEC, type Near, type Rule, type Tf } from "@/lib/kozel";
 import { loadBars, type Bar, type TF } from "@/lib/market";
 import * as J from "@/lib/naplo";
@@ -22,7 +22,7 @@ async function get(inst: string, tf: string, n: number): Promise<Bar[]> {
   const v = await loadBars(inst, tf as TF, n); if (!v.length) throw new Error("nincs ár"); cache.set(id, v); return v;
 }
 async function measure(key: string): Promise<Live> {
-  const bin = P.inst(key)!.binance, m15 = await get(bin, "15m", 600), h1 = await get(bin, "1h", 600), h4 = await get(bin, "4h", 500), d1 = key === "GOLD" ? await get(bin, "1Dutc", 300) : [], c = m15[m15.length - 1];
+  const bin = P.inst(key)!.binance, m15 = traded(key, await get(bin, "15m", 600), 900), h1 = traded(key, await get(bin, "1h", 600), 3600), h4 = traded(key, await get(bin, "4h", 500), 14400), d1 = key === "GOLD" ? await get(bin, "1Dutc", 300) : [], c = m15[m15.length - 1];
   const rules = stratsFor(key).flatMap((s) => [tfOf(s, key), ...(s.twin ? [s.twin] : [])].map((tf): Rule => ({ key: s.key, tf, name: s.name, wait: "" })));
   return { px: c.close, near: nearest({ "15m": m15, "1h": h1, "4h": h4 }, d1.length ? fourTrends(h1, h4.slice(0, -1), d1, c.time + SEC["15m"]) : null, rules, P.inst(key)!.binance.startsWith("OKX:XAU") ? 0.015 : 0.03) };
 }
