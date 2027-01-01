@@ -42,3 +42,23 @@ teljes  n=196 | 1. fázis: át   96% buk    0% nyitott    4% medián  129 nap | 
 1. fél  n=109 | 1. fázis: át  100% buk    0% nyitott    0% medián  247 nap | mindkettő: át  100% buk    0% nyitott    0% medián  315 nap
 2. fél  n= 87 | 1. fázis: át   91% buk    0% nyitott    9% medián   99 nap | mindkettő: át   80% buk    0% nyitott   20% medián  154 nap
 egy folyamatos futás 2022-09-től, cél nélkül: legmélyebb egyenleg 94251 vége 179206
+
+== D) csak flag 1h + turtle55 1h (az FTMO-robotban bekapcsolt kettő)
+kötés összesen 619 8–22 között 540 átlag R 0.083 nyerő % 38
+kereskedési nap 444 kötés/nap átlag 1.22 2022-09-28 2026-12-18
+0.25%  teljes  n=196 | 1. fázis: át   76% buk    0% nyitott   24% medián  641 nap | mindkettő: át   34% buk    0% nyitott   66% medián  888 nap
+0.25%  1. fél  n=109 | 1. fázis: át  100% buk    0% nyitott    0% medián  739 nap | mindkettő: át   59% buk    0% nyitott   41% medián  892 nap
+0.25%  2. fél  n= 87 | 1. fázis: át   46% buk    0% nyitott   54% medián  388 nap | mindkettő: át    2% buk    0% nyitott   98% medián  510 nap
+0.50%  teljes  n=196 | 1. fázis: át   73% buk   15% nyitott   12% medián  243 nap | mindkettő: át   65% buk   15% nyitott   20% medián  497 nap
+0.50%  1. fél  n=109 | 1. fázis: át   73% buk   27% nyitott    0% medián  421 nap | mindkettő: át   73% buk   27% nyitott    0% medián  571 nap
+0.50%  2. fél  n= 87 | 1. fázis: át   74% buk    0% nyitott   26% medián  183 nap | mindkettő: át   54% buk    0% nyitott   46% medián  305 nap
+0.75%  teljes  n=196 | 1. fázis: át   72% buk   20% nyitott    8% medián  140 nap | mindkettő: át   68% buk   20% nyitott   12% medián  248 nap
+0.75%  1. fél  n=109 | 1. fázis: át   64% buk   36% nyitott    0% medián  271 nap | mindkettő: át   63% buk   37% nyitott    0% medián  416 nap
+0.75%  2. fél  n= 87 | 1. fázis: át   82% buk    0% nyitott   18% medián  114 nap | mindkettő: át   74% buk    0% nyitott   26% medián  186 nap
+1.00%  teljes  n=196 | 1. fázis: át   66% buk   28% nyitott    7% medián   88 nap | mindkettő: át   59% buk   33% nyitott    8% medián  175 nap
+1.00%  1. fél  n=109 | 1. fázis: át   52% buk   48% nyitott    0% medián  164 nap | mindkettő: át   43% buk   57% nyitott    0% medián  233 nap
+1.00%  2. fél  n= 87 | 1. fázis: át   83% buk    2% nyitott   15% medián   73 nap | mindkettő: át   78% buk    3% nyitott   18% medián  145 nap
+lépcső teljes  n=196 | 1. fázis: át   87% buk    0% nyitott   13% medián  356 nap | mindkettő: át   78% buk    0% nyitott   22% medián  562 nap
+lépcső 1. fél  n=109 | 1. fázis: át   97% buk    0% nyitott    3% medián  514 nap | mindkettő: át   96% buk    0% nyitott    4% medián  661 nap
+lépcső 2. fél  n= 87 | 1. fázis: át   74% buk    0% nyitott   26% medián  183 nap | mindkettő: át   54% buk    0% nyitott   46% medián  305 nap
+legnagyobb visszaesés 34.0 R; összes 45.0 R; leghosszabb bukósorozat 13 ; kötés/hó 10.6
