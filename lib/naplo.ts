@@ -41,7 +41,7 @@ export const weekOf = (iso: string) => { const d = new Date(`${dayOf(iso)}T12:00
 export const ratioOf = (t: Trade) => { if (!t.sl || !t.tp) return null; const d = t.side === "buy" ? 1 : -1, risk = d * (t.in - t.sl), win = d * (t.tp - t.in); return risk > 0 && win > 0 ? win / risk : null; };
 /** Hand trades opened on the day of `at`, up to it; and what the closed trades of its week have lost by then (0 when in profit). */
 export const openedOn = (ts: Trade[], at: number) => { const d = dayOf(new Date(at).toISOString()); return hand(ts).filter((t) => !t.old && ms(t.open) <= at && dayOf(t.open) === d).length; };
-export const weekLoss = (ts: Trade[], at: number) => { const w = weekOf(new Date(at).toISOString()); return Math.max(0, -sum(closed(hand(ts)).filter((t) => !t.old && ms(t.close!) <= at && weekOf(t.close!) === w).map(net))); };
+export const weekLoss = (ts: Trade[], at: number) => { const w = weekOf(new Date(at).toISOString()); return Math.max(0, -sum(closed(hand(ts)).filter((t) => !t.old && t.open >= LIMITS_FROM && ms(t.close!) <= at && weekOf(t.close!) === w).map(net))); };
 export const HABITS: Record<Flag, { name: string; how: string; fix: string }> = {
   bosszu: { name: "Bosszúkötés", how: "Egy bukó zárása után a türelmi időn belül nyitott új kötés.", fix: "Bukó után állj fel a géptől, amíg a türelmi idő le nem telik." },
   tul_nagy: { name: "Túl sokáig tartott bukó", how: "A bukó nagyobb lett a kötésenkénti határodnál. Csak a határ fölötti rész számít.", fix: "A stop nyitáskor kerüljön be, a határodhoz számolt lottal." },
@@ -60,7 +60,7 @@ export function flags(ts: Trade[], notes: Record<string, Note>, s: Settings): Ma
   const o = hand(ts).map((t) => ({ t, a: ms(t.open), z: t.close ? ms(t.close) : Infinity })).sort((x, y) => x.a - y.a), out = new Map<string, Set<Flag>>();
   const ends = o.filter((x) => x.z < Infinity).sort((x, y) => x.z - y.z), perDay = new Map<string, number>(), perWeek = new Map<string, number>(), from = ms(LIMITS_FROM); let i = 0, live: typeof o = [], last: Trade | null = null;
   for (const x of o) {
-    const { t, a } = x, f = new Set<Flag>(); while (i < ends.length && ends[i].z <= a && ends[i] !== x) { last = ends[i++].t; if (!last.old) { const w = weekOf(last.close!); perWeek.set(w, (perWeek.get(w) ?? 0) + net(last)); } }
+    const { t, a } = x, f = new Set<Flag>(); while (i < ends.length && ends[i].z <= a && ends[i] !== x) { last = ends[i++].t; if (!last.old && ms(last.open) >= from) { const w = weekOf(last.close!); perWeek.set(w, (perWeek.get(w) ?? 0) + net(last)); } }
     if (a >= from && !t.old) { const d = dayOf(t.open), k = (perDay.get(d) ?? 0) + 1, r = ratioOf(t); perDay.set(d, k);
       if (s.maxDay && k > s.maxDay) f.add("sok_kotes"); if (s.week && -(perWeek.get(weekOf(t.open)) ?? 0) >= s.week) f.add("heti_limit"); if (r !== null && r < RR_MIN - 1e-9) f.add("rossz_arany"); }
     if (last && net(last) < 0) {
