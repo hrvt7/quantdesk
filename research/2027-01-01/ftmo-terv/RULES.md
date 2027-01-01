@@ -1,0 +1,23 @@
+# FTMO 100k vizsga: mekkora kockázattal megy át a robot öt szabálya?
+
+Leírva a futtatás előtt (2027-01-01 21:2x). Ez nem új kereskedési szabály, hanem kockázatszámítás a meglévő szabályokra.
+
+## Adat
+`/home/claude/ideas/reftrades.json` (dec. 22-i hosszú teszt, költséggel, R-ben, nyitási időponttal). Ebből:
+arany `flag 1h`, `turtle55 1h`, `day_range 15m`, `orb 15m`, és Nasdaq `orb 15m` (QQQ). A hatodik robot-szabály (`early_range`) nincs a fájlban, kimarad.
+
+## Számolás
+- Számla 100 000 $, kockázat kötésenként a KEZDŐ tőke r %-a (0,25 / 0,5 / 0,75 / 1,0), nem nő és nem csökken.
+- A kötés eredménye (R × kockázat) a nyitás prágai napjára könyvelődik, a nyitás sorrendjében. (Zárási idő nincs az adatban: közelítés.)
+- Csak 8:00–22:00 (Bécs) között nyitott kötés számít.
+- Két változat: A) minden jel; B) a terv korlátaival: naponta legfeljebb 3 kötés (az első három), és aznap két bukó után nincs több.
+- FTMO: bukás, ha a napon belüli futó eredmény ≤ −5 000 $, vagy az egyenleg ≤ 90 000 $. 1. fázis kész: egyenleg ≥ 110 000 $ és legalább 4 kereskedési nap. 2. fázis: új 100 000 $-ról ≥ 105 000 $, ugyanígy.
+- Indulás: minden hétfő 2022-10-03 és 2026-06-29 között. Fut, amíg átmegy, elbukik, vagy elfogy az adat (2026-12-18): ez utóbbi „nem dőlt el".
+- Két fél külön is: indulás 2024-10-31-ig, illetve utána.
+
+## Mit olvasok ki
+Változatonként és kockázatonként: átment %, elbukott %, nem dőlt el %, az átmenők medián ideje naptári napban (1. fázis; 1.+2. fázis együtt).
+Ajánlás előre rögzítve: a legnagyobb kockázat, amelynél a B változat bukási aránya MINDKÉT félben legfeljebb 10 %. Ha nincs ilyen, a legkisebb.
+
+## Korlátok (előre)
+Az indulások átfedik egymást, tehát nem függetlenek. A nyitott kötések napközbeni lebegő vesztesége nincs benne (az FTMO a tőkét nézi, nem az egyenleget), ezért a valós bukási arány ennél valamivel nagyobb. 2022–2026 az aranynak erős emelkedő időszaka volt. A dec. 22-i adat a csúszás nélküli változat.
