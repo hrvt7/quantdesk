@@ -7,7 +7,7 @@ import { KINDS, kindOf, type Item } from "@/lib/hirek";
 import * as J from "@/lib/naplo";
 import * as P from "@/lib/piacok";
 import { score } from "@/lib/pontozas";
-import { useGap, type Quotes } from "./gap";
+import { loadEven, useGap, type Quotes } from "./gap";
 import Elemzes, { type Feed } from "./Elemzes";
 
 const BP = { timeZone: "Europe/Budapest" } as const, hhmm = (t: number) => new Date(t).toLocaleTimeString("hu-HU", { ...BP, hour: "2-digit", minute: "2-digit" });
@@ -22,9 +22,9 @@ export function quarters(b: Bar[]): Bar[] {
 export default function Reszlet({ k, n, now, trades, sync, st, el, elOn, setEl }: { k: string; n: number; now: number; trades: J.Trade[]; sync: Quotes; st: { tr: number[]; ch: number; typ: number; ratio: number | null; shut: boolean }; el: Feed; elOn: boolean; setEl: (on: boolean) => void }) {
   const inst = P.inst(k)!, fx = P.isFx(inst), { gap } = useGap(k, trades, sync), [b5, set5] = useState<Bar[]>([]), [news, setNews] = useState<Item[] | null>(null);
   useEffect(() => {
-    if (fx) return; let stop = false; const load = () => { if (document.visibilityState === "visible") loadBars(inst.binance, "5m", 900).then((b) => { if (!stop) set5(b); }).catch(() => {}); };
+    if (fx) return; let stop = false; const load = () => { if (document.visibilityState === "visible") loadEven(k, inst.binance, "5m", 900).then((b) => { if (!stop) set5(b); }).catch(() => {}); };
     const first = setTimeout(load, n * 700), t = setInterval(load, 300000); return () => { stop = true; clearTimeout(first); clearInterval(t); };
-  }, [inst, fx, n]);
+  }, [inst, fx, n, k]);
   useEffect(() => {
     let stop = false; const load = () => { if (document.visibilityState === "visible") fetch(`/api/hirek?k=${encodeURIComponent(k)}`).then((r) => (r.ok ? r.json() : Promise.reject())).then((x) => { if (!stop) setNews(x.items); }).catch(() => {}); };
     const first = setTimeout(load, 400 + n * 900), t = setInterval(load, 300000); return () => { stop = true; clearTimeout(first); clearInterval(t); };

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { loadBars, SPOT_IX, spotNow, type Bar, type TF } from "@/lib/market";
+import { barOpen } from "@/lib/hours";
 import * as J from "@/lib/naplo";
 import * as P from "@/lib/piacok";
 
@@ -25,6 +26,18 @@ export function spotGap(key: string): Promise<{ g: number; px: number } | null> 
   })();
   basis.set(key, { at: Date.now(), v }); return v;
 }
+/** The same candles, each moved so that it stands as far from spot as the newest one does: after adding today's difference, older highs and lows are where the broker had them. ix: the spot candles of the same timeframe. */
+export function evened(b: Bar[], ix: Bar[]): Bar[] {
+  const at = new Map(ix.map((x) => [x.time, x.close])), d: (number | null)[] = b.map((x) => { const c = at.get(x.time); return c != null && Math.abs(c / x.close - 1) < 0.012 ? x.close - c : null; });
+  let now: number | null = null; for (let i = b.length - 2; i >= 0 && now == null; i--) now = d[i];
+  if (now == null || d.filter((x) => x != null).length < b.length / 2) return b;
+  return b.map((x, i) => { const g = d[i]; if (g == null || i === b.length - 1) return x; const k = g - now!; return { ...x, open: x.open - k, high: x.high - k, low: x.low - k, close: x.close - k }; });
+}
+/** The newest n candles of a market in which its broker trades, evened against spot where it has one: nights, weekends and holidays of gold and silver are left out. */
+export const loadEven = async (key: string, src: string, tf: TF, n: number): Promise<Bar[]> => {
+  const sec = tf === "1h" ? 3600 : 300, now = Math.floor(Date.now() / 1000 / sec) * sec; let all = 0; for (let open = 0; open < n && all < 2000; all++) if (barOpen(key, now - all * sec, sec)) open++;
+  const [b, ix] = await Promise.all([loadBars(src, tf, all), SPOT_IX[key] ? loadBars(SPOT_IX[key], tf, all).catch(() => [] as Bar[]) : ([] as Bar[])]); return evened(b, ix).filter((x) => barOpen(key, x.time, sec));
+};
 export const hasSpot = (key: string) => key === "EURUSD" || key in SPOT_IX;
 export const heard = (key: string, p: number) => raw.set(key, { p, at: Date.now() });
 export type Quotes = { at: string; px?: Record<string, number> } | null;

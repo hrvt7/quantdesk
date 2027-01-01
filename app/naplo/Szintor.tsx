@@ -1,12 +1,12 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { loadBars, streamInst, type Bar, type TF } from "@/lib/market";
-import { marketOpen } from "@/lib/hours";
+import { barOpen, marketOpen } from "@/lib/hours";
 import { quarterRange } from "@/lib/floor";
 import * as J from "@/lib/naplo";
 import * as P from "@/lib/piacok";
 import { events, held, nowLine, ORZO, say } from "@/lib/szintor";
-import { useGap, type Quotes } from "./gap";
+import { loadEven, useGap, type Quotes } from "./gap";
 
 const KEY = "naplo.szintor.hang", hhmm = (t: number) => new Date(t * 1000).toLocaleTimeString("hu-HU", { timeZone: "Europe/Budapest", hour: "2-digit", minute: "2-digit" });
 let ctx: AudioContext | null = null;
@@ -24,11 +24,11 @@ export default function Szintor({ k, trades, now, sync, small = false, btn = tru
   const num = (x: number) => x.toLocaleString("hu-HU", { minimumFractionDigits: inst.digits, maximumFractionDigits: inst.digits }), f = (x: number) => num(x + gap);
   useEffect(() => { const read = () => setLoud(loudOn()); read(); window.addEventListener("naplo-hang", read); return () => window.removeEventListener("naplo-hang", read); }, []);   // several strips share one switch
   useEffect(() => {
-    let stop = false; const load = () => { loadBars(inst.binance, "5m", 900).then((b) => { if (!stop) set5(b); }).catch(() => {}); loadBars(inst.binance, "1h", 300).then((b) => { if (!stop) setH1(b); }).catch(() => {}); };
-    load(); const off = streamInst(inst, "5m" as TF, (b) => { if (!stop) set5((a) => { const l = a[a.length - 1]; if (!l || b.time < l.time - ORZO.sec) return a; const i = a.length - 1; if (b.time === l.time) return [...a.slice(0, -1), b]; if (b.time > l.time) return [...a, b]; return a[i - 1]?.time === b.time ? [...a.slice(0, i - 1), b, l] : a; }); });
+    let stop = false; const load = () => { loadEven(k, inst.binance, "5m", 900).then((b) => { if (!stop) set5(b); }).catch(() => {}); loadEven(k, inst.binance, "1h", 300).then((b) => { if (!stop) setH1(b); }).catch(() => {}); };
+    load(); const off = streamInst(inst, "5m" as TF, (b) => { if (!stop && barOpen(k, b.time, ORZO.sec)) set5((a) => { const l = a[a.length - 1]; if (!l || b.time < l.time - ORZO.sec) return a; const i = a.length - 1; if (b.time === l.time) return [...a.slice(0, -1), b]; if (b.time > l.time) return [...a, b]; return a[i - 1]?.time === b.time ? [...a.slice(0, i - 1), b, l] : a; }); });
     const back = () => { if (document.visibilityState === "visible") load(); }, t = setInterval(load, 300000); document.addEventListener("visibilitychange", back);
     return () => { stop = true; off(); clearInterval(t); document.removeEventListener("visibilitychange", back); };
-  }, [inst]);
+  }, [inst, k]);
   // a phone blocks sound until it is touched once; the screen stays on while the voice is on
   useEffect(() => {
     if (!loud) return; window.addEventListener("pointerdown", wake); let lock: { release: () => Promise<void> } | null = null, off = false;
