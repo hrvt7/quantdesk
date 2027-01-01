@@ -31,7 +31,7 @@ export default function Piacfigyelo() {
           <span className="pfb" style={{ "--at": `${at * 100}%` } as React.CSSProperties}><i /><span>{lo != null ? `${n1(lo)} alatt` : "nincs szint"}</span><span>{hi != null ? `${n1(hi)} fölött` : "nincs szint"}</span></span>
           <span className="st">{over ? `Most ${over > 0 ? "fölötte" : "alatta"}, az órás zárás dönt` : n.brk ? <><b className={n.brk.s > 0 ? "up" : "dn"}>{n.brk.s > 0 ? "Föl" : "Le"}tört</b> {hm(n.brk.t)}, {n1(n.brk.p)}{n.brk.held ? "" : ", visszajött"}</> : "Két szint között"}</span></button></li>; }))}</ul>
       {!g && list.length > TOP && <button className="gh" onClick={() => setAll(!all)}>{all ? "Csak az első nyolc" : `Mind a ${list.length} piac`}</button>}
-      <p className="few">Elöl az áll, amelyik most tört át egy szintet a nagy trend irányába, utána az, amelyik a legközelebb van hozzá. Az órás zárás számít. A szintek a múltból jönnek, ezeken a piacokon nem tesztelt szabályok, ezért értesítést nem küldök róluk.</p></>}
+      <p className="few">Elöl az áll, amelyik most tört át egy szintet a nagy trend irányába, utána az, amelyik a legközelebb van hozzá. A szintek a múltból jönnek. Lemértem: a szint áttörése után belépni önmagában veszteséges volt aranyon 15 év, Bitcoinon és Ethereumon 7 év alatt, a törések többsége visszajött. Ezért ez térkép, nem belépőjel, és értesítést nem küldök róla.</p></>}
     {cur && <Ablak x={cur} close={() => setOpen(null)} />}</section>;
 }
 function Ablak({ x, close }: { x: Line; close: () => void }) {

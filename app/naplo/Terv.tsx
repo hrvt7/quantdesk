@@ -20,6 +20,6 @@ export default function Terv({ t, px, m }: { t: T; px: number; m: string }) {
       <div className="kpw">{col(-1)}{col(1)}</div>
       <ul className="kpo">{t.dn && <li>Támasz {rg(t.dn)}: {t.dn.what.slice(0, 4).join(", ")}.</li>}{t.up && <li>Ellenállás {rg(t.up)}: {t.up.what.slice(0, 4).join(", ")}.</li>}{t.dn && t.up && <li>{n1(t.dn.lo)} és {n1(t.up.hi)} között nincs eldöntve az irány.</li>}{t.bias !== 0 && t.flip != null && <li>A napi trend {n1(t.flip)} {t.bias < 0 ? "fölötti" : "alatti"} napi zárásnál fordulna.</li>}</ul>
       {f && <dl className="kpn"><div><dt>A következő szabályjel a terv szerint</dt><dd>{f.name}, {f.side > 0 ? "vétel" : "eladás"} {n1(f.price)}-nál</dd></div>{f.pro.length > 0 && <div className="up"><dt>Mellette</dt>{f.pro.map((x, i) => <dd key={i}>{x}</dd>)}</div>}{f.con.length > 0 && <div className="dn"><dt>Ellene</dt>{f.con.map((x, i) => <dd key={i}>{x}</dd>)}</div>}</dl>}
-      <small className="kpx">A múlt szintjei, nem tesztelt szabály: tájékoztat, a jelek súlyán nem változtat. Óránként újraszámolja.</small></section>;
+      <small className="kpx">A múlt szintjei. A szint áttörése önmagában a mérésben nem volt nyerő belépő: tájékoztat, a jelek súlyán nem változtat. Óránként újraszámolja.</small></section>;
   });
 }

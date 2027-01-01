@@ -1,0 +1,147 @@
+
+== arany (GOLD)
+  with    WG   n= 3684 atlag=-0.158R nyero=40.9% t=-7.49 felek=-0.210/-0.120
+  with    W2R  n= 4081 atlag=-0.068R nyero=34.7% t=-3.05 felek=-0.128/-0.026
+  with    W24  n= 3451 atlag=+0.003R nyero=23.8% t=+0.07 felek=-0.036/+0.033
+  with    AG   n= 1384 atlag=-0.088R nyero=53.5% t=-3.55 felek=-0.126/-0.060
+  with    A2R  n= 2271 atlag=+0.009R nyero=36.0% t=+0.30 felek=-0.064/+0.064
+  with    A24  n= 2547 atlag=+0.054R nyero=41.9% t=+1.83 felek=+0.011/+0.085
+  against WG   n= 3612 atlag=-0.178R nyero=40.8% t=-8.54 felek=-0.209/-0.157
+  against W2R  n= 3744 atlag=-0.147R nyero=32.3% t=-5.76 felek=-0.142/-0.151
+  against W24  n= 3278 atlag=-0.165R nyero=22.8% t=-2.34 felek=-0.213/-0.130
+  against AG   n= 1323 atlag=-0.044R nyero=56.5% t=-1.77 felek=-0.057/-0.036
+  against A2R  n= 2115 atlag=-0.051R nyero=34.2% t=-1.71 felek=-0.010/-0.081
+  against A24  n= 2431 atlag=-0.062R nyero=39.4% t=-1.74 felek=-0.074/-0.053
+  none    WG   n= 1650 atlag=-0.162R nyero=43.1% t=-5.49 felek=-0.252/-0.086
+  none    W2R  n= 1536 atlag=-0.094R nyero=33.3% t=-2.62 felek=-0.134/-0.060
+  none    W24  n= 1307 atlag=-0.028R nyero=24.5% t=-0.43 felek=-0.041/-0.018
+  none    AG   n=  595 atlag=-0.016R nyero=58.8% t=-0.44 felek=-0.073/+0.033
+  none    A2R  n=  842 atlag=+0.013R nyero=36.7% t=+0.27 felek=-0.029/+0.048
+  none    A24  n=  936 atlag=+0.022R nyero=42.1% t=+0.50 felek=+0.002/+0.039
+
+== kripto (BTC, ETH)
+  with    WG   n= 4467 atlag=-0.161R nyero=40.5% t=-8.56 felek=-0.170/-0.151
+  with    W2R  n= 4724 atlag=-0.093R nyero=33.4% t=-4.57 felek=-0.103/-0.083
+  with    W24  n= 3973 atlag=-0.003R nyero=24.4% t=-0.07 felek=+0.019/-0.026
+  with    AG   n= 1416 atlag=-0.061R nyero=54.5% t=-2.55 felek=-0.084/-0.037
+  with    A2R  n= 2261 atlag=+0.012R nyero=38.3% t=+0.43 felek=+0.031/-0.007
+  with    A24  n= 2902 atlag=+0.030R nyero=43.0% t=+1.27 felek=+0.044/+0.015
+  against WG   n= 4414 atlag=-0.141R nyero=42.0% t=-7.62 felek=-0.131/-0.151
+  against W2R  n= 4308 atlag=-0.087R nyero=33.5% t=-4.07 felek=-0.076/-0.098
+  against W24  n= 3721 atlag=-0.074R nyero=25.6% t=-1.97 felek=-0.032/-0.116
+  against AG   n= 1361 atlag=-0.079R nyero=53.6% t=-3.22 felek=-0.086/-0.072
+  against A2R  n= 2158 atlag=-0.050R nyero=36.1% t=-1.77 felek=-0.053/-0.047
+  against A24  n= 2730 atlag=-0.036R nyero=44.0% t=-1.71 felek=-0.023/-0.049
+  none    WG   n= 2809 atlag=-0.154R nyero=42.9% t=-6.81 felek=-0.169/-0.140
+  none    W2R  n= 2427 atlag=-0.087R nyero=34.0% t=-3.04 felek=-0.092/-0.083
+  none    W24  n= 2024 atlag=-0.019R nyero=27.2% t=-0.35 felek=-0.094/+0.046
+  none    AG   n=  792 atlag=-0.053R nyero=56.1% t=-1.67 felek=-0.054/-0.052
+  none    A2R  n= 1202 atlag=-0.021R nyero=36.9% t=-0.55 felek=-0.024/-0.019
+  none    A24  n= 1456 atlag=+0.067R nyero=43.9% t=+1.87 felek=+0.050/+0.082
+
+== deviza_2ev (EURUSD, GBPUSD, USDJPY, USDCHF, USDCAD, AUDUSD, NZDUSD, EURJPY, GBPJPY, EURGBP)
+  with    WG   n= 6290 atlag=-0.215R nyero=39.8% t=-13.05 felek=-0.208/-0.222
+  with    W2R  n= 7007 atlag=-0.186R nyero=32.2% t=-10.97 felek=-0.176/-0.195
+  with    W24  n= 5828 atlag=-0.179R nyero=21.6% t=-5.94 felek=-0.182/-0.176
+  with    AG   n= 2355 atlag=-0.076R nyero=55.3% t=-4.09 felek=-0.096/-0.058
+  with    A2R  n= 3402 atlag=-0.082R nyero=34.1% t=-3.52 felek=-0.085/-0.079
+  with    A24  n= 4117 atlag=-0.061R nyero=41.3% t=-3.19 felek=-0.071/-0.050
+  against WG   n= 6736 atlag=-0.230R nyero=39.6% t=-14.59 felek=-0.217/-0.242
+  against W2R  n= 6750 atlag=-0.200R nyero=31.6% t=-11.68 felek=-0.184/-0.215
+  against W24  n= 5630 atlag=-0.163R nyero=21.6% t=-5.05 felek=-0.186/-0.140
+  against AG   n= 2397 atlag=-0.042R nyero=57.4% t=-2.28 felek=-0.024/-0.059
+  against A2R  n= 3401 atlag=-0.066R nyero=34.3% t=-2.80 felek=-0.073/-0.059
+  against A24  n= 4017 atlag=-0.049R nyero=40.8% t=-2.45 felek=-0.076/-0.023
+  none    WG   n= 3045 atlag=-0.235R nyero=39.8% t=-9.80 felek=-0.175/-0.295
+  none    W2R  n= 2896 atlag=-0.226R nyero=31.3% t=-8.56 felek=-0.211/-0.241
+  none    W24  n= 2307 atlag=-0.176R nyero=21.8% t=-3.55 felek=-0.101/-0.254
+  none    AG   n= 1204 atlag=-0.094R nyero=54.2% t=-3.50 felek=-0.071/-0.117
+  none    A2R  n= 1410 atlag=-0.109R nyero=32.7% t=-3.01 felek=-0.090/-0.131
+  none    A24  n= 1574 atlag=-0.052R nyero=39.4% t=-1.52 felek=-0.005/-0.100
+
+== index_2ev (i_US30, i_US100, i_US500, i_DAX)
+  with    WG   n= 1611 atlag=-0.040R nyero=43.8% t=-1.19 felek=-0.075/-0.002
+  with    W2R  n= 1858 atlag=+0.010R nyero=35.9% t=+0.30 felek=+0.001/+0.021
+  with    W24  n= 1563 atlag=-0.046R nyero=23.2% t=-0.75 felek=-0.058/-0.033
+  with    AG   n=  678 atlag=-0.037R nyero=56.6% t=-1.05 felek=-0.017/-0.057
+  with    A2R  n= 1107 atlag=-0.049R nyero=34.3% t=-1.15 felek=-0.033/-0.067
+  with    A24  n= 1201 atlag=-0.013R nyero=39.5% t=-0.31 felek=-0.021/-0.004
+  against WG   n= 1726 atlag=-0.129R nyero=41.1% t=-4.09 felek=-0.153/-0.104
+  against W2R  n= 1805 atlag=-0.085R nyero=33.1% t=-2.49 felek=-0.173/+0.014
+  against W24  n= 1559 atlag=-0.051R nyero=22.3% t=-0.79 felek=-0.126/+0.033
+  against AG   n=  649 atlag=-0.018R nyero=56.7% t=-0.48 felek=-0.076/+0.048
+  against A2R  n= 1127 atlag=-0.051R nyero=33.8% t=-1.23 felek=-0.146/+0.053
+  against A24  n= 1197 atlag=-0.038R nyero=36.3% t=-0.89 felek=-0.127/+0.062
+  none    WG   n=  671 atlag=-0.077R nyero=44.7% t=-1.48 felek=-0.083/-0.072
+  none    W2R  n=  609 atlag=+0.033R nyero=36.9% t=+0.56 felek=+0.005/+0.053
+  none    W24  n=  526 atlag=+0.058R nyero=25.1% t=+0.40 felek=+0.192/-0.044
+  none    AG   n=  246 atlag=-0.115R nyero=52.0% t=-1.93 felek=-0.175/-0.066
+  none    A2R  n=  442 atlag=-0.030R nyero=33.9% t=-0.45 felek=+0.022/-0.072
+  none    A24  n=  423 atlag=-0.068R nyero=35.2% t=-0.89 felek=-0.066/-0.070
+
+== nyersanyag_2ev (i_CL, i_BZ, i_NG, SILVER, i_XPT, i_XCU)
+  with    WG   n= 3047 atlag=-0.235R nyero=41.8% t=-9.52 felek=-0.349/-0.143
+  with    W2R  n= 3404 atlag=-0.209R nyero=32.4% t=-8.38 felek=-0.314/-0.119
+  with    W24  n= 2789 atlag=-0.061R nyero=22.6% t=-1.03 felek=-0.159/+0.028
+  with    AG   n= 1085 atlag=-0.075R nyero=53.5% t=-2.52 felek=-0.105/-0.048
+  with    A2R  n= 1893 atlag=-0.100R nyero=33.7% t=-3.09 felek=-0.191/-0.006
+  with    A24  n= 2118 atlag=-0.071R nyero=37.4% t=-2.22 felek=-0.167/+0.023
+  against WG   n= 3107 atlag=-0.255R nyero=42.0% t=-11.02 felek=-0.299/-0.219
+  against W2R  n= 3224 atlag=-0.236R nyero=31.9% t=-9.36 felek=-0.267/-0.208
+  against W24  n= 2703 atlag=-0.222R nyero=21.7% t=-4.64 felek=-0.306/-0.148
+  against AG   n= 1082 atlag=-0.061R nyero=55.6% t=-2.06 felek=-0.076/-0.046
+  against A2R  n= 1776 atlag=-0.095R nyero=34.3% t=-2.86 felek=-0.080/-0.109
+  against A24  n= 1969 atlag=-0.091R nyero=38.3% t=-2.93 felek=-0.105/-0.077
+  none    WG   n= 1527 atlag=-0.278R nyero=43.2% t=-8.69 felek=-0.335/-0.216
+  none    W2R  n= 1438 atlag=-0.259R nyero=31.3% t=-6.70 felek=-0.317/-0.186
+  none    W24  n= 1210 atlag=-0.346R nyero=20.0% t=-4.49 felek=-0.411/-0.263
+  none    AG   n=  504 atlag=-0.187R nyero=50.8% t=-4.76 felek=-0.178/-0.197
+  none    A2R  n=  783 atlag=-0.247R nyero=29.8% t=-5.02 felek=-0.231/-0.267
+  none    A24  n=  869 atlag=-0.208R nyero=34.8% t=-4.30 felek=-0.266/-0.131
+
+== rovid_egyutt (EURUSD, GBPUSD, USDJPY, USDCHF, USDCAD, AUDUSD, NZDUSD, EURJPY, GBPJPY, EURGBP, i_US30, i_US100, i_US500, i_DAX, i_CL, i_BZ, i_NG, SILVER, i_XPT, i_XCU)
+  with    WG   n=10948 atlag=-0.195R nyero=40.9% t=-15.33 felek=-0.223/-0.168
+  with    W2R  n=12269 atlag=-0.162R nyero=32.8% t=-12.50 felek=-0.184/-0.142
+  with    W24  n=10180 atlag=-0.126R nyero=22.1% t=-4.94 felek=-0.155/-0.098
+  with    AG   n= 4118 atlag=-0.070R nyero=55.1% t=-4.81 felek=-0.085/-0.055
+  with    A2R  n= 6402 atlag=-0.082R nyero=34.0% t=-4.71 felek=-0.107/-0.056
+  with    A24  n= 7436 atlag=-0.056R nyero=39.9% t=-3.62 felek=-0.090/-0.022
+  against WG   n=11569 atlag=-0.221R nyero=40.5% t=-18.39 felek=-0.227/-0.216
+  against W2R  n=11779 atlag=-0.192R nyero=31.9% t=-14.68 felek=-0.204/-0.180
+  against W24  n= 9892 atlag=-0.161R nyero=21.7% t=-6.52 felek=-0.207/-0.117
+  against AG   n= 4128 atlag=-0.043R nyero=56.8% t=-2.99 felek=-0.046/-0.040
+  against A2R  n= 6304 atlag=-0.071R nyero=34.2% t=-4.10 felek=-0.089/-0.054
+  against A24  n= 7183 atlag=-0.059R nyero=39.4% t=-3.72 felek=-0.093/-0.025
+  none    WG   n= 5243 atlag=-0.227R nyero=41.4% t=-12.60 felek=-0.214/-0.241
+  none    W2R  n= 4943 atlag=-0.203R nyero=32.0% t=-9.94 felek=-0.223/-0.183
+  none    W24  n= 4043 atlag=-0.197R nyero=21.7% t=-4.77 felek=-0.170/-0.225
+  none    AG   n= 1954 atlag=-0.121R nyero=53.1% t=-5.79 felek=-0.111/-0.130
+  none    A2R  n= 2635 atlag=-0.137R nyero=32.0% t=-5.10 felek=-0.119/-0.156
+  none    A24  n= 2866 atlag=-0.102R nyero=37.4% t=-3.85 felek=-0.100/-0.103
+
+== FO cella (with WG) piaconkent
+  AUDUSD   n=  590 atlag=-0.190R nyero=42.0% t=-3.53 felek=-0.232/-0.145
+  BTC      n= 2090 atlag=-0.173R nyero=40.8% t=-6.34 felek=-0.181/-0.163
+  ETH      n= 2377 atlag=-0.151R nyero=40.3% t=-5.80 felek=-0.159/-0.141
+  EURGBP   n=  651 atlag=-0.488R nyero=33.9% t=-9.21 felek=-0.455/-0.524
+  EURJPY   n=  622 atlag=-0.188R nyero=38.3% t=-3.61 felek=-0.226/-0.152
+  EURUSD   n=  549 atlag=-0.112R nyero=41.5% t=-1.91 felek=-0.107/-0.117
+  GBPJPY   n=  704 atlag=-0.207R nyero=38.4% t=-4.55 felek=-0.167/-0.246
+  GBPUSD   n=  625 atlag=-0.095R nyero=42.6% t=-1.68 felek=-0.082/-0.108
+  GOLD     n= 3684 atlag=-0.158R nyero=40.9% t=-7.49 felek=-0.210/-0.120
+  NZDUSD   n=  587 atlag=-0.218R nyero=44.0% t=-4.15 felek=-0.243/-0.189
+  SILVER   n=  578 atlag=-0.134R nyero=42.7% t=-2.43 felek=-0.223/-0.052
+  USDCAD   n=  714 atlag=-0.289R nyero=36.7% t=-6.18 felek=-0.236/-0.343
+  USDCHF   n=  649 atlag=-0.247R nyero=40.4% t=-4.85 felek=-0.176/-0.317
+  USDJPY   n=  599 atlag=-0.079R nyero=41.6% t=-1.49 felek=-0.102/-0.063
+  i_BZ     n=  444 atlag=-0.151R nyero=40.1% t=-2.03 felek=-0.409/+0.028
+  i_CL     n=  488 atlag=-0.023R nyero=45.9% t=-0.37 felek=-0.164/+0.070
+  i_DAX    n=  205 atlag=-0.216R nyero=44.4% t=-1.87 felek=-0.049/-0.373
+  i_NG     n=  490 atlag=-0.480R nyero=39.4% t=-8.32 felek=-0.334/-0.607
+  i_US100  n=  477 atlag=-0.006R nyero=44.0% t=-0.11 felek=-0.075/+0.069
+  i_US30   n=  451 atlag=+0.000R nyero=42.8% t=+0.01 felek=-0.117/+0.136
+  i_US500  n=  478 atlag=-0.036R nyero=44.4% t=-0.63 felek=-0.043/-0.028
+  i_XCU    n=  505 atlag=-0.313R nyero=39.4% t=-5.32 felek=-0.459/-0.185
+  i_XPT    n=  542 atlag=-0.307R nyero=43.0% t=-5.60 felek=-0.506/-0.151
+
+== arany FO cella evente: 2009:-0.25(98) 2010:-0.26(273) 2012:-0.11(231) 2014:-0.20(197) 2015:-0.22(224) 2016:-0.07(235) 2017:-0.32(251) 2018:-0.23(266) 2019:-0.15(244) 2020:-0.09(224) 2021:-0.12(244) 2022:-0.16(257) 2023:-0.24(212) 2024:-0.13(230) 2025:+0.05(231) 2026:-0.09(267)
