@@ -1,0 +1,19 @@
+ETF (5282, 34) 2006-01-03 2026-12-31
+2026 hozam %: {'BUG': 114, 'HACK': 99, 'IHAK': 95, 'CIBR': 72, 'XLE': 44, 'IBB': 29, 'XBI': 25, 'SKYY': 25, 'SMH': 20, 'XLV': 18, 'XLP': 16, 'XLK': 14, 'XLRE': 12, 'XLB': 10, 'XLI': 8, 'ITA': 3, 'XLU': 3, 'XLF': 2, 'IGV': -1, 'XLY': -1, 'XRT': -2, 'XLC': -2, 'JETS': -3, 'ARKK': -4, 'KRE': -5, 'XHB': -10, 'ICLN': -10, 'GDX': -12, 'COPX': -12, 'LIT': -14, 'BOTZ': -15, 'SIL': -18, 'TAN': -23, 'URA': -30} SPY 7.3
+N63 szuro0 honap 244 | evi top3 5.7% mind 9.3% SPY 10.8% | tobblet/ho -0.14% t -0.4 felek -0.50/+0.23 | max eses top3 -59% SPY -53%
+N63 szuro1 honap 244 | evi top3 3.7% mind 9.3% SPY 10.8% | tobblet/ho -0.36% t -1.0 felek -0.78/+0.05 | max eses top3 -62% SPY -53%
+N126 szuro0 honap 241 | evi top3 9.7% mind 9.1% SPY 10.5% | tobblet/ho +0.17% t +0.5 felek +0.24/+0.10 | max eses top3 -62% SPY -53%
+N126 szuro1 honap 241 | evi top3 7.0% mind 9.1% SPY 10.5% | tobblet/ho -0.09% t -0.3 felek +0.12/-0.30 | max eses top3 -47% SPY -53%
+N252 szuro0 honap 235 | evi top3 10.4% mind 9.0% SPY 10.2% | tobblet/ho +0.22% t +0.6 felek +0.07/+0.37 | max eses top3 -43% SPY -53%
+N252 szuro1 honap 235 | evi top3 7.2% mind 9.0% SPY 10.2% | tobblet/ho -0.09% t -0.2 felek -0.10/-0.08 | max eses top3 -41% SPY -53%
+2026-01-30 ['COPX 102%', 'SIL 101%', 'GDX 84%', 'LIT 71%'] BUG helye 33
+2026-02-27 ['SIL 113%', 'COPX 102%', 'GDX 90%', 'LIT 62%'] BUG helye 34
+2026-03-31 ['XLE 38%', 'LIT 32%', 'COPX 32%', 'XBI 29%'] BUG helye 33
+2026-04-30 ['LIT 47%', 'SMH 40%', 'XLE 39%', 'SIL 35%'] BUG helye 33
+2026-05-29 ['SMH 77%', 'TAN 57%', 'COPX 49%', 'ICLN 45%'] BUG helye 17
+2026-06-30 ['SMH 79%', 'XLK 30%', 'HACK 28%', 'XBI 27%'] BUG helye 8
+2026-07-31 ['HACK 37%', 'CIBR 32%', 'BUG 32%', 'IHAK 29%'] BUG helye 3
+2026-08-31 ['BUG 73%', 'CIBR 58%', 'HACK 57%', 'IHAK 52%'] BUG helye 1
+2026-09-30 ['BUG 84%', 'CIBR 65%', 'HACK 61%', 'SMH 59%'] BUG helye 1
+2026-10-30 ['BUG 83%', 'HACK 54%', 'IHAK 54%', 'CIBR 47%'] BUG helye 1
+2026-11-30 ['BUG 32%', 'IBB 30%', 'XLV 25%', 'IHAK 25%'] BUG helye 1

@@ -10,3 +10,7 @@ Adat: arany 1 percből 5 perc és 1 óra (2009-03 → 2026-12; 2011 és 2013 hi�
 KONTROLL: V = ugyanaz az irány, stop és cél, 7 nappal később, piaci áron. K = ugyanez a váltás W trendben, zóna nélkül (az utolsó 24 gyertya legmagasabb pontja a tető).
 CELLÁK: 3 piac × 2 belépő × 2 cél = 12. FŐ PRÓBA: W, E2, T3.
 ÁTMENT: > +0,05R díjjal, >= 100 kötés, mindkét félidő +, napi t >= 3, jobb V-nél és K-nál.
+
+# EREDMÉNY (2027-01-01): ELUTASÍTVA
+Fő próba (W, E2, T3) díjjal: arany −0,093R (296), BTC −0,326R (175), ETH −0,141R (165). 12 cellából 0 ment át, mind mínusz. A zóna nem javít: a zóna nélküli K kontroll minden piacon jobb ebben a cellában.
+UTÓLAGOS MEGFIGYELÉS (nem bizonyíték): a K kontroll aranyon E2-vel pluszos. Szigorúbb teljesüléssel és az adatlyukon átnyúló kötések nélkül is újraszámolva (lásd a beszélgetést); BTC-n és ETH-n díjjal mínusz. Külön, előre leírt mérés kell hozzá 1 perces teljesüléssel és valódi bróker-spreaddel.

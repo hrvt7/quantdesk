@@ -1,0 +1,40 @@
+== arany
+E1 T2 W n   640 dijjal -0.056 dij nelkul -0.019 nyero 35.2% felek -0.099/-0.013 t -1.0 | V -0.081
+      G n   728 dijjal -0.067 dij nelkul -0.029 nyero 35.0% felek +0.003/-0.138 t -1.3
+      K n  3869 dijjal -0.026 dij nelkul +0.008 nyero 38.0% felek -0.064/+0.012 t -1.2
+E1 T3 W n   632 dijjal -0.050 dij nelkul -0.013 nyero 30.9% felek -0.098/-0.002 t -0.8 | V -0.086
+      G n   728 dijjal -0.090 dij nelkul -0.051 nyero 30.2% felek -0.064/-0.116 t -1.6
+      K n  3494 dijjal -0.020 dij nelkul +0.014 nyero 33.6% felek -0.054/+0.014 t -0.7
+E2 T2 W n   297 dijjal -0.142 dij nelkul -0.064 nyero 31.6% felek -0.186/-0.099 t -1.8 | V -0.008
+      G n   336 dijjal -0.082 dij nelkul -0.001 nyero 33.6% felek +0.084/-0.247 t -1.0
+      K n  4835 dijjal +0.068 dij nelkul +0.141 nyero 39.5% felek +0.014/+0.123 t +2.1
+E2 T3 W n   296 dijjal -0.093 dij nelkul -0.015 nyero 26.0% felek -0.142/-0.045 t -1.0 | V -0.074
+      G n   336 dijjal -0.145 dij nelkul -0.064 nyero 24.1% felek -0.088/-0.201 t -1.6
+      K n  4199 dijjal +0.092 dij nelkul +0.164 nyero 31.2% felek +0.040/+0.144 t +2.3
+== BTC
+E1 T2 W n   349 dijjal -0.288 dij nelkul -0.130 nyero 29.2% felek -0.274/-0.302 t -4.0 | V -0.181
+      G n   429 dijjal -0.195 dij nelkul -0.019 nyero 33.6% felek -0.228/-0.162 t -2.9
+      K n  2567 dijjal -0.102 dij nelkul +0.043 nyero 36.7% felek -0.112/-0.091 t -3.8
+E1 T3 W n   348 dijjal -0.375 dij nelkul -0.218 nyero 22.1% felek -0.386/-0.365 t -4.7 | V -0.152
+      G n   429 dijjal -0.164 dij nelkul +0.012 nyero 29.4% felek -0.159/-0.169 t -2.1
+      K n  2322 dijjal -0.097 dij nelkul +0.052 nyero 31.7% felek -0.128/-0.067 t -2.9
+E2 T2 W n   175 dijjal -0.323 dij nelkul +0.009 nyero 33.7% felek -0.201/-0.443 t -2.9 | V -0.346
+      G n   192 dijjal -0.505 dij nelkul -0.143 nyero 28.6% felek -0.407/-0.603 t -4.8
+      K n  3015 dijjal -0.116 dij nelkul +0.188 nyero 39.6% felek -0.071/-0.160 t -4.3
+E2 T3 W n   175 dijjal -0.326 dij nelkul +0.006 nyero 25.7% felek -0.198/-0.451 t -2.5 | V -0.374
+      G n   192 dijjal -0.645 dij nelkul -0.283 nyero 18.2% felek -0.595/-0.696 t -5.6
+      K n  2642 dijjal -0.088 dij nelkul +0.212 nyero 31.2% felek -0.044/-0.132 t -2.4
+== ETH
+E1 T2 W n   352 dijjal -0.041 dij nelkul +0.072 nyero 37.8% felek -0.078/-0.004 t -0.6 | V -0.100
+      G n   421 dijjal -0.053 dij nelkul +0.071 nyero 37.5% felek -0.074/-0.032 t -0.8
+      K n  2691 dijjal -0.102 dij nelkul +0.009 nyero 35.9% felek -0.095/-0.108 t -3.9
+E1 T3 W n   347 dijjal -0.045 dij nelkul +0.068 nyero 32.0% felek -0.075/-0.015 t -0.5 | V -0.084
+      G n   421 dijjal -0.020 dij nelkul +0.103 nyero 32.5% felek -0.005/-0.035 t -0.2
+      K n  2408 dijjal -0.104 dij nelkul +0.009 nyero 30.8% felek -0.079/-0.130 t -3.2
+E2 T2 W n   165 dijjal -0.117 dij nelkul +0.107 nyero 37.6% felek -0.129/-0.105 t -1.0 | V -0.165
+      G n   171 dijjal -0.389 dij nelkul -0.105 nyero 29.8% felek -0.289/-0.487 t -3.6
+      K n  3142 dijjal -0.050 dij nelkul +0.178 nyero 39.5% felek -0.000/-0.100 t -1.9
+E2 T3 W n   165 dijjal -0.141 dij nelkul +0.083 nyero 28.5% felek -0.149/-0.133 t -1.0 | V -0.180
+      G n   171 dijjal -0.231 dij nelkul +0.053 nyero 26.3% felek -0.112/-0.348 t -1.7
+      K n  2769 dijjal -0.051 dij nelkul +0.176 nyero 30.6% felek -0.009/-0.094 t -1.5
+== fo proba iranyonkent: vetel n   345 dijjal -0.144 dij nelkul +0.035 nyero 27.5% felek -0.216/-0.072 t -1.6 | eladas n   291 dijjal -0.200 dij nelkul -0.006 nyero 25.4% felek -0.199/-0.201 t -2.0
