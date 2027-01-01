@@ -9,7 +9,7 @@ import { fourTrends, TREND_NAMES } from "@/lib/earlyrange";
 import { DECIDER } from "@/lib/elo/brain";
 import { goldGap } from "@/lib/elo/spot";
 import { stateOf, stateView } from "@/lib/elo/state";
-import { marketOpen } from "@/lib/hours";
+import { barOpen, marketOpen } from "@/lib/hours";   // barOpen: the exchange goes on flat through nights, weekends and holidays; a band drawn from those candles would call every opening a breakout (Jan 1)
 import { turns } from "@/lib/poz";
 import { follow } from "./sajat";
 import { others } from "./tobbi";
@@ -75,10 +75,10 @@ export async function GET(req: Request) {
   // Until then they were the contract minus its distance from spot of this minute, but that distance was 2–8 $ in the weeks before, so older levels stood 1 $ off on average and up to 6 $.
   // The contract is still loaded for the rules that the lab runs on it (k15, k1, k4), moved by the distance measured on the two last candles.
   const spot = (tf: string, n: number) => loadBars("OKXI:XAU-USD", tf as Tfm, n);
-  const [ix, k15, k1, k4, kd, gap0, ser, eur15, eur1d] = await Promise.all([Promise.all([spot("15m", 400), spot("1h", 1000), spot("4h", 600), spot("1Dutc", 300)]).then((x) => (x[0].length > 300 && nowS - x[0][x[0].length - 1].time < 1200 && x[1].length > 600 && x[2].length > 300 && x[3].length > 200 ? x : null)).catch(() => null), load("15m", 300), load("1h", 300), load("4h", 300), load("1Dutc", 300), goldGap().catch(() => null), PAID ? macroSeries().catch(() => ({})) : {}, loadBars("EURUSDT", "15m", 40).catch(none), PAID ? loadBars("EURUSDT", "1d" as Tfm, 40).catch(none) : none()]);
+  const [ix, k15, k1, k4, kd, gap0, ser, eur15, eur1d] = await Promise.all([Promise.all([spot("15m", 700), spot("1h", 1000), spot("4h", 600), spot("1Dutc", 300)]).then((x) => (x[0].length > 300 && nowS - x[0][x[0].length - 1].time < 1200 && x[1].length > 600 && x[2].length > 300 && x[3].length > 200 ? x : null)).catch(() => null), load("15m", 700), load("1h", 300), load("4h", 300), load("1Dutc", 300), goldGap().catch(() => null), PAID ? macroSeries().catch(() => ({})) : {}, loadBars("EURUSDT", "15m", 40).catch(none), PAID ? loadBars("EURUSDT", "1d" as Tfm, 40).catch(none) : none()]);
   // from here every price is the broker's: the exchange contract minus its distance from spot
   const kl = k15[k15.length - 1], il = ix?.[0][ix[0].length - 1], gap = ix && il && kl && il.time === kl.time && Math.abs(kl.close - il.close) < 0.012 * il.close ? kl.close - il.close : gap0 ?? 0, down = (b: Bar[]) => b.map((x) => ({ ...x, open: x.open - gap, high: x.high - gap, low: x.low - gap, close: x.close - gap }));
-  const [r15, r1, r4, rd] = ix ?? [down(k15), down(k1), down(k4), down(kd)], shut = (b: Bar[], sec: number) => b.filter((x) => x.time + sec <= nowS), m15 = shut(r15, 900), h1 = shut(r1, 3600), h4 = shut(r4, 14400), d1 = shut(rd, 86400), px = r15[r15.length - 1].close;
+  const [r15, r1, r4, rd] = ix ?? [down(k15), down(k1), down(k4), down(kd)], shut = (b: Bar[], sec: number) => b.filter((x) => x.time + sec <= nowS && barOpen("GOLD", x.time, sec)), m15 = shut(r15, 900), h1 = shut(r1, 3600), h4 = shut(r4, 14400), d1 = shut(rd, 86400), px = r15[r15.length - 1].close;
   const cur = g.sync?.cur ?? "EUR", eurusd = eur15.at(-1)?.close ?? 0, perDollar = cur === "USD" ? 100 : cur === "EUR" && eurusd ? 100 / eurusd : 0, set = { ...DEFAULTS, ...(g.set ?? {}) } as Settings;   // one lot of gold earns or loses 100 $ for every dollar
   const gd = g.sync && set.prop ? guard(set.prop, g.sync, g.trades, now) : null, { room, bare } = roomLeft(gd, g.trades.filter((t) => !t.close) as never, px, perDollar);
   const ex = blackout("GOLD", now), tr = fourTrends(h1, h4, d1, nowS), st = stateOf(h1, h4), pl = pools(h1.slice(-240), px), zn = zones(h4, px, 8), lv = levelsOf(m15, d1, nowS, "GOLD"), day = m15.filter((x) => x.time > nowS - 86400), f1 = (x: number) => +x.toFixed(1);
