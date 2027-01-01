@@ -69,7 +69,7 @@ export default function Strategiak({ keys, trades, now, sync, chart }: { keys: s
         <ol>{s.steps.map((x) => <li key={x}>{x}</li>)}</ol>
         <dl><div><dt className="dn">Stop</dt><dd>{s.stop}</dd></div><div><dt className="up">Cél</dt><dd>{s.target}</dd></div><div><dt>Hagyd ki</dt><dd>{s.skip}</dd></div>
           <div><dt>Hosszú teszt</dt><dd>{past ? `${inst.label}: ${past.n} kötés, ${won ? `100-ból ${won} nyert, ` : ""}${past.eur === 0 ? "nagyjából nulla" : `átlagban ${past.eur > 0 ? "+" : "−"}${Math.abs(past.eur)} €`} kötésenként, 100 € kockázattal.${past.n < 60 ? " Ez kevés kötés, még nem bizonyíték." : ""}` : `${inst.label}: ezen a piacon még nem teszteltük.`}</dd></div>
-            {longRun ? <div><dt>Bukósorozat</dt><dd>Ilyen nyerési aránynál 100 kötésben akár {longRun} bukó is jöhet egymás után. Ennél hosszabbnál állj meg, és nézd át a szabályt.</dd></div> : null}</dl>
+            {longRun ? <div><dt>Bukó sorban</dt><dd>Ilyen nyerési aránynál 100 kötésben akár {longRun} bukó is jöhet egymás után. Ennél hosszabbnál állj meg, és nézd át a szabályt.</dd></div> : null}</dl>
         <p className="few"><a className="ln" href="/oktato.html#kviz" target="_blank" rel="noreferrer">Kvíz: felismered rajz nélkül?</a></p>
       </section></div>
   </div>;
