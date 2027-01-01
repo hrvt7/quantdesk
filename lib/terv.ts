@@ -53,3 +53,12 @@ export function fits(t: Terv, name: string, s: 1 | -1, price: number): Fit {
   }
   return { name, side: s, price, pro, con };
 }
+
+/** The one verdict of a market (Jan 1 audit: six different direction words stood on one card): the side the daily and the weekly trend favour. Never a signal by itself. */
+export const WORD = (b: number) => (b > 0 ? "Inkább vétel" : b < 0 ? "Inkább eladás" : "Kivárás");
+export type Found = { plan: Terv; px: number; shut: boolean } | null;
+/** The plan of a market: the Coach's picture of this minute where it has one (at most a quarter of an hour old, or the closing picture of a shut market), otherwise the hourly note of the market watch. */
+export function findPlan(k: string, kepek: Record<string, { at: number; px: number; shut?: boolean; plan?: Terv | null }>, notes: { k: string; px: number; shut: boolean; plan: Terv }[] | null, nowS = Date.now() / 1000): Found {
+  const kep = kepek[k]; if (kep?.plan && nowS - kep.at < (kep.shut ? 4 * 86400 : 900)) return { plan: kep.plan, px: kep.px, shut: !!kep.shut };
+  const n = notes?.find((x) => x.k === k); return n ? { plan: n.plan, px: n.px, shut: n.shut } : null;
+}

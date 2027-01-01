@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { Bar } from "../lib/market";
-import { fits, tervOf, type Terv } from "../lib/terv";
+import { fits, tervOf, type Terv, WORD, findPlan } from "../lib/terv";
 
 const bar = (time: number, o: number, h: number, l: number, c: number): Bar => ({ time, open: o, high: h, low: l, close: c, volume: 1 });
 /** A steady fall of 2 a day for 60 days with a 10-wide daily range, then flat hours around 100. */
@@ -27,3 +27,14 @@ test("what speaks for and against a signal", () => {
   const far = fits({ ...t, dn: { lo: 3500, hi: 3510, what: ["a"] } }, "x", -1, 3570); assert.match(far.pro[1], /Van hely: 60,0 \$/);
   const tight = fits({ ...t, dn: { lo: 3550, hi: 3560, what: ["a"] } }, "x", -1, 3570); assert.match(tight.con[0], /Kevés a hely: 10,0 \$/);
 });
+
+test("findPlan: the Coach's fresh picture first, the market watch's note otherwise", () => {
+  const plan = (bias: 1 | -1 | 0) => ({ bias, trends: [0, 0, 0, 0], up: null, dn: null, upGoals: [], dnGoals: [], flip: null, adr: 1 }), now = 1_000_000, notes = [{ k: "GOLD", px: 10, shut: false, plan: plan(1) }];
+  assert.equal(findPlan("GOLD", { GOLD: { at: now - 60, px: 11, plan: plan(-1) } }, notes, now)?.plan.bias, -1);          // a minute old: the Coach's
+  assert.equal(findPlan("GOLD", { GOLD: { at: now - 901, px: 11, plan: plan(-1) } }, notes, now)?.plan.bias, 1);          // stale: the hourly note
+  assert.equal(findPlan("GOLD", { GOLD: { at: now - 3 * 86400, px: 11, shut: true, plan: plan(-1) } }, notes, now)?.px, 11);   // a closed market keeps its closing picture over a weekend
+  assert.equal(findPlan("GOLD", { GOLD: { at: now - 60, px: 11, plan: null } }, notes, now)?.px, 10);                     // a picture without a plan
+  assert.equal(findPlan("s:NVDA", {}, notes, now), null);                                                               // a stock has neither
+  assert.equal(findPlan("GOLD", {}, null, now), null);
+});
+test("WORD: one set of words for the verdict", () => { assert.deepEqual([1, -1, 0].map(WORD), ["Inkább vétel", "Inkább eladás", "Kivárás"]); });

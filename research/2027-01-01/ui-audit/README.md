@@ -30,3 +30,14 @@ C. Telefon: alsó menü 5 ponttal (Irányítópult, Coach, Chart, Piacok, Több)
 D. Irányítópult: felül a saját számok (egyenleg, ma, mozgástér, nyitott kötés), alattuk a Coach utolsó jelzése, lent a piacok; Pénzmozgás ki.
 E. Összevonás: Napló + Riport + Szokások egy oldal három füllel; Naptár gépen is lista.
 F. Arculati rendszer: 7 betűméret (12, 13, 14, 15, 18, 22, 34), 4 lekerekítés (8, 12, 16, 24), színek változókba; legkisebb szöveg 13 px; érintőfelület legalább 40 px.
+
+## Elvégezve: 1–2. pont (január 1., délután)
+
+- **Egy ítélet piaconként.** A kártyán, a Piacfigyelőben, a Coach piacválasztóján és „Irány" kártyáján ugyanaz a három szó áll: Inkább vétel / Inkább eladás / Kivárás (`WORD` a `lib/terv.ts`-ben). A forrás a terv (napi és heti trend egyezése): a Coach percenkénti képe, ha van, különben a Piacfigyelő óránkénti jegyzete (`findPlan`).
+- **Egy szintpár.** A kártyán a terv két órás zárási szintje áll egy helyzetjelző sávval. A napon belüli tető/padló és a napi csúcs/mélypont mondat kikerült; a terv szintjei ezeket tartalmazzák.
+- **Piacok oldal.** Kártyánként ár, ítélet, két szint, egy „Részletek" gomb. Gépen 3 372 → 1 949 px, telefonon 8 500 → 4 838 px (kilenc piaccal mérve).
+- **Részletek ablak.** Egy helyen: terv, rövid táv (élő elemzés), pontszám és idősíkok, következő adat, friss hír. Az „AI asszisztens" és az „Élő elemzés" külön ablaka megszűnt.
+- Kikerült: a négyórás nyíl a pöttyökkel, a „24 óra alatt" sáv, a „Hányszor volt igaza" sor, kártyánként a következő adat (egyszer áll az oldal tetején). A Piacfigyelő nem ismétli a fent kártyán szereplő piacokat.
+- Terv nélküli piacoknál (részvények) a kártya „Nincs terv"-et ír a napi és a négyórás trend tényével.
+
+Ellenőrizve helyben, valós adattal, 1440 és 390 px szélesen: nincs vízszintes túlcsordulás, nincs konzolhiba; 317 teszt zöld. Élesben nem láttam: a Vercel 13:56-kor letiltotta a projektet (402 DEPLOYMENT_DISABLED).

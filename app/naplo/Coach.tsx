@@ -10,6 +10,8 @@ import Attekinto from "./Attekinto";
 import Kep from "./Kep";
 import Poz from "./Poz";
 import { parts } from "./Uzenetek";
+import { WORD } from "./Terv";
+import { useNotes } from "./figyelo";
 const Gomb = dynamic(() => import("./Gomb"), { ssr: false, loading: () => <div className="gomb" /> });
 
 /** What the Coach has written (app/api/coach): a one-way chat, newest at the bottom. Nothing is answered here and nothing trades. */
@@ -36,7 +38,7 @@ export const pics = (l: Line[] | null | undefined) => { const o: Record<string, 
 /** The Coach's picture of the minute, or null when it is older than ten minutes. */
 export const picture = (l: Line[] | null | undefined) => { const n = seenIn(l, "GOLD").filter((x) => x.kind === "bar").at(-1)?.now; return n && Date.now() / 1000 - n.at < 600 ? n : null; };
 export default function Coach({ lines: all, quotes, side }: { lines: Line[] | null; quotes?: Record<string, number> | null; side?: ReactNode }) {
-  const [m, setM] = useState("GOLD"), lines = all && seenIn(all, m), mine = (k: string) => Object.entries(quotes ?? {}).find(([s]) => marketOf(s) === k)?.[1] ?? null, [tick, setTick] = useState<Record<string, number>>({}), live = (k: string) => mine(k) ?? tick[k] ?? null, price = live(m), pic = (k: string) => seenIn(all, k).filter((x) => x.now).at(-1)?.now ?? null;
+  const [m, setM] = useState("GOLD"), lines = all && seenIn(all, m), mine = (k: string) => Object.entries(quotes ?? {}).find(([s]) => marketOf(s) === k)?.[1] ?? null, [tick, setTick] = useState<Record<string, number>>({}), live = (k: string) => mine(k) ?? tick[k] ?? null, price = live(m), { notes } = useNotes(), pic = (k: string): Now | null => { const n = seenIn(all, k).filter((x) => x.now).at(-1)?.now ?? null; return n && !n.plan ? { ...n, plan: notes?.find((x) => x.k === k)?.plan ?? null } : n; };   // a market whose own picture has no plan (a closed currency pair) borrows the market watch's, so the page uses one set of words
   const [only, setOnly] = useState(false), box = useRef<HTMLDivElement>(null), stick = useRef(true), big = (lines ?? []).filter((x) => x.kind === "big").at(-1), list = (lines ?? []).filter((x) => x.kind !== "big" && x.kind !== "pic" && (!only || x.kind === "signal" || ["end", "most", "step", "own"].includes(x.kind))), n = list.length;
   useEffect(() => { const b = box.current; if (b && stick.current) b.scrollTop = b.scrollHeight; }, [n, only]);
   // every market's spot price every three seconds (Dec 31, Ádám: "az oldalunk nem valós időben látja az árakat", "ne csak aranyon jöjjön azonnali ár, minden másra is"): the dollar index the Coach's levels are drawn from;
@@ -54,7 +56,7 @@ export default function Coach({ lines: all, quotes, side }: { lines: Line[] | nu
     return () => { window.removeEventListener("keydown", key); document.removeEventListener("fullscreenchange", fs); if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); }; }, [full]);
   const bar = (lines ?? []).filter((x) => x.kind === "bar").at(-1), now = pic(m);
   return <div className="coach">
-    <nav className="cmk" aria-label="Melyik piacot nézze">{MK.map(([k, name]) => { const n = pic(k), t = (n?.trends ?? []).reduce((a, b) => a + b, 0), hot = seenIn(all, k).some((x) => x.kind === "signal" && Date.now() - Date.parse(x.at) < 4 * 3600e3); return <button key={k} aria-pressed={k === m} onClick={() => { setM(k); stick.current = true; }}><span>{name}{hot && <i title="Friss jelzés" aria-label="friss jelzés" />}</span><b>{n ? priced(k, () => n1(((p) => (p && Math.abs(p / n.px - 1) < 0.015 ? p : n.px))(live(k)))) : "–"}</b><small className={t > 0 ? "up" : t < 0 ? "dn" : ""}>{!n ? "zárva" : t > 0 ? "Bika" : t < 0 ? "Medve" : "Vegyes"}</small></button>; })}</nav>
+    <nav className="cmk" aria-label="Melyik piacot nézze">{MK.map(([k, name]) => { const n = pic(k), t = n?.plan ? n.plan.bias : (n?.trends ?? []).reduce((a, b) => a + b, 0), hot = seenIn(all, k).some((x) => x.kind === "signal" && Date.now() - Date.parse(x.at) < 4 * 3600e3); return <button key={k} aria-pressed={k === m} onClick={() => { setM(k); stick.current = true; }}><span>{name}{hot && <i title="Friss jelzés" aria-label="friss jelzés" />}</span><b>{n ? priced(k, () => n1(((p) => (p && Math.abs(p / n.px - 1) < 0.015 ? p : n.px))(live(k)))) : "–"}</b><small className={t > 0 ? "up" : t < 0 ? "dn" : ""}>{!n ? "zárva" : n.plan ? WORD(t) : t > 0 ? "Bika" : t < 0 ? "Medve" : "Vegyes"}</small></button>; })}</nav>
     <section className={`cag ${full ? "full" : ""}`} aria-label="A Coach most"><Gomb fine={full} lean={leanOf(now)} pulse={lines?.at(-1)?.id ?? ""} />
       <button className="cfs" onClick={() => setFull(!full)} aria-pressed={full} aria-label={full ? "Kilépés a teljes képernyőből" : "Teljes képernyő"} title={full ? "Kilépés (Esc)" : "Teljes képernyő"}><svg viewBox="0 0 24 24" aria-hidden="true">{full ? <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /> : <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />}</svg></button>
       {full && <Pop all={all} />}

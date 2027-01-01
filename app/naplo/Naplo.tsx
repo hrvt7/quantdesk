@@ -1,8 +1,7 @@
 "use client";
 import Brand from "./Brand";
-import { createPortal } from "react-dom";
 import * as A from "@/lib/asszisztens";
-import { useCallback, useEffect, useMemo, useState, useRef } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState, useRef } from "react";
 import { MACRO, fmtHu } from "@/lib/macro";
 import { loadBars, type Bar, type TF } from "@/lib/market";
 import * as P from "@/lib/piacok";
@@ -13,14 +12,15 @@ import * as J from "@/lib/naplo";
 import Live from "./Live";
 import Exits from "./Exits";
 import Kozossegi from "./Kozossegi";
-import Reszlet from "./Piackartya";
+import Reszletek from "./Reszletek";
+import { useNotes } from "./figyelo";
 import { useGap } from "./gap";
 import { Fordul, useElemzes } from "./Elemzes";
 import { Belepok, Miert, WhyPick } from "./Belepo";
 import Riport from "./Riport";
 import Strategiak from "./Strategiak";
 import Coach, { CoachMini, pics, picture, useCoach, type Line } from "./Coach";
-import { Kepek } from "./Terv";
+import { Kepek, Rovid, findPlan } from "./Terv";
 import Piacfigyelo from "./Piacfigyelo";
 import Kartyak from "./Kartyak";
 import Idovonal from "./Idovonal";
@@ -233,58 +233,31 @@ function Home({ choose, sync, chart, own, notes, set, now, mk, go, setOpen, err 
     </div>
   </>);
 }
-const way = (x: number) => (x > 0 ? "up" : x < 0 ? "dn" : ""), word = (x: number) => (x > 0 ? "fölfelé" : x < 0 ? "lefelé" : "kevés adat");
-/** The 4h direction as a curved arrow; the 1h and the daily one as dots beside it. */
 /** A small window with a short explanation; opens where it was asked for, closes on a tap anywhere else. */
 function Tip({ label, text, children }: { label: string; text: string; children: React.ReactNode }) {
   const [on, setOn] = useState(false), r = useRef<HTMLSpanElement>(null);
   useEffect(() => { if (!on) return; const out = (e: Event) => { if (!r.current?.contains(e.target as Node)) setOn(false); }, esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOn(false); }; document.addEventListener("pointerdown", out); document.addEventListener("keydown", esc); return () => { document.removeEventListener("pointerdown", out); document.removeEventListener("keydown", esc); }; }, [on]);
   return <span className="tp" ref={r}><button type="button" aria-expanded={on} aria-label={label} onClick={() => setOn(!on)}>{children}</button>{on && <span className="tpw" role="status">{text}</span>}</span>;
 }
-const Dir = ({ tr }: { tr: number[] }) => <span className="dir" role="img" aria-label={`Irány négy órán ${word(tr[1])}, egy órán ${word(tr[0])}, napin ${word(tr[2])}`}>
-  <span className={`h4 ${way(tr[1])}`}>{tr[1] ? <svg viewBox="0 0 34 20" width="34" height="20" aria-hidden="true"><path d={tr[1] > 0 ? "M2 17C14 17 23 13 30 4M23 4.5L30.5 3.5L31 11" : "M2 3C14 3 23 7 30 16M23 15.5L30.5 16.5L31 9"} /></svg> : "–"}<small>4 óra</small></span>
-</span>;
-const Dots = ({ tr }: { tr: number[] }) => <span className="dots" aria-hidden="true"><span className={way(tr[0])}><i />1 óra</span><span className={way(tr[2])}><i />1 nap</span></span>;
-/** One line with the gist, and a button that opens the assistant's window. */
-function Ask({ m }: { m: Mk }) {
-  const [on, setOn] = useState(false), now = Date.now(), e = A.nextEvent(m.key, now), soon = e && Date.parse(e.at) - now < 7 * 864e5 ? e : null;
-  return <div className="ask"><span>{J.lean(m.tr)}{soon && <small>{A.dayWord(Date.parse(soon.at), now)} {A.shortName(soon)}</small>}</span><button className="aib" onClick={() => setOn(true)} aria-haspopup="dialog"><svg viewBox="0 0 20 20" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 2l1.7 4.8L14.5 8.5 9.7 10.2 8 15 6.3 10.2 1.5 8.5 6.3 6.8zM15.5 11.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" /></svg>AI asszisztens</button>{on && <Asst m={m} close={() => setOn(false)} />}</div>;
-}
-function Asst({ m, close }: { m: Mk; close: () => void }) {
-  const box = useRef<HTMLButtonElement>(null), now = Date.now(), e = A.nextEvent(m.key, now), p = (x: number) => num(x, m.digits > 3 ? 4 : m.digits), { up, dn } = m.lv;
-  useEffect(() => { const was = document.activeElement as HTMLElement | null; box.current?.focus(); const esc = (x: KeyboardEvent) => { if (x.key === "Escape") close(); }; document.addEventListener("keydown", esc); const o = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.removeEventListener("keydown", esc); document.body.style.overflow = o; was?.focus?.(); }; /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
-  return createPortal(<div className="nj ovp"><div className="ov mid" onClick={(x) => x.target === x.currentTarget && close()}><div className="asw" role="dialog" aria-modal="true" aria-label={`AI asszisztens, ${m.label}`}>
-    <header><div><small>AI asszisztens</small><h2>{m.label}</h2></div><button ref={box} className="gh" onClick={close}>Bezár</button></header>
-    <p className="asl"><strong className={tone(m.tr.reduce((a, b) => a + b, 0))}>{J.lean(m.tr)}</strong><span>{p(m.px)}</span>{m.shut ? <span className="few">zárva</span> : <span className={tone(m.ch)}>{pct(m.ch)}</span>}</p>
-    <p>{A.directions(m.tr)}{m.rec.n >= 20 && ` A négyórás irány ezen a piacon eddig az esetek ${Math.round((m.rec.ok / m.rec.n) * 100)}%-ában volt jó egy nappal később.`}</p>
-    <p>{up || dn ? <>{up && <>Fölötte {p(up.px)}, {up.name}.</>}{up && dn && " "}{dn && <>Alatta {p(dn.px)}, {dn.name}.</>}{!up && " Fölötte nincs csúcs az utolsó 20 napból."}{!dn && " Alatta nincs mélypont az utolsó 20 napból."}</> : "A szintekhez még nincs elég napi gyertya."}</p>
-    {!m.shut && m.move && <p>{m.move.share < 1 / 3 ? "Most nyugodtabban mozog" : m.move.share > 2 / 3 ? "Most élénkebben mozog" : "Most nagyjából úgy mozog"}, mint máskor ezekben az órákban{m.move.share < 1 / 3 || m.move.share > 2 / 3 ? `: a szokásos ${Math.round(m.move.ratio * 100)}%-a` : ""}.</p>}
-    {e && <section><h3>Következő fontos adat</h3><p>{e.name}, {fmtHu(e.at)}</p></section>}
-    <p className="few">Minden szám a gyertyákból és a naptárból számolva. AI által írt hírek még nincsenek benne. Háttér, nem belépőjel.</p>
-  </div></div></div>, document.body);
-}
 /** The price of his own trading program when it sends one, otherwise the exchange's price moved by the usual difference; levels move along, so every number on the card belongs together. */
 function Mini({ m: raw, chart, trades, sync, now }: { m: Mk; chart: (k: string) => void; trades: J.Trade[]; sync: Data["sync"]; now: number }) {
-  const { gap } = useGap(raw.key, trades, sync), own = sync && Math.abs(now - Date.parse(sync.at)) < 60000 ? Object.entries(sync.px ?? {}).find(([s]) => J.marketOf(s) === raw.key)?.[1] : undefined, mv = (l: Mk["lv"]["up"]) => l && { ...l, px: l.px + gap }, m: Mk = { ...raw, px: own ?? raw.px + gap, lv: { up: mv(raw.lv.up), dn: mv(raw.lv.dn) } };
-  return <div className="mk"><header><button className="mkb" onClick={() => chart(m.key)} title="Megnyitás a charton">{m.label}</button><Tip label="Mit jelent a nyíl?" text="A nyíl a négyórás irány, a két pötty az egyórás és a napi. Zöld: fölfelé, piros: lefelé. A 20-as és a 200-as átlag állásából jön. Háttér, nem belépőjel."><Dir tr={m.tr} /></Tip></header><p><strong>{num(m.px, m.digits > 3 ? 4 : m.digits)}</strong>{m.shut ? <span className="few">zárva</span> : <span className={tone(m.ch)}>{pct(m.ch)}</span>}<Dots tr={m.tr} /></p><Spark v={m.spark} up={m.ch >= 0} label={`${m.label}, utolsó két nap`} /><Ask m={m} /></div>;
+  const { gap } = useGap(raw.key, trades, sync), own = sync && Math.abs(now - Date.parse(sync.at)) < 60000 ? Object.entries(sync.px ?? {}).find(([s]) => J.marketOf(s) === raw.key)?.[1] : undefined, px = own ?? raw.px + gap, [on, setOn] = useState(false);
+  return <div className="mk"><header><button className="mkb" onClick={() => chart(raw.key)} title="Megnyitás a charton">{raw.label}</button></header><p><strong>{num(px, raw.digits > 3 ? 4 : raw.digits)}</strong>{raw.shut ? <span className="few">zárva</span> : <span className={tone(raw.ch)}>{pct(raw.ch)}</span>}</p><Spark v={raw.spark} up={raw.ch >= 0} label={`${raw.label}, utolsó két nap`} /><Rovid k={raw.key} px={px} tr={raw.tr} /><button className="gh mkd" onClick={() => setOn(true)} aria-haspopup="dialog">Részletek</button>{on && <Reszletek m={raw} trades={trades} sync={sync} now={now} close={() => setOn(false)} />}</div>;
 }
 
+/** The markets page (Jan 1 audit: it was 3 372 px long with six direction words per card): per market the price, one verdict, the two deciding levels and one button; everything else is behind the button. */
 function Markets({ mk, out, err, chart, choose, now, trades, sync, only }: { only?: boolean; mk: Mk[]; out: string[]; err: boolean; chart: (k: string) => void; choose: () => void; now: number; trades: J.Trade[]; sync: Data["sync"] }) {
-  const anti = mk.filter((m) => !m.shut && m.tr[1] * m.ch < 0 && Math.abs(m.ch) >= m.typ / 2), el = useElemzes(), [ek, setEk] = useState<string | null>(null);
+  const kepek = useContext(Kepek), { notes } = useNotes(), el = useElemzes(), [ek, setEk] = useState<string | null>(null), det = mk.find((m) => m.key === ek);
+  const anti = mk.flatMap((m) => { const b = findPlan(m.key, kepek, notes)?.plan.bias ?? 0; return !m.shut && b * m.ch < 0 && Math.abs(m.ch) >= m.typ / 2 ? [{ m, b }] : []; }), big = MACRO.find((e) => e.impact === "magas" && Date.parse(e.at) > now);
   if (!mk.length) return <p className="few">{err ? "Az árak most nem érhetők el, percenként újra próbálom." : "Árak betöltése…"}</p>;
   return (<>
-    {!only && <><div className="mkh"><p className="few">{out.length ? `Most nem jön ár: ${out.map((k) => P.inst(k)?.label).join(", ")}. Percenként újra próbálom.` : ""}</p><button className="gh" onClick={choose}>Piacok beállítása</button></div>
-    <section className="cd strip"><h2>24 óra alatt</h2><Flow rows={[...mk].sort((a, b) => Number(a.shut) - Number(b.shut) || Math.abs(b.ch) - Math.abs(a.ch)).map((m) => ({ k: m.label, v: m.shut ? null : m.ch }))} /></section>
-    <section className={`cd strip ${anti.length ? "warn" : ""}`}><h2><Tip label="Mit jelent ez?" text="A négyórás irány még az egyik felé mutat, de az ár 24 óra alatt a másik felé ment, érezhetően. Lehet visszahúzódás, lehet a fordulat eleje. Csak szól, hogy nézd meg a chartot."><u>Az irányával szemben</u></Tip></h2>{anti.length ? <ul className="at">{anti.map((m) => <li key={m.key}><button className="ln" onClick={() => chart(m.key)}>{m.label}</button><span>négy órán {m.tr[1] > 0 ? "fölfelé" : "lefelé"}, mégis</span><em className={tone(m.ch)}>{pct(m.ch)}</em></li>)}</ul> : <p className="few">Most egyik piac sem.</p>}</section>
-    <Piacfigyelo />
+    {!only && <div className="mkh"><p className="few">{out.length ? `Most nem jön ár: ${out.map((k) => P.inst(k)?.label).join(", ")}. Percenként újra próbálom.` : big ? <>Következő nagy adat: <b>{big.name}</b>, {fmtHu(big.at)}</> : ""}</p><button className="gh" onClick={choose}>Piacok beállítása</button></div>}
+    <div className="g mkg">{mk.map((m) => <Card key={m.key} cls="mkc"><Mini m={m} chart={chart} trades={trades} sync={sync} now={now} /></Card>)}</div>
+    {!only && <>
+    {anti.length > 0 && <section className="cd strip warn"><h2><Tip label="Mit jelent ez?" text="A napi és a heti trend az egyik felé mutat, de az ár 24 óra alatt érezhetően a másik felé ment. Lehet visszahúzódás, lehet a fordulat eleje. Csak szól, hogy nézd meg a chartot."><u>A nagy iránnyal szemben</u></Tip></h2><ul className="at">{anti.map(({ m, b }) => <li key={m.key}><button className="ln" onClick={() => chart(m.key)}>{m.label}</button><span>a nagy irány {b > 0 ? "fölfelé" : "lefelé"}, mégis</span><em className={tone(m.ch)}>{pct(m.ch)}</em></li>)}</ul></section>}
     <Fordul feed={el} keys={mk.map((m) => m.key)} open={setEk} />
-    <p className="few">A pontszám azt mutatja, hol áll most a piac: fele az irány négy idősíkon, fele az, mekkorát ment 24 óra alatt a szokásoshoz képest. Nem jóslat; hogy a négyórás irány eddig hányszor vált be, a kártya alján látod.</p></>}
-    <div className="g mkg">{mk.map((m, i) => <Card key={m.key} cls="mkc">
-      <Mini m={m} chart={chart} trades={trades} sync={sync} now={now} />
-      <Reszlet k={m.key} n={i} now={now} trades={trades} sync={sync} st={{ tr: m.tr, ch: m.ch, typ: m.typ, ratio: m.move?.ratio ?? null, shut: m.shut }} el={el} elOn={ek === m.key} setEl={(on) => setEk(on ? m.key : null)} />
-      <dl className="kv"><div><dt><Tip label="Mit jelent a mozgás?" text="Mekkorát mozog óránként az utolsó négy órában. Ugyanennek a piacnak az elmúlt hetekben, ugyanezekben az órákban mért mozgásához hasonlítom."><u>Mozgás</u></Tip></dt><dd>{m.shut ? "zárva" : m.move ? <>{J.moveWord(m.move)}<small> a szokásos {Math.round(m.move.ratio * 100)}%-a</small></> : "nyitás után pár órával"}</dd></div><div><dt>Hányszor volt igaza</dt><dd>{m.rec.n ? `${Math.round((m.rec.ok / m.rec.n) * 100)}% (${m.rec.n} mérés)` : "kevés adat"}</dd></div></dl>
-      <p className="few">{m.rec.n ? `A négyórás irány 24 órával később ennyiszer volt jó. Fej vagy írás az 50%.` : "Még nincs elég gyertya a méréshez."}</p>
-    </Card>)}</div>
+    <Piacfigyelo skip={mk.map((m) => m.key)} /></>}
+    {det && <Reszletek m={det} trades={trades} sync={sync} now={now} close={() => setEk(null)} />}
   </>);
 }
 
