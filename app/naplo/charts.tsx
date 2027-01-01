@@ -14,6 +14,15 @@ export function Ring({ v, label, gold }: { v: number; label: string; gold?: bool
   const c = 2 * Math.PI * 26, x = Math.max(0, Math.min(1, v));
   return <svg className={`ri ${gold ? "gold" : ""}`} viewBox="0 0 64 64" width="64" height="64" role="img" aria-label={`${Math.round(x * 100)}% ${label}`}><circle cx="32" cy="32" r="26" /><circle className="v" cx="32" cy="32" r="26" strokeDasharray={`${c * x} ${c}`} transform="rotate(-90 32 32)" /></svg>;
 }
+/** A dial of fine ticks; the value sits in the middle as text. */
+export function Ticks({ v, label, tone = "gold", children }: { v: number; label: string; tone?: "gold" | "up" | "dn"; children: React.ReactNode }) {
+  const n = 48, on = Math.round(Math.max(0, Math.min(1, v)) * n);
+  return <div className={`tk ${tone}`}><svg viewBox="0 0 200 200" role="img" aria-label={label}>{Array.from({ length: n }, (_, i) => <line key={i} className={i < on ? "on" : ""} x1="100" x2="100" y1="8" y2="26" transform={`rotate(${(i * 360) / n} 100 100)`} />)}</svg><div>{children}</div></div>;
+}
+/** A limit as short bars: how much of it is used. */
+export function Used({ k, n, of, text }: { k: string; n: number; of: number; text: string }) {
+  const full = n >= of; return <div className={`us ${full ? "full" : ""}`}><dt>{k}</dt><dd>{text}</dd><span aria-hidden="true">{Array.from({ length: Math.min(of, 12) }, (_, i) => <i key={i} className={i < n ? "on" : ""} />)}</span></div>;
+}
 export function Gauge({ v, label, tone }: { v: number; label: string; tone: string }) {
   const x = Math.max(0, Math.min(1, v)), a = Math.PI * (1 - x), len = Math.PI * 48;
   return <svg className={`ga ${tone}`} viewBox="0 0 120 72" role="img" aria-label={label}><path d="M12 62A48 48 0 0 1 108 62" /><path className="v" d="M12 62A48 48 0 0 1 108 62" strokeDasharray={`${len * x} ${len}`} /><line x1="60" y1="62" x2={(60 + 38 * Math.cos(a)).toFixed(1)} y2={(62 - 38 * Math.sin(a)).toFixed(1)} /><circle cx="60" cy="62" r="4.5" /></svg>;

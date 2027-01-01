@@ -21,7 +21,8 @@ import { Belepok, Miert, WhyPick } from "./Belepo";
 import Riport from "./Riport";
 import Strategiak from "./Strategiak";
 import Coach, { CoachMini, pics, picture, useCoach, type Line } from "./Coach";
-import { Kepek, Rovid, findPlan } from "./Terv";
+import { Kepek, Rovid, WORD, findPlan, usePlan } from "./Terv";
+import { n1, priced } from "@/lib/szam";
 import Piacfigyelo from "./Piacfigyelo";
 import Temak from "./Temak";
 import Kartyak from "./Kartyak";
@@ -30,7 +31,7 @@ import * as X from "@/lib/esely";
 import { Bell, type Msg } from "./Uzenetek";
 import { bookedToday, guard, type Guard } from "@/lib/prop";
 import Load, { type Loaded } from "./Load";
-import { Gauge, Bars, Curve, Flow, Heat, Radar, Ring, Spark } from "./charts";
+import { Ticks, Used, Gauge, Bars, Curve, Flow, Heat, Radar, Ring, Spark } from "./charts";
 
 type View = "iranyito" | "coach" | "chart" | "strategiak" | "piacok" | "naplo" | "szokasok" | "szamla" | "naptar" | "riport" | "kozossegi";
 const NAV: [View, string, string][] = [
@@ -183,7 +184,7 @@ function App({ data, bad, save, leave, guest, msgs, coach }: { coach?: Line[] | 
             <div className="clk"><time>{new Date(now).toLocaleTimeString("hu-HU", { timeZone: "Europe/Budapest" })}</time></div>
           </div></div>
         {guest ? <p className="few">Próbanézet: a kötéseid csak ebben a böngészőlapban vannak, ha bezárod, eltűnnek.</p> : view !== "coach" && <Sync s={data?.sync ?? null} now={now} quiet />}
-        {!data ? <p className="few">Betöltés…</p> : view === "iranyito" ? <><CoachMini lines={coach ?? null} go={() => go("coach")} /><Home {...p} err={mk.err} /></> : view === "coach" ? (guest ? <p className="few">A Coach csak a saját naplódban ír, próbanézetben nem.</p> : <Coach lines={coach ?? null} quotes={data?.sync && now - Date.parse(data.sync.at) < 60000 ? data.sync.px : null} side={<Markets only chart={chart} choose={choose} mk={mk.m} out={mk.out} err={mk.err} now={now} trades={all} sync={data?.sync ?? null} />} />) : view === "strategiak" ? <Strategiak keys={fo!.list.map(([k]) => k)} trades={all} now={now} sync={data?.sync ?? null} chart={chart} /> : view === "chart" ? <><Miert fresh trades={J.hand(all)} notes={notes} set={set} save={save} now={now} /><Live fo={fo!} choose={choose} trades={all} now={now} first={pick} notes={notes as Record<string, unknown>} save={save} risk={set.limit} sync={data?.sync ?? null} />{!guest && picture(coach) && <Kartyak strip now={picture(coach)!} price={gold} />}</> : view === "piacok" ? <Markets chart={chart} choose={choose} mk={mk.m} out={mk.out} err={mk.err} now={now} trades={all} sync={data?.sync ?? null} /> : view === "naplo" ? <Journal {...p} save={save} /> : view === "szokasok" ? <Mind {...p} own={J.hand(own)} list={J.hand(list)} save={save} /> : view === "szamla" ? <Accounts sync={data.sync} all={all} set={set} save={save} now={now} /> : view === "naptar" ? <Idovonal trades={all} events={MACRO} now={minute * 60000} balance={data.sync?.balance ?? null} setOpen={(id) => { setWho("mind"); setOpen(id); }} /> : view === "kozossegi" ? <Kozossegi list={list} guest={!!guest} /> : <Report {...p} />}
+        {!data ? <p className="few">Betöltés…</p> : view === "iranyito" ? <><Hos {...p} /><CoachMini lines={coach ?? null} go={() => go("coach")} lead={<Mondat mk={mk.m} />} /><Home {...p} err={mk.err} /></> : view === "coach" ? (guest ? <p className="few">A Coach csak a saját naplódban ír, próbanézetben nem.</p> : <Coach lines={coach ?? null} quotes={data?.sync && now - Date.parse(data.sync.at) < 60000 ? data.sync.px : null} side={<Markets only chart={chart} choose={choose} mk={mk.m} out={mk.out} err={mk.err} now={now} trades={all} sync={data?.sync ?? null} />} />) : view === "strategiak" ? <Strategiak keys={fo!.list.map(([k]) => k)} trades={all} now={now} sync={data?.sync ?? null} chart={chart} /> : view === "chart" ? <><Miert fresh trades={J.hand(all)} notes={notes} set={set} save={save} now={now} /><Live fo={fo!} choose={choose} trades={all} now={now} first={pick} notes={notes as Record<string, unknown>} save={save} risk={set.limit} sync={data?.sync ?? null} />{!guest && picture(coach) && <Kartyak strip now={picture(coach)!} price={gold} />}</> : view === "piacok" ? <Markets chart={chart} choose={choose} mk={mk.m} out={mk.out} err={mk.err} now={now} trades={all} sync={data?.sync ?? null} /> : view === "naplo" ? <Journal {...p} save={save} /> : view === "szokasok" ? <Mind {...p} own={J.hand(own)} list={J.hand(list)} save={save} /> : view === "szamla" ? <Accounts sync={data.sync} all={all} set={set} save={save} now={now} /> : view === "naptar" ? <Idovonal trades={all} events={MACRO} now={minute * 60000} balance={data.sync?.balance ?? null} setOpen={(id) => { setWho("mind"); setOpen(id); }} /> : view === "kozossegi" ? <Kozossegi list={list} guest={!!guest} /> : <Report {...p} />}
         {data && !own.length && ["naplo", "szokasok", "riport", "kozossegi"].includes(view) && <Card cls="em"><h2>Tiszta lap</h2><p>A napló a mostani számlád kötéseit gyűjti, a kézieket és a robotét is. A korábbiakból nem von le semmit.</p><p>A kötések az MT5-ből jönnek, ha a HRVT Follow fent van egy charton. A szokásokat és a fegyelmet csak a kézi kötésekből számolom.</p></Card>}
         {pickers && fo && <Picker list={fo.list} put={putFo} close={() => setPickers(false)} />}
         <footer>{!guest && <Sync s={data?.sync ?? null} now={now} />}Tanulási célú napló. Nem befektetési tanács.<button onClick={leave}>{guest ? "Másik fájl" : "Kilépés"}</button></footer>
@@ -217,13 +218,14 @@ function Belt({ sess, now }: { sess: ReturnType<typeof J.sessions>; now: number 
 function Home({ choose, sync, chart, own, notes, set, now, mk, go, setOpen, err }: Pr & { err: boolean }) {
   const st = J.stats(own), h = J.habits(own, notes, set), d = J.discipline(own, notes, set), today = J.byDay(own).get(J.dayOf(new Date(now).toISOString())), op = own.filter((t) => !t.close), ev = MACRO.filter((e) => Date.parse(e.at) > now).slice(0, 3), wait = J.closed(own).filter((t) => !notes[t.id]?.plan).length, sess = J.sessions(now), top = h.list.find((x) => x.cost > 0 && x.n >= 3);
   const lost = J.lossesOn(own, now), over = !!set.stop && lost.length >= set.stop, wl = J.weekLoss(own, now), weekOver = !!set.week && wl >= set.week, cnt = J.openedOn(own, now), cntOver = !!set.maxDay && cnt >= set.maxDay;
-  const gd = sync && set.prop ? guard(set.prop, sync, own, now) : null;
+  const gd = sync && set.prop ? guard(set.prop, sync, own, now) : null, small = useSmall();
   return (<>
     <Belt sess={sess} now={now} />
+    {small && mk.length > 0 && <section className="swp" aria-label="Figyelt piacok"><header><h2>Figyelt piacok</h2><span className="two"><button className="ln" onClick={choose}>Beállítom</button><button className="ln" onClick={() => go("piacok")}>Mind</button></span></header><div>{mk.slice(0, 6).map((m) => <Lap key={m.key} m={m} trades={own} sync={sync} now={now} />)}</div></section>}
     <div className="g home">
-      <Card t="Figyelt piacok" sub={<span className="two"><button className="ln" onClick={choose}>Beállítom</button><button className="ln" onClick={() => go("piacok")}>Mind</button></span>} cls="w2 r2">{mk.length ? <div className="mks">{mk.slice(0, 4).map((m) => <Mini key={m.key} m={m} chart={chart} trades={own} sync={sync} now={now} />)}</div> : <p className="few">{err ? "Az árak most nem érhetők el." : "Árak betöltése…"}</p>}</Card>
+      <Card t="Figyelt piacok" sub={<span className="two"><button className="ln" onClick={choose}>Beállítom</button><button className="ln" onClick={() => go("piacok")}>Mind</button></span>} cls="w2 r2 big-only">{mk.length ? <div className="mks">{mk.slice(0, 4).map((m) => <Mini key={m.key} m={m} chart={chart} trades={own} sync={sync} now={now} />)}</div> : <p className="few">{err ? "Az árak most nem érhetők el." : "Árak betöltése…"}</p>}</Card>
       <Card t="Pénzmozgás" sub="24 óra alatt"><Flow rows={[...mk].slice(0, 6).sort((a, b) => b.ch - a.ch).map((m) => ({ k: m.label, v: m.shut ? null : m.ch }))} /></Card>
-      <Card t="Mai állapotod" sub={<button className="ln" onClick={() => go("naplo")}>Napló</button>}>
+      <Card t="Mai állapotod" cls="big-only" sub={<button className="ln" onClick={() => go("naplo")}>Napló</button>}>
         <dl className="kv"><div><dt>Ma</dt><dd className={tone(today?.net ?? 0)}>{today ? eur(today.net) : "nincs lezárt kötés"}</dd></div><div><dt>Összesen</dt><dd className={tone(st.net)}>{st.n ? eur(st.net) : "–"}</dd></div><div><dt>Nyitva</dt><dd>{op.length ? op.map((t) => <button key={t.id} className="ln" onClick={() => setOpen(t.id)}>{t.sym} {t.side === "buy" ? "vétel" : "eladás"} {num(t.lots, 2)}</button>) : "nincs"}</dd></div></dl>
       </Card>
       <Card t="Mire figyelj ma" cls={gd ? "" : "w2"}>
@@ -234,6 +236,33 @@ function Home({ choose, sync, chart, own, notes, set, now, mk, go, setOpen, err 
       <Card t="Következő fontos adatok" sub={<button className="ln" onClick={() => go("naptar")}>Naptár</button>}><ul className="ev">{ev.map((e) => <li key={e.key}><b>{e.name}</b><span>{fmtHu(e.at)}</span><em>{span((Date.parse(e.at) - now) / 1000)}</em></li>)}</ul></Card>
     </div>
   </>);
+}
+/** True on a phone: there the same numbers get another layout, not a squeezed one. */
+function useSmall() { const [on, set] = useState(false); useEffect(() => { const q = window.matchMedia("(max-width:760px)"), f = () => set(q.matches); f(); q.addEventListener("change", f); return () => q.removeEventListener("change", f); }, []); return on; }
+/** His own account first: balance, today's result, the curve, and how much of today's limits is used. The light below follows the state: green in profit, red at a limit, gold otherwise. */
+function Hos({ sync, own, set, now, go }: Pr) {
+  const st = J.stats(own), today = J.byDay(own).get(J.dayOf(new Date(now).toISOString())), lost = J.lossesOn(own, now).length, cnt = J.openedOn(own, now), wl = J.weekLoss(own, now), full = (!!set.stop && lost >= set.stop) || (!!set.week && wl >= set.week) || (!!set.maxDay && cnt >= set.maxDay);
+  const v = sync?.equity ?? null, [whole, frac] = (v ?? 0).toLocaleString("hu-HU", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).split(","), t = full ? "dn" : today && today.net > 0 ? "up" : "gold", y = st.curve.slice(-40).map((p) => p.v), lo = Math.min(0, ...y), hi = Math.max(0, ...y), W = 340, H = 74;
+  return <section className={`cd hos ${t}`}><header><small>Számlaérték</small><button className="ln" onClick={() => go("naplo")}>Napló</button></header>
+    <p className="bal">{v == null ? "–" : <>{whole}<i>,{frac}</i> <i>{J.unit.s}</i></>}</p><p className="pil"><span className={today ? tone(today.net) : ""}>{today ? `${eur(today.net)} ma` : "ma nincs lezárt kötés"}</span>{st.n > 0 && <span>{st.n} kötés: <b className={tone(st.net)}>{eur(st.net)}</b></span>}</p>
+    {y.length > 1 && <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Az eredményed alakulása, összesen ${eur(st.net)}`}><path d={y.map((q, i) => `${i ? "L" : "M"}${((i / (y.length - 1)) * W).toFixed(1)} ${(H - 6 - ((q - lo) / (hi - lo || 1)) * (H - 12)).toFixed(1)}`).join("")} vectorEffect="non-scaling-stroke" /></svg>}
+    <dl>{!!set.maxDay && <Used k="Kötés ma" n={cnt} of={set.maxDay} text={`${cnt} / ${set.maxDay}`} />}{!!set.stop && <Used k="Bukó ma" n={lost} of={set.stop} text={`${lost} / ${set.stop}`} />}{!!set.week && <Used k="Heti határ" n={Math.round((Math.min(wl, set.week) / set.week) * 6)} of={6} text={`${abs(wl)} / ${abs(set.week)}`} />}</dl></section>;
+}
+/** One market on the swipe strip: the whole tile opens the details. */
+function Lap({ m: raw, trades, sync, now }: { m: Mk; trades: J.Trade[]; sync: Data["sync"]; now: number }) {
+  const { gap } = useGap(raw.key, trades, sync), px = raw.px + gap, f = usePlan(raw.key), [on, setOn] = useState(false), b = f?.plan.bias ?? 0;
+  return <><button className={`lap ${raw.shut ? "" : raw.ch >= 0 ? "up" : "dn"}`} onClick={() => setOn(true)} aria-haspopup="dialog"><span>{raw.label}</span><strong>{num(px, raw.digits > 3 ? 4 : raw.digits)}</strong><em className={raw.shut ? "" : tone(raw.ch)}>{raw.shut ? "zárva" : pct(raw.ch)}</em><Spark v={raw.spark} up={raw.ch >= 0} label={`${raw.label}, utolsó két nap`} /><small className={b > 0 ? "up" : b < 0 ? "dn" : ""}>{f ? WORD(b) : "Nincs terv"}</small></button>{on && <Reszletek m={raw} trades={trades} sync={sync} now={now} close={() => setOn(false)} />}</>;
+}
+/** One market as a row that opens: on a phone every market fits on one screen. */
+function Sor({ m: raw, chart, trades, sync, now, open, flip }: { m: Mk; chart: (k: string) => void; trades: J.Trade[]; sync: Data["sync"]; now: number; open: boolean; flip: () => void }) {
+  const { gap } = useGap(raw.key, trades, sync), px = raw.px + gap, f = usePlan(raw.key), [on, setOn] = useState(false), b = f?.plan.bias ?? 0;
+  return <li className={open ? "on" : ""}><button className="sor" onClick={flip} aria-expanded={open}><span><b>{raw.label}</b><small className={b > 0 ? "up" : b < 0 ? "dn" : ""}>{f ? WORD(b) : "Nincs terv"}</small></span><Spark v={raw.spark} up={raw.ch >= 0} label={`${raw.label}, utolsó két nap`} /><span className="r"><b>{num(px, raw.digits > 3 ? 4 : raw.digits)}</b><small className={raw.shut ? "" : tone(raw.ch)}>{raw.shut ? "zárva" : pct(raw.ch)}</small></span></button>
+    {open && <div className="sorx"><Rovid k={raw.key} px={px} tr={raw.tr} /><p><button className="gh" onClick={() => setOn(true)} aria-haspopup="dialog">Részletek</button><button className="gh" onClick={() => chart(raw.key)}>Chart</button></p></div>}{on && <Reszletek m={raw} trades={trades} sync={sync} now={now} close={() => setOn(false)} />}</li>;
+}
+/** The plan of the first open market said in one sentence, the numbers that matter in frames. */
+function Mondat({ mk }: { mk: Mk[] }) {
+  const m = mk.find((x) => !x.shut) ?? mk[0], f = usePlan(m?.key ?? ""); if (!m || !f) return null; const b = f.plan.bias, lo = f.plan.dn?.lo, hi = f.plan.up?.hi;
+  return priced(m.key, () => <p className="mnd">{m.label} most <mark className={b > 0 ? "up" : b < 0 ? "dn" : ""}>{WORD(b)}</mark>.{hi != null && <> Órás zárás <mark>{n1(hi)}</mark> fölött a vételi,</>}{lo != null && <> <mark>{n1(lo)}</mark> alatt az eladási oldal nyílik.</>}</p>);
 }
 /** A small window with a short explanation; opens where it was asked for, closes on a tap anywhere else. */
 function Tip({ label, text, children }: { label: string; text: string; children: React.ReactNode }) {
@@ -249,12 +278,12 @@ function Mini({ m: raw, chart, trades, sync, now }: { m: Mk; chart: (k: string) 
 
 /** The markets page (Jan 1 audit: it was 3 372 px long with six direction words per card): per market the price, one verdict, the two deciding levels and one button; everything else is behind the button. */
 function Markets({ mk, out, err, chart, choose, now, trades, sync, only }: { only?: boolean; mk: Mk[]; out: string[]; err: boolean; chart: (k: string) => void; choose: () => void; now: number; trades: J.Trade[]; sync: Data["sync"] }) {
-  const kepek = useContext(Kepek), { notes } = useNotes(), el = useElemzes(), [ek, setEk] = useState<string | null>(null), det = mk.find((m) => m.key === ek);
+  const small = useSmall(), [row, setRow] = useState<string | null>(mk[0]?.key ?? null), kepek = useContext(Kepek), { notes } = useNotes(), el = useElemzes(), [ek, setEk] = useState<string | null>(null), det = mk.find((m) => m.key === ek);
   const anti = mk.flatMap((m) => { const b = findPlan(m.key, kepek, notes)?.plan.bias ?? 0; return !m.shut && b * m.ch < 0 && Math.abs(m.ch) >= m.typ / 2 ? [{ m, b }] : []; }), big = MACRO.find((e) => e.impact === "magas" && Date.parse(e.at) > now);
   if (!mk.length) return <p className="few">{err ? "Az árak most nem érhetők el, percenként újra próbálom." : "Árak betöltése…"}</p>;
   return (<>
     {!only && <div className="mkh"><p className="few">{out.length ? `Most nem jön ár: ${out.map((k) => P.inst(k)?.label).join(", ")}. Percenként újra próbálom.` : big ? <>Következő nagy adat: <b>{big.name}</b>, {fmtHu(big.at)}</> : ""}</p><button className="gh" onClick={choose}>Piacok beállítása</button></div>}
-    <div className="g mkg">{mk.map((m) => <Card key={m.key} cls="mkc"><Mini m={m} chart={chart} trades={trades} sync={sync} now={now} /></Card>)}</div>
+    {small && !only ? <section className="cd"><ul className="srl">{mk.map((m) => <Sor key={m.key} m={m} chart={chart} trades={trades} sync={sync} now={now} open={row === m.key} flip={() => setRow(row === m.key ? null : m.key)} />)}</ul></section> : <div className="g mkg">{mk.map((m) => <Card key={m.key} cls="mkc"><Mini m={m} chart={chart} trades={trades} sync={sync} now={now} /></Card>)}</div>}
     {!only && <>
     {anti.length > 0 && <section className="cd strip warn"><h2><Tip label="Mit jelent ez?" text="A napi és a heti trend az egyik felé mutat, de az ár 24 óra alatt érezhetően a másik felé ment. Lehet visszahúzódás, lehet a fordulat eleje. Csak szól, hogy nézd meg a chartot."><u>A nagy iránnyal szemben</u></Tip></h2><ul className="at">{anti.map(({ m, b }) => <li key={m.key}><button className="ln" onClick={() => chart(m.key)}>{m.label}</button><span>a nagy irány {b > 0 ? "fölfelé" : "lefelé"}, mégis</span><em className={tone(m.ch)}>{pct(m.ch)}</em></li>)}</ul></section>}
     <Fordul feed={el} keys={mk.map((m) => m.key)} open={setEk} />
@@ -319,7 +348,7 @@ function Mind({ guest, list, own, notes, set, now, setOpen, save }: Pr & { save:
     {tab === "be" && <Belepok list={list} own={own} notes={notes} set={set} save={save} now={now} />}
     {tab === "hol" && <Where list={list} />}
     {tab === "all" && <div className="g four">
-      <Card t="Fegyelempont"><div className="rg"><Ring v={(d?.score ?? 0) / 100} label="" gold /><p className="kp">{d ? `${Math.round(d.score)}%` : "–"}<small>nem nézi, hogy nyert-e</small></p></div></Card>
+      <Card t="Fegyelempont" cls="fgy"><Ticks v={(d?.score ?? 0) / 100} tone={!d ? "gold" : d.score >= 80 ? "up" : d.score >= 50 ? "gold" : "dn"} label={d ? `Fegyelempont ${Math.round(d.score)} a 100-ból` : "Még nincs fegyelempont"}><strong>{d ? Math.round(d.score) : "–"}</strong><small>100-ból</small>{d && <mark>{d.state}</mark>}</Ticks><small>A szabályaidat méri, nem azt, hogy nyertél-e.</small></Card>
       <Card t="Egy kötés átlaga"><p className={`kp ${tone(st.exp ?? 0)}`}>{st.exp != null ? eur(st.exp) : "–"}</p><small>díjak után, {st.n} lezárt kötésből</small></Card>
       <Card t="Sorozat"><p className="kp">{s === 0 ? "–" : s > 0 ? `${s} nyerő` : `${-s} bukó`}</p><div className="stk">{last.map((t) => <i key={t.id} className={tone(J.net(t))} title={eur(J.net(t))} />)}</div><small>{lim ? (-s > lim ? `Ez már több a szokásosnál. A nyerési arányoddal 100 kötésben ${lim} bukó jöhet egymás után.` : `A nyerési arányoddal 100 kötésben akár ${lim} bukó is jöhet egymás után.`) : `${J.NEED.enough} lezárt kötéstől mutatom, mekkora bukósorozat szokásos nálad.`}</small></Card>
       <Card t="Mai kötésszám"><p className="kp">{b.today}</p><small>{b.usual != null ? `azokon a napokon, amikor kötsz, átlagosan ${num(b.usual, 1)}` : "még nincs mihez mérni"}</small></Card>

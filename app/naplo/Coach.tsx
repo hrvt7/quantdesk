@@ -83,7 +83,7 @@ function Pop({ all }: { all: Line[] | null }) {
   </div>;
 }
 /** The small window on the overview: the last thing it said. */
-export function CoachMini({ lines, go }: { lines: Line[] | null; go: () => void }) {
+export function CoachMini({ lines, go, lead }: { lines: Line[] | null; go: () => void; lead?: React.ReactNode }) {
   const last = (lines ?? []).filter((x) => !["big", "left", "bar", "pic"].includes(x.kind)).slice(-1);   // pic: the picture of the minute, its text is only the market's name if (!last.length) return null;
-  return <section className="cd cmini"><header><h2>Coach</h2><button className="ln" onClick={go}>Megnyitom</button></header>{last.map((x) => <article key={x.id} className={cls(x)}><header><em>{TAG[x.kind]}</em><time dateTime={x.at}>{hm(x.at)}</time></header><Text s={x.text.replace(/\n+Vélemény, te döntesz\. Nem befektetési tanács\.$/, "")} /></article>)}</section>;
+  return <section className="cd cmini"><header><h2>Coach</h2><button className="ln" onClick={go}>Megnyitom</button></header>{lead}{last.map((x) => <article key={x.id} className={cls(x)}><header><em>{TAG[x.kind]}</em><time dateTime={x.at}>{hm(x.at)}</time></header><Text s={x.text.replace(/\n+Vélemény, te döntesz\. Nem befektetési tanács\.$/, "")} /></article>)}</section>;
 }
