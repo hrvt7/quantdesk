@@ -26,6 +26,7 @@ import { loadBars, type Bar, type TF as Tfm } from "@/lib/market";
 import { desk } from "@/lib/mind";
 import { DAILY, factsOf, opinion, ruleFacts } from "@/lib/velemeny";
 import { headsFor } from "./hirek";
+import { fkHitText, fkText, reached, scenarios, type Fk } from "@/lib/forgatokonyv";
 import { DEFAULTS, type Settings, type Trade } from "@/lib/naplo";
 import { ODDS_NOTE, oddsView } from "@/lib/odds";
 import { guard } from "@/lib/prop";
@@ -42,7 +43,7 @@ const vol = (b: Bar[], n = 14) => { let s = 0; for (let i = b.length - n; i < b.
 const HM = (t: number) => new Date(t * 1000).toLocaleTimeString("hu-HU", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" });
 
 type Row = { id: string; strategy: string; timeframe: string; side: string; entry: number | string; stop: number | string; init_stop: number | string | null; target: number | string; opened_at: string };
-type Got = { sync: { at: string; cur?: string; equity: number; balance: number; px?: Record<string, number> } | null; set: Partial<Settings> | null; trades: Trade[]; seen: string[]; ai_today: number; running: { id: string; data: Coach }[] };
+type Got = { sync: { at: string; cur?: string; equity: number; balance: number; px?: Record<string, number> } | null; set: Partial<Settings> | null; trades: Trade[]; seen: string[]; ai_today: number; running: { id: string; data: Coach }[]; plans?: { id: string; fk?: Fk[] }[] };
 
 export async function GET(req: Request) {
   const token = process.env.SCAN_TOKEN || ""; if (!token || req.headers.get("x-scan-token") !== token) return new Response("unauthorized", { status: 401 });
@@ -60,7 +61,7 @@ export async function GET(req: Request) {
   /** One paid question, counted over all markets; null: no key, or today's limit is used up. */
   const ask = client ? { left: () => dry || spent < DAILY, go: (b: object) => { spent++; return client.messages.create(b as Anthropic.MessageCreateParamsNonStreaming) as Promise<Anthropic.Message>; } } : null;
   const say = async (id: string, kind: string, text: string, more: object = {}) => { if (dry) { const x = more as { note?: string; usage?: unknown }; out.push({ kind, text, ...(x.note ? { note: x.note } : {}), ...(x.usage ? { usage: x.usage } : {}) }); return false; } if (g.seen.includes(id)) return false; const { data: ok, error: e } = await sb.rpc("coach_put", { token, id, data: { ...more, kind, text }, claim: true }); if (e) throw new Error(e.message); if (ok) out.push(id); return ok === true; };
-  const rest = await others({ sb, token, dry, now, nowS, seen: g.seen, running: g.running ?? [], trades: FOLLOW && g.sync && now - Date.parse(g.sync.at) < 5 * 60e3 ? g.trades : [], px: g.sync && now - Date.parse(g.sync.at) < 5 * 60e3 ? g.sync.px ?? {} : {}, say, ask, tell: (t) => telegram(t, isNight(now)) }).catch((e) => [String(e).slice(0, 200)]); if (rest.length) out.push({ others: rest });
+  const rest = await others({ sb, token, dry, now, nowS, seen: g.seen, running: g.running ?? [], trades: FOLLOW && g.sync && now - Date.parse(g.sync.at) < 5 * 60e3 ? g.trades : [], px: g.sync && now - Date.parse(g.sync.at) < 5 * 60e3 ? g.sync.px ?? {} : {}, plans: g.plans ?? [], say, ask, tell: (t) => telegram(t, isNight(now)) }).catch((e) => [String(e).slice(0, 200)]); if (rest.length) out.push({ others: rest });
   // the other main currency pairs: only what the lab opened or closed on an announced cell, in a short message
   if (!dry) try { const since = new Date(now - 65 * 60e3).toISOString(), { data: fx } = await sb.from("scalp_trades").select("id,symbol,strategy,timeframe,side,entry,stop,init_stop,target,r,opened_at,closed_at,exit_reason").eq("account", "lab").in("symbol", FX_TOLD.map(([k]) => k)).or(`opened_at.gte.${since},closed_at.gte.${since}`).limit(300);
     const list = (fx ?? []) as FxTrade[], luck = new Map(await Promise.all(list.filter((t) => !t.closed_at && now - Date.parse(t.opened_at) < 20 * 60e3 && fxWorth(t)).map(async (t) => [t.id, await luckOf(sb, t.strategy, t.symbol, t.timeframe).catch(() => "")] as const)));
@@ -140,6 +141,10 @@ Terv, te döntesz. Nem befektetési tanács.`, isNight(now)).catch(() => false);
   const near = nearest({ "15m": traded("GOLD", c15, 900), "1h": traded("GOLD", down(k1), 3600), "4h": traded("GOLD", b4, 14400) }, tr).filter((x) => x.hit && x.at > nowS && !open.some((o) => o.strategy === x.rule.key && o.timeframe === x.rule.tf)).map((x) => ({ ...x, hit: x.hit!, far: Math.abs(x.hit!.price - px) })).sort((a, b) => a.far - b.far);
   const n0 = near[0], now1 = nowOf({ px, at: nowS, m15, z: zn, runs: [], trends: tr, soon: z.soon ? `${z.soon.hm} ${z.soon.name}` : null, near: n0 ? `${n0.rule.name} (${TF[n0.rule.tf]}), ${n0.hit.side > 0 ? "vétel" : "eladás"}, ${HM(n0.at)}-kor ${n0.hit.price.toFixed(1).replace(".", ",")} ${n0.hit.price >= px ? "fölötti" : "alatti"} zárásnál.` : null });
   now1.own = own; now1.runs = own.slice(0, 2).map((o) => ({ name: "Nyitott pozíciód", side: o.side, entry: o.avg, stop: o.stop ?? o.avg - o.side * Math.abs(o.steps[0] - o.avg), goals: o.steps, hits: o.hits })); now1.mt5 = mt5; const wd = wide(h1, h4, d1, px, nowS); now1.wide = wd; now1.plan = tervOf(h1, h4, d1, px, tr, nowS); if (now1.plan && n0) now1.plan.near = fits(now1.plan, `${n0.rule.name} (${TF[n0.rule.tf]})`, n0.hit.side, n0.hit.price);   // the plan (lib/terv.ts): on the page only, the messages stay as short as they were if (dry) out.push(now1);
+  // scenarios ahead of the market (lib/forgatokonyv.ts): once a morning, and a message when the price gets to a zone
+  { const vh = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", hour12: false }).format(new Date(now))) % 24, fid = `fk-${dayOf(now)}`, bias = now1.plan?.bias ?? 0;
+    if (vh >= 8 && (dry || !g.seen.includes(fid))) { const l = scenarios(zones(h4, px, 8), px, vol(h1), bias, nowS); if (l.length) { const t = fkText("Arany", px, bias, l, nowS); if (await say(fid, "hour", t, { fk: l })) await telegram(t, false).catch(() => false); } }
+    for (const p of (g.plans ?? []).filter((x) => x.id.startsWith("fk-"))) for (const f of p.fk ?? []) { const k = `${p.id.replace("fk-", "fkhit-")}-${f.side}`; if (g.seen.includes(k) || nowS > f.until || !reached(f, r15.filter((x) => x.time >= f.at), px)) continue; const t = fkHitText("Arany", f, px); if (await say(k, "hour", t, { side: f.side })) await telegram(t, false).catch(() => false); } }
   const quiet = isNight(now), id = (x: { rule: { key: string; tf: Tf }; at: number }, s: number) => `${x.rule.key}|${x.rule.tf}|${s}|${x.at}`;
   if (!quiet || dry) {
     for (const x of (dry ? near.slice(0, 1) : near.filter((y) => y.far <= band)).slice(0, 3)) {

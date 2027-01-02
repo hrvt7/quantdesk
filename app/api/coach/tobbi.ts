@@ -27,6 +27,7 @@ import { digitsOf } from "@/lib/szam";
 import { stateOf, stateView } from "@/lib/elo/state";
 import { factsOf, opinion, ruleFacts } from "@/lib/velemeny";
 import { headsFor } from "./hirek";
+import { fkHitText, fkText, reached, scenarios, type Fk } from "@/lib/forgatokonyv";
 export const MARKETS: [string, string][] = [["BTC", "Bitcoin"], ["ETH", "Ethereum"], ["SILVER", "Ezüst"], ["EURUSD", "EUR/USD"]];
 /** The dollar index of the exchange per market: the spot price brokers quote. */
 const SPOT: Record<string, string> = { BTC: "OKXI:BTC-USD", ETH: "OKXI:ETH-USD", SILVER: "OKXI:XAG-USD" };
@@ -38,7 +39,7 @@ const told = (rule: string, m: string, tf: string) => !twin(rule) && ((ref(rule,
 const LIST: Rule[] = [...RULES, ...(["donchian", "turtle55", "macd_cross"] as const).flatMap((key) => (["1h", "4h"] as const).filter((tf) => !RULES.some((r) => r.key === key && r.tf === tf)).map((tf) => ({ key, tf, name: RULES.find((r) => r.key === key)?.name ?? jelName(key), wait: "" })))];
 const vol = (b: Bar[], n = 14) => { let s = 0; for (let i = b.length - n; i < b.length; i++) s += Math.max(b[i].high, b[i - 1].close) - Math.min(b[i].low, b[i - 1].close); return s / n; };
 type Row = { id: string; symbol: string; strategy: string; timeframe: string; side: string; entry: number | string; stop: number | string; init_stop: number | string | null; target: number | string; opened_at: string };
-type In = { sb: SupabaseClient; token: string; dry: boolean; now: number; nowS: number; seen: string[]; running: { id: string; data: Coach }[]; trades: Trade[]; px: Record<string, number>; say: Say; ask: { left: () => boolean; go: (b: object) => Promise<{ content: { type: string; input?: unknown }[]; usage?: unknown }> } | null; tell: (text: string) => Promise<unknown> };   // tell: his private Telegram (Dec 31, Ádám: "jöhet Telegramra is")
+type In = { sb: SupabaseClient; token: string; dry: boolean; now: number; nowS: number; seen: string[]; running: { id: string; data: Coach }[]; trades: Trade[]; px: Record<string, number>; plans: { id: string; fk?: Fk[] }[]; say: Say; ask: { left: () => boolean; go: (b: object) => Promise<{ content: { type: string; input?: unknown }[]; usage?: unknown }> } | null; tell: (text: string) => Promise<unknown> };   // tell: his private Telegram (Dec 31, Ádám: "jöhet Telegramra is")
 export async function others(o: In): Promise<string[]> {
   const { data } = await o.sb.from("scalp_trades").select("id,symbol,strategy,timeframe,side,entry,stop,init_stop,target,opened_at").eq("account", "lab").in("symbol", MARKETS.map(([k]) => k)).is("closed_at", null).order("opened_at", { ascending: false }).limit(200);
   return (await Promise.all(MARKETS.map(([m, name]) => one(o, m, name, ((data ?? []) as Row[]).filter((r) => r.symbol === m)).catch((e) => `${m}: ${String(e).slice(0, 120)}`)))).filter((x): x is string => !!x);
@@ -110,6 +111,9 @@ async function one(o: In, m: string, name: string, open: Row[]): Promise<string 
   const bd = bandOf(m15), pb = bandOf(m15.slice(0, -1)), was = pb ? place(pb, m15[m15.length - 2].close) : null, at = bd ? place(bd, c15.close) : null, brk = at === "lo2" || at === "hi2" || (at === "in" && (was === "lo2" || was === "hi2"));
   void brk; if (nowS - slot < 1800 && (!quiet || own.length > 0)) await o.say(id(`bar-${slot}`), "bar", priced(m, () => bandText(bd, c15, was, zn).text.replace("<b>", `<b>${name}: `)));   // a line at every quarter-hour close, as on gold
   const h = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", hour12: false }).format(new Date(o.now))) % 24, day = new Date(o.now).toLocaleDateString("sv-SE", { timeZone: "Europe/Vienna" }); if (!quiet) await o.say(id(`big-${day}-${h >= 20 ? 20 : h >= 14 ? 14 : h >= 8 ? 8 : 0}`), "big", priced(m, () => bigText(d1, px, tr, h4, name)));
+  // scenarios ahead of the market (lib/forgatokonyv.ts): once a morning, and a message when the price gets to a zone
+  if (h >= 8 && !o.seen.includes(id(`fk-${day}`))) { const bias = tv?.bias ?? 0, l = scenarios(zones(h4, px, 8), px, vol(h1), bias, nowS); if (l.length) { const t = priced(m, () => fkText(name, px, bias, l, nowS)); if (await o.say(id(`fk-${day}`), "hour", t, { fk: l })) await o.tell(t).catch(() => false); } }
+  for (const p of o.plans.filter((x) => x.id.startsWith(id("fk-")))) for (const f of p.fk ?? []) { const k = `${p.id.replace("~fk-", "~fkhit-")}-${f.side}`; if (o.seen.includes(k) || nowS > f.until || !reached(f, l15.filter((x) => x.time >= f.at), px)) continue; const t = priced(m, () => fkHitText(name, f, px)); if (await o.say(k, "hour", t, { side: f.side })) await o.tell(t).catch(() => false); }
   const H = Math.floor(nowS / 3600) * 3600; if (!quiet && nowS - H < 900) await o.say(id(`hour-${H}`), "hour", priced(m, () => hourText({ name, px, names: TREND_NAMES, z, near: near ? { name: `${near.rule.name} (${TF[near.rule.tf]})`, side: near.hit.side, price: near.hit.price, close: near.at } : null }, nowS)));
   return null;
 }
