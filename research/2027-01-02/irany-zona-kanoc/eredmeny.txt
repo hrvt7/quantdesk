@@ -1,0 +1,40 @@
+
+== BTC
+teljes  kanoc    3R | n=   46 átlag  -15.1 € nyerő  28% felek   -4.5/ -27.7 t  -0.6 bukósor 10 | költség nélkül  +10.7 | dupla költség  -40.9 | átlag költség 25.8
+teljes  kanoc    2R | n=   46 átlag   -8.6 € nyerő  39% felek   +3.5/ -23.0 t  -0.4 bukósor  9 | költség nélkül  +17.2 | dupla költség  -34.3 | átlag költség 25.8
+teljes  erintes  3R | n=   66 átlag  -24.3 € nyerő  30% felek  -20.0/ -29.4 t  -1.0 bukósor 15 | költség nélkül  +20.1 | dupla költség  -68.6 | átlag költség 44.4
+teljes  erintes  2R | n=   66 átlag  -39.9 € nyerő  32% felek  -43.5/ -35.7 t  -1.9 bukósor 15 | költség nélkül   +4.4 | dupla költség  -84.3 | átlag költség 44.4
+nelkul  kanoc    3R | n=  336 átlag  -27.6 € nyerő  26% felek  -11.4/ -46.8 t  -2.9 bukósor 12 | költség nélkül   +3.0 | dupla költség  -58.3 | átlag költség 30.7
+nelkul  kanoc    2R | n=  336 átlag  -21.4 € nyerő  37% felek   -5.4/ -40.4 t  -2.7 bukósor  8 | költség nélkül   +9.2 | dupla költség  -52.1 | átlag költség 30.7
+nelkul  erintes  3R | n=  516 átlag  -49.3 € nyerő  24% felek  -47.0/ -51.9 t  -6.3 bukósor 15 | költség nélkül   -4.1 | dupla költség  -94.5 | átlag költség 45.2
+nelkul  erintes  2R | n=  516 átlag  -53.3 € nyerő  30% felek  -51.3/ -55.6 t  -8.1 bukósor 14 | költség nélkül   -8.1 | dupla költség  -98.5 | átlag költség 45.2
+
+== ETH
+teljes  kanoc    3R | n=   48 átlag  -31.3 € nyerő  23% felek  -22.0/ -39.1 t  -1.3 bukósor  9 | költség nélkül  -11.9 | dupla költség  -50.7 | átlag költség 19.4
+teljes  kanoc    2R | n=   48 átlag  -30.0 € nyerő  29% felek  -37.3/ -23.8 t  -1.5 bukósor  7 | költség nélkül  -10.5 | dupla költség  -49.4 | átlag költség 19.4
+teljes  erintes  3R | n=   66 átlag  -26.1 € nyerő  27% felek  -41.7/  -8.4 t  -1.2 bukósor 10 | költség nélkül   +4.3 | dupla költség  -56.4 | átlag költség 30.4
+teljes  erintes  2R | n=   66 átlag  -25.6 € nyerő  35% felek  -21.7/ -30.0 t  -1.4 bukósor  8 | költség nélkül   +4.8 | dupla költség  -56.0 | átlag költség 30.4
+nelkul  kanoc    3R | n=  368 átlag  -25.9 € nyerő  25% felek  -34.5/ -18.7 t  -2.9 bukósor 14 | költség nélkül   -0.4 | dupla költség  -51.5 | átlag költség 25.6
+nelkul  kanoc    2R | n=  368 átlag  -22.1 € nyerő  34% felek  -28.8/ -16.4 t  -3.0 bukósor 14 | költség nélkül   +3.5 | dupla költség  -47.6 | átlag költség 25.6
+nelkul  erintes  3R | n=  557 átlag  -36.8 € nyerő  25% felek  -39.7/ -34.3 t  -4.7 bukósor 20 | költség nélkül   +2.0 | dupla költség  -75.5 | átlag költség 38.7
+nelkul  erintes  2R | n=  557 átlag  -40.1 € nyerő  32% felek  -40.4/ -39.9 t  -6.0 bukósor 13 | költség nélkül   -1.4 | dupla költség  -78.9 | átlag költség 38.7
+
+== GOLD
+teljes  kanoc    3R | n=   69 átlag  -23.3 € nyerő  25% felek  -21.5/ -24.7 t  -1.2 bukósor 11 | költség nélkül  -15.0 | dupla költség  -31.6 | átlag költség  8.3
+teljes  kanoc    2R | n=   69 átlag  -14.8 € nyerő  33% felek  +13.5/ -37.9 t  -0.9 bukósor 10 | költség nélkül   -6.5 | dupla költség  -23.1 | átlag költség  8.3
+teljes  erintes  3R | n=   70 átlag   -4.5 € nyerő  27% felek  +12.9/ -18.3 t  -0.2 bukósor 16 | költség nélkül   +7.1 | dupla költség  -16.0 | átlag költség 11.5
+teljes  erintes  2R | n=   70 átlag  -18.8 € nyerő  30% felek  -10.7/ -25.3 t  -1.1 bukósor 14 | költség nélkül   -7.3 | dupla költség  -30.3 | átlag költség 11.5
+nelkul  kanoc    3R | n=  566 átlag   +1.2 € nyerő  31% felek   +2.3/  +0.2 t  +0.2 bukósor 16 | költség nélkül  +10.4 | dupla költség   -8.0 | átlag költség  9.2
+nelkul  kanoc    2R | n=  566 átlag   +0.7 € nyerő  39% felek   +7.1/  -4.9 t  +0.1 bukósor 11 | költség nélkül   +9.9 | dupla költség   -8.5 | átlag költség  9.2
+nelkul  erintes  3R | n=  619 átlag   -5.4 € nyerő  27% felek   +6.8/ -14.7 t  -0.7 bukósor 14 | költség nélkül   +6.0 | dupla költség  -16.8 | átlag költség 11.4
+nelkul  erintes  2R | n=  619 átlag   -3.5 € nyerő  35% felek   +4.2/  -9.4 t  -0.6 bukósor 13 | költség nélkül   +7.9 | dupla költség  -14.9 | átlag költség 11.4
+
+== MIND
+teljes  kanoc    3R | n=  163 átlag  -23.3 € nyerő  25% felek  -26.7/ -22.5 t  -1.8 bukósor 14 | költség nélkül   -6.8 | dupla költség  -39.8 | átlag költség 16.5
+teljes  kanoc    2R | n=  163 átlag  -17.5 € nyerő  34% felek   +6.2/ -23.5 t  -1.6 bukósor 12 | költség nélkül   -1.0 | dupla költség  -34.0 | átlag költség 16.5
+teljes  erintes  3R | n=  202 átlag  -18.0 € nyerő  28% felek  +12.9/ -23.6 t  -1.4 bukósor 16 | költség nélkül  +10.4 | dupla költség  -46.4 | átlag költség 28.4
+teljes  erintes  2R | n=  202 átlag  -27.9 € nyerő  32% felek  -10.7/ -31.1 t  -2.5 bukósor 16 | költség nélkül   +0.5 | dupla költség  -56.3 | átlag költség 28.4
+nelkul  kanoc    3R | n= 1270 átlag  -14.3 € nyerő  28% felek   +1.9/ -18.6 t  -2.8 bukósor 20 | költség nélkül   +5.3 | dupla költség  -33.9 | átlag költség 19.6
+nelkul  kanoc    2R | n= 1270 átlag  -11.7 € nyerő  37% felek   +6.6/ -16.6 t  -2.7 bukósor 11 | költség nélkül   +7.9 | dupla költség  -31.4 | átlag költség 19.6
+nelkul  erintes  3R | n= 1692 átlag  -29.1 € nyerő  26% felek   +6.8/ -35.9 t  -6.4 bukósor 20 | költség nélkül   +1.6 | dupla költség  -59.8 | átlag költség 30.7
+nelkul  erintes  2R | n= 1692 átlag  -30.8 € nyerő  32% felek   +4.2/ -37.3 t  -7.8 bukósor 15 | költség nélkül   -0.0 | dupla költség  -61.5 | átlag költség 30.7

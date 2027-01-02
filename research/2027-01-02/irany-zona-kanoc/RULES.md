@@ -37,3 +37,6 @@ BTC/ETH: a belépő 0,075 %-a oda-vissza. Arany: 0,01 % (mint a tegnapi mérésb
 Cellánként: n, átlag 100 € kockázatra, nyerő %, két félidő, t (napi összegekből), leghosszabb bukósor; költség nélkül is.
 Fő cella: teljes irány + kanóc + 3R. Átment, ha átlag > +5 €, n >= 100, mindkét félidő +, t >= 2. A többi cellának t >= 3 kell.
 Az „irány" akkor ad hozzá, ha a teljes irány cellája mindkét félidőben jobb az irány nélkülinél.
+
+## Javítás az első futás után (a szabály nem változott, a szimuláció hibás volt)
+Az ÉRINTÉS belépőnél a belépő gyertyájának mélypontját is célnak számoltam, pedig az a teljesülés előtt is lehetett. Javítva: a belépő gyertyájában csak a stop számít, a cél a következő gyertyától.
