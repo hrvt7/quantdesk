@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"; import { test } from "node:test";
-import { isNight, nightRule, BTC_SET, btcText, dayRange, endText, fastDouble, jelText, past, pays, twin } from "../lib/jelzes"; import type { Bar } from "../lib/market";
+import { isNight, nightRule, BTC_SET, btcText, dayRange, endText, fastDouble, jelText, leftover, past, pays, twin } from "../lib/jelzes"; import type { Bar } from "../lib/market";
 const T0 = Date.parse("2026-12-29T23:00:00Z") / 1000 + 9 * 3600;   // 9:00 Vienna
 const path = (p: number[]): Bar[] => p.map((c, i) => { const o = i ? p[i - 1] : c; return { time: T0 + i * 60, open: o, high: Math.max(o, c) + 0.1, low: Math.min(o, c) - 0.1, close: c, volume: 1 }; });
 const line = (a: number, b: number, n: number) => Array.from({ length: n }, (_, i) => a + ((b - a) * (i + 1)) / n);
@@ -34,4 +34,13 @@ test("night: only the two tested gold rules, only in the lab, with their night t
   assert.ok(nightRule("lab", "GOLD", "ema_pullback", "4h") && nightRule("lab", "GOLD", "turtle55", "4h") && !nightRule("lab", "GOLD", "turtle55", "1h") && !nightRule("eur500", "GOLD", "turtle55", "4h") && !nightRule("lab", "SILVER", "turtle55", "4h"));
   assert.ok(isNight(Date.parse("2026-12-31T04:00:00Z")) && isNight(Date.parse("2026-12-31T21:00:00Z")) && !isNight(Date.parse("2026-12-31T07:00:00Z")) && !isNight(Date.parse("2026-12-31T20:59:00Z")));
   const t = jelText([{ rule: "ema_pullback", tf: "4h", side: -1, entry: 3576, stop: 3618, targets: [3519], night: true }], T0, 6); assert.match(t, /Éjszakai jel/); assert.match(t, /418 kötés/); assert.match(t, /éjjel 49 %/); assert.ok(!/undefined|NaN/.test(t));
+});
+test("one signal, one ending: left out only when the Coach is sure to report it", () => {
+  const now = 1.8e12, x = (id: string, why = "cél", h = 5, symbol = "BTC") => ({ id, symbol, why, opened: now - h * 3600e3 }), ids = (r: { show: { id: string }[] }) => r.show.map((y) => y.id);
+  const c = { seen: ["BTC~a", "BTC~b", "BTC~run", "BTC~old", "BTC~fin", "end-BTC~fin", "g"], running: [{ id: "BTC~a", data: {} }, { id: "BTC~run", data: { run: true } }, { id: "BTC~old", data: {} }, { id: "g", data: {} }] };
+  assert.deepEqual(ids(leftover([x("a"), x("a", "stop"), x("a", "mind a 2 cél"), x("a", "stop belépőn (1/2 cél után)"), x("run"), x("b"), x("fin"), x("fin", "cél", 99)], c, now)), []);          // followed, a runner, part of another's message, already reported
+  assert.deepEqual(ids(leftover([x("new"), x("old", "cél", 96)], c, now)), ["new", "old"]);                                         // never seen, or let go after four days
+  assert.deepEqual(ids(leftover([x("a"), x("b")], null, now)), ["a", "b"]);                                                        // the Coach cannot be read: nothing is lost
+  const t = leftover([x("g", "időkorlát (0/2 cél)", 6, "GOLD"), x("run", "időkorlát"), x("b", "időkorlát")], c, now); assert.deepEqual(ids(t), ["g"]); assert.deepEqual(t.finish.map((f) => f.id), ["g"]);   // the rule's own ending closes it at the Coach too
+  assert.deepEqual(ids(leftover([x("g")], c, now)), ["g"]);                                                                         // a bitcoin id is not taken for a gold one
 });

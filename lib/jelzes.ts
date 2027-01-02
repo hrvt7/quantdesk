@@ -166,3 +166,17 @@ export function turnText(x: Jel, w: { best: number; close: number }, at: number,
 export function endText(list: { rule: string; tf: string; side: 1 | -1; entry: number; exit: number; why: string }[], at: number, btc = false): string {
   return `⬜ <b>${btc ? "Bitcoin" : "Arany"}, lezárult jelek</b> · ${hm(at)}\n\n${list.map((x) => { const m = x.side * (x.exit - x.entry); return `${m >= 0 ? "✅" : "❌"} <b>${jelName(x.rule)}</b> · ${TFN[x.tf] ?? x.tf} ${x.side > 0 ? "vétel" : "eladás"}\n${x.why}: ${m >= 0 ? "+" : "−"}${btc ? n0(Math.abs(m)) : n1(Math.abs(m))} $ mozgás, ${btc ? "0,10 BTC-vel" : "0,10 lottal"} kb. ${m >= 0 ? "+" : "−"}${n0(Math.abs(m) * (btc ? 0.1 : 10))} $`; }).join("\n")}`;
 }
+/** One signal, one ending (Jan 2, Ádám: "Csinald, hibatlan legyen"): the lab closes at one fixed target, the Coach (app/api/coach) takes the same signal out in parts and reports that itself, so a second "closed" message contradicted it.
+ *  Left out only when the Coach has the signal and is sure to report it. Shown: signals the Coach never saw or no longer follows (it lets go after 4 days), and a rule that closed by itself (time limit, its own exit), which the Coach cannot see: that one is then closed there too.
+ *  seen, running: as public.coach_in gives them; null when it could not be read, then everything is shown. */
+export function leftover<T extends { id: string; symbol: string; why: string; opened: number }>(list: T[], c: { seen: string[]; running: { id: string; data?: { run?: boolean } | null }[] } | null, now: number): { show: T[]; finish: { id: string; x: T }[] } {
+  const show: T[] = [], finish: { id: string; x: T }[] = [];
+  for (const x of list) {
+    const id = x.symbol === "GOLD" ? x.id : `${x.symbol}~${x.id}`, r = c?.running.find((y) => y.id === id);
+    if (!c || !c.seen.includes(id)) show.push(x);
+    else if (c.seen.includes(`end-${id}`)) continue;                                  // already reported
+    else if (now - x.opened > 4 * 86400e3 - 3600e3) show.push(x);                      // the Coach lets go of it (an hour early, so that none falls in between)
+    else if (r && !r.data?.run && !/^(cél|stop|mind a \d+ cél)/.test(x.why)) { show.push(x); finish.push({ id, x }); }
+  }
+  return { show, finish };
+}
