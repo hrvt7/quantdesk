@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { COLS, eur, FIVE, review, TFN, type Item, type Lab, type Review, type Sum } from "@/lib/attekinto";
+import { COLS, eur, FIVE, review, TFN, weekly, type Item, type Lab, type Review, type Sum, type Week } from "@/lib/attekinto";
 import { traded } from "@/lib/hours";
 import { loadBars, SPOT_IX, TF_SEC, type Bar, type TF } from "@/lib/market";
 import { inst } from "@/lib/piacok";
@@ -17,23 +17,29 @@ async function load(): Promise<Lab[]> {
 }
 const Tile = ({ t, s }: { t: string; s: Sum }) => <div><dt>{t}</dt><dd className={tone(s.eur)}>{s.n ? eur(s.eur) : "–"}</dd><dd>{s.n ? `${s.n} jel, ${s.win} nyerő` : "nem volt jel"}</dd></div>;
 export default function Attekinto() {
-  const [r, setR] = useState<Review | null>(null), [bad, setBad] = useState(false), [on, setOn] = useState(false);
-  useEffect(() => { let stop = false; const go = async () => { if (document.visibilityState === "hidden") return; try { const l = await load(); if (!stop) { setR(review(l, Date.now())); setBad(false); } } catch { if (!stop) setBad(true); } }; go(); const t = setInterval(go, 300000); return () => { stop = true; clearInterval(t); }; }, []);
+  const [r, setR] = useState<Review | null>(null), [wk, setWk] = useState<Week | null>(null), [mine, setMine] = useState<{ m: string; sum: Sum }[]>([]), [bad, setBad] = useState(false), [on, setOn] = useState(false);
+  useEffect(() => { let stop = false; const go = async () => { if (document.visibilityState === "hidden") return; try { const l = await load(); if (!stop) { const n = Date.now(), v = review(l, n); setR(v); setWk(weekly(l, n)); setMine(v.markets); setBad(false); } } catch { if (!stop) setBad(true); } }; go(); const t = setInterval(go, 300000); return () => { stop = true; clearInterval(t); }; }, []);
   if (!r) return <section className="kp1" aria-label="Napi áttekintő"><header><h2>Napi áttekintő</h2></header><p className="few">{bad ? "Most nem érem el a labor kötéseit, öt perc múlva újra próbálom." : "Betöltés…"}</p></section>;
   return <section className="kp1" aria-label="Napi áttekintő"><header><h2>Napi áttekintő</h2><button className="aib" onClick={() => setOn(true)} aria-haspopup="dialog">Megnyitom</button></header>
     <dl className="att"><Tile t={`Tegnap, ${dayHu(r.day)}`} s={r.sums.yest} /><Tile t="7 nap" s={r.sums.week} /><Tile t="30 nap" s={r.sums.month} /></dl>
+    <ul className="atm" aria-label="Piaconként, 7 nap">{mine.map((x) => <li key={x.m}><span>{MN.get(x.m)}</span><b className={x.sum.n ? tone(x.sum.eur) : ""}>{x.sum.n ? eur(x.sum.eur) : "–"}</b><small>{x.sum.n ? `${x.sum.n} jel, ${x.sum.win} nyerő` : "7 nap alatt nem volt jel"}</small></li>)}</ul>
     <small className="kpx">A bejelentett szabályok lezárt jelei az öt piacon, 100 € kockázattal, költséggel.{r.since ? ` A számolás kezdete ${dayHu(r.since)}` : ""}{r.open ? ` Most ${r.open} jel fut.` : ""}</small>
-    {on && <Ablak r={r} close={() => setOn(false)} />}</section>;
+    {on && <Ablak r={r} wk={wk} close={() => setOn(false)} />}</section>;
 }
-function Ablak({ r, close }: { r: Review; close: () => void }) {
-  const box = useRef<HTMLButtonElement>(null), top = useRef<HTMLDivElement>(null), [tab, setTab] = useState<"y" | "r">("y"), [mk, setMk] = useState<string | null>(null), [sel, setSel] = useState<Item | null>(null);
+function Ablak({ r, wk, close }: { r: Review; wk: Week | null; close: () => void }) {
+  const box = useRef<HTMLButtonElement>(null), top = useRef<HTMLDivElement>(null), [tab, setTab] = useState<"y" | "r" | "w">("y"), [mk, setMk] = useState<string | null>(null), [sel, setSel] = useState<Item | null>(null);
   useEffect(() => { const was = document.activeElement as HTMLElement | null; box.current?.focus(); const esc = (e: KeyboardEvent) => { if (e.key === "Escape") close(); }; document.addEventListener("keydown", esc); const o = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.removeEventListener("keydown", esc); document.body.style.overflow = o; was?.focus?.(); }; /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
   const y = r.yest.filter((x) => !mk || x.m === mk), rules = r.rules.filter((x) => !mk || x.m === mk), few = rules.length > 0 && rules.every((x) => x.month.n < 30);
   return createPortal(<div className="nj ovp"><div className="ov mid" onClick={(e) => e.target === e.currentTarget && close()}><div ref={top} className="asw wide" role="dialog" aria-modal="true" aria-label="Napi áttekintő">
-    <header><div><small>Napi áttekintő</small><h2>{tab === "y" ? `Tegnap, ${dayHu(r.day)}` : "Szabályok, 7 és 30 nap"}</h2></div><button ref={box} className="gh" onClick={close}>Bezár</button></header>
-    <div className="atf"><div className="sg" role="group" aria-label="Mit mutasson"><button aria-pressed={tab === "y"} onClick={() => setTab("y")}>Tegnapi jelek</button><button aria-pressed={tab === "r"} onClick={() => setTab("r")}>Szabályok</button></div>
+    <header><div><small>Napi áttekintő</small><h2>{tab === "y" ? `Tegnap, ${dayHu(r.day)}` : tab === "w" ? (wk ? `Múlt hét, ${dayHu(wk.from)} – ${dayHu(wk.to)}` : "Múlt hét") : "Szabályok, 7 és 30 nap"}</h2></div><button ref={box} className="gh" onClick={close}>Bezár</button></header>
+    <div className="atf"><div className="sg" role="group" aria-label="Mit mutasson"><button aria-pressed={tab === "y"} onClick={() => setTab("y")}>Tegnapi jelek</button><button aria-pressed={tab === "r"} onClick={() => setTab("r")}>Szabályok</button><button aria-pressed={tab === "w"} onClick={() => setTab("w")}>Múlt hét</button></div>
       <div className="sg" role="group" aria-label="Piac"><button aria-pressed={!mk} onClick={() => setMk(null)}>Mind</button>{FIVE.map(([k, l]) => <button key={k} aria-pressed={mk === k} onClick={() => setMk(k)}>{l}</button>)}</div></div>
-    {tab === "y" ? <>{sel && <Rajz x={sel} />}
+    {tab === "w" ? (!wk || !wk.all.n ? <p className="few">A múlt héten nem zárult bejelentett jel.{wk?.since ? ` A számolás kezdete ${dayHu(wk.since)}` : ""}</p> : <>
+      <dl className="att"><div><dt>Eredmény</dt><dd className={tone(wk.all.eur)}>{eur(wk.all.eur)}</dd><dd>{wk.all.n} jel, {wk.all.win} nyerő</dd></div><div><dt>A hosszú tesztek alapján várható</dt><dd>{wk.hoped === null ? "–" : eur(wk.hoped)}</dd><dd>{wk.hoped === null ? "nincs mihez mérni" : `${wk.known} jelre számolva`}</dd></div><div><dt>Eltérés</dt><dd className={wk.hoped === null ? "" : tone(wk.all.eur - wk.hoped)}>{wk.hoped === null ? "–" : eur(wk.all.eur - wk.hoped)}</dd><dd>{wk.hoped === null ? "" : wk.all.eur >= wk.hoped ? "jobb a vártnál" : "gyengébb a vártnál"}</dd></div></dl>
+      <div className="tw"><table><thead><tr><th>Piac</th><th>Jel</th><th>Nyerő</th><th>Eredmény</th></tr></thead><tbody>{wk.markets.filter((x) => !mk || x.m === mk).map((x) => <tr key={x.m}><td>{MN.get(x.m)}</td><td>{x.sum.n}</td><td>{x.sum.win}</td><td className={tone(x.sum.eur)}>{eur(x.sum.eur)}</td></tr>)}</tbody></table></div>
+      {wk.best && <p className="few">Legjobb: {MN.get(wk.best.m)}, {wk.best.name} ({TFN[wk.best.tf] ?? wk.best.tf}) {eur(wk.best.week.eur)}.{wk.worst ? ` Leggyengébb: ${MN.get(wk.worst.m)}, ${wk.worst.name} (${TFN[wk.worst.tf] ?? wk.worst.tf}) ${eur(wk.worst.week.eur)}.` : ""}</p>}
+      <p className="few">A „várható" az, amit ugyanezek a jelek a szabályok több éves tesztjének átlagával hoztak volna. {wk.all.n < 30 ? "Egy hét kevés jel: ebből még nem látszik, melyik szabály jó. " : ""}{wk.since ? `A számolás kezdete ${dayHu(wk.since)} ` : ""}Múltbeli eredmény, nem ígéret.</p></>) :
+    tab === "y" ? <>{sel && <Rajz x={sel} />}
       {y.length ? <ul className="atl">{y.map((x, i) => priced(x.m, () => <li key={i}><button aria-pressed={x === sel} onClick={() => { setSel(x === sel ? null : x); top.current?.scrollTo({ top: 0 }); }}><span className="nm">{MN.get(x.m)} · {x.name}<small>{TFN[x.tf] ?? x.tf} · {x.side > 0 ? "vétel" : "eladás"} {n1(x.entry)} → {n1(x.exit)} · {hm(x.open)}–{hm(x.close)} · {x.why}</small></span><b className={tone(x.eur)}>{eur(x.eur)}</b></button></li>))}</ul> : <p className="few">Tegnap itt nem zárult bejelentett jel.</p>}
       <p className="few">Koppints egy jelre, és berajzolom a gyertyákra a belépőt, a stopot, a célt és a kiszállást. Napi öt perc elég: nézd meg, felismerted volna-e.</p></>
       : <>{rules.length ? <div className="tw"><table><thead><tr><th>Piac</th><th>Szabály</th><th>7 nap</th><th>30 nap</th><th>Kötésenként</th><th>Hosszú teszt</th><th>Állapot</th></tr></thead><tbody>{rules.map((x) => <tr key={`${x.m}${x.rule}${x.tf}`}><td>{MN.get(x.m)}</td><td>{x.name}<small> {TFN[x.tf] ?? x.tf}</small></td><td className={tone(x.week.eur)}>{x.week.n ? `${eur(x.week.eur)} (${x.week.n})` : "–"}</td><td className={tone(x.month.eur)}>{eur(x.month.eur)} ({x.month.n})</td><td>{eur(Math.round(x.month.eur / x.month.n))}</td><td>{x.ref == null ? "nincs" : eur(x.ref)}</td><td>{x.month.n < 30 ? "kevés adat" : x.fit?.verdict ?? "nincs mihez mérni"}</td></tr>)}</tbody></table></div> : <p className="few">Itt 30 nap alatt nem zárult bejelentett jel.</p>}

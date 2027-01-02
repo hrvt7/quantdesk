@@ -6,7 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 import { levelsOf } from "@/lib/advisor";
 import { telegram } from "@/lib/alerts";
 import { weekDir, almostText, argue, band as bandOf, bandText, bigText, budget, coachText, endCoach, hourText, keepTrue, ladder, leftText, MARK, nowOf, runs as runRule, runSteps, nearText, place, play, plainWhy, pools, roomLeft, sizeFor, stepText, TF, votes, weigh, wide, zones, type Coach, type Scene, type Weight } from "@/lib/coach";
-import { COLS, dayOf, FIVE, morningText, review, type Lab } from "@/lib/attekinto";
+import { COLS, dayOf, FIVE, morningText, review, weekly, weekOf, weekText, type Lab } from "@/lib/attekinto";
 import { fits, tervOf } from "@/lib/terv";
 import { closedPic } from "./zarva";
 import { fourTrends, TREND_NAMES } from "@/lib/earlyrange";
@@ -81,7 +81,7 @@ export async function GET(req: Request) {
   // the daily review, once a morning from eight (lib/attekinto.ts): into the journal and, in short, to his private Telegram
   { const vh = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", hour12: false }).format(new Date(now))) % 24, id = `nap-${dayOf(now)}`;
     if (!dry && vh >= 8 && !g.seen.includes(id)) try { const all: Lab[] = []; for (let p = 0; p < 6; p++) { const { data, error: e } = await sb.from("scalp_trades").select(COLS).eq("account", "lab").in("symbol", FIVE.map(([k]) => k)).or(`closed_at.is.null,closed_at.gte.${new Date(now - 31 * 86400e3).toISOString()}`).order("opened_at", { ascending: false }).range(p * 1000, p * 1000 + 999); if (e) throw new Error(e.message); all.push(...(data as Lab[])); if (data.length < 1000) break; }
-      const text = morningText(review(all, now)); if (await say(id, "hour", text)) await telegram(text, false).catch(() => false); } catch (e) { out.push({ nap: String(e).slice(0, 200) }); } }
+      const text = morningText(review(all, now)); if (await say(id, "hour", text)) await telegram(text, false).catch(() => false); if (new Date(now).toLocaleDateString("en-US", { timeZone: "Europe/Vienna", weekday: "short" }) === "Mon") { const w = weekText(weekly(all, now)); if (await say(`het-${weekOf(now)}`, "hour", w)) await telegram(w, false).catch(() => false); } } catch (e) { out.push({ nap: String(e).slice(0, 200) }); } }
   if (!marketOpen("GOLD", nowS) && !fresh.length) { await closedPic({ sb, token, dry, nowS, seen: g.seen, say }, "GOLD", "Arany").catch((e) => out.push({ zarva: String(e).slice(0, 200) })); return Response.json({ out }); }
 
   const load = (tf: string, n: number) => loadBars(SRC, tf as Tfm, n), none = () => [] as Bar[];
