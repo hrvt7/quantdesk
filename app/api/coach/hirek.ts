@@ -8,3 +8,8 @@ export async function headsFor(m: string, name: string, now: number): Promise<He
   const [en, hu] = ownQueries(m, name, m === "EURUSD" ? "deviza" : "kripto"), got = await Promise.all([ask(en, "en-US", "US", "US:en", false, "piac"), ask(hu, "hu", "HU", "HU:hu", true, "piac"), ...SHARED.map((s) => ask(s.q, s.hl, s.gl, s.ceid, s.hu, s.feed))]);
   const l = got.some(Boolean) ? heads(merge(got.map((x) => x ?? [])), now) : null; kept.set(m, { at: now, l }); return l;
 }
+/** World events and central banks only, for the geopolitical picture. */
+export async function worldNews(now: number) {
+  const got = await Promise.all(SHARED.map(async (s) => { try { const r = await fetch(`https://news.google.com/rss/search?${new URLSearchParams({ q: s.q, hl: s.hl, gl: s.gl, ceid: s.ceid })}`, { signal: AbortSignal.timeout(7000) }); return r.ok ? parseFeed(await r.text(), s.hu, s.feed, now) : null; } catch { return null; } }));
+  return got.some(Boolean) ? merge(got.map((x) => x ?? [])) : null;
+}

@@ -25,7 +25,8 @@ import { MACRO_NOTE, macroSeries, macroView } from "@/lib/macronow";
 import { loadBars, type Bar, type TF as Tfm } from "@/lib/market";
 import { desk } from "@/lib/mind";
 import { DAILY, factsOf, opinion, ruleFacts } from "@/lib/velemeny";
-import { headsFor } from "./hirek";
+import { headsFor, worldNews } from "./hirek";
+import { geoDue, geoFact, geoHeads, geoPicture, geoText, type Geo } from "@/lib/helyzet";
 import { fkHitText, fkText, reached, scenarios, type Fk } from "@/lib/forgatokonyv";
 import { DEFAULTS, type Settings, type Trade } from "@/lib/naplo";
 import { ODDS_NOTE, oddsView } from "@/lib/odds";
@@ -43,7 +44,7 @@ const vol = (b: Bar[], n = 14) => { let s = 0; for (let i = b.length - n; i < b.
 const HM = (t: number) => new Date(t * 1000).toLocaleTimeString("hu-HU", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" });
 
 type Row = { id: string; strategy: string; timeframe: string; side: string; entry: number | string; stop: number | string; init_stop: number | string | null; target: number | string; opened_at: string };
-type Got = { sync: { at: string; cur?: string; equity: number; balance: number; px?: Record<string, number> } | null; set: Partial<Settings> | null; trades: Trade[]; seen: string[]; ai_today: number; running: { id: string; data: Coach }[]; plans?: { id: string; fk?: Fk[] }[] };
+type Got = { sync: { at: string; cur?: string; equity: number; balance: number; px?: Record<string, number> } | null; set: Partial<Settings> | null; trades: Trade[]; seen: string[]; ai_today: number; running: { id: string; data: Coach }[]; plans?: { id: string; fk?: Fk[] }[]; geo?: Geo | null };
 
 export async function GET(req: Request) {
   const token = process.env.SCAN_TOKEN || ""; if (!token || req.headers.get("x-scan-token") !== token) return new Response("unauthorized", { status: 401 });
@@ -61,7 +62,7 @@ export async function GET(req: Request) {
   /** One paid question, counted over all markets; null: no key, or today's limit is used up. */
   const ask = client ? { left: () => dry || spent < DAILY, go: (b: object) => { spent++; return client.messages.create(b as Anthropic.MessageCreateParamsNonStreaming) as Promise<Anthropic.Message>; } } : null;
   const say = async (id: string, kind: string, text: string, more: object = {}) => { if (dry) { const x = more as { note?: string; usage?: unknown }; out.push({ kind, text, ...(x.note ? { note: x.note } : {}), ...(x.usage ? { usage: x.usage } : {}) }); return false; } if (g.seen.includes(id)) return false; const { data: ok, error: e } = await sb.rpc("coach_put", { token, id, data: { ...more, kind, text }, claim: true }); if (e) throw new Error(e.message); if (ok) out.push(id); return ok === true; };
-  const rest = await others({ sb, token, dry, now, nowS, seen: g.seen, running: g.running ?? [], trades: FOLLOW && g.sync && now - Date.parse(g.sync.at) < 5 * 60e3 ? g.trades : [], px: g.sync && now - Date.parse(g.sync.at) < 5 * 60e3 ? g.sync.px ?? {} : {}, plans: g.plans ?? [], say, ask, tell: (t) => telegram(t, isNight(now)) }).catch((e) => [String(e).slice(0, 200)]); if (rest.length) out.push({ others: rest });
+  const rest = await others({ sb, token, dry, now, nowS, seen: g.seen, running: g.running ?? [], trades: FOLLOW && g.sync && now - Date.parse(g.sync.at) < 5 * 60e3 ? g.trades : [], px: g.sync && now - Date.parse(g.sync.at) < 5 * 60e3 ? g.sync.px ?? {} : {}, plans: g.plans ?? [], geo: g.geo ?? null, say, ask, tell: (t) => telegram(t, isNight(now)) }).catch((e) => [String(e).slice(0, 200)]); if (rest.length) out.push({ others: rest });
   // the other main currency pairs: only what the lab opened or closed on an announced cell, in a short message
   if (!dry) try { const since = new Date(now - 65 * 60e3).toISOString(), { data: fx } = await sb.from("scalp_trades").select("id,symbol,strategy,timeframe,side,entry,stop,init_stop,target,r,opened_at,closed_at,exit_reason").eq("account", "lab").in("symbol", FX_TOLD.map(([k]) => k)).or(`opened_at.gte.${since},closed_at.gte.${since}`).limit(300);
     const list = (fx ?? []) as FxTrade[], luck = new Map(await Promise.all(list.filter((t) => !t.closed_at && now - Date.parse(t.opened_at) < 20 * 60e3 && fxWorth(t)).map(async (t) => [t.id, await luckOf(sb, t.strategy, t.symbol, t.timeframe).catch(() => "")] as const)));
@@ -70,6 +71,10 @@ export async function GET(req: Request) {
   { const vh = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", hour12: false }).format(new Date(now))) % 24, id = `nap-${dayOf(now)}`;
     if (!dry && vh >= 8 && !g.seen.includes(id)) try { const all: Lab[] = []; for (let p = 0; p < 6; p++) { const { data, error: e } = await sb.from("scalp_trades").select(COLS).eq("account", "lab").in("symbol", FIVE.map(([k]) => k)).or(`closed_at.is.null,closed_at.gte.${new Date(now - 31 * 86400e3).toISOString()}`).order("opened_at", { ascending: false }).range(p * 1000, p * 1000 + 999); if (e) throw new Error(e.message); all.push(...(data as Lab[])); if (data.length < 1000) break; }
       const text = morningText(review(all, now)); if (await say(id, "hour", text)) await telegram(text, false).catch(() => false); if (new Date(now).toLocaleDateString("en-US", { timeZone: "Europe/Vienna", weekday: "short" }) === "Mon") { const w = weekText(weekly(all, now)); if (await say(`het-${weekOf(now)}`, "hour", w)) await telegram(w, false).catch(() => false); } } catch (e) { out.push({ nap: String(e).slice(0, 200) }); } }
+  // the geopolitical picture (lib/helyzet.ts): the news is looked at every ten minutes, the AI is asked only when a summary is due; also while gold is closed
+  if (ask && ask.left() && (dry || Math.floor(nowS / 60) % 10 === 0)) try { const items = await worldNews(now), hs = items ? geoHeads(items, now) : [], hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Vienna", hour: "2-digit", hour12: false }).format(new Date(now))) % 24;
+    const id = !items ? null : dry ? "geo-proba" : geoDue({ items, heads: hs, now, hour, day: dayOf(now), seen: g.seen, last: g.geo?.at ?? null });
+    if (id && hs.length) { const p = await geoPicture(hs, now, ask.go); if (p) { const t = geoText(p.geo, id.startsWith("geo-t-")); if (await say(id, "hour", t, { geo: p.geo, usage: p.usage })) await telegram(t, isNight(now)).catch(() => false); } else if (dry) out.push({ geo: "nincs használható válasz" }); } else if (dry) out.push({ geo: items ? "nincs cím" : "a hírek nem érhetők el" }); } catch (e) { out.push({ geo: String(e).slice(0, 200) }); }
   if (!marketOpen("GOLD", nowS) && !fresh.length) { await closedPic({ sb, token, dry, nowS, seen: g.seen, say }, "GOLD", "Arany").catch((e) => out.push({ zarva: String(e).slice(0, 200) })); return Response.json({ out }); }
 
   const load = (tf: string, n: number) => loadBars(SRC, tf as Tfm, n), none = () => [] as Bar[];
@@ -105,7 +110,7 @@ export async function GET(req: Request) {
     else if (!ask.left()) c = { ...c, note: "a napi AI-keret elfogyott" };
     else if (marketOpen("GOLD", nowS) || dry) {
       const [hl, ser, eur1d] = await Promise.all([headsFor("GOLD", "Arany", now).catch(() => null), macroSeries().catch(() => ({})), loadBars("EURUSDT", "1d" as Tfm, 40).catch(none)]);
-      const facts = factsOf({ name: "arany", m: "GOLD", c, px, digits: 1, now, heads: hl, rules: ruleFacts(rules, (r, tf) => { const n = rules.find((x) => x.rule === r && x.tf === tf)?.night ? NIGHT[`${r}|${tf}`] : null, f = refOf(r, tf); return n ? [n[0], n[2]] : f ? [f[0], f[1]] : null; }, (r) => ({ hogyan_vegzodtek: oddsView(r) })), extra: {
+      const facts = factsOf({ name: "arany", m: "GOLD", c, px, digits: 1, now, heads: hl, geo: geoFact(g.geo, now), rules: ruleFacts(rules, (r, tf) => { const n = rules.find((x) => x.rule === r && x.tf === tf)?.night ? NIGHT[`${r}|${tf}`] : null, f = refOf(r, tf); return n ? [n[0], n[2]] : f ? [f[0], f[1]] : null; }, (r) => ({ hogyan_vegzodtek: oddsView(r) })), extra: {
         szavazat_merve: "17 év arany: ha volt ellenszavazat, átlag −6 € kötésenként, ha nem volt, +2 € (100 € kockázatnál); irányt mutat, nem bizonyított",
         trendek: Object.fromEntries(TREND_NAMES.map((n, i) => [n, tr[i] > 0 ? "fel" : tr[i] < 0 ? "le" : "nincs"])), piac_allapota: st ? stateView(st, side) : null, elmult_24_ora: day.length ? { csucs: f1(Math.max(...day.map((x) => x.high))), melypont: f1(Math.min(...day.map((x) => x.low))) } : null,
         szintek: lv.map((l) => ({ nev: l.name, ar: f1(l.price) })), erintetlen_oras_csucsok_folottunk: pl.above.map(f1), erintetlen_oras_melypontok_alattunk: pl.below.map(f1), stopokrol: "Ezek mögött valószínűleg stopok vannak, ez következtetés.",

@@ -27,6 +27,7 @@ import { digitsOf } from "@/lib/szam";
 import { stateOf, stateView } from "@/lib/elo/state";
 import { factsOf, opinion, ruleFacts } from "@/lib/velemeny";
 import { headsFor } from "./hirek";
+import { geoFact, type Geo } from "@/lib/helyzet";
 import { fkHitText, fkText, reached, scenarios, type Fk } from "@/lib/forgatokonyv";
 export const MARKETS: [string, string][] = [["BTC", "Bitcoin"], ["ETH", "Ethereum"], ["SILVER", "Ezüst"], ["EURUSD", "EUR/USD"]];
 /** The dollar index of the exchange per market: the spot price brokers quote. */
@@ -39,7 +40,7 @@ const told = (rule: string, m: string, tf: string) => !twin(rule) && ((ref(rule,
 const LIST: Rule[] = [...RULES, ...(["donchian", "turtle55", "macd_cross"] as const).flatMap((key) => (["1h", "4h"] as const).filter((tf) => !RULES.some((r) => r.key === key && r.tf === tf)).map((tf) => ({ key, tf, name: RULES.find((r) => r.key === key)?.name ?? jelName(key), wait: "" })))];
 const vol = (b: Bar[], n = 14) => { let s = 0; for (let i = b.length - n; i < b.length; i++) s += Math.max(b[i].high, b[i - 1].close) - Math.min(b[i].low, b[i - 1].close); return s / n; };
 type Row = { id: string; symbol: string; strategy: string; timeframe: string; side: string; entry: number | string; stop: number | string; init_stop: number | string | null; target: number | string; opened_at: string };
-type In = { sb: SupabaseClient; token: string; dry: boolean; now: number; nowS: number; seen: string[]; running: { id: string; data: Coach }[]; trades: Trade[]; px: Record<string, number>; plans: { id: string; fk?: Fk[] }[]; say: Say; ask: { left: () => boolean; go: (b: object) => Promise<{ content: { type: string; input?: unknown }[]; usage?: unknown }> } | null; tell: (text: string) => Promise<unknown> };   // tell: his private Telegram (Dec 31, Ádám: "jöhet Telegramra is")
+type In = { sb: SupabaseClient; token: string; dry: boolean; now: number; nowS: number; seen: string[]; running: { id: string; data: Coach }[]; trades: Trade[]; px: Record<string, number>; plans: { id: string; fk?: Fk[] }[]; geo: Geo | null; say: Say; ask: { left: () => boolean; go: (b: object) => Promise<{ content: { type: string; input?: unknown }[]; usage?: unknown }> } | null; tell: (text: string) => Promise<unknown> };   // tell: his private Telegram (Dec 31, Ádám: "jöhet Telegramra is")
 export async function others(o: In): Promise<string[]> {
   const { data } = await o.sb.from("scalp_trades").select("id,symbol,strategy,timeframe,side,entry,stop,init_stop,target,opened_at").eq("account", "lab").in("symbol", MARKETS.map(([k]) => k)).is("closed_at", null).order("opened_at", { ascending: false }).limit(200);
   return (await Promise.all(MARKETS.map(([m, name]) => one(o, m, name, ((data ?? []) as Row[]).filter((r) => r.symbol === m)).catch((e) => `${m}: ${String(e).slice(0, 120)}`)))).filter((x): x is string => !!x);
@@ -70,7 +71,7 @@ async function one(o: In, m: string, name: string, open: Row[]): Promise<string 
     if (!mine && !o.dry) continue; let done = c;
     if (o.ask && c.code.w && !o.ask.left()) done = { ...c, note: "a napi AI-keret elfogyott" };
     else if (o.ask && (c.code.w || o.dry)) { const g = digitsOf(m)[0], f = (x: number) => +x.toFixed(g), lv = z.levels, p = z.pools, st = stateOf(h1, h4), day = m15.filter((x) => x.time > nowS - 86400), atr = { "15m": vol(m15), "1h": vol(h1), "4h": vol(h4) };
-      const facts = factsOf({ name, m, c, px, digits: g, now: o.now, heads: await headsFor(m, name, o.now).catch(() => null), rules: ruleFacts(rules, refM), extra: {
+      const facts = factsOf({ name, m, c, px, digits: g, now: o.now, heads: await headsFor(m, name, o.now).catch(() => null), geo: geoFact(o.geo, o.now), rules: ruleFacts(rules, refM), extra: {
         trendek: Object.fromEntries(TREND_NAMES.map((n, i) => [n, tr[i] > 0 ? "fel" : tr[i] < 0 ? "le" : "nincs"])), piac_allapota: st ? stateView(st, side) : null, elmult_24_ora: day.length ? { csucs: f(Math.max(...day.map((x) => x.high))), melypont: f(Math.min(...day.map((x) => x.low))) } : null,
         szintek: lv.map((q) => ({ nev: q.name, ar: f(q.price) })), erintetlen_oras_csucsok_folottunk: p.above.map(f), erintetlen_oras_melypontok_alattunk: p.below.map(f), atlagos_mozgas: { "15 perc": f(atr["15m"]), "1 óra": f(atr["1h"]), "4 óra": f(atr["4h"]) },
         asztal: desk({ symbol: m, price: px, digits: g, now: nowS, m15, h1, d1, atr, open: [] }), naptar: upcoming(o.now, 3).map((e) => ({ mi: e.name, mikor: new Date(e.at).toLocaleString("hu-HU", { timeZone: "Europe/Vienna", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" }), hatas: e.impact })) } });
