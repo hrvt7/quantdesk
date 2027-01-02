@@ -5,7 +5,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@supabase/supabase-js";
 import { levelsOf } from "@/lib/advisor";
 import { telegram } from "@/lib/alerts";
-import { almostText, argue, band as bandOf, bandText, bigText, budget, coachText, endCoach, hourText, keepTrue, ladder, leftText, MARK, nowOf, runs as runRule, runSteps, nearText, place, play, plainWhy, pools, roomLeft, sizeFor, stepText, TF, votes, weigh, wide, zones, type Coach, type Scene, type Weight } from "@/lib/coach";
+import { weekDir, almostText, argue, band as bandOf, bandText, bigText, budget, coachText, endCoach, hourText, keepTrue, ladder, leftText, MARK, nowOf, runs as runRule, runSteps, nearText, place, play, plainWhy, pools, roomLeft, sizeFor, stepText, TF, votes, weigh, wide, zones, type Coach, type Scene, type Weight } from "@/lib/coach";
 import { COLS, dayOf, FIVE, morningText, review, type Lab } from "@/lib/attekinto";
 import { fits, tervOf } from "@/lib/terv";
 import { closedPic } from "./zarva";
@@ -106,7 +106,7 @@ export async function GET(req: Request) {
     const best = [...list].sort((a, b) => (refOf(b.strategy, b.timeframe)?.[1] ?? -1) - (refOf(a.strategy, a.timeframe)?.[1] ?? -1))[0], move = (dry ? px + gap - Number(best.entry) : 0) - gap;
     const entry = Number(best.entry) + move, stop = Number(best.init_stop ?? best.stop) + move, far = Number(best.target) + move, dist = Math.abs(entry - stop), target = Math.abs(far - entry) > 20 * dist ? null : far;   // rules without a target store a far one
     const rules = [best, ...list.filter((r) => r !== best)].map((r) => ({ rule: r.strategy, tf: r.timeframe, night: byNight(r) })), v = votes(open.filter((o) => !list.some((x) => x.id === o.id)), rules, side);
-    const code = weigh({ rules, side, entry, stop, target, px, against: v.against.length, news: ex?.name ?? null });
+    const code = weigh({ rules, side, entry, stop, target, px, against: v.against.length, news: ex?.name ?? null, week: weekDir(d1, nowS) });
     const size = (x: Weight) => { const b = budget(set.limit, x, room), z = perDollar ? sizeFor(b.risk, dist, perDollar) : null; return { w: x, lot: z?.lot ?? 0, loss: z?.loss ?? 0, capped: b.capped }; };
     let c: Coach = { rules, side, entry, stop, target, code: { w: code.w, why: code.why }, ...size(code.w), limit: set.limit, cur, balance: g.sync?.equity ?? null, room, votes: v, ...argue({ side, entry, stop, target, votes: v }, z), ...plan({ rules, side, entry, stop, target }), at: nowS, luck: await luckOf(sb, rules[0].rule, "GOLD", rules[0].tf, rules[0].night).catch(() => "") };
     if (!dry) {   // the coded verdict is stored first, so a failed AI call loses nothing
@@ -168,7 +168,7 @@ Terv, te döntesz. Nem befektetési tanács.`, isNight(now)).catch(() => false);
   if (!quiet || dry) {
     for (const x of (dry ? near.slice(0, 1) : near.filter((y) => y.far <= band)).slice(0, 3)) {
       if (!dry && g.seen.includes(`near-${id(x, x.hit.side)}`)) continue;
-      const h = x.hit, rules = [{ rule: x.rule.key, tf: x.rule.tf }], v = votes(open, rules, h.side), code = weigh({ rules, side: h.side, entry: h.price, stop: h.stop, target: h.target, px: h.price, against: v.against.length, news: ex?.name ?? null }), b = budget(set.limit, code.w, room), s = perDollar ? sizeFor(b.risk, Math.abs(h.price - h.stop), perDollar) : null;
+      const h = x.hit, rules = [{ rule: x.rule.key, tf: x.rule.tf }], v = votes(open, rules, h.side), code = weigh({ rules, side: h.side, entry: h.price, stop: h.stop, target: h.target, px: h.price, against: v.against.length, news: ex?.name ?? null, week: weekDir(d1, nowS) }), b = budget(set.limit, code.w, room), s = perDollar ? sizeFor(b.risk, Math.abs(h.price - h.stop), perDollar) : null;
       await say(`near-${id(x, h.side)}`, "near", nearText({ rules, side: h.side, entry: h.price, stop: h.stop, target: h.target, code, w: code.w, lot: s?.lot ?? 0, loss: s?.loss ?? 0, capped: b.capped, limit: set.limit, cur, balance: null, room, votes: v, ...argue({ side: h.side, entry: h.price, stop: h.stop, target: h.target, votes: v }, z), ...plan({ rules, side: h.side, entry: h.price, stop: h.stop, target: h.target }) }, px, x.at), { side: h.side });
     }
     for (const s of g.seen.filter((q) => q.startsWith("near-"))) {   // it was close on this very candle, and has gone three times as far

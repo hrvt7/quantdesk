@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"; import { test } from "node:test";
-import { nowOf, band, bandText, place, ladder, play, stepText, zones, almostText, bigText, argue, endCoach, hourText, nearText, budget, coachText, keepTrue, pools, roomLeft, sizeFor, stray, votes, weigh, wide, type Coach, type In } from "../lib/coach";
+import { nowOf, band, bandText, place, ladder, play, stepText, zones, almostText, bigText, argue, endCoach, hourText, nearText, budget, coachText, keepTrue, pools, roomLeft, sizeFor, stray, votes, weigh, weekDir, wide, type Coach, type In } from "../lib/coach";
 const base: In = { rules: [{ rule: "flag", tf: "1h" }], side: -1, entry: 3557, stop: 3579, target: 3513, px: 3556, against: 0, news: null };
 test("weight: proven and unopposed is full, each doubt halves it", () => {
   assert.equal(weigh(base).w, 1); assert.equal(weigh({ ...base, against: 2 }).w, 0.5);
@@ -90,4 +90,13 @@ test("a rule that lost in its own test on this market gets a quarter at most, on
   assert.equal(weigh({ ...o, ref: () => [270, -0.03] }).w, 0.25); assert.equal(weigh({ ...o, ref: () => [706, 0.04] }).w, 0.5);
   const z = { trends: [0, 0, 0, 0], levels: [], pools: { above: [], below: [] }, soon: null }, t = (target: number) => argue({ ...o, target, votes: { with: [], against: [] } }, z).con.some((x) => x.includes("1:2 alatt"));
   assert.equal(t(46308), false); assert.equal(t(46600), true);   // 1482 of 742 shows as 2, so it is not called short
+});
+
+test("gold: a signal against last week's direction is skipped, with it nothing changes", () => {
+  const no = weigh({ ...base, week: 1 }); assert.equal(no.w, 0); assert.equal(no.stop, true); assert.match(no.why[0], /múlt hét emelkedve/);
+  assert.equal(weigh({ ...base, week: -1 }).w, 1); assert.equal(weigh({ ...base, week: 0 }).w, 1); assert.equal(weigh(base).w, 1);
+  const mon = 1798416000 + 4 * 86400 - 1798416000 % 604800, d = (i: number, open: number, close: number) => ({ time: mon - 7 * 86400 + i * 86400, open, close });   // a Monday 0:00 UTC
+  assert.equal((mon - 4 * 86400) % 604800, 0);
+  assert.equal(weekDir([d(0, 100, 101), d(1, 101, 99), d(4, 99, 103), d(7, 103, 90)], mon + 3600), 1);
+  assert.equal(weekDir([d(0, 100, 101), d(4, 99, 97), d(7, 97, 120)], mon + 2 * 86400), -1); assert.equal(weekDir([d(7, 97, 120)], mon + 86400), 0);
 });

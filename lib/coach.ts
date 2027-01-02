@@ -28,11 +28,17 @@ export function pools(b: Bar[], px: number, n = 3): { above: number[]; below: nu
 
 export const STEP = [0, 0.25, 0.5, 1] as const; export type Weight = (typeof STEP)[number];
 export const VERDICT: Record<string, string> = { "1": "Teljes kockázattal", "0.5": "Fél kockázattal", "0.25": "Negyed kockázattal", "0": "Kihagynám" };
-export type In = { rules: { rule: string; tf: string; night?: boolean }[]; side: 1 | -1; entry: number; stop: number; target: number | null; px: number; against: number; news: string | null; ref?: (rule: string, tf: string) => [number, number] | null };
+export type In = { rules: { rule: string; tf: string; night?: boolean }[]; side: 1 | -1; entry: number; stop: number; target: number | null; px: number; against: number; news: string | null; week?: number; ref?: (rule: string, tf: string) => [number, number] | null };
+/** Direction of the last closed week (Monday 0:00 UTC) from daily candles: +1 up, -1 down, 0 flat or unknown. */
+export function weekDir(d1: { time: number; open: number; close: number }[], now: number): number {
+  const wk = (t: number) => Math.floor((t - 4 * 86400) / 604800), w = d1.filter((x) => wk(x.time) === wk(now) - 1); if (!w.length) return 0;
+  return Math.sign(w[w.length - 1].close - w[0].open);
+}
 /** How much of his own limit the case deserves. Hard stops first; then each open doubt halves it. The steps are a rule of thumb, not a tested sizing rule. */
 export function weigh(o: In): { w: Weight; why: string[]; stop: boolean } {
   const risk = Math.abs(o.entry - o.stop), run = o.side * (o.px - o.entry), left = o.side * (o.px - o.stop), no: string[] = [];
   if (o.news) no.push(`Nagy hatású adat van közel: ${o.news}.`);
+  if (o.week && o.week !== o.side) no.push(`A múlt hét ${o.week > 0 ? "emelkedve" : "esve"} zárt, ez a jel azzal szemben megy. Aranyon 15 év alatt az ilyen jel 100 € kockázatra átlag −5 €-t hozott, a heti iránnyal egyező +10 €-t.`);   // Jan 2 (research/2027-01-02/feltetelek): the only entry condition that passed, gold only
   if (left <= 0.25 * risk) no.push("Az ár már a stop közelében jár, a jel nem él.");
   else if (run > 0.25 * risk) no.push("Az ár már elszaladt a belépőtől, utána nem ugrunk.");
   if (o.target !== null && o.side * (o.target - o.px) < 0.5 * left && !no.length) no.push("A cél már túl közel van a stophoz képest.");
