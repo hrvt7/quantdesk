@@ -1,0 +1,58 @@
+
+== BTC
+A minden feltétel      n=241 stop medián 1.35% tartás átlag 41 óra, költség átlag 6.4 €
+   fele-fele  -12.1 € | pluszos  25% | felek  -26.4 (124) /   +3.0 (117) | t -1.1 | bukósor 14 | költség nélkül   -5.7 | dupla költség  -18.5 | eladás -29.4 vétel +2.6
+   mind 3R    -10.8 € | pluszos  25% | felek  -28.0 (124) /   +7.4 (117) | t -1.0 | bukósor 14 | költség nélkül   -4.4 | dupla költség  -17.2 | eladás -24.9 vétel +1.2
+   mind 5R    -13.4 € | pluszos  18% | felek  -24.8 (124) /   -1.4 (117) | t -1.0 | bukósor 17 | költség nélkül   -7.0 | dupla költség  -19.8 | eladás -33.8 vétel +3.9
+B premium nélkül       n=388 stop medián 1.29% tartás átlag 36 óra, költség átlag 7.3 €
+   fele-fele  -15.1 € | pluszos  24% | felek  -15.4 (191) /  -14.9 (197) | t -1.7 | bukósor 17 | költség nélkül   -7.9 | dupla költség  -22.4 | eladás -20.9 vétel -10.2
+   mind 3R    -12.8 € | pluszos  24% | felek  -19.1 (191) /   -6.8 (197) | t -1.5 | bukósor 17 | költség nélkül   -5.6 | dupla költség  -20.1 | eladás -15.6 vétel -10.5
+   mind 5R    -17.4 € | pluszos  17% | felek  -11.8 (191) /  -22.9 (197) | t -1.7 | bukósor 34 | költség nélkül  -10.2 | dupla költség  -24.7 | eladás -26.2 vétel -9.9
+C CHoCH nélkül, limit  n=384 stop medián 1.53% tartás átlag 42 óra, költség átlag 6.2 €
+   fele-fele   -6.7 € | pluszos  26% | felek  -18.9 (190) /   +5.2 (194) | t -0.7 | bukósor 24 | költség nélkül   -0.6 | dupla költség  -12.9 | eladás -3.9 vétel -9.6
+   mind 3R     -7.2 € | pluszos  26% | felek  -22.7 (190) /   +7.9 (194) | t -0.8 | bukósor 24 | költség nélkül   -1.1 | dupla költség  -13.4 | eladás -3.2 vétel -11.2
+   mind 5R     -6.2 € | pluszos  20% | felek  -15.2 (190) /   +2.6 (194) | t -0.6 | bukósor 28 | költség nélkül   -0.1 | dupla költség  -12.4 | eladás -4.5 vétel -7.9
+D zóna nélkül          n=906 stop medián 0.97% tartás átlag 21 óra, költség átlag 9.5 €
+   fele-fele   -7.6 € | pluszos  25% | felek  -13.0 (458) /   -2.1 (448) | t -1.2 | bukósor 17 | költség nélkül   +1.9 | dupla költség  -17.1 | eladás -10.4 vétel -5.2
+   mind 3R    -11.3 € | pluszos  25% | felek  -17.4 (458) /   -5.0 (448) | t -2.0 | bukósor 17 | költség nélkül   -1.7 | dupla költség  -20.8 | eladás -11.4 vétel -11.2
+   mind 5R     -3.9 € | pluszos  19% | felek   -8.6 (458) /   +0.8 (448) | t -0.5 | bukósor 33 | költség nélkül   +5.6 | dupla költség  -13.5 | eladás -9.5 vétel +0.8
+
+== ETH
+A minden feltétel      n=261 stop medián 1.59% tartás átlag 32 óra, költség átlag 5.5 €
+   fele-fele  -11.7 € | pluszos  23% | felek   -8.7 (121) /  -14.2 (140) | t -1.0 | bukósor 15 | költség nélkül   -6.2 | dupla költség  -17.2 | eladás -9.5 vétel -13.8
+   mind 3R    -13.6 € | pluszos  23% | felek   -8.7 (121) /  -17.8 (140) | t -1.3 | bukósor 15 | költség nélkül   -8.1 | dupla költség  -19.1 | eladás -9.3 vétel -17.6
+   mind 5R     -9.8 € | pluszos  17% | felek   -8.7 (121) /  -10.7 (140) | t -0.7 | bukósor 21 | költség nélkül   -4.3 | dupla költség  -15.3 | eladás -9.6 vétel -9.9
+B premium nélkül       n=404 stop medián 1.54% tartás átlag 32 óra, költség átlag 5.7 €
+   fele-fele  -10.6 € | pluszos  23% | felek  -10.4 (198) /  -10.8 (206) | t -1.2 | bukósor 15 | költség nélkül   -4.9 | dupla költség  -16.3 | eladás -1.8 vétel -17.9
+   mind 3R    -15.0 € | pluszos  23% | felek  -13.8 (198) /  -16.2 (206) | t -1.8 | bukósor 15 | költség nélkül   -9.4 | dupla költség  -20.7 | eladás -4.1 vétel -24.2
+   mind 5R     -6.2 € | pluszos  18% | felek   -6.9 (198) /   -5.5 (206) | t -0.6 | bukósor 23 | költség nélkül   -0.5 | dupla költség  -11.8 | eladás +0.5 vétel -11.7
+C CHoCH nélkül, limit  n=371 stop medián 2.03% tartás átlag 40 óra, költség átlag 4.8 €
+   fele-fele   -6.3 € | pluszos  25% | felek  -10.2 (183) /   -2.6 (188) | t -0.7 | bukósor 12 | költség nélkül   -1.6 | dupla költség  -11.1 | eladás -14.7 vétel +0.8
+   mind 3R     -6.2 € | pluszos  25% | felek  -12.8 (183) /   +0.2 (188) | t -0.7 | bukósor 12 | költség nélkül   -1.4 | dupla költség  -11.0 | eladás -7.4 vétel -5.2
+   mind 5R     -6.5 € | pluszos  19% | felek   -7.6 (183) /   -5.4 (188) | t -0.6 | bukósor 19 | költség nélkül   -1.7 | dupla költség  -11.3 | eladás -22.0 vétel +6.9
+D zóna nélkül          n=906 stop medián 1.24% tartás átlag 20 óra, költség átlag 7.3 €
+   fele-fele   -1.7 € | pluszos  27% | felek   -2.5 (460) /   -1.0 (446) | t -0.3 | bukósor 20 | költség nélkül   +5.6 | dupla költség   -9.0 | eladás -0.2 vétel -3.0
+   mind 3R     -1.7 € | pluszos  27% | felek   -6.0 (460) /   +2.7 (446) | t -0.3 | bukósor 20 | költség nélkül   +5.6 | dupla költség   -9.0 | eladás +0.8 vétel -3.8
+   mind 5R     -1.7 € | pluszos  18% | felek   +1.1 (460) /   -4.7 (446) | t -0.2 | bukósor 21 | költség nélkül   +5.5 | dupla költség   -9.0 | eladás -1.2 vétel -2.2
+
+== GOLD
+A minden feltétel      n=269 stop medián 0.48% tartás átlag 34 óra, költség átlag 6.0 €
+   fele-fele   -5.6 € | pluszos  27% | felek   +0.4 (119) /  -10.3 (150) | t -0.5 | bukósor 14 | költség nélkül   +0.4 | dupla költség  -11.6 | eladás -23.4 vétel +15.0
+   mind 3R     -3.5 € | pluszos  27% | felek   +5.4 (119) /  -10.5 (150) | t -0.3 | bukósor 14 | költség nélkül   +2.5 | dupla költség   -9.5 | eladás -25.1 vétel +21.4
+   mind 5R     -7.7 € | pluszos  20% | felek   -4.7 (119) /  -10.1 (150) | t -0.6 | bukósor 16 | költség nélkül   -1.7 | dupla költség  -13.7 | eladás -21.8 vétel +8.5
+B premium nélkül       n=489 stop medián 0.48% tartás átlag 34 óra, költség átlag 6.1 €
+   fele-fele  -12.5 € | pluszos  26% | felek   -9.7 (220) /  -14.8 (269) | t -1.5 | bukósor 18 | költség nélkül   -6.4 | dupla költség  -18.7 | eladás -35.8 vétel +10.3
+   mind 3R    -11.0 € | pluszos  26% | felek   -4.7 (220) /  -16.2 (269) | t -1.4 | bukósor 18 | költség nélkül   -4.9 | dupla költség  -17.2 | eladás -35.9 vétel +13.4
+   mind 5R    -14.1 € | pluszos  19% | felek  -14.8 (220) /  -13.4 (269) | t -1.5 | bukósor 18 | költség nélkül   -7.9 | dupla költség  -20.2 | eladás -35.7 vétel +7.1
+C CHoCH nélkül, limit  n=433 stop medián 0.50% tartás átlag 31 óra, költség átlag 6.4 €
+   fele-fele  -16.8 € | pluszos  23% | felek  -27.2 (214) /   -6.8 (219) | t -2.0 | bukósor 19 | költség nélkül  -10.4 | dupla költség  -23.3 | eladás -12.9 vétel -21.2
+   mind 3R    -17.9 € | pluszos  23% | felek  -24.3 (214) /  -11.5 (219) | t -2.3 | bukósor 19 | költség nélkül  -11.4 | dupla költség  -24.3 | eladás -17.9 vétel -17.8
+   mind 5R    -15.8 € | pluszos  18% | felek  -30.0 (214) /   -2.0 (219) | t -1.7 | bukósor 21 | költség nélkül   -9.4 | dupla költség  -22.3 | eladás -8.0 vétel -24.5
+D zóna nélkül          n=1242 stop medián 0.34% tartás átlag 22 óra, költség átlag 8.5 €
+   fele-fele   -0.4 € | pluszos  28% | felek   -8.2 (577) /   +6.3 (665) | t -0.1 | bukósor 15 | költség nélkül   +8.1 | dupla költség   -8.9 | eladás -11.1 vétel +9.3
+   mind 3R     +0.4 € | pluszos  28% | felek   -6.2 (577) /   +6.0 (665) | t +0.1 | bukósor 15 | költség nélkül   +8.8 | dupla költség   -8.1 | eladás -4.9 vétel +5.2
+   mind 5R     -1.2 € | pluszos  19% | felek  -10.2 (577) /   +6.5 (665) | t -0.2 | bukósor 29 | költség nélkül   +7.3 | dupla költség   -9.7 | eladás -17.2 vétel +13.3
+
+== Ítélet az előre leírt szabály szerint
+Fő cella (A, fele-fele): BTC −12,1 (t −1,1), ETH −11,7 (t −1,0), arany −5,6 (t −0,5) -> egyik piacon sem ment át. A többi cella közül sem ment át egy sem (t >= 3,5 kellett).
+A 3R cél 23–28 %-ban teljesül; véletlen belépőnél költség nélkül 25 % lenne.
