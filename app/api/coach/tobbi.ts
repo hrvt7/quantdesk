@@ -22,6 +22,11 @@ import { follow, type Say } from "./sajat";
 import { luckOf } from "./szeria";
 import { fresh as bigBar, unusualText } from "@/lib/szokatlan";
 import { closedPic } from "./zarva";
+import { desk } from "@/lib/mind";
+import { digitsOf } from "@/lib/szam";
+import { stateOf, stateView } from "@/lib/elo/state";
+import { factsOf, opinion, ruleFacts } from "@/lib/velemeny";
+import { headsFor } from "./hirek";
 export const MARKETS: [string, string][] = [["BTC", "Bitcoin"], ["ETH", "Ethereum"], ["SILVER", "Ezüst"], ["EURUSD", "EUR/USD"]];
 /** The dollar index of the exchange per market: the spot price brokers quote. */
 const SPOT: Record<string, string> = { BTC: "OKXI:BTC-USD", ETH: "OKXI:ETH-USD", SILVER: "OKXI:XAG-USD" };
@@ -33,7 +38,7 @@ const told = (rule: string, m: string, tf: string) => !twin(rule) && ((ref(rule,
 const LIST: Rule[] = [...RULES, ...(["donchian", "turtle55", "macd_cross"] as const).flatMap((key) => (["1h", "4h"] as const).filter((tf) => !RULES.some((r) => r.key === key && r.tf === tf)).map((tf) => ({ key, tf, name: RULES.find((r) => r.key === key)?.name ?? jelName(key), wait: "" })))];
 const vol = (b: Bar[], n = 14) => { let s = 0; for (let i = b.length - n; i < b.length; i++) s += Math.max(b[i].high, b[i - 1].close) - Math.min(b[i].low, b[i - 1].close); return s / n; };
 type Row = { id: string; symbol: string; strategy: string; timeframe: string; side: string; entry: number | string; stop: number | string; init_stop: number | string | null; target: number | string; opened_at: string };
-type In = { sb: SupabaseClient; token: string; dry: boolean; now: number; nowS: number; seen: string[]; running: { id: string; data: Coach }[]; trades: Trade[]; px: Record<string, number>; say: Say; tell: (text: string) => Promise<unknown> };   // tell: his private Telegram (Dec 31, Ádám: "jöhet Telegramra is")
+type In = { sb: SupabaseClient; token: string; dry: boolean; now: number; nowS: number; seen: string[]; running: { id: string; data: Coach }[]; trades: Trade[]; px: Record<string, number>; say: Say; ask: { left: () => boolean; go: (b: object) => Promise<{ content: { type: string; input?: unknown }[]; usage?: unknown }> } | null; tell: (text: string) => Promise<unknown> };   // tell: his private Telegram (Dec 31, Ádám: "jöhet Telegramra is")
 export async function others(o: In): Promise<string[]> {
   const { data } = await o.sb.from("scalp_trades").select("id,symbol,strategy,timeframe,side,entry,stop,init_stop,target,opened_at").eq("account", "lab").in("symbol", MARKETS.map(([k]) => k)).is("closed_at", null).order("opened_at", { ascending: false }).limit(200);
   return (await Promise.all(MARKETS.map(([m, name]) => one(o, m, name, ((data ?? []) as Row[]).filter((r) => r.symbol === m)).catch((e) => `${m}: ${String(e).slice(0, 120)}`)))).filter((x): x is string => !!x);
@@ -57,10 +62,20 @@ async function one(o: In, m: string, name: string, open: Row[]): Promise<string 
   const judge = (c: { rules: { rule: string; tf: string }[]; side: 1 | -1; entry: number; stop: number; target: number | null }, at: number, rest: Row[]): Coach => priced(m, () => { const v = votes(rest, c.rules, c.side), code = weigh({ ...c, px: at, against: v.against.length, news, ref: refM }); return { ...c, code: { w: code.w, why: code.why }, w: code.w, lot: 0, loss: 0, capped: false, limit: 0, cur: "", balance: null, room: null, votes: v, ...argue({ ...c, votes: v }, z), ...plan(c), at: nowS, m, name }; });
   for (const side of [1, -1] as const) {   // new trades of the lab
     const l = open.filter((r) => told(r.strategy, m, r.timeframe) && costShare(m, Number(r.entry), Number(r.init_stop ?? r.stop)) <= COST_MAX &&   // no signal where the costs would take more than a fifth of the risk (Jan 1 audit: Ethereum)
-      r.side === (side > 0 ? "buy" : "sell") && o.now - Date.parse(r.opened_at) < 10 * 60e3 && !o.seen.includes(id(r.id))); if (!l.length) continue;
+      r.side === (side > 0 ? "buy" : "sell") && (o.dry ? m === "BTC" : o.now - Date.parse(r.opened_at) < 10 * 60e3 && !o.seen.includes(id(r.id)))).slice(0, o.dry ? 1 : 99); if (!l.length) continue;   // rehearsal: the newest open Bitcoin trade of each side
     const best = [...l].sort((a, b) => (ref(b.strategy, m, b.timeframe)?.[1] ?? -1) - (ref(a.strategy, m, a.timeframe)?.[1] ?? -1))[0], entry = Number(best.entry) - gapK, stop = Number(best.init_stop ?? best.stop) - gapK, far = Number(best.target) - gapK, target = Math.abs(far - entry) > 20 * Math.abs(entry - stop) ? null : far;
     const rules = [best, ...l.filter((x) => x !== best)].map((r) => ({ rule: r.strategy, tf: r.timeframe })), c: Coach = { ...judge({ rules, side, entry, stop, target }, px, open.filter((q) => !l.some((x) => x.id === q.id))), luck: await luckOf(o.sb, best.strategy, m, best.timeframe).catch(() => "") };
-    const text = priced(m, () => coachText(c, nowS)); if (await o.say(id(best.id), "signal", text, c)) { await o.tell(text).catch(() => false); for (const x of l) if (x.id !== best.id) await o.sb.rpc("coach_put", { token: o.token, id: id(x.id), data: { with: best.id }, claim: true }); }
+    const first = priced(m, () => coachText(c, nowS)), mine = await o.say(id(best.id), "signal", first, c);   // the coded verdict is stored first, so a failed AI call loses nothing
+    if (!mine && !o.dry) continue; let done = c;
+    if (o.ask && c.code.w && !o.ask.left()) done = { ...c, note: "a napi AI-keret elfogyott" };
+    else if (o.ask && (c.code.w || o.dry)) { const g = digitsOf(m)[0], f = (x: number) => +x.toFixed(g), lv = z.levels, p = z.pools, st = stateOf(h1, h4), day = m15.filter((x) => x.time > nowS - 86400), atr = { "15m": vol(m15), "1h": vol(h1), "4h": vol(h4) };
+      const facts = factsOf({ name, m, c, px, digits: g, now: o.now, heads: await headsFor(m, name, o.now).catch(() => null), rules: ruleFacts(rules, refM), extra: {
+        trendek: Object.fromEntries(TREND_NAMES.map((n, i) => [n, tr[i] > 0 ? "fel" : tr[i] < 0 ? "le" : "nincs"])), piac_allapota: st ? stateView(st, side) : null, elmult_24_ora: day.length ? { csucs: f(Math.max(...day.map((x) => x.high))), melypont: f(Math.min(...day.map((x) => x.low))) } : null,
+        szintek: lv.map((q) => ({ nev: q.name, ar: f(q.price) })), erintetlen_oras_csucsok_folottunk: p.above.map(f), erintetlen_oras_melypontok_alattunk: p.below.map(f), atlagos_mozgas: { "15 perc": f(atr["15m"]), "1 óra": f(atr["1h"]), "4 óra": f(atr["4h"]) },
+        asztal: desk({ symbol: m, price: px, digits: g, now: nowS, m15, h1, d1, atr, open: [] }), naptar: upcoming(o.now, 3).map((e) => ({ mi: e.name, mikor: new Date(e.at).toLocaleString("hu-HU", { timeZone: "Europe/Vienna", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" }), hatas: e.impact })) } });
+      done = await opinion(c, facts, o.ask.go); }
+    const text = priced(m, () => coachText(done, nowS)); if (o.dry) { await o.say(id(`proba-${side}`), "proba", text, { usage: done.usage, note: done.note }); continue; }
+    { if (done !== c) await o.sb.rpc("coach_put", { token: o.token, id: id(best.id), data: { ...done, kind: "signal", text }, claim: false }); await o.tell(text).catch(() => false); for (const x of l) if (x.id !== best.id) await o.sb.rpc("coach_put", { token: o.token, id: id(x.id), data: { with: best.id }, claim: true }); }
   }
   const plan1 = async (i: string, kind: string, text: string, side: number) => { if (await o.say(i, kind, text, { side })) await o.tell(`🧠 ${text}\n\nTerv, te döntesz. Nem befektetési tanács.`).catch(() => false); };
   for (const e of o.running.filter((x) => x.id.startsWith(`${m}~`))) {   // the plan of each signal, followed on 15m candles from the signal on

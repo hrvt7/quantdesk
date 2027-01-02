@@ -1,5 +1,5 @@
 // AI Coach (Dec 31, Ádám), every minute (pg_cron). It writes into the chat window of the journal: which rule it is getting ready for, its opinion on every announced gold signal (this one goes to his Telegram too), how it ended, and once an hour where the market stands.
-// Advice only: it opens nothing. Every number and sentence comes from lib/coach.ts, free of charge. PAID: the written opinion of the AI on signals, ready but off (Ádám: "Nekem elég, ha csak ki nem akarok én neki válaszolni").
+// Advice only: it opens nothing. Every number and sentence comes from lib/coach.ts, free of charge, except the written opinion of the AI on a signal (lib/velemeny.ts).
 import { FX_TOLD, fxDue, fxWorth, type FxTrade } from "@/lib/devizajel";
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@supabase/supabase-js";
@@ -10,7 +10,6 @@ import { COLS, dayOf, FIVE, morningText, review, weekly, weekOf, weekText, type 
 import { fits, tervOf } from "@/lib/terv";
 import { closedPic } from "./zarva";
 import { fourTrends, TREND_NAMES } from "@/lib/earlyrange";
-import { DECIDER } from "@/lib/elo/brain";
 import { goldGap } from "@/lib/elo/spot";
 import { stateOf, stateView } from "@/lib/elo/state";
 import { barOpen, marketOpen, traded } from "@/lib/hours";   // barOpen: the exchange goes on flat through nights, weekends and holidays; a band drawn from those candles would call every opening a breakout (Jan 1)
@@ -24,7 +23,9 @@ import { isNight, jelName, NIGHT, nightRule, pays, refOf, twin } from "@/lib/jel
 import { blackout, upcoming } from "@/lib/macro";
 import { MACRO_NOTE, macroSeries, macroView } from "@/lib/macronow";
 import { loadBars, type Bar, type TF as Tfm } from "@/lib/market";
-import { desk, MIND } from "@/lib/mind";
+import { desk } from "@/lib/mind";
+import { DAILY, factsOf, opinion, ruleFacts } from "@/lib/velemeny";
+import { headsFor } from "./hirek";
 import { DEFAULTS, type Settings, type Trade } from "@/lib/naplo";
 import { ODDS_NOTE, oddsView } from "@/lib/odds";
 import { guard } from "@/lib/prop";
@@ -35,27 +36,10 @@ export const preferredRegion = "fra1";
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 const FOLLOW = false;   // Dec 31, Ádám: the connected FTMO account is not to be followed; true again once his new demo account is connected
-const PAID = false, DAILY = 15;   // AI opinions in 24 hours; above it the coded verdict still goes out
+const PAID = true;   // Jan 2, Ádám: "Kössük be az ai elemzonket is". Runs only once ANTHROPIC_API_KEY is among the secrets of Supabase; until then the coded verdict goes out as before
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } }), SRC = "OKX:XAU-USDT-SWAP";
 const vol = (b: Bar[], n = 14) => { let s = 0; for (let i = b.length - n; i < b.length; i++) s += Math.max(b[i].high, b[i - 1].close) - Math.min(b[i].low, b[i - 1].close); return s / n; };
 const HM = (t: number) => new Date(t * 1000).toLocaleTimeString("hu-HU", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" });
-const str = (d: string) => ({ type: "string" as const, description: d });
-const TOOL: Anthropic.Tool = { name: "velemeny", description: "A vélemény rögzítése. Mindig ezzel az eszközzel válaszolj.", input_schema: { type: "object", properties: {
-  mellette: str("A legerősebb konkrét érv a kötés mellett, 1 rövid magyar mondat."),
-  ellene: str("A legerősebb konkrét érv a kötés ellen, 1 rövid magyar mondat, szinttel vagy ténnyel."),
-  teves_ha: str("Melyik árnál bizonyul tévesnek az ötlet és miért ott, 1 rövid magyar mondat. A stop a szabályé."),
-  dontes: { type: "string", enum: ["teljes", "fel", "negyed", "kihagyom"], description: "Mekkora kockázattal vállalnád. A megengedett legnagyobbnál többet nem választhatsz." },
-  indok: str("Miért ennyit, 2 rövid, hétköznapi magyar mondat Ádámnak, tegezve.") }, required: ["mellette", "ellene", "teves_ha", "dontes", "indok"] } };
-const SYSTEM = `${MIND}
-
-# Itt más a dolgod (ez felülírja a fentieket, ahol eltér)
-- Te Ádám edzője vagy, az AI Coach. Nem kereskedsz és nem nyitsz semmit: egy kódolt aranyszabály jelzett, és megmondod neki, te mekkora kockázattal vállalnád. A trade_decision helyett a velemeny eszközt használod.
-- A belépő, a stop, a cél és a legnagyobb megengedett kockázat kész, kódból. Ezeket nem számolod újra. A megengedettnél lejjebb mehetsz, feljebb nem.
-- Lejjebb menni vagy kihagyni csak konkrét, az ADATOKBAN látható okból szabad. A szabályok kis előnye minden jel felvételéből jött össze.
-- Csak olyan számot írhatsz le, amelyik szó szerint benne van az ADATOKBAN. Új számot nem számolsz ki és nem becsülsz. Híreket nem látsz, ezért hírről nem beszélsz, csak a naptárról.
-- Az, hogy hol vannak a stopok, következtetés: „valószínűleg” szóval írd.
-- Nem ígérsz eredményt. Nem írsz R-t, angol szakszót, gondolatjelet, felsorolást. Az árakat tizedesvesszővel írod.`;
-const WORD: Record<string, string> = { "1": "teljes", "0.5": "fel", "0.25": "negyed", "0": "kihagyom" }, W: Record<string, Weight> = { teljes: 1, fel: 0.5, negyed: 0.25, kihagyom: 0 };
 
 type Row = { id: string; strategy: string; timeframe: string; side: string; entry: number | string; stop: number | string; init_stop: number | string | null; target: number | string; opened_at: string };
 type Got = { sync: { at: string; cur?: string; equity: number; balance: number; px?: Record<string, number> } | null; set: Partial<Settings> | null; trades: Trade[]; seen: string[]; ai_today: number; running: { id: string; data: Coach }[] };
@@ -72,8 +56,11 @@ export async function GET(req: Request) {
   const g = got as Got; if (!dry) fresh = fresh.filter((r) => !g.seen.includes(r.id));
 
   const out: unknown[] = [];
-  const say = async (id: string, kind: string, text: string, more: object = {}) => { if (dry) { out.push({ kind, text }); return false; } if (g.seen.includes(id)) return false; const { data: ok, error: e } = await sb.rpc("coach_put", { token, id, data: { ...more, kind, text }, claim: true }); if (e) throw new Error(e.message); if (ok) out.push(id); return ok === true; };
-  const rest = await others({ sb, token, dry, now, nowS, seen: g.seen, running: g.running ?? [], trades: FOLLOW && g.sync && now - Date.parse(g.sync.at) < 5 * 60e3 ? g.trades : [], px: g.sync && now - Date.parse(g.sync.at) < 5 * 60e3 ? g.sync.px ?? {} : {}, say, tell: (t) => telegram(t, isNight(now)) }).catch((e) => [String(e).slice(0, 200)]); if (rest.length) out.push({ others: rest });
+  const key = process.env.ANTHROPIC_API_KEY, client = PAID && key ? new Anthropic({ apiKey: key, timeout: 45000, maxRetries: 0 }) : null; let spent = g.ai_today;
+  /** One paid question, counted over all markets; null: no key, or today's limit is used up. */
+  const ask = client ? { left: () => dry || spent < DAILY, go: (b: object) => { spent++; return client.messages.create(b as Anthropic.MessageCreateParamsNonStreaming) as Promise<Anthropic.Message>; } } : null;
+  const say = async (id: string, kind: string, text: string, more: object = {}) => { if (dry) { const x = more as { note?: string; usage?: unknown }; out.push({ kind, text, ...(x.note ? { note: x.note } : {}), ...(x.usage ? { usage: x.usage } : {}) }); return false; } if (g.seen.includes(id)) return false; const { data: ok, error: e } = await sb.rpc("coach_put", { token, id, data: { ...more, kind, text }, claim: true }); if (e) throw new Error(e.message); if (ok) out.push(id); return ok === true; };
+  const rest = await others({ sb, token, dry, now, nowS, seen: g.seen, running: g.running ?? [], trades: FOLLOW && g.sync && now - Date.parse(g.sync.at) < 5 * 60e3 ? g.trades : [], px: g.sync && now - Date.parse(g.sync.at) < 5 * 60e3 ? g.sync.px ?? {} : {}, say, ask, tell: (t) => telegram(t, isNight(now)) }).catch((e) => [String(e).slice(0, 200)]); if (rest.length) out.push({ others: rest });
   // the other main currency pairs: only what the lab opened or closed on an announced cell, in a short message
   if (!dry) try { const since = new Date(now - 65 * 60e3).toISOString(), { data: fx } = await sb.from("scalp_trades").select("id,symbol,strategy,timeframe,side,entry,stop,init_stop,target,r,opened_at,closed_at,exit_reason").eq("account", "lab").in("symbol", FX_TOLD.map(([k]) => k)).or(`opened_at.gte.${since},closed_at.gte.${since}`).limit(300);
     const list = (fx ?? []) as FxTrade[], luck = new Map(await Promise.all(list.filter((t) => !t.closed_at && now - Date.parse(t.opened_at) < 20 * 60e3 && fxWorth(t)).map(async (t) => [t.id, await luckOf(sb, t.strategy, t.symbol, t.timeframe).catch(() => "")] as const)));
@@ -89,14 +76,13 @@ export async function GET(req: Request) {
   // Until then they were the contract minus its distance from spot of this minute, but that distance was 2–8 $ in the weeks before, so older levels stood 1 $ off on average and up to 6 $.
   // The contract is still loaded for the rules that the lab runs on it (k15, k1, k4), moved by the distance measured on the two last candles.
   const spot = (tf: string, n: number) => loadBars("OKXI:XAU-USD", tf as Tfm, n);
-  const [ix, k15, k1, k4, kd, gap0, ser, eur15, eur1d] = await Promise.all([Promise.all([spot("15m", 700), spot("1h", 1000), spot("4h", 600), spot("1Dutc", 300)]).then((x) => (x[0].length > 300 && nowS - x[0][x[0].length - 1].time < 1200 && x[1].length > 600 && x[2].length > 300 && x[3].length > 200 ? x : null)).catch(() => null), load("15m", 700), load("1h", 300), load("4h", 300), load("1Dutc", 300), goldGap().catch(() => null), PAID ? macroSeries().catch(() => ({})) : {}, loadBars("EURUSDT", "15m", 40).catch(none), PAID ? loadBars("EURUSDT", "1d" as Tfm, 40).catch(none) : none()]);
+  const [ix, k15, k1, k4, kd, gap0, eur15] = await Promise.all([Promise.all([spot("15m", 700), spot("1h", 1000), spot("4h", 600), spot("1Dutc", 300)]).then((x) => (x[0].length > 300 && nowS - x[0][x[0].length - 1].time < 1200 && x[1].length > 600 && x[2].length > 300 && x[3].length > 200 ? x : null)).catch(() => null), load("15m", 700), load("1h", 300), load("4h", 300), load("1Dutc", 300), goldGap().catch(() => null), loadBars("EURUSDT", "15m", 40).catch(none)]);
   // from here every price is the broker's: the exchange contract minus its distance from spot
   const kl = k15[k15.length - 1], il = ix?.[0][ix[0].length - 1], gap = ix && il && kl && il.time === kl.time && Math.abs(kl.close - il.close) < 0.012 * il.close ? kl.close - il.close : gap0 ?? 0, down = (b: Bar[]) => b.map((x) => ({ ...x, open: x.open - gap, high: x.high - gap, low: x.low - gap, close: x.close - gap }));
   const [r15, r1, r4, rd] = ix ?? [down(k15), down(k1), down(k4), down(kd)], shut = (b: Bar[], sec: number) => b.filter((x) => x.time + sec <= nowS && barOpen("GOLD", x.time, sec)), m15 = shut(r15, 900), h1 = shut(r1, 3600), h4 = shut(r4, 14400), d1 = shut(rd, 86400), px = r15[r15.length - 1].close;
   const cur = g.sync?.cur ?? "EUR", eurusd = eur15.at(-1)?.close ?? 0, perDollar = cur === "USD" ? 100 : cur === "EUR" && eurusd ? 100 / eurusd : 0, set = { ...DEFAULTS, ...(g.set ?? {}) } as Settings;   // one lot of gold earns or loses 100 $ for every dollar
   const gd = g.sync && set.prop ? guard(set.prop, g.sync, g.trades, now) : null, { room, bare } = roomLeft(gd, g.trades.filter((t) => !t.close) as never, px, perDollar);
   const ex = blackout("GOLD", now), tr = fourTrends(h1, h4, d1, nowS), st = stateOf(h1, h4), pl = pools(h1.slice(-240), px), zn = zones(h4, px, 8), lv = levelsOf(m15, d1, nowS, "GOLD"), day = m15.filter((x) => x.time > nowS - 86400), f1 = (x: number) => +x.toFixed(1);
-  const key = process.env.ANTHROPIC_API_KEY, ai = PAID && key ? new Anthropic({ apiKey: key, timeout: 60000, maxRetries: 1 }) : null; let spent = g.ai_today;
   const next = upcoming(now, 5).find((e) => e.impact === "magas" && Date.parse(e.at) > now && Date.parse(e.at) < now + 6 * 3600e3), z: Scene = { trends: tr, levels: lv, pools: pl, soon: next ? { name: next.name, hm: new Date(next.at).toLocaleTimeString("hu-HU", { timeZone: "Europe/Vienna", hour: "2-digit", minute: "2-digit" }) } : null };
 
   const plan = (o: { rules: { rule: string; tf: string }[]; side: 1 | -1; entry: number; stop: number; target: number | null }) => runRule(o.rules) ? { steps: runSteps(o, zones(h1.slice(-500), o.entry, 6)), run: true } : { steps: ladder(o, zones(h4, o.entry, 8)) };
@@ -114,29 +100,19 @@ export async function GET(req: Request) {
       for (const x of list) if (x.id !== best.id) await sb.rpc("coach_put", { token, id: x.id, data: { with: best.id }, claim: true });
     }
     if (code.stop) { /* the code has already said no: nothing to pay for */ }
-    else if (!ai) { /* free: the coded sentences are the opinion */ }
-    else if (spent >= DAILY && !dry) c = { ...c, note: "a napi AI-keret elfogyott" };
-    else if (marketOpen("GOLD", nowS)) try {
-      const facts = JSON.stringify({
-        most: new Date(now).toLocaleString("hu-HU", { timeZone: "Europe/Vienna", weekday: "long", hour: "2-digit", minute: "2-digit" }),
-        jel: { irany: side > 0 ? "vétel" : "eladás", szabalyok: rules.map((r) => { const f = refOf(r.rule, r.tf), n = r.night ? NIGHT[`${r.rule}|${r.tf}`] : null; return { nev: jelName(r.rule), idosik: TF[r.tf], teszt_kotesek: n?.[0] ?? f?.[0], teszt_atlag_euro_100_euro_kockazatnal: Math.round((n?.[2] ?? f?.[1] ?? 0) * 100), hogyan_vegzodtek: oddsView(r.rule) }; }),
-          belepo: f1(entry), stop: f1(stop), cel: target === null ? "nincs fix cél, a szabály a stopot húzza" : f1(target), stop_tavolsag_dollar: f1(dist), cel_tavolsag_dollar: target === null ? null : f1(Math.abs(target - entry)), ar_most: f1(px) },
-        kod_szerint: { legnagyobb_megengedett: WORD[String(code.w)], okok: code.why },
-        szabalyok_szavazata: { mellette: v.with, mellette_db: v.with.length, ellene: v.against, ellene_db: v.against.length, merve: "17 év arany: ha volt ellenszavazat, átlag −6 € kötésenként, ha nem volt, +2 € (100 € kockázatnál); irányt mutat, nem bizonyított" },
-        trendek: Object.fromEntries(TREND_NAMES.map((n, i) => [n, tr[i] > 0 ? "fel" : tr[i] < 0 ? "le" : "nincs"])), piac: st ? stateView(st, side) : null, elmult_24_ora: day.length ? { csucs: f1(Math.max(...day.map((x) => x.high))), melypont: f1(Math.min(...day.map((x) => x.low))) } : null,
+    else if (!ask) { /* no key: the coded sentences are the opinion */ }
+    else if (!ask.left()) c = { ...c, note: "a napi AI-keret elfogyott" };
+    else if (marketOpen("GOLD", nowS) || dry) {
+      const [hl, ser, eur1d] = await Promise.all([headsFor("GOLD", "Arany", now).catch(() => null), macroSeries().catch(() => ({})), loadBars("EURUSDT", "1d" as Tfm, 40).catch(none)]);
+      const facts = factsOf({ name: "arany", m: "GOLD", c, px, digits: 1, now, heads: hl, rules: ruleFacts(rules, (r, tf) => { const n = rules.find((x) => x.rule === r && x.tf === tf)?.night ? NIGHT[`${r}|${tf}`] : null, f = refOf(r, tf); return n ? [n[0], n[2]] : f ? [f[0], f[1]] : null; }, (r) => ({ hogyan_vegzodtek: oddsView(r) })), extra: {
+        szavazat_merve: "17 év arany: ha volt ellenszavazat, átlag −6 € kötésenként, ha nem volt, +2 € (100 € kockázatnál); irányt mutat, nem bizonyított",
+        trendek: Object.fromEntries(TREND_NAMES.map((n, i) => [n, tr[i] > 0 ? "fel" : tr[i] < 0 ? "le" : "nincs"])), piac_allapota: st ? stateView(st, side) : null, elmult_24_ora: day.length ? { csucs: f1(Math.max(...day.map((x) => x.high))), melypont: f1(Math.min(...day.map((x) => x.low))) } : null,
         szintek: lv.map((l) => ({ nev: l.name, ar: f1(l.price) })), erintetlen_oras_csucsok_folottunk: pl.above.map(f1), erintetlen_oras_melypontok_alattunk: pl.below.map(f1), stopokrol: "Ezek mögött valószínűleg stopok vannak, ez következtetés.",
-        atlagos_mozgas_dollar: { "15 perc": f1(vol(m15)), "1 óra": f1(vol(h1)), "4 óra": f1(vol(h4)) }, asztal: desk({ symbol: "GOLD", price: px, digits: 1, now: nowS, m15, h1, d1, atr: { "15m": vol(m15), "1h": vol(h1), "4h": vol(h4) }, open: [] }),
+        atlagos_mozgas: { "15 perc": f1(vol(m15)), "1 óra": f1(vol(h1)), "4 óra": f1(vol(h4)) }, asztal: desk({ symbol: "GOLD", price: px, digits: 1, now: nowS, m15, h1, d1, atr: { "15m": vol(m15), "1h": vol(h1), "4h": vol(h4) }, open: [] }),
         kamat_inflacio_dollar: macroView(ser, now, eur15, eur1d), naptar: upcoming(now, 3).map((e) => ({ mi: e.name, mikor: new Date(e.at).toLocaleString("hu-HU", { timeZone: "Europe/Vienna", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" }), hatas: e.impact })),
-        szamla: { teljes_kockazat: set.limit, penznem: cur, vizsga_hataraig_meg: room === null ? "nincs beállítva" : Math.round(room), stop_nelkuli_vagy_mas_piaci_nyitott_kotes: bare } });
-      spent++;
-      const r = await ai.messages.create({ model: DECIDER, max_tokens: 5000, system: SYSTEM, tools: [TOOL], messages: [{ role: "user", content: `Jelzett egy aranyszabály. Menj végig a döntési renden, aztán hívd meg a velemeny eszközt.\nADATOK (árak dollárban, a brókerárhoz igazítva):\n${facts}\n${ODDS_NOTE}\n${MACRO_NOTE}` }] });
-      const q = (r.content.find((x) => x.type === "tool_use") as Anthropic.ToolUseBlock | undefined)?.input as Record<string, string> | undefined;
-      if (q && q.dontes in W) {
-        const t = (k: string) => keepTrue(q[k], facts), a = { reason: t("indok"), for: t("mellette"), against: t("ellene"), wrong: t("teves_ha") }, cut = Object.values(a).reduce((s, x) => s + x.cut, 0), low = Math.min(code.w, W[q.dontes]) as Weight;
-        c = { ...c, ...size(low), ai: { reason: a.reason.text || plainWhy(c), for: a.for.text, against: a.against.text, wrong: a.wrong.text }, usage: r.usage, ...(cut ? { note: `${cut} mondat kimaradt, mert olyan szám volt benne, amelyik nincs az adatokban` } : {}) };
-        if (dry) out.push({ raw: q });
-      } else c = { ...c, note: "az AI nem adott használható választ", usage: r.usage };
-    } catch (e) { c = { ...c, note: `AI-hiba: ${String(e).replace(/[<>&]/g, " ").slice(0, 160)}` }; }
+        szamla: { teljes_kockazat: set.limit, penznem: cur, vizsga_hataraig_meg: room === null ? "nincs beállítva" : Math.round(room), stop_nelkuli_vagy_mas_piaci_nyitott_kotes: bare } } });
+      c = await opinion(c, facts, ask.go, `\n${ODDS_NOTE}\n${MACRO_NOTE}`); c = { ...c, ...size(c.w) };
+    }
 
     const text = coachText(c, nowS); if (dry) { out.push({ c, text }); continue; }
     const saved = await sb.rpc("coach_put", { token, id: best.id, data: { ...c, kind: "signal", text }, claim: false }), sent = await telegram(text, isNight(now)).catch(() => false);
