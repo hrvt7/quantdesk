@@ -1,0 +1,80 @@
+
+== BTC
+teljes  dupla     3R | n=   10 átlag  +29.3 € nyerő  40% felek  +84.0/ -25.5 t  +0.5 bukósor  5 | költség nélkül  +38.6 | dupla költség  +19.9 | átlag költség  9.3
+teljes  dupla     2R | n=   10 átlag  +29.3 € nyerő  50% felek  +44.0/ +14.5 t  +0.6 bukósor  3 | költség nélkül  +38.6 | dupla költség  +19.9 | átlag költség  9.3
+teljes  fejvall   3R | n=3
+teljes  fejvall   2R | n=3
+teljes  barmelyik 3R | n=   12 átlag  +10.9 € nyerő  33% felek  +51.3/ -29.6 t  +0.2 bukósor  7 | költség nélkül  +21.9 | dupla költség   -0.2 | átlag költség 11.0
+teljes  barmelyik 2R | n=   12 átlag  +10.9 € nyerő  42% felek  +18.0/  +3.7 t  +0.3 bukósor  4 | költség nélkül  +21.9 | dupla költség   -0.2 | átlag költség 11.0
+heti    dupla     3R | n=   44 átlag  +18.4 € nyerő  36% felek  +13.4/ +24.9 t  +0.7 bukósor  7 | költség nélkül  +31.7 | dupla költség   +5.1 | átlag költség 13.3
+heti    dupla     2R | n=   44 átlag   -0.0 € nyerő  39% felek  -10.3/ +13.5 t  -0.0 bukósor  6 | költség nélkül  +13.3 | dupla költség  -13.3 | átlag költség 13.3
+heti    fejvall   3R | n=   14 átlag  -36.6 € nyerő  14% felek  -95.4/  +7.5 t  -1.0 bukósor 12 | költség nélkül  -22.5 | dupla költség  -50.7 | átlag költség 14.1
+heti    fejvall   2R | n=   14 átlag  -49.0 € nyerő  14% felek  -95.4/ -14.3 t  -1.8 bukósor 12 | költség nélkül  -34.9 | dupla költség  -63.1 | átlag költség 14.1
+heti    barmelyik 3R | n=   53 átlag   -5.9 € nyerő  28% felek  -10.7/  -0.4 t  -0.3 bukósor 10 | költség nélkül   +7.7 | dupla költség  -19.4 | átlag költség 13.5
+heti    barmelyik 2R | n=   53 átlag  -19.3 € nyerő  30% felek  -28.4/  -9.0 t  -1.0 bukósor  8 | költség nélkül   -5.7 | dupla költség  -32.8 | átlag költség 13.5
+nelkul  dupla     3R | n=   67 átlag   +5.9 € nyerő  33% felek  +11.7/  +1.2 t  +0.3 bukósor  9 | költség nélkül  +18.2 | dupla költség   -6.3 | átlag költség 12.2
+nelkul  dupla     2R | n=   67 átlag   -1.8 € nyerő  37% felek   -4.6/  +0.4 t  -0.1 bukósor  9 | költség nélkül  +10.4 | dupla költség  -14.1 | átlag költség 12.2
+nelkul  fejvall   3R | n=   13 átlag  -50.3 € nyerő  15% felek -111.6/  +2.2 t  -1.3 bukósor 11 | költség nélkül  -36.6 | dupla költség  -64.1 | átlag költség 13.8
+nelkul  fejvall   2R | n=   13 átlag  -17.6 € nyerő  31% felek  -11.6/ -22.7 t  -0.5 bukósor  5 | költség nélkül   -3.8 | dupla költség  -31.4 | átlag költség 13.8
+nelkul  barmelyik 3R | n=   73 átlag   -3.4 € nyerő  30% felek   +0.6/  -6.7 t  -0.2 bukósor 12 | költség nélkül   +9.1 | dupla költség  -16.0 | átlag költség 12.5
+nelkul  barmelyik 2R | n=   73 átlag   -6.4 € nyerő  36% felek   -5.2/  -7.5 t  -0.4 bukósor 12 | költség nélkül   +6.1 | dupla költség  -19.0 | átlag költség 12.5
+
+== ETH
+teljes  dupla     3R | n=   12 átlag  +28.5 € nyerő  42% felek  +26.2/ +30.7 t  +0.6 bukósor  3 | költség nélkül  +35.8 | dupla költség  +21.1 | átlag költség  7.4
+teljes  dupla     2R | n=   12 átlag   +4.3 € nyerő  42% felek   -7.1/ +15.8 t  +0.1 bukósor  3 | költség nélkül  +11.7 | dupla költség   -3.0 | átlag költség  7.4
+teljes  fejvall   3R | n=1
+teljes  fejvall   2R | n=1
+teljes  barmelyik 3R | n=   13 átlag  +18.0 € nyerő  38% felek   +7.1/ +30.7 t  +0.4 bukósor  3 | költség nélkül  +25.4 | dupla költség  +10.6 | átlag költség  7.4
+teljes  barmelyik 2R | n=   13 átlag   -4.3 € nyerő  38% felek  -21.5/ +15.8 t  -0.1 bukósor  3 | költség nélkül   +3.1 | dupla költség  -11.7 | átlag költség  7.4
+heti    dupla     3R | n=   40 átlag  -10.0 € nyerő  30% felek  +10.4/ -28.4 t  -0.4 bukósor  9 | költség nélkül   +0.6 | dupla költség  -20.5 | átlag költség 10.6
+heti    dupla     2R | n=   40 átlag  -11.7 € nyerő  35% felek   -9.6/ -13.7 t  -0.6 bukósor  9 | költség nélkül   -1.1 | dupla költség  -22.3 | átlag költség 10.6
+heti    fejvall   3R | n=    7 átlag  -53.4 € nyerő  14% felek -108.3/ -12.2 t  -0.9 bukósor  4 | költség nélkül  -42.9 | dupla költség  -63.9 | átlag költség 10.5
+heti    fejvall   2R | n=    7 átlag  -67.7 € nyerő  14% felek -108.3/ -37.2 t  -1.6 bukósor  4 | költség nélkül  -57.1 | dupla költség  -78.2 | átlag költség 10.5
+heti    barmelyik 3R | n=   45 átlag  -12.1 € nyerő  29% felek   -5.8/ -18.2 t  -0.5 bukósor 10 | költség nélkül   -1.7 | dupla költség  -22.5 | átlag költség 10.4
+heti    barmelyik 2R | n=   45 átlag  -15.9 € nyerő  33% felek  -23.0/  -9.0 t  -0.8 bukósor 10 | költség nélkül   -5.5 | dupla költség  -26.3 | átlag költség 10.4
+nelkul  dupla     3R | n=   62 átlag   +7.1 € nyerő  39% felek  +16.9/  +0.1 t  +0.3 bukósor  6 | költség nélkül  +19.1 | dupla költség   -4.8 | átlag költség 12.0
+nelkul  dupla     2R | n=   62 átlag   +6.5 € nyerő  44% felek   -1.0/ +12.0 t  +0.4 bukósor  5 | költség nélkül  +18.5 | dupla költség   -5.4 | átlag költség 12.0
+nelkul  fejvall   3R | n=   12 átlag   -9.7 € nyerő  25% felek  -30.9/  +5.5 t  -0.2 bukósor  4 | költség nélkül   +2.6 | dupla költség  -22.0 | átlag költség 12.3
+nelkul  fejvall   2R | n=   12 átlag  -34.7 € nyerő  25% felek  -50.9/ -23.1 t  -0.9 bukósor  4 | költség nélkül  -22.4 | dupla költség  -47.0 | átlag költség 12.3
+nelkul  barmelyik 3R | n=   67 átlag   +4.7 € nyerő  37% felek   +8.1/  +2.3 t  +0.2 bukósor  6 | költség nélkül  +16.6 | dupla költség   -7.2 | átlag költség 11.9
+nelkul  barmelyik 2R | n=   67 átlag   +2.7 € nyerő  42% felek   -8.6/ +10.8 t  +0.2 bukósor  6 | költség nélkül  +14.6 | dupla költség   -9.2 | átlag költség 11.9
+
+== GOLD
+teljes  dupla     3R | n=   27 átlag  -16.9 € nyerő  41% felek  -37.7/  +5.5 t  -0.8 bukósor  3 | költség nélkül  -14.1 | dupla költség  -19.8 | átlag költség  2.9
+teljes  dupla     2R | n=   27 átlag  +10.8 € nyerő  44% felek   +6.4/ +15.4 t  +0.4 bukósor  3 | költség nélkül  +13.6 | dupla költség   +7.9 | átlag költség  2.9
+teljes  fejvall   3R | n=    5 átlag  +69.5 € nyerő  60% felek  +51.0/ +97.2 t  +0.9 bukósor  1 | költség nélkül  +72.3 | dupla költség  +66.6 | átlag költség  2.8
+teljes  fejvall   2R | n=    5 átlag  +62.0 € nyerő  60% felek  +71.9/ +47.2 t  +0.9 bukósor  1 | költség nélkül  +64.8 | dupla költség  +59.2 | átlag költség  2.8
+teljes  barmelyik 3R | n=   27 átlag  -16.9 € nyerő  41% felek  -37.7/  +5.4 t  -0.8 bukósor  3 | költség nélkül  -14.1 | dupla költség  -19.8 | átlag költség  2.9
+teljes  barmelyik 2R | n=   27 átlag  +10.7 € nyerő  44% felek   +6.4/ +15.4 t  +0.4 bukósor  3 | költség nélkül  +13.6 | dupla költség   +7.8 | átlag költség  2.9
+heti    dupla     3R | n=  143 átlag  -30.6 € nyerő  29% felek  -44.3/ -14.7 t  -3.1 bukósor 10 | költség nélkül  -27.5 | dupla költség  -33.7 | átlag költség  3.1
+heti    dupla     2R | n=  143 átlag  -31.2 € nyerő  30% felek  -38.3/ -22.9 t  -3.5 bukósor 10 | költség nélkül  -28.1 | dupla költség  -34.3 | átlag költség  3.1
+heti    fejvall   3R | n=   25 átlag   +7.6 € nyerő  40% felek   +4.4/ +11.1 t  +0.3 bukósor  4 | költség nélkül  +11.2 | dupla költség   +4.0 | átlag költség  3.6
+heti    fejvall   2R | n=   25 átlag  +28.0 € nyerő  48% felek  +27.5/ +28.6 t  +1.0 bukósor  3 | költség nélkül  +31.7 | dupla költség  +24.4 | átlag költség  3.6
+heti    barmelyik 3R | n=  151 átlag  -29.0 € nyerő  30% felek  -44.3/ -10.8 t  -3.0 bukósor 10 | költség nélkül  -25.8 | dupla költség  -32.1 | átlag költség  3.1
+heti    barmelyik 2R | n=  151 átlag  -27.3 € nyerő  31% felek  -34.8/ -18.5 t  -3.0 bukósor 10 | költség nélkül  -24.2 | dupla költség  -30.5 | átlag költség  3.1
+nelkul  dupla     3R | n=  233 átlag  -19.3 € nyerő  32% felek  -28.4/  -9.6 t  -2.3 bukósor 13 | költség nélkül  -16.1 | dupla költség  -22.6 | átlag költség  3.3
+nelkul  dupla     2R | n=  233 átlag  -19.9 € nyerő  33% felek  -27.4/ -11.8 t  -2.7 bukósor 13 | költség nélkül  -16.6 | dupla költség  -23.1 | átlag költség  3.3
+nelkul  fejvall   3R | n=   33 átlag   +2.6 € nyerő  36% felek  -14.1/ +16.5 t  +0.1 bukósor  7 | költség nélkül   +6.3 | dupla költség   -1.1 | átlag költség  3.7
+nelkul  fejvall   2R | n=   33 átlag   +0.4 € nyerő  39% felek   -6.2/  +5.9 t  +0.0 bukósor  5 | költség nélkül   +4.1 | dupla költség   -3.3 | átlag költség  3.7
+nelkul  barmelyik 3R | n=  252 átlag  -17.6 € nyerő  32% felek  -28.3/  -6.0 t  -2.2 bukósor 13 | költség nélkül  -14.3 | dupla költség  -20.9 | átlag költség  3.3
+nelkul  barmelyik 2R | n=  252 átlag  -17.5 € nyerő  34% felek  -25.6/  -8.8 t  -2.4 bukósor 13 | költség nélkül  -14.2 | dupla költség  -20.8 | átlag költség  3.3
+
+== MIND
+teljes  dupla     3R | n=   49 átlag   +3.6 € nyerő  41% felek  -37.7/ +20.2 t  +0.2 bukósor  6 | költség nélkül   +8.9 | dupla költség   -1.7 | átlag költség  5.3
+teljes  dupla     2R | n=   49 átlag  +13.0 € nyerő  45% felek   +6.4/ +15.6 t  +0.6 bukósor  6 | költség nélkül  +18.2 | dupla költség   +7.7 | átlag költség  5.3
+teljes  fejvall   3R | n=    9 átlag  +39.6 € nyerő  44% felek  +51.0/ +33.9 t  +0.7 bukósor  2 | költség nélkül  +48.7 | dupla költség  +30.5 | átlag költség  9.1
+teljes  fejvall   2R | n=    9 átlag  +24.3 € nyerő  44% felek  +71.9/  +0.6 t  +0.5 bukósor  2 | költség nélkül  +33.4 | dupla költség  +15.2 | átlag költség  9.1
+teljes  barmelyik 3R | n=   52 átlag   -1.8 € nyerő  38% felek  -37.7/ +11.4 t  -0.1 bukósor  6 | költség nélkül   +4.1 | dupla költség   -7.7 | átlag költség  5.9
+teljes  barmelyik 2R | n=   52 átlag   +7.0 € nyerő  42% felek   +6.4/  +7.2 t  +0.4 bukósor  6 | költség nélkül  +12.9 | dupla költség   +1.1 | átlag költség  5.9
+heti    dupla     3R | n=  227 átlag  -17.5 € nyerő  31% felek  -35.7/  -7.8 t  -1.8 bukósor 14 | költség nélkül  -11.1 | dupla költség  -23.9 | átlag költség  6.4
+heti    dupla     2R | n=  227 átlag  -21.7 € nyerő  33% felek  -32.4/ -16.0 t  -2.7 bukósor 14 | költség nélkül  -15.3 | dupla költség  -28.1 | átlag költség  6.4
+heti    fejvall   3R | n=   46 átlag  -15.1 € nyerő  28% felek   +4.4/ -22.8 t  -0.7 bukósor  9 | költség nélkül   -7.3 | dupla költség  -23.0 | átlag költség  7.9
+heti    fejvall   2R | n=   46 átlag  -10.0 € nyerő  33% felek  +27.5/ -24.8 t  -0.5 bukósor  8 | költség nélkül   -2.1 | dupla költség  -17.9 | átlag költség  7.9
+heti    barmelyik 3R | n=  249 átlag  -21.0 € nyerő  29% felek  -36.2/ -13.3 t  -2.4 bukósor 18 | költség nélkül  -14.3 | dupla költség  -27.7 | átlag költség  6.7
+heti    barmelyik 2R | n=  249 átlag  -23.5 € nyerő  31% felek  -29.3/ -20.6 t  -3.1 bukósor 18 | költség nélkül  -16.9 | dupla költség  -30.2 | átlag költség  6.7
+nelkul  dupla     3R | n=  362 átlag  -10.1 € nyerő  33% felek  -27.9/  -1.1 t  -1.3 bukósor 13 | költség nélkül   -3.7 | dupla költség  -16.6 | átlag költség  6.4
+nelkul  dupla     2R | n=  362 átlag  -12.0 € nyerő  36% felek  -26.8/  -4.5 t  -1.8 bukósor 13 | költség nélkül   -5.6 | dupla költség  -18.4 | átlag költség  6.4
+nelkul  fejvall   3R | n=   58 átlag  -11.8 € nyerő  29% felek  -14.1/ -11.0 t  -0.6 bukósor  8 | költség nélkül   -4.1 | dupla költség  -19.6 | átlag költség  7.7
+nelkul  fejvall   2R | n=   58 átlag  -10.9 € nyerő  34% felek   -6.2/ -12.5 t  -0.7 bukósor  8 | költség nélkül   -3.1 | dupla költség  -18.6 | átlag költség  7.7
+nelkul  barmelyik 3R | n=  392 átlag  -11.1 € nyerő  33% felek  -27.8/  -2.7 t  -1.5 bukósor 13 | költség nélkül   -4.6 | dupla költség  -17.6 | átlag költség  6.5
+nelkul  barmelyik 2R | n=  392 átlag  -12.0 € nyerő  36% felek  -25.2/  -5.3 t  -1.9 bukósor 13 | költség nélkül   -5.5 | dupla költség  -18.5 | átlag költség  6.5
